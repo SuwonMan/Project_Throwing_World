@@ -1,0 +1,13 @@
+﻿pattern,previous_slot,next_slot,weight
+Training,,Slot_01,40
+Training,,Slot_02,30
+Training,,Slot_03,30
+Training,Slot_01,Slot_01,40
+Training,Slot_01,Slot_02,30
+Training,Slot_01,Slot_03,30
+Training,Slot_02,Slot_01,40
+Training,Slot_02,Slot_02,30
+Training,Slot_02,Slot_03,30
+Training,Slot_03,Slot_01,40
+Training,Slot_03,Slot_02,30
+Training,Slot_03,Slot_03,30
