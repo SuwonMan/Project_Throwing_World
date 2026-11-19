@@ -1,4 +1,0 @@
-id,lane,attack_power,durability,stamina_cost,max_cooldown_sec,flight_duration_sec,use_duration_frames,icon
-Skill_01,High,12,30,3,2,2,10,Axe
-Skill_02,Middle,10,15,2,3,2,10,Spear
-Skill_03,Low,8,10,1,4,2,10,Knife

@@ -1,3 +1,0 @@
-﻿id,max_hp,current_hp,max_stamina,stamina_regen_per_sec,loadout,pattern
-Hero,100,100,10,2,Player,
-TrainingMonster,60,60,10,2,Enemy,Training
