@@ -1,0 +1,1 @@
+{"name":"ThrowingWorld.EditMode.Tests","references":["ThrowingWorld.Core","ThrowingWorld.Unity","ThrowingWorld.Editor"],"includePlatforms":["Editor"],"optionalUnityReferences":["TestAssemblies"]}

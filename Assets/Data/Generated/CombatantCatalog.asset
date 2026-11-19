@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40dfa2eff3bd670408fa7022a908faf7, type: 3}
+  m_Name: CombatantCatalog
+  m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.CombatantCatalog
+  characters:
+  - id: pc_hero
+    displayName: "\uC8FC\uC778\uACF5"
+    patternId: 
+  - id: pc_hidden
+    displayName: "\uD788\uB4E0"
+    patternId: 
+  monsters:
+  - id: mon_gob_001
+    displayName: "\uD3C9\uC6D0 \uACE0\uBE14\uB9B0"
+    patternId: 
+  - id: mon_orc_001
+    displayName: "\uD3C9\uC6D0 \uC624\uD06C"
+    patternId: pat_orc_a
+  characterLevels:
+  - id: pc_hero
+    level: 1
+    maxHp: 50
+    maxStamina: 100
+    staminaRegenPerSec: 50
+  - id: pc_hero
+    level: 2
+    maxHp: 75
+    maxStamina: 125
+    staminaRegenPerSec: 60
+  - id: pc_hero
+    level: 3
+    maxHp: 100
+    maxStamina: 150
+    staminaRegenPerSec: 70
+  - id: pc_hero
+    level: 4
+    maxHp: 125
+    maxStamina: 175
+    staminaRegenPerSec: 80
+  - id: pc_hero
+    level: 5
+    maxHp: 150
+    maxStamina: 200
+    staminaRegenPerSec: 90
+  monsterLevels:
+  - id: mon_gob_001
+    level: 1
+    maxHp: 50
+    maxStamina: 50
+    staminaRegenPerSec: 25
+  - id: mon_gob_001
+    level: 2
+    maxHp: 75
+    maxStamina: 60
+    staminaRegenPerSec: 30
+  - id: mon_gob_001
+    level: 3
+    maxHp: 100
+    maxStamina: 70
+    staminaRegenPerSec: 35
+  - id: mon_orc_001
+    level: 1
+    maxHp: 80
+    maxStamina: 50
+    staminaRegenPerSec: 25
+  - id: mon_orc_001
+    level: 2
+    maxHp: 100
+    maxStamina: 60
+    staminaRegenPerSec: 30
+  - id: mon_orc_001
+    level: 3
+    maxHp: 120
+    maxStamina: 70
+    staminaRegenPerSec: 35
