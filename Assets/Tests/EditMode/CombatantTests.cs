@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using ThrowingWorld.Core;
 using ThrowingWorld.Editor;
@@ -12,17 +13,23 @@ namespace ThrowingWorld.Tests
     public sealed class CombatantTests
     {
         private CombatantCatalog catalog;
+        private CombatantCatalog battleCatalog;
         private GameObject root;
         [SetUp] public void SetUp()
         {
-            var characters = CombatantCsvReader.ReadFile("Assets/Data/캐릭터.csv", false);
-            var monsters = CombatantCsvReader.ReadFile("Assets/Data/몬스터.csv", true);
+            var characters = CombatantCsvReader.ReadFile(CombatantDataImporter.CharacterCsvPath, false);
+            var monsters = CombatantCsvReader.ReadFile(CombatantDataImporter.MonsterCsvPath, true);
             catalog = ScriptableObject.CreateInstance<CombatantCatalog>();
             catalog.SetImportedData(characters.Definitions.ToArray(), characters.Levels.ToArray(), monsters.Definitions.ToArray(), monsters.Levels.ToArray());
             root = new GameObject("TestSession");
         }
         [TearDown] public void TearDown()
-        { UnityEngine.Object.DestroyImmediate(root); UnityEngine.Object.DestroyImmediate(catalog); }
+        {
+            root.GetComponent<BattleSessionInitializer>()?.DisposePartial();
+            UnityEngine.Object.DestroyImmediate(root);
+            UnityEngine.Object.DestroyImmediate(catalog);
+            UnityEngine.Object.DestroyImmediate(battleCatalog);
+        }
 
         [Test] public void CsvReadsBothTablesAndKoreanNames()
         {
@@ -61,36 +68,154 @@ namespace ThrowingWorld.Tests
 
         [Test] public void InitializationCreatesTwoObjectsAndCanBeDisposedAndRepeated()
         {
-            var initializer = root.AddComponent<BattleSessionInitializer>();
-            initializer.SetCatalog(catalog);
+            var initializer = CreateSession(out var heroSlot, out var enemySlot);
             initializer.Initialize("pc_hero", 1, 23, "mon_gob_001", 1);
-            Assert.That(root.transform.childCount, Is.EqualTo(2));
+            Assert.That(initializer.Character.transform.parent, Is.SameAs(heroSlot));
+            Assert.That(initializer.Monster.transform.parent, Is.SameAs(enemySlot));
+            Assert.That(initializer.Character.Data, Is.SameAs(initializer.Character.GetComponent<PixemSaveCharacter>().CharacterData));
             Assert.That(initializer.Character.State.CurrentHp, Is.EqualTo(23));
             Assert.Throws<InvalidOperationException>(() => initializer.Initialize("pc_hero", 1, 23, "mon_gob_001", 1));
             initializer.DisposePartial();
-            Assert.That(root.transform.childCount, Is.Zero);
+            Assert.That(heroSlot.childCount, Is.Zero);
+            Assert.That(enemySlot.childCount, Is.Zero);
             initializer.Initialize("pc_hero", 2, 60, "mon_orc_001", 3);
             Assert.That(initializer.Monster.State.MaxHp, Is.EqualTo(120));
         }
         [Test] public void InvalidMonsterLeavesNoPartialCharacter()
         {
-            var initializer = root.AddComponent<BattleSessionInitializer>();
-            initializer.SetCatalog(catalog);
-            Assert.Throws<KeyNotFoundException>(() => initializer.Initialize("pc_hero", 1, 23, "missing", 1));
-            Assert.That(root.transform.childCount, Is.Zero);
+            var initializer = CreateSession(out var heroSlot, out var enemySlot);
+            var error = Assert.Throws<KeyNotFoundException>(() => initializer.Initialize("pc_hero", 1, 23, "missing", 1));
+            Assert.That(error.Message, Does.Contain(battleCatalog.name).And.Contain("Monsters").And.Contain("missing"));
+            Assert.That(heroSlot.childCount, Is.Zero);
+            Assert.That(enemySlot.childCount, Is.Zero);
             Assert.That(initializer.Character, Is.Null);
         }
 
-        [Test] public void ReimportPreservesAssetIdentityAndData()
+        private BattleSessionInitializer CreateSession(out Transform heroSlot, out Transform enemySlot)
         {
-            CombatantDataImporter.Import();
-            var guid = AssetDatabase.AssetPathToGUID(CombatantDataImporter.AssetPath);
-            var original = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(CombatantDataImporter.AssetPath);
-            CombatantDataImporter.Import();
-            Assert.That(AssetDatabase.AssetPathToGUID(CombatantDataImporter.AssetPath), Is.EqualTo(guid));
-            Assert.That(AssetDatabase.LoadAssetAtPath<CombatantCatalog>(CombatantDataImporter.AssetPath), Is.SameAs(original));
-            Assert.That(original.CharacterLevels.Count, Is.EqualTo(5));
-            Assert.That(original.MonsterLevels.Count, Is.EqualTo(6));
+            heroSlot = new GameObject("HeroSlot").transform;
+            heroSlot.SetParent(root.transform);
+            enemySlot = new GameObject("EnemySlot").transform;
+            enemySlot.SetParent(root.transform);
+
+            var initializer = root.AddComponent<BattleSessionInitializer>();
+            var savedCatalog = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(CombatantDataImporter.AssetPath);
+            battleCatalog = UnityEngine.Object.Instantiate(savedCatalog);
+            initializer.SetCatalog(battleCatalog);
+            initializer.SetSlots(heroSlot, enemySlot);
+            return initializer;
+        }
+
+        [Test] public void SavedCatalogHasInspectorLinksForHeroAndBothMonsters()
+        {
+            var saved = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(CombatantDataImporter.AssetPath);
+            var serialized = new SerializedObject(saved);
+            Assert.That(serialized.FindProperty("charactors").displayName, Is.EqualTo("Charactors"));
+            Assert.That(serialized.FindProperty("monsters").displayName, Is.EqualTo("Monsters"));
+
+            AssertCatalogLink(saved.Characters.Single(entry => entry.Id == "pc_hero"), "Hero_1");
+            AssertCatalogLink(saved.Monsters.Single(entry => entry.Id == "mon_orc_001"), "Orc_1");
+            AssertCatalogLink(saved.Monsters.Single(entry => entry.Id == "mon_gob_001"), "Goblin_1");
+            var prefab = GetBattleViewPrefabProperty(serialized, "charactors", "pc_hero");
+            Assert.That(prefab.displayName, Is.EqualTo("Battle View Prefab"));
+        }
+
+        [Test] public void ChangingOnlyCatalogPrefabChangesSpawnWhilePreservingUnitData()
+        {
+            var initializer = CreateSession(out _, out var enemySlot);
+            var savedOrc = battleCatalog.Monsters.Single(entry => entry.Id == "mon_orc_001");
+            var goblinPrefab = battleCatalog.Monsters.Single(entry => entry.Id == "mon_gob_001").BattleViewPrefab;
+            SetMonsterPrefab("mon_orc_001", goblinPrefab);
+
+            initializer.Initialize("Hero_1", 1, 23f, "Orc_1", 1);
+
+            var enemy = initializer.Monster;
+            Assert.That(enemy.transform.parent, Is.SameAs(enemySlot));
+            Assert.That(enemy.name, Is.EqualTo("Goblin_1(Clone)"));
+            Assert.That(enemy.UnitId, Is.EqualTo("mon_orc_001"));
+            Assert.That(enemy.State.MaxHp, Is.EqualTo(80));
+            Assert.That(enemy.Data, Is.SameAs(savedOrc.AppearanceData));
+            Assert.That(enemy.GetComponent<PixemSaveCharacter>().CharacterData, Is.SameAs(savedOrc.AppearanceData));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void InvalidMonsterPrefabIsDiagnosedBeforeEitherSlotSpawns(bool missingView)
+        {
+            var initializer = CreateSession(out var heroSlot, out var enemySlot);
+            var invalidPrefab = missingView ? new GameObject("MissingViewPrefab") : null;
+            if (invalidPrefab != null) invalidPrefab.transform.SetParent(root.transform);
+            SetMonsterPrefab("mon_orc_001", invalidPrefab);
+
+            var error = Assert.Throws<InvalidOperationException>(
+                () => initializer.Initialize("pc_hero", 1, 23, "mon_orc_001", 1));
+
+            Assert.That(error.Message, Does.Contain(battleCatalog.name)
+                .And.Contain("Monsters").And.Contain("mon_orc_001")
+                .And.Contain(missingView ? "missing root CombatantView" : "missing Battle View Prefab"));
+            Assert.That(heroSlot.childCount, Is.Zero);
+            Assert.That(enemySlot.childCount, Is.Zero);
+        }
+
+        [Test] public void ReimportPreservesAssetIdentityAndManualLinks()
+        {
+            var path = AssetDatabase.GenerateUniqueAssetPath("Assets/CombatantCatalogImportTest.asset");
+            Assert.That(AssetDatabase.CopyAsset(CombatantDataImporter.AssetPath, path), Is.True);
+            try
+            {
+                var guid = AssetDatabase.AssetPathToGUID(path);
+                var stored = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(path);
+                var serialized = new SerializedObject(stored);
+                var orcPrefab = stored.Monsters.Single(entry => entry.Id == "mon_orc_001").BattleViewPrefab;
+                var goblin = stored.Monsters.Single(entry => entry.Id == "mon_gob_001");
+                GetBattleViewPrefabProperty(serialized, "monsters", goblin.Id).objectReferenceValue = orcPrefab;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                stored.SetImportedData(catalog.Characters.ToArray(), catalog.CharacterLevels.ToArray(),
+                    catalog.Monsters.ToArray(), catalog.MonsterLevels.ToArray());
+                EditorUtility.SetDirty(stored);
+                AssetDatabase.SaveAssetIfDirty(stored);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+
+                Assert.That(AssetDatabase.AssetPathToGUID(path), Is.EqualTo(guid));
+                var imported = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(path);
+                Assert.That(imported.CharacterLevels.Count, Is.EqualTo(catalog.CharacterLevels.Count));
+                Assert.That(imported.MonsterLevels.Count, Is.EqualTo(catalog.MonsterLevels.Count));
+                var importedGoblin = imported.Monsters.Single(entry => entry.Id == goblin.Id);
+                Assert.That(importedGoblin.BattleViewPrefab, Is.SameAs(orcPrefab));
+                Assert.That(importedGoblin.AppearanceData, Is.SameAs(goblin.AppearanceData));
+                Assert.That(importedGoblin.BattleKey, Is.EqualTo("Goblin_1"));
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(path);
+            }
+        }
+
+        private void SetMonsterPrefab(string id, GameObject prefab)
+        {
+            var serialized = new SerializedObject(battleCatalog);
+            GetBattleViewPrefabProperty(serialized, "monsters", id).objectReferenceValue = prefab;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static SerializedProperty GetBattleViewPrefabProperty(SerializedObject catalogData, string list, string id)
+        {
+            var entries = catalogData.FindProperty(list);
+            for (var i = 0; i < entries.arraySize; i++)
+            {
+                var entry = entries.GetArrayElementAtIndex(i);
+                if (entry.FindPropertyRelative("id").stringValue == id)
+                    return entry.FindPropertyRelative("battleViewPrefab");
+            }
+
+            throw new AssertionException($"Missing {list} entry '{id}'.");
+        }
+
+        private static void AssertCatalogLink(CombatantDefinition definition, string prefabName)
+        {
+            Assert.That(AssetDatabase.GetAssetPath(definition.BattleViewPrefab), Is.EqualTo($"Assets/Prefabs/{prefabName}.prefab"));
+            Assert.That(definition.AppearanceData, Is.SameAs(definition.BattleViewPrefab.GetComponent<PixemSaveCharacter>().CharacterData));
         }
 
         private const string Header = "character,,,,character_status_by_level,,,,\ncharacter_id,name,,,character_id,level,max_hp,max_stamina,stamina_recovery_per_sec\nstring,string,,,string,int,int,int,float\n";

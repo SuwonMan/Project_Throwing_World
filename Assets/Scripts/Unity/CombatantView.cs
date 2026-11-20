@@ -1,16 +1,122 @@
 using System;
+using System.Collections.Generic;
 using ThrowingWorld.Core;
 using UnityEngine;
 
 namespace ThrowingWorld.Unity
 {
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(Animator), typeof(PixemSaveCharacter))]
     public sealed class CombatantView : MonoBehaviour
     {
+        private const string BodyPath = "Model/Body";
+        private static readonly int Idle = Animator.StringToHash("Base Layer.Idle");
+        private static readonly int Hit = Animator.StringToHash("Base Layer.Hit");
+        private static readonly int Death = Animator.StringToHash("Base Layer.Death");
+        private static readonly int Shoot = Animator.StringToHash("Base Layer.AttackShoot");
+        private static readonly int Slash = Animator.StringToHash("Base Layer.AttackSlash");
+        private static readonly int Magic = Animator.StringToHash("Base Layer.AttackMagic");
+
+        [SerializeField] private bool spriteFacesRight = true;
+        [SerializeField] private Vector3 placementOffset;
+
+        private readonly Queue<int> pendingAttacks = new();
+        private Animator animator;
+        private bool dead;
+
         public Combatant State { get; private set; }
-        public void Initialize(Combatant state)
+        public string UnitId => State?.Id;
+        public PixemCharacterData_SO Data { get; private set; }
+
+        internal string FindPrefabIssue()
+        {
+            if (!gameObject.activeSelf || !enabled)
+                return "The prefab root and CombatantView must be active.";
+
+            var pixem = GetComponent<PixemSaveCharacter>();
+            if (pixem == null || !pixem.enabled)
+                return "Missing or disabled root PixemSaveCharacter.";
+
+            var rootAnimator = GetComponent<Animator>();
+            if (rootAnimator == null || !rootAnimator.enabled || pixem.CharacterAnimator != rootAnimator)
+                return "PixemSaveCharacter.CharacterAnimator must reference the enabled root Animator.";
+            if (rootAnimator.runtimeAnimatorController == null)
+                return "The root Animator has no controller.";
+            if (rootAnimator.runtimeAnimatorController is AnimatorOverrideController overrides &&
+                overrides.runtimeAnimatorController == null)
+                return "The Animator Override Controller has no base controller.";
+
+            var body = transform.Find(BodyPath);
+            if (body == null || !body.gameObject.activeSelf || !body.parent.gameObject.activeSelf ||
+                pixem.Body == null || !pixem.Body.enabled || pixem.Body.transform != body)
+                return $"PixemSaveCharacter.Body must reference an active SpriteRenderer at {BodyPath}.";
+
+            return null;
+        }
+
+        public void Initialize(Combatant state, PixemCharacterData_SO data, bool faceRight)
         {
             if (State != null) throw new InvalidOperationException("CombatantView is already initialized.");
-            State = state ?? throw new ArgumentNullException(nameof(state));
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (data == null) throw new ArgumentNullException(nameof(data));
+
+            var pixem = GetComponent<PixemSaveCharacter>();
+            animator = pixem.CharacterAnimator;
+            pixem.CharacterData = data;
+            pixem.Body.flipX = faceRight != spriteFacesRight;
+            transform.localPosition = placementOffset;
+            State = state;
+            Data = data;
+
+            if (Application.isPlaying)
+                Play(Idle);
+        }
+
+        public void PlayAttack(BattleAttack attack)
+        {
+            if (!CanPlay) return;
+
+            var motion = attack switch
+            {
+                BattleAttack.Shoot => Shoot,
+                BattleAttack.Slash => Slash,
+                BattleAttack.Magic => Magic,
+                _ => throw new ArgumentOutOfRangeException(nameof(attack), attack, null)
+            };
+
+            if (pendingAttacks.Count == 0 && IsIdle)
+                Play(motion);
+            else
+                pendingAttacks.Enqueue(motion);
+        }
+
+        public void PlayHit()
+        {
+            if (CanPlay) Play(Hit);
+        }
+
+        public void PlayDeath()
+        {
+            if (!CanPlay) return;
+
+            dead = true;
+            pendingAttacks.Clear();
+            Play(Death);
+        }
+
+        private bool CanPlay => State != null && !dead && isActiveAndEnabled && Application.isPlaying;
+        private bool IsIdle => animator.GetCurrentAnimatorStateInfo(0).fullPathHash == Idle;
+
+        private void LateUpdate()
+        {
+            if (pendingAttacks.Count > 0 && IsIdle)
+                Play(pendingAttacks.Dequeue());
+        }
+
+        private void Play(int state)
+        {
+            animator.Play(state, 0, 0f);
+            animator.Update(0f);
         }
     }
 }

@@ -1,0 +1,5 @@
+{
+    "name": "ThrowingWorld.PlayMode.Tests",
+    "references": ["ThrowingWorld.Unity", "ThrowingWorld.Core"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

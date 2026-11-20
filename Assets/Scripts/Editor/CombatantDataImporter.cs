@@ -9,13 +9,15 @@ namespace ThrowingWorld.Editor
     public static class CombatantDataImporter
     {
         public const string AssetPath = "Assets/Data/Generated/CombatantCatalog.asset";
+        public const string CharacterCsvPath = "Assets/Data/Charactor.csv";
+        public const string MonsterCsvPath = "Assets/Data/Monster.csv";
 
         [MenuItem("Tools/Throwing World/Import Combatant CSV")]
         public static void Import()
         {
             // Validate both source files completely before touching any existing asset.
-            var characters = CombatantCsvReader.ReadFile("Assets/Data/캐릭터.csv", false);
-            var monsters = CombatantCsvReader.ReadFile("Assets/Data/몬스터.csv", true);
+            var characters = CombatantCsvReader.ReadFile(CharacterCsvPath, false);
+            var monsters = CombatantCsvReader.ReadFile(MonsterCsvPath, true);
             var existing = AssetDatabase.LoadMainAssetAtPath(AssetPath);
             if (existing != null && !(existing is CombatantCatalog)) throw new InvalidOperationException("Unexpected asset type at " + AssetPath);
             var catalog = existing as CombatantCatalog;
@@ -62,10 +64,15 @@ namespace ThrowingWorld.Editor
             {
                 var initializer = root.AddComponent<BattleSessionInitializer>();
                 initializer.SetCatalog(catalog);
+                var heroSlot = new GameObject("HeroSlot").transform;
+                heroSlot.SetParent(root.transform);
+                var enemySlot = new GameObject("EnemySlot").transform;
+                enemySlot.SetParent(root.transform);
+                initializer.SetSlots(heroSlot, enemySlot);
                 // Explicit test input, not a default for a new or continuing run.
                 initializer.Initialize("pc_hero", 1, 23, "mon_gob_001", 1);
                 if (initializer.Character.State.CurrentHp != 23 || initializer.Character.State.CurrentStamina != 100 ||
-                    initializer.Monster.State.CurrentHp != 50 || initializer.Monster.State.CurrentStamina != 50 || root.transform.childCount != 2)
+                    initializer.Monster.State.CurrentHp != 50 || initializer.Monster.State.CurrentStamina != 50 || heroSlot.childCount != 1 || enemySlot.childCount != 1)
                     throw new InvalidOperationException("Combatant creation verification failed.");
                 Debug.Log("Combatant creation verified: character HP 23/50, stamina 100/100; monster HP 50/50, stamina 50/50. Temporary objects removed.");
                 initializer.DisposePartial();

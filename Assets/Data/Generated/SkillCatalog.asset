@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf9b4765d38f7db4b884d30805b21ab7, type: 3}
+  m_Name: SkillCatalog
+  m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.SkillCatalog
+  skills:
+  - id: SK_CARROT
+    displayName: "\uB2F9\uADFC"
+    attackPower: 10
+    initialDurability: 10
+    laneId: 3
+    maxCooldownSec: 1
+    staminaCost: 10
+  - id: SK_RADISH
+    displayName: "\uBB34"
+    attackPower: 5
+    initialDurability: 20
+    laneId: 3
+    maxCooldownSec: 1.5
+    staminaCost: 10
+  - id: SK_POTATO
+    displayName: "\uAC10\uC790"
+    attackPower: 20
+    initialDurability: 5
+    laneId: 3
+    maxCooldownSec: 1
+    staminaCost: 10
+  - id: SK_SWEETPOTATO
+    displayName: "\uACE0\uAD6C\uB9C8"
+    attackPower: 20
+    initialDurability: 20
+    laneId: 3
+    maxCooldownSec: 2
+    staminaCost: 20
+  - id: SK_REDCARROT
+    displayName: "\uBE68\uAC04\uB2F9\uADFC"
+    attackPower: 5
+    initialDurability: 5
+    laneId: 3
+    maxCooldownSec: 0.5
+    staminaCost: 5
+  - id: SK_FRYINGPAN
+    displayName: "\uD6C4\uB77C\uC774\uD32C"
+    attackPower: 10
+    initialDurability: 10
+    laneId: 2
+    maxCooldownSec: 1
+    staminaCost: 10
+  - id: SK_COOKINGPOT
+    displayName: "\uB0C4\uBE44"
+    attackPower: 5
+    initialDurability: 20
+    laneId: 2
+    maxCooldownSec: 1.5
+    staminaCost: 10
+  - id: SK_CASTIRONPAN
+    displayName: "\uBB34\uC1E0\uD32C"
+    attackPower: 20
+    initialDurability: 5
+    laneId: 2
+    maxCooldownSec: 1
+    staminaCost: 10
+  - id: SK_STOCKPOT
+    displayName: "\uB300\uD615\uC1A5"
+    attackPower: 20
+    initialDurability: 20
+    laneId: 2
+    maxCooldownSec: 2
+    staminaCost: 20
+  - id: SK_POTLID
+    displayName: "\uB0C4\uBE44\uB69C\uAED1"
+    attackPower: 5
+    initialDurability: 5
+    laneId: 2
+    maxCooldownSec: 0.5
+    staminaCost: 5
+  - id: SK_WOODLOG
+    displayName: "\uD1B5\uB098\uBB34"
+    attackPower: 10
+    initialDurability: 10
+    laneId: 1
+    maxCooldownSec: 1
+    staminaCost: 10
+  - id: SK_SHRUB
+    displayName: "\uAD00\uBAA9"
+    attackPower: 5
+    initialDurability: 20
+    laneId: 1
+    maxCooldownSec: 1.5
+    staminaCost: 10
+  - id: SK_SPIKEDLOG
+    displayName: "\uAC00\uC2DC\uBC15\uD78C \uD1B5\uB098\uBB34"
+    attackPower: 20
+    initialDurability: 5
+    laneId: 1
+    maxCooldownSec: 1
+    staminaCost: 10
+  - id: SK_TREE
+    displayName: "\uB098\uBB34"
+    attackPower: 20
+    initialDurability: 20
+    laneId: 1
+    maxCooldownSec: 2
+    staminaCost: 20
+  - id: SK_BRANCH
+    displayName: "\uB098\uBB47\uAC00\uC9C0"
+    attackPower: 5
+    initialDurability: 5
+    laneId: 1
+    maxCooldownSec: 0.5
+    staminaCost: 5
+  - id: SK_HOLYRADISH
+    displayName: "\uC131\uC2A4\uB7EC\uC6B4 \uC21C\uBB34"
+    attackPower: 22
+    initialDurability: 22
+    laneId: 1
+    maxCooldownSec: 2
+    staminaCost: 8
