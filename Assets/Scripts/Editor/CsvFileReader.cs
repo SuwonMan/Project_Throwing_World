@@ -9,7 +9,10 @@ namespace ThrowingWorld.Editor
     {
         public static string ReadText(string path)
         {
-            var bytes = File.ReadAllBytes(path);
+            using var source = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var buffer = new MemoryStream();
+            source.CopyTo(buffer);
+            var bytes = buffer.ToArray();
             string text;
             try
             {

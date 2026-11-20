@@ -14,9 +14,16 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Transform enemySlot;
         [SerializeField] private BattleCharacterData previewCharacter;
         [SerializeField] private BattleMonsterData previewMonster;
+        [SerializeField] private CharacterSkillLoadout characterSkillLoadout;
+        [SerializeField] private UIManager skillUI;
+
+        private enum RegenPhase { Inactive, Running, Paused }
+
+        private RegenPhase regenPhase;
 
         public CombatantView Character { get; private set; }
         public CombatantView Monster { get; private set; }
+        public CharacterSkillManager CharacterSkills { get; private set; }
         public BattleViewEvents Events { get; } = new();
 
         private void Start()
@@ -59,6 +66,41 @@ namespace ThrowingWorld.Unity
             enemySlot = enemy;
         }
 
+        public void SetSkillLoadout(CharacterSkillLoadout value)
+        {
+            EnsureNoSession();
+            characterSkillLoadout = value != null ? value : throw new ArgumentNullException(nameof(value));
+        }
+
+        public void SetPaused(bool paused)
+        {
+            if (regenPhase != RegenPhase.Inactive)
+                regenPhase = paused ? RegenPhase.Paused : RegenPhase.Running;
+
+            CharacterSkills?.SetPaused(paused, Time.frameCount);
+            if (skillUI != null) skillUI.Refresh();
+        }
+
+        private bool CanTickRegen =>
+            regenPhase == RegenPhase.Running && Character != null && Monster != null &&
+            Character.State.CurrentHp > 0f && Monster.State.CurrentHp > 0f;
+
+        private void FixedUpdate()
+        {
+            if (!CanTickRegen) return;
+
+            var monster = Monster;
+            Character.State.TickRegen(Time.fixedDeltaTime);
+            if (Monster == monster && CanTickRegen)
+                monster.State.TickRegen(Time.fixedDeltaTime);
+        }
+
+        private void LateUpdate()
+        {
+            CharacterSkills?.TickCooldowns(Time.deltaTime, Time.frameCount);
+            if (skillUI != null) skillUI.Refresh();
+        }
+
         public void Validate()
         {
             if (catalog == null) throw new InvalidOperationException("A converted CombatantCatalog is required.");
@@ -82,6 +124,10 @@ namespace ThrowingWorld.Unity
 
             var heroState = catalog.LoadCharacter(character, characterLevel, currentHp).CreateCombatant();
             var enemyState = catalog.LoadMonster(monster, monsterLevel).CreateCombatant();
+            if (skillUI != null && characterSkillLoadout == null)
+                throw new InvalidOperationException("Battle skill UI requires a CharacterSkillLoadout.");
+
+            var definitions = characterSkillLoadout != null ? characterSkillLoadout.ResolveSkills() : null;
 
             try
             {
@@ -91,6 +137,15 @@ namespace ThrowingWorld.Unity
                 Events.Hit += OnHit;
                 Events.Died += OnDied;
                 Events.BattleEnded += DisposePartial;
+                if (definitions != null)
+                {
+                    CharacterSkills = new CharacterSkillManager(heroState, Array.ConvertAll(definitions,
+                        skill => new SkillSlotSettings(skill.StaminaCost, skill.MaxCooldownSec)));
+                    CharacterSkills.StartBattle(Time.frameCount);
+                    if (skillUI != null) skillUI.Bind(Character.State, Monster.State, CharacterSkills, definitions);
+                }
+
+                regenPhase = RegenPhase.Running;
             }
             catch
             {
@@ -133,10 +188,16 @@ namespace ThrowingWorld.Unity
 
         public void DisposePartial()
         {
+            regenPhase = RegenPhase.Inactive;
+
             Events.Attacked -= OnAttacked;
             Events.Hit -= OnHit;
             Events.Died -= OnDied;
             Events.BattleEnded -= DisposePartial;
+
+            CharacterSkills?.Stop();
+            CharacterSkills = null;
+            if (skillUI != null) skillUI.Unbind();
 
             if (Character != null) Release(Character.gameObject);
             if (Monster != null) Release(Monster.gameObject);
@@ -159,7 +220,18 @@ namespace ThrowingWorld.Unity
 
         private void OnAttacked(string unitId, BattleAttack attack) => FindView(unitId)?.PlayAttack(attack);
         private void OnHit(string unitId) => FindView(unitId)?.PlayHit();
-        private void OnDied(string unitId) => FindView(unitId)?.PlayDeath();
+        private void OnDied(string unitId)
+        {
+            var view = FindView(unitId);
+            if (view == null) return;
+            regenPhase = RegenPhase.Inactive;
+            if (view == Character)
+            {
+                CharacterSkills?.MarkOwnerDefeated();
+                if (skillUI != null) skillUI.Refresh();
+            }
+            view.PlayDeath();
+        }
         private void OnDisable() => DisposePartial();
 
         private static void Release(GameObject instance)

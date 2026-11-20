@@ -48,7 +48,7 @@ namespace ThrowingWorld.Unity
             {
                 foreach (var skill in skills)
                 {
-                    if (skill.Id == skillId)
+                    if (skill != null && skill.Id == skillId)
                     {
                         definition = skill;
                         return true;

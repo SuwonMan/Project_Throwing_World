@@ -16,6 +16,15 @@ namespace ThrowingWorld.Editor
         private const string LaneColumn = "skill_lane";
         private const string CooldownColumn = "skill_cooldown";
         private const string CostColumn = "skill_cost";
+        private static readonly (string Name, string Type)[] ResourceColumns =
+        {
+            (IdColumn, "string"),
+            ("projectile_sprite_id", "string"),
+            ("skill_cast_sound_id", "string"),
+            ("skill_cast_effect_id", "string"),
+            ("skill_unlock_description", "string"),
+            ("skill_description", "string")
+        };
 
         public static SkillDefinition[] ReadFiles(string masterPath, string statusPath)
         {
@@ -59,8 +68,36 @@ namespace ThrowingWorld.Editor
             return skills;
         }
 
+        public static List<(int Line, string[] Values)> ReadResources(string masterPath, string resourcePath)
+        {
+            var masterIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (line, values) in ReadRecords(masterPath, new[] { (IdColumn, "string") }, true))
+            {
+                if (!masterIds.Add(values[0]))
+                    throw Error(masterPath, line, IdColumn, $"Duplicate ID '{values[0]}'.");
+            }
+
+            var resourceIds = new HashSet<string>(StringComparer.Ordinal);
+            var resources = new List<(int Line, string[] Values)>();
+            foreach (var (line, values) in ReadRecords(resourcePath, ResourceColumns, true))
+            {
+                var id = values[0];
+                if (!resourceIds.Add(id))
+                    throw Error(resourcePath, line, IdColumn, $"Duplicate ID '{id}'.");
+                if (!masterIds.Contains(id))
+                    throw Error(resourcePath, line, IdColumn, $"ID '{id}' is missing from {Path.GetFileName(masterPath)}.");
+                resources.Add((line, values));
+            }
+
+            return resources;
+        }
+
         private static IEnumerable<(int Line, string[] Values)> ReadRecords(
             string path, params (string Name, string Type)[] requiredColumns)
+            => ReadRecords(path, requiredColumns, false);
+
+        private static IEnumerable<(int Line, string[] Values)> ReadRecords(
+            string path, (string Name, string Type)[] requiredColumns, bool validateFullRows)
         {
             List<(int Line, List<string> Fields)> rows;
             try
@@ -73,7 +110,8 @@ namespace ThrowingWorld.Editor
                 throw new FormatException($"{Path.GetFileName(path)}: {ex.Message}", ex);
             }
 
-            if (rows.Count < 3)
+            if (rows.Count < 3 || (validateFullRows && (rows[1].Line != 2 || rows[2].Line != 3 ||
+                (rows.Count > 3 && rows[3].Line != 4))))
                 throw new FormatException($"{Path.GetFileName(path)}: expected header, description and type rows on lines 1–3.");
 
             var header = rows[0].Fields;
@@ -92,23 +130,39 @@ namespace ThrowingWorld.Editor
                 indices[i] = columnIndex;
             }
 
+            if (validateFullRows)
+            {
+                ValidateRowWidth(path, rows[1].Line, rows[1].Fields.Count, header.Count);
+                ValidateRowWidth(path, rows[2].Line, types.Count, header.Count);
+            }
+
             for (var rowIndex = 3; rowIndex < rows.Count; rowIndex++)
             {
                 var (line, fields) = rows[rowIndex];
                 if (fields.Count == 1 && string.IsNullOrWhiteSpace(fields[0]))
                     continue;
+                if (validateFullRows)
+                    ValidateRowWidth(path, line, fields.Count, header.Count);
 
                 var values = new string[indices.Length];
                 for (var i = 0; i < indices.Length; i++)
                 {
                     var columnIndex = indices[i];
-                    if (columnIndex >= fields.Count || string.IsNullOrWhiteSpace(fields[columnIndex]))
+                    if (columnIndex >= fields.Count ||
+                        ((!validateFullRows || requiredColumns[i].Name == IdColumn) &&
+                        string.IsNullOrWhiteSpace(fields[columnIndex])))
                         throw Error(path, line, requiredColumns[i].Name, "Missing required value.");
                     values[i] = fields[columnIndex];
                 }
 
                 yield return (line, values);
             }
+        }
+
+        private static void ValidateRowWidth(string path, int line, int actual, int expected)
+        {
+            if (actual != expected)
+                throw new FormatException($"{Path.GetFileName(path)} line {line}: expected {expected} fields, got {actual}.");
         }
 
         private static int ReadInt(string path, int line, string column, string value, int min, int max)

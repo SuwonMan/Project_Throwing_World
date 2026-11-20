@@ -56,6 +56,69 @@ namespace ThrowingWorld.Tests
             Assert.That(first.CurrentStamina, Is.EqualTo(60));
             Assert.That(data.CreateCombatant(), Is.Not.SameAs(first));
         }
+        [Test]
+        public void StaminaRecoveryAppliesElapsedIntervalsAndDiscardsTimeAtMaximum()
+        {
+            var state = new Combatant("hero", 50f, 50f, 10f, 2f);
+            var changes = new List<float>();
+            state.StaminaChanged += combatant => changes.Add(combatant.CurrentStamina);
+
+            state.TickRegen(4f);
+            Assert.That(changes, Is.Empty);
+            Assert.That(state.TrySpendStamina(3f), Is.True);
+            state.TickRegen(1.6f);
+            Assert.That(state.CurrentStamina, Is.EqualTo(10f));
+
+            Assert.That(state.TrySpendStamina(0.5f), Is.True);
+            state.TickRegen(0.4f);
+            Assert.That(state.CurrentStamina, Is.EqualTo(9.5f));
+            state.TickRegen(0.1f);
+            Assert.That(state.CurrentStamina, Is.EqualTo(10f));
+            Assert.That(changes, Is.EqualTo(new[] { 7f, 10f, 9.5f, 10f }));
+        }
+
+        [Test]
+        public void FractionalRateKeepsPartialTimeAfterSpendingAndRecoveringBelowMaximum()
+        {
+            var state = new Combatant("monster", 50f, 50f, 10f, 0.5f);
+            Assert.That(state.TrySpendStamina(2f), Is.True);
+
+            state.TickRegen(1.5f);
+            Assert.That(state.CurrentStamina, Is.EqualTo(8f));
+            Assert.That(state.TrySpendStamina(1.25f), Is.True);
+            state.TickRegen(0.5f);
+            Assert.That(state.CurrentStamina, Is.EqualTo(7.75f));
+
+            state.TickRegen(2.5f);
+            Assert.That(state.CurrentStamina, Is.EqualTo(8.75f));
+            state.TickRegen(1.5f);
+            Assert.That(state.CurrentStamina, Is.EqualTo(9.75f));
+        }
+
+        [Test]
+        public void ZeroRateDeadCombatantsAndInvalidElapsedTimeDoNotRecoverStamina()
+        {
+            var zeroRate = new Combatant("zero", 50f, 50f, 10f, 0f);
+            var dead = new Combatant("dead", 50f, 0f, 10f, 2f);
+            foreach (var state in new[] { zeroRate, dead })
+            {
+                Assert.That(state.TrySpendStamina(1f), Is.True);
+                state.StaminaChanged += _ => Assert.Fail("Stamina recovered while recovery was disabled.");
+                state.TickRegen(100f);
+                Assert.That(state.CurrentStamina, Is.EqualTo(9f));
+            }
+
+            var alive = new Combatant("alive", 50f, 50f, 10f, 2f);
+            Assert.That(alive.TrySpendStamina(1f), Is.True);
+            alive.TickRegen(0.25f);
+            foreach (var deltaTime in new[] { 0f, -1f, float.NaN, float.PositiveInfinity })
+                alive.TickRegen(deltaTime);
+            Assert.That(alive.CurrentStamina, Is.EqualTo(9f));
+            alive.TickRegen(0.25f);
+            Assert.That(alive.CurrentStamina, Is.EqualTo(10f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new Combatant("invalid", 50f, 50f, 10f, -1f));
+        }
+
         [Test] public void UnknownOrMissingLevelFailsWithoutFallback()
         {
             Assert.Throws<KeyNotFoundException>(() => catalog.LoadCharacter("pc_hidden", 1, 1));
@@ -89,6 +152,35 @@ namespace ThrowingWorld.Tests
             Assert.That(heroSlot.childCount, Is.Zero);
             Assert.That(enemySlot.childCount, Is.Zero);
             Assert.That(initializer.Character, Is.Null);
+        }
+
+        [Test] public void InvalidLoadoutReportsActiveSlotsAndDoesNotStartTheSession()
+        {
+            var initializer = CreateSession(out var heroSlot, out var enemySlot);
+            var loadout = ScriptableObject.CreateInstance<CharacterSkillLoadout>();
+            try
+            {
+                var data = new SerializedObject(loadout);
+                data.FindProperty("catalog").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<SkillCatalog>(SkillDataImporter.AssetPath);
+                var ids = data.FindProperty("skillIds");
+                ids.GetArrayElementAtIndex(0).stringValue = "SK_CARROT";
+                ids.GetArrayElementAtIndex(1).stringValue = "SK_MISSING";
+                data.ApplyModifiedPropertiesWithoutUndo();
+                initializer.SetSkillLoadout(loadout);
+
+                var error = Assert.Throws<InvalidOperationException>(
+                    () => initializer.Initialize("pc_hero", 1, 23, "mon_gob_001", 1));
+                Assert.That(error.Message, Does.Contain("Slot 2 (skill_id 'SK_MISSING')")
+                    .And.Contain("Slot 3 (skill_id '')").And.Not.Contain("Slot 4"));
+                Assert.That(initializer.CharacterSkills, Is.Null);
+                Assert.That(heroSlot.childCount, Is.Zero);
+                Assert.That(enemySlot.childCount, Is.Zero);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(loadout);
+            }
         }
 
         private BattleSessionInitializer CreateSession(out Transform heroSlot, out Transform enemySlot)
