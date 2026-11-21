@@ -239,7 +239,7 @@ namespace ThrowingWorld.Editor
             }
             else
             {
-                expectedPath = $"{spriteFolder}/SK_{spriteId.Substring(SpritePrefix.Length)}.png";
+                expectedPath = $"{spriteFolder}/{spriteId}.png";
                 if (pngPaths.Contains(expectedPath) && File.Exists(expectedPath))
                 {
                     var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(expectedPath);

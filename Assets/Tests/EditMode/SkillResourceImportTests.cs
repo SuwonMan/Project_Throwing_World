@@ -36,7 +36,7 @@ namespace ThrowingWorld.Tests
             masterPath = folder + "/Skill_Master.csv";
             resourcePath = folder + "/Skill_Resource.csv";
             catalogPath = folder + "/SkillResourceCatalog.asset";
-            spritePath = folder + "/SK_CARROT.png";
+            spritePath = folder + "/SPR_CARROT.png";
             File.WriteAllText(masterPath, "skill_id\nID\nstring\nSK_A\nSK_B\n", new UTF8Encoding(true));
         }
 
@@ -50,7 +50,7 @@ namespace ThrowingWorld.Tests
         public void ImportsExactMappingAndPreservesCsvStrings()
         {
             var guid = WriteSpritePng(spritePath);
-            var unlistedPath = folder + "/SK_UNLISTED.png";
+            var unlistedPath = folder + "/SPR_UNLISTED.png";
             WriteSpritePng(unlistedPath);
             var importer = (TextureImporter)AssetImporter.GetAtPath(spritePath);
             var settings = new TextureImporterSettings();
@@ -95,6 +95,36 @@ namespace ThrowingWorld.Tests
         }
 
         [Test]
+        public void LegacySkFilenameIsNotUsedForSprId()
+        {
+            WriteSpritePng(folder + "/SK_CARROT.png");
+            LogAssert.Expect(LogType.Warning, "Skill_Resource.csv line 4, skill_id 'SK_A', " +
+                $"projectile_sprite_id 'SPR_CARROT': PNG file not found. Expected path: '{spritePath}'.");
+
+            var catalog = Import(Header + ValidRow);
+
+            Assert.That(FindEntry(catalog, "SK_A").ProjectileSprite, Is.Null);
+            Assert.That(catalog.GetProjectileSpriteOrDefault("SK_A"), Is.SameAs(catalog.DefaultProjectileSprite));
+        }
+
+        [Test]
+        public void ProjectCatalogReferencesMatchRenamedSpriteAssets()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<SkillResourceCatalog>(SkillResourceImporter.AssetPath);
+            Assert.That(catalog, Is.Not.Null);
+            Assert.That(catalog.Entries, Is.Not.Empty);
+            foreach (var entry in catalog.Entries)
+            {
+                var expectedPath = $"{SkillResourceImporter.SpriteFolder}/{entry.ProjectileSpriteId}.png";
+                Assert.That(entry.ProjectileSpriteId, Does.StartWith("SPR_"));
+                Assert.That(entry.ProjectileSprite, Is.Not.Null, entry.SkillId);
+                Assert.That(AssetDatabase.GetAssetPath(entry.ProjectileSprite), Is.EqualTo(expectedPath), entry.SkillId);
+                Assert.That(Resources.Load<Sprite>($"Skills/Sprites/{entry.ProjectileSpriteId}"),
+                    Is.SameAs(entry.ProjectileSprite), entry.SkillId);
+            }
+        }
+
+        [Test]
         public void EmptyAndInvalidIdsPreserveEntriesAndReturnTheSharedDefault()
         {
             WriteSpritePng(spritePath);
@@ -124,7 +154,7 @@ namespace ThrowingWorld.Tests
             var defaultGuid = AssetDatabase.AssetPathToGUID(folder + "/" + DefaultName);
 
             // Retain the originally linked Sprite in the project while the exact path is missing.
-            var movedPath = folder + "/SK_OTHER.png";
+            var movedPath = folder + "/SPR_OTHER.png";
             Assert.That(AssetDatabase.MoveAsset(spritePath, movedPath), Is.Empty);
             LogAssert.Expect(LogType.Warning, "Skill_Resource.csv line 4, skill_id 'SK_A', " +
                 $"projectile_sprite_id 'SPR_CARROT': PNG file not found. Expected path: '{spritePath}'.");
