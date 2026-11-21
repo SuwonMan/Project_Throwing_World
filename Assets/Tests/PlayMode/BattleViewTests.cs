@@ -11,6 +11,51 @@ namespace ThrowingWorld.Tests
     public sealed class BattleViewTests
     {
         [UnityTest]
+        public IEnumerator HeroHitboxStaysAtSlotAcrossAnimationAndFacing()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            var session = UnityEngine.Object.FindFirstObjectByType<BattleSessionInitializer>();
+            var hero = session.Character;
+            var slot = hero.transform.parent;
+            Assert.That(slot.localScale, Is.EqualTo(Vector3.one));
+            Assert.That(hero.transform.localScale, Is.EqualTo(Vector3.one));
+            Assert.That(hero.transform.Find("Model").localScale, Is.EqualTo(Vector3.one * (64f / 22f)));
+            Assert.That(hero.GetComponents<BoxCollider2D>().Length, Is.EqualTo(1));
+            var hitbox = hero.GetComponent<BoxCollider2D>();
+            Assert.That(hitbox.enabled && hitbox.isTrigger, Is.True);
+            Assert.That(hitbox.size, Is.EqualTo(new Vector2(1f, 2f)));
+            Assert.That(hitbox.offset, Is.EqualTo(new Vector2(0f, 1f)));
+            Assert.That(session.Monster.transform.lossyScale, Is.EqualTo(Vector3.one * 3.5f));
+            Assert.That(session.Monster.transform.Find("Model").localScale, Is.EqualTo(Vector3.one));
+
+            var animator = hero.GetComponent<Animator>();
+            var body = hero.GetComponent<PixemSaveCharacter>().Body;
+            var initialFlip = body.flipX;
+            foreach (var motion in new[] { "Idle", "AttackShoot", "AttackSlash", "AttackMagic" })
+            {
+                foreach (var flip in new[] { false, true })
+                {
+                    body.flipX = flip;
+                    for (var frame = 0; frame < 12; frame++)
+                    {
+                        animator.Play("Base Layer." + motion, 0, frame / 12f);
+                        animator.Update(0f);
+                        Physics2D.SyncTransforms();
+                        var bounds = hitbox.bounds;
+                        Assert.That(bounds.size.x, Is.EqualTo(1f).Within(0.01f));
+                        Assert.That(bounds.size.y, Is.EqualTo(2f).Within(0.01f));
+                        Assert.That(bounds.center.x, Is.EqualTo(slot.position.x).Within(0.01f));
+                        Assert.That(bounds.min.y, Is.EqualTo(slot.position.y).Within(0.01f));
+                        yield return null;
+                    }
+                }
+            }
+            body.flipX = initialFlip;
+            session.Events.EndBattle();
+        }
+
+        [UnityTest]
         public IEnumerator BattleSceneSpawnsAndRoutesMotionsByUnitId()
         {
             yield return SceneManager.LoadSceneAsync("Battle");

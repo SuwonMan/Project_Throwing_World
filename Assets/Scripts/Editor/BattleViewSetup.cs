@@ -56,6 +56,12 @@ namespace ThrowingWorld.Editor
                 if (modified)
                     contents.AddComponent<CombatantView>();
 
+                if (key == "Hero_1")
+                {
+                    ConfigureHeroGeometry(contents);
+                    modified = true;
+                }
+
                 var contentsPixem = contents.GetComponent<PixemSaveCharacter>();
                 if (contentsPixem.CharacterAnimator.runtimeAnimatorController != overrides)
                 {
@@ -87,6 +93,23 @@ namespace ThrowingWorld.Editor
             serialized.FindProperty("combatantId").stringValue = unitId;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return data;
+        }
+
+        private static void ConfigureHeroGeometry(GameObject root)
+        {
+            var model = root.transform.Find("Model");
+            if (model == null || model.Find("Body") == null)
+                throw new InvalidOperationException("Hero_1 requires the existing Model/Body hierarchy.");
+
+            root.transform.localScale = Vector3.one;
+            // Idle_0: 22 opaque pixels at 32 PPU, scaled to a two-unit standing height.
+            model.localScale = Vector3.one * (64f / 22f);
+            if (!root.TryGetComponent<BoxCollider2D>(out var hitbox))
+                hitbox = root.AddComponent<BoxCollider2D>();
+            hitbox.size = new Vector2(1f, 2f);
+            hitbox.offset = new Vector2(0f, 1f);
+            hitbox.isTrigger = true;
+            hitbox.enabled = true;
         }
 
         private static void ConfigureCatalog(BattleCharacterData hero, BattleMonsterData orc, BattleMonsterData goblin)
@@ -372,7 +395,11 @@ namespace ThrowingWorld.Editor
         private static Transform ConfigureSlot(Transform parent, Camera camera, string name, float viewportX)
         {
             var existing = parent.Find(name);
-            if (existing != null) return existing;
+            if (existing != null)
+            {
+                if (name == "HeroSlot") existing.localScale = Vector3.one;
+                return existing;
+            }
 
             const float referenceAspect = 1920f / 1080f;
             const float groundY = 0.35f; // Viewport coordinates start at the bottom of the screen.
@@ -382,7 +409,7 @@ namespace ThrowingWorld.Editor
                 + camera.transform.forward * -camera.transform.position.z
                 + camera.transform.right * ((2f * viewportX - 1f) * camera.orthographicSize * referenceAspect)
                 + camera.transform.up * ((2f * groundY - 1f) * camera.orthographicSize);
-            slot.localScale = Vector3.one * 3.5f;
+            slot.localScale = Vector3.one * (name == "HeroSlot" ? 1f : 3.5f);
             return slot;
         }
     }
