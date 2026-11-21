@@ -28,16 +28,17 @@ namespace ThrowingWorld.Editor
             var material = AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath) ??
                 throw new InvalidOperationException("Could not load the URP 2D sprite material.");
             var controller = ConfigureController();
-            var hero = ConfigurePrefab<BattleCharacterData>("Hero_1", "pc_hero", material, controller);
-            var orc = ConfigurePrefab<BattleMonsterData>("Orc_1", "mon_orc_001", material, controller);
-            var goblin = ConfigurePrefab<BattleMonsterData>("Goblin_1", "mon_gob_001", material, controller);
+            var hero = ConfigurePrefab<BattleCharacterData>("Hero_1", "pc_hero", material, controller, 22f);
+            var orc = ConfigurePrefab<BattleMonsterData>("Orc_1", "mon_orc_001", material, controller, 23f);
+            var goblin = ConfigurePrefab<BattleMonsterData>("Goblin_1", "mon_gob_001", material, controller, 21f);
             ConfigureCatalog(hero, orc, goblin);
             ConfigureScene(hero, orc, material);
             AssetDatabase.SaveAssets();
             Debug.Log("Battle views configured for Hero_1, Orc_1 and Goblin_1.");
         }
 
-        private static T ConfigurePrefab<T>(string key, string unitId, Material material, AnimatorController controller)
+        private static T ConfigurePrefab<T>(string key, string unitId, Material material, AnimatorController controller,
+            float idleHeightPixels)
             where T : PixemCharacterData_SO
         {
             var path = $"Assets/Prefabs/{key}.prefab";
@@ -56,11 +57,8 @@ namespace ThrowingWorld.Editor
                 if (modified)
                     contents.AddComponent<CombatantView>();
 
-                if (key == "Hero_1")
-                {
-                    ConfigureHeroGeometry(contents);
-                    modified = true;
-                }
+                ConfigureCombatantGeometry(contents, idleHeightPixels);
+                modified = true;
 
                 var contentsPixem = contents.GetComponent<PixemSaveCharacter>();
                 if (contentsPixem.CharacterAnimator.runtimeAnimatorController != overrides)
@@ -95,15 +93,15 @@ namespace ThrowingWorld.Editor
             return data;
         }
 
-        private static void ConfigureHeroGeometry(GameObject root)
+        private static void ConfigureCombatantGeometry(GameObject root, float idleHeightPixels)
         {
             var model = root.transform.Find("Model");
             if (model == null || model.Find("Body") == null)
-                throw new InvalidOperationException("Hero_1 requires the existing Model/Body hierarchy.");
+                throw new InvalidOperationException($"{root.name} requires the existing Model/Body hierarchy.");
 
             root.transform.localScale = Vector3.one;
-            // Idle_0: 22 opaque pixels at 32 PPU, scaled to a two-unit standing height.
-            model.localScale = Vector3.one * (64f / 22f);
+            // Measured Idle_0 opaque height at 32 PPU, scaled to a two-unit standing height.
+            model.localScale = Vector3.one * (64f / idleHeightPixels);
             if (!root.TryGetComponent<BoxCollider2D>(out var hitbox))
                 hitbox = root.AddComponent<BoxCollider2D>();
             hitbox.size = new Vector2(1f, 2f);
@@ -397,7 +395,7 @@ namespace ThrowingWorld.Editor
             var existing = parent.Find(name);
             if (existing != null)
             {
-                if (name == "HeroSlot") existing.localScale = Vector3.one;
+                existing.localScale = Vector3.one;
                 return existing;
             }
 
@@ -409,7 +407,7 @@ namespace ThrowingWorld.Editor
                 + camera.transform.forward * -camera.transform.position.z
                 + camera.transform.right * ((2f * viewportX - 1f) * camera.orthographicSize * referenceAspect)
                 + camera.transform.up * ((2f * groundY - 1f) * camera.orthographicSize);
-            slot.localScale = Vector3.one * (name == "HeroSlot" ? 1f : 3.5f);
+            slot.localScale = Vector3.one;
             return slot;
         }
     }

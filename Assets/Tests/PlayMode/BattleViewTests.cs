@@ -11,26 +11,33 @@ namespace ThrowingWorld.Tests
     public sealed class BattleViewTests
     {
         [UnityTest]
-        public IEnumerator HeroHitboxStaysAtSlotAcrossAnimationAndFacing()
+        public IEnumerator CombatantHitboxesStayAtSlotsAcrossAnimationAndFacing()
         {
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return null;
             var session = UnityEngine.Object.FindFirstObjectByType<BattleSessionInitializer>();
-            var hero = session.Character;
-            var slot = hero.transform.parent;
+            yield return AssertHitboxAcrossMotions(session.Character, 22f);
+            yield return AssertHitboxAcrossMotions(session.Monster, 23f);
+            session.Events.EndBattle();
+            yield return null;
+            session.Initialize("pc_hero", 1, 23, "mon_gob_001", 1);
+            yield return AssertHitboxAcrossMotions(session.Monster, 21f);
+            session.Events.EndBattle();
+        }
+
+        private static IEnumerator AssertHitboxAcrossMotions(CombatantView view, float idleHeightPixels)
+        {
+            var slot = view.transform.parent;
             Assert.That(slot.localScale, Is.EqualTo(Vector3.one));
-            Assert.That(hero.transform.localScale, Is.EqualTo(Vector3.one));
-            Assert.That(hero.transform.Find("Model").localScale, Is.EqualTo(Vector3.one * (64f / 22f)));
-            Assert.That(hero.GetComponents<BoxCollider2D>().Length, Is.EqualTo(1));
-            var hitbox = hero.GetComponent<BoxCollider2D>();
+            Assert.That(view.transform.localScale, Is.EqualTo(Vector3.one));
+            Assert.That(view.transform.Find("Model").localScale, Is.EqualTo(Vector3.one * (64f / idleHeightPixels)));
+            Assert.That(view.GetComponents<BoxCollider2D>().Length, Is.EqualTo(1));
+            var hitbox = view.GetComponent<BoxCollider2D>();
             Assert.That(hitbox.enabled && hitbox.isTrigger, Is.True);
             Assert.That(hitbox.size, Is.EqualTo(new Vector2(1f, 2f)));
             Assert.That(hitbox.offset, Is.EqualTo(new Vector2(0f, 1f)));
-            Assert.That(session.Monster.transform.lossyScale, Is.EqualTo(Vector3.one * 3.5f));
-            Assert.That(session.Monster.transform.Find("Model").localScale, Is.EqualTo(Vector3.one));
-
-            var animator = hero.GetComponent<Animator>();
-            var body = hero.GetComponent<PixemSaveCharacter>().Body;
+            var animator = view.GetComponent<Animator>();
+            var body = view.GetComponent<PixemSaveCharacter>().Body;
             var initialFlip = body.flipX;
             foreach (var motion in new[] { "Idle", "AttackShoot", "AttackSlash", "AttackMagic" })
             {
@@ -52,7 +59,6 @@ namespace ThrowingWorld.Tests
                 }
             }
             body.flipX = initialFlip;
-            session.Events.EndBattle();
         }
 
         [UnityTest]
