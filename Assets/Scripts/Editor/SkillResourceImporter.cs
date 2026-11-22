@@ -38,10 +38,7 @@ namespace ThrowingWorld.Editor
             if ((existing != null && !(existing is SkillResourceCatalog)) || (existing == null && File.Exists(assetPath)))
                 throw new InvalidOperationException("Expected an available path or a SkillResourceCatalog at " + assetPath);
 
-            var defaultPath = $"{spriteFolder}/{DefaultFileName}";
-            EnsureDefaultPng(defaultPath);
-            var pngPaths = FindPngPaths(spriteFolder);
-            var defaultSprite = ImportSprites(pngPaths, defaultPath);
+            var defaultSprite = PrepareSprites(spriteFolder, out var pngPaths);
 
             var entries = new SkillResourceEntry[records.Count];
             var connected = 0;
@@ -75,6 +72,14 @@ namespace ThrowingWorld.Editor
                 throw new IOException($"Could not save the skill resource catalog at '{assetPath}'.");
             Debug.Log($"Skill resource import complete: {entries.Length} records, {connected} Sprites linked, " +
                 $"{entries.Length - connected} missing. Saved to {assetPath}.");
+        }
+
+        internal static Sprite PrepareSprites(string spriteFolder, out HashSet<string> pngPaths)
+        {
+            var defaultPath = $"{spriteFolder}/{DefaultFileName}";
+            EnsureDefaultPng(defaultPath);
+            pngPaths = FindPngPaths(spriteFolder);
+            return ImportSprites(pngPaths, defaultPath);
         }
 
         private static HashSet<string> FindPngPaths(string spriteFolder)
@@ -223,8 +228,8 @@ namespace ThrowingWorld.Editor
                 importer.textureCompression == TextureImporterCompression.Uncompressed;
         }
 
-        private static Sprite ResolveSprite(string csvPath, int line, string skillId, string spriteId, string spriteFolder,
-            HashSet<string> pngPaths)
+        internal static Sprite ResolveSprite(string csvPath, int line, string skillId, string spriteId, string spriteFolder,
+            HashSet<string> pngPaths, string idColumn = "skill_id")
         {
             string reason;
             string expectedPath = null;
@@ -254,7 +259,7 @@ namespace ThrowingWorld.Editor
             }
 
             var pathHint = expectedPath == null ? "" : $" Expected path: '{expectedPath}'.";
-            Debug.LogWarning($"{Path.GetFileName(csvPath)} line {line}, skill_id '{skillId}', " +
+            Debug.LogWarning($"{Path.GetFileName(csvPath)} line {line}, {idColumn} '{skillId}', " +
                 $"projectile_sprite_id '{spriteId}': {reason}.{pathHint}");
             return null;
         }

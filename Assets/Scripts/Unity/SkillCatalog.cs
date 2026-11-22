@@ -14,6 +14,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private int laneId;
         [SerializeField] private float maxCooldownSec;
         [SerializeField] private float staminaCost;
+        [SerializeField] private string projectileId;
 
         public string Id => id;
         public string DisplayName => displayName;
@@ -22,9 +23,16 @@ namespace ThrowingWorld.Unity
         public int LaneId => laneId;
         public float MaxCooldownSec => maxCooldownSec;
         public float StaminaCost => staminaCost;
+        public string ProjectileId => projectileId;
 
         public SkillDefinition(string id, string displayName, int attackPower, int initialDurability,
             int laneId, float maxCooldownSec, float staminaCost)
+            : this(id, displayName, attackPower, initialDurability, laneId, maxCooldownSec, staminaCost, null)
+        {
+        }
+
+        public SkillDefinition(string id, string displayName, int attackPower, int initialDurability,
+            int laneId, float maxCooldownSec, float staminaCost, string projectileId)
         {
             this.id = id;
             this.displayName = displayName;
@@ -33,6 +41,7 @@ namespace ThrowingWorld.Unity
             this.laneId = laneId;
             this.maxCooldownSec = maxCooldownSec;
             this.staminaCost = staminaCost;
+            this.projectileId = projectileId;
         }
     }
 

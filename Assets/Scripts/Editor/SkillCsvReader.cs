@@ -26,15 +26,20 @@ namespace ThrowingWorld.Editor
             ("skill_description", "string")
         };
 
-        public static SkillDefinition[] ReadFiles(string masterPath, string statusPath)
+        public static SkillDefinition[] ReadFiles(string masterPath, string statusPath, string projectilePath)
         {
+            var projectileIds = ProjectileCsvReader.ReadIds(projectilePath);
+            var skillProjectiles = new Dictionary<string, string>(StringComparer.Ordinal);
             var names = new Dictionary<string, string>(StringComparer.Ordinal);
             var masterIds = new List<string>();
-            foreach (var (line, values) in ReadRecords(masterPath, (IdColumn, "string"), (NameColumn, "string")))
+            foreach (var (line, values) in ReadRecords(masterPath, (IdColumn, "string"), (NameColumn, "string"), ("projectile_id", "string")))
             {
                 var id = values[0];
                 if (!names.TryAdd(id, values[1]))
                     throw Error(masterPath, line, IdColumn, $"Duplicate ID '{id}'.");
+                if (!projectileIds.Contains(values[2]))
+                    throw Error(masterPath, line, "projectile_id", $"ID '{values[2]}' is missing from {Path.GetFileName(projectilePath)}.");
+                skillProjectiles.Add(id, values[2]);
                 masterIds.Add(id);
             }
 
@@ -54,7 +59,7 @@ namespace ThrowingWorld.Editor
                 var laneId = ReadInt(statusPath, line, LaneColumn, values[3], 1, 3);
                 var cooldown = ReadNonNegativeFloat(statusPath, line, CooldownColumn, values[4]);
                 var cost = ReadNonNegativeFloat(statusPath, line, CostColumn, values[5]);
-                definitions.Add(id, new SkillDefinition(id, name, attackPower, durability, laneId, cooldown, cost));
+                definitions.Add(id, new SkillDefinition(id, name, attackPower, durability, laneId, cooldown, cost, skillProjectiles[id]));
             }
 
             var skills = new SkillDefinition[masterIds.Count];
@@ -92,11 +97,11 @@ namespace ThrowingWorld.Editor
             return resources;
         }
 
-        private static IEnumerable<(int Line, string[] Values)> ReadRecords(
+        internal static IEnumerable<(int Line, string[] Values)> ReadRecords(
             string path, params (string Name, string Type)[] requiredColumns)
             => ReadRecords(path, requiredColumns, false);
 
-        private static IEnumerable<(int Line, string[] Values)> ReadRecords(
+        internal static IEnumerable<(int Line, string[] Values)> ReadRecords(
             string path, (string Name, string Type)[] requiredColumns, bool validateFullRows)
         {
             List<(int Line, List<string> Fields)> rows;
@@ -151,7 +156,8 @@ namespace ThrowingWorld.Editor
                     if (columnIndex >= fields.Count ||
                         ((!validateFullRows || requiredColumns[i].Name == IdColumn) &&
                         string.IsNullOrWhiteSpace(fields[columnIndex])))
-                        throw Error(path, line, requiredColumns[i].Name, "Missing required value.");
+                        throw Error(path, line, requiredColumns[i].Name,
+                            $"Missing required value '{(columnIndex < fields.Count ? fields[columnIndex] : "")}'.");
                     values[i] = fields[columnIndex];
                 }
 

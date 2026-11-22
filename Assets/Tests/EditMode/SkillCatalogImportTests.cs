@@ -11,10 +11,10 @@ namespace ThrowingWorld.Tests
 {
     public sealed class SkillCatalogImportTests
     {
-        private const string MasterHeader = "skill_id,skillI_name,skill_unlock\nID,이름,해금\nstring,string,string\n";
+        private const string MasterHeader = "skill_id,skillI_name,projectile_id\nID,이름,투사체\nstring,string,string\n";
         private const string StatusHeader =
             "skill_id,skill_atk,skill_durability,skill_lane,skill_cooldown,skill_cost\nID,공격력,내구도,라인,쿨타임,비용\nstring,int,int,int,float,float\n";
-        private const string MasterRow = "SK_A,당근,SkillUsage_Count\n";
+        private const string MasterRow = "SK_A,당근,PR_CARROT\n";
         private const string StatusRow = "SK_A,10,10,3,1.5,10\n";
 
         private string directory;
@@ -44,8 +44,8 @@ namespace ThrowingWorld.Tests
         [Test]
         public void ImportJoinsByIdAndHeaderAndReadsQuotedUtf8WithInvariantNumbers()
         {
-            var master = "skill_unlock,skillI_name,skill_id\r\n해금,이름,ID\r\nignored,string,string\r\n" +
-                         "SkillUsage_Count,\"성스러운, \"\"순무\"\"\r\n이름\",SK_A\r\nNone,당근,SK_B\r\n";
+            var master = "projectile_id,skillI_name,skill_id\r\n투사체,이름,ID\r\nstring,string,string\r\n" +
+                         "PR_RADISH,\"성스러운, \"\"순무\"\"\r\n이름\",SK_A\r\nPR_CARROT,당근,SK_B\r\n";
             var status = "skill_cost,skill_lane,skill_atk,skill_id,skill_cooldown,skill_durability,skill_rarity\n" +
                          "비용,라인,공격력,ID,쿨타임,내구도,등급\nfloat,int,int,string,float,int,int\n" +
                          "0,3,0,SK_B,0,1,ignored\n8.25,1,22,SK_A,1.5,20,ignored\n";
@@ -85,7 +85,7 @@ namespace ThrowingWorld.Tests
             ImportValidFiles();
             var original = AssetDatabase.LoadAssetAtPath<SkillCatalog>(assetPath);
             var guid = AssetDatabase.AssetPathToGUID(assetPath);
-            WriteCsv(masterPath, MasterHeader + "SK_A,무,None\n");
+            WriteCsv(masterPath, MasterHeader + "SK_A,무,PR_CARROT\n");
             WriteCsv(statusPath, StatusHeader + "SK_A,5,20,2,0.5,8\n");
             ImportFiles();
 

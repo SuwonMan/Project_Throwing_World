@@ -21,8 +21,11 @@ namespace ThrowingWorld.Editor
         }
 
         public static void ImportFiles(string masterCsvPath, string statusCsvPath, string assetPath)
+            => ImportFiles(masterCsvPath, statusCsvPath, assetPath, ProjectileDataImporter.ProjectileCsvPath);
+
+        public static void ImportFiles(string masterCsvPath, string statusCsvPath, string assetPath, string projectileCsvPath)
         {
-            var definitions = SkillCsvReader.ReadFiles(masterCsvPath, statusCsvPath);
+            var definitions = SkillCsvReader.ReadFiles(masterCsvPath, statusCsvPath, projectileCsvPath);
             var existing = AssetDatabase.LoadMainAssetAtPath(assetPath);
             if ((existing != null && !(existing is SkillCatalog)) || (existing == null && File.Exists(assetPath)))
                 throw new InvalidOperationException("Expected an available path or a SkillCatalog at " + assetPath);
