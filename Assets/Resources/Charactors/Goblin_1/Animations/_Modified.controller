@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: _Modified
+  m_Controller: {fileID: 9100000, guid: 6bf06284bca76da43b7cd08bb9eb257a, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: -6161690275795223486, guid: 6bf06284bca76da43b7cd08bb9eb257a, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 35a7aa2373406b343a786371e3ede2f0, type: 2}
+  - m_OriginalClip: {fileID: 5628712666917470664, guid: 6bf06284bca76da43b7cd08bb9eb257a, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 5bfbd16163545a7408e934bbaca9af63, type: 2}
+  - m_OriginalClip: {fileID: 5943257107949640854, guid: 6bf06284bca76da43b7cd08bb9eb257a, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 48818c749689a5a4b9741742ac10b15d, type: 2}
+  - m_OriginalClip: {fileID: -5156512238386269323, guid: 6bf06284bca76da43b7cd08bb9eb257a, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 8a524598691478f4e94c74a22752d222, type: 2}
+  - m_OriginalClip: {fileID: 4882907605889560154, guid: 6bf06284bca76da43b7cd08bb9eb257a, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: f54c0bbe638e2d44d950e4ee0f00fbd6, type: 2}
+  - m_OriginalClip: {fileID: 537759308925927418, guid: 6bf06284bca76da43b7cd08bb9eb257a, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 59a42db1a39175345bfb9ddb73ad060e, type: 2}
+  - m_OriginalClip: {fileID: 7256897285226947708, guid: 6bf06284bca76da43b7cd08bb9eb257a, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 01f517457d9f66d498b0e4a03e4009a8, type: 2}
+  - m_OriginalClip: {fileID: 6775394963751392567, guid: 6bf06284bca76da43b7cd08bb9eb257a, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 2b33325e1b35db7458d8ec3d9cd33027, type: 2}
+  - m_OriginalClip: {fileID: 2455321368044024523, guid: 6bf06284bca76da43b7cd08bb9eb257a, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 045970624849ec74687bc556c6bdd152, type: 2}

@@ -1,0 +1,95 @@
+using System;
+using ThrowingWorld.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ThrowingWorld.Unity
+{
+    public sealed class CombatantResourceUI : MonoBehaviour
+    {
+        [SerializeField] private Image hpFill;
+        [SerializeField] private Text hpText;
+        [SerializeField] private Image staminaFill;
+        [SerializeField] private Text staminaText;
+
+        private Combatant combatant;
+        private Sprite fillSprite;
+
+        private void Awake()
+        {
+            // uGUI Filled images need a sprite. The built-in white texture has no transparent padding.
+            var texture = Texture2D.whiteTexture;
+            fillSprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height),
+                new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            hpFill.sprite = staminaFill.sprite = fillSprite;
+        }
+
+        public void Bind(Combatant state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+
+            Unbind();
+            combatant = state;
+            if (isActiveAndEnabled) Subscribe();
+            Refresh();
+        }
+
+        public void Unbind()
+        {
+            Unsubscribe();
+            combatant = null;
+        }
+
+        private void OnEnable()
+        {
+            if (combatant == null) return;
+            Subscribe();
+            Refresh();
+        }
+
+        private void OnDisable() => Unsubscribe();
+
+        private void OnDestroy()
+        {
+            if (fillSprite != null) Destroy(fillSprite);
+        }
+
+        private void Subscribe()
+        {
+            combatant.HpChanged += RefreshHp;
+            combatant.StaminaChanged += RefreshStamina;
+        }
+
+        private void Unsubscribe()
+        {
+            if (combatant == null) return;
+            combatant.HpChanged -= RefreshHp;
+            combatant.StaminaChanged -= RefreshStamina;
+        }
+
+        private void Refresh()
+        {
+            RefreshHp(combatant);
+            RefreshStamina(combatant);
+        }
+
+        private void RefreshHp(Combatant state)
+        {
+            if (state == combatant) RefreshBar(hpFill, hpText, state.CurrentHp, state.MaxHp);
+        }
+
+        private void RefreshStamina(Combatant state)
+        {
+            if (state == combatant) RefreshBar(staminaFill, staminaText, state.CurrentStamina, state.MaxStamina);
+        }
+
+        private static void RefreshBar(Image fill, Text label, float current, float maximum)
+        {
+            fill.fillAmount = maximum > 0f ? Mathf.Clamp01(current / maximum) : 0f;
+            fill.enabled = fill.fillAmount > 0f;
+            var roundedCurrent = Math.Round(current, MidpointRounding.AwayFromZero);
+            var roundedMaximum = Math.Round(maximum, MidpointRounding.AwayFromZero);
+            label.text = $"{roundedCurrent:0} / {roundedMaximum:0}";
+        }
+    }
+}

@@ -1,0 +1,19 @@
+skill_id,skillI_name,projectile_id,skill_unlock,skill_unlock_required,skill_unlock_value
+스킬 클래스 ID,스킬 이름,투사체 클래스 ID,스킬 해금 조건,해금 조건 요구 ID,해금 요구 횟수
+string,string,string,string,string,int
+SK_CARROT,당근,PR_CARROT,None,None,0
+SK_RADISH,무,PR_RADISH,None,None,0
+SK_POTATO,감자,PR_POTATO,None,None,0
+SK_SWEETPOTATO,고구마,PR_SWEETPOTATO,None,None,0
+SK_REDCARROT,빨간당근,PR_REDCARROT,None,None,0
+SK_FRYINGPAN,후라이팬,PR_FRYINGPAN,None,None,0
+SK_COOKINGPOT,냄비,PR_COOKINGPOT,None,None,0
+SK_CASTIRONPAN,무쇠팬,PR_CASTIRONPAN,None,None,0
+SK_STOCKPOT,대형솥,PR_STOCKPOT,None,None,0
+SK_POTLID,냄비뚜껑,PR_POTLID,None,None,0
+SK_WOODLOG,통나무,PR_WOODLOG,None,None,0
+SK_SHRUB,관목,PR_SHRUB,None,None,0
+SK_SPIKEDLOG,가시박힌 통나무,PR_SPIKEDLOG,None,None,0
+SK_TREE,나무,PR_TREE,None,None,0
+SK_BRANCH,나뭇가지,PR_BRANCH,None,None,0
+SK_HOLYRADISH,성스러운 순무,PR_HOLYRADISH,SkillUsage_Count,SK_CARROT,30

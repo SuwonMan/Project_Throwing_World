@@ -1,0 +1,1 @@
+{"name":"ThrowingWorld.Editor","references":["ThrowingWorld.Core","ThrowingWorld.Unity","UnityEngine.UI","Unity.InputSystem"],"includePlatforms":["Editor"]}
