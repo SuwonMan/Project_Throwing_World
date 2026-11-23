@@ -11,7 +11,8 @@ namespace ThrowingWorld.Core
         InvalidSlot,
         Cooldown,
         InsufficientStamina,
-        RequestInProgress
+        RequestInProgress,
+        ProjectileUnavailable
     }
 
     public readonly struct SkillSlotSettings
@@ -94,7 +95,9 @@ namespace ThrowingWorld.Core
         public bool IsInputReady(int slotId) =>
             IsRunning && OwnerAlive && IsValidSlot(slotId) && GetRemainingCooldown(slotId) == 0f;
 
-        public SkillUseResult TryUseSkill(int slotId, int frame)
+        public SkillUseResult TryUseSkill(int slotId, int frame) => TryUseSkill(slotId, frame, null);
+
+        public SkillUseResult TryUseSkill(int slotId, int frame, Func<bool> prepareUse)
         {
             if (!IsRunning) return SkillUseResult.BattleInactive;
             if (processingRequest) return SkillUseResult.RequestInProgress;
@@ -107,6 +110,8 @@ namespace ThrowingWorld.Core
             var previous = slot;
             try
             {
+                if (prepareUse != null && !prepareUse()) return SkillUseResult.ProjectileUnavailable;
+
                 // The stamina notification is synchronous and observes the committed cooldown.
                 slot.RemainingCooldown = slot.Settings.MaxCooldownSec;
                 slot.LastUsedFrame = frame;

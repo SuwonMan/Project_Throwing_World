@@ -184,6 +184,7 @@ namespace ThrowingWorld.Tests
                 session.SetPaused(false);
                 yield return Click(mouse, buttons[0]);
                 Assert.That(hero.CurrentStamina, Is.EqualTo(5f - 2.6f));
+                Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
                 Assert.That(monster.CurrentStamina, Is.EqualTo(initialMonsterStamina));
                 Assert.That(session.CharacterSkills.GetRemainingCooldown(1), Is.GreaterThan(0f));
                 Assert.That(buttons[0].interactable, Is.False);
@@ -194,6 +195,7 @@ namespace ThrowingWorld.Tests
                 var iconColor = icon.color;
                 yield return Tap(touch, buttons[1], 1);
                 Assert.That(hero.CurrentStamina, Is.EqualTo(5f - 2.6f));
+                Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
                 Assert.That(session.CharacterSkills.GetRemainingCooldown(2), Is.Zero);
                 Assert.That(buttons[1].interactable, Is.True);
                 Assert.That(cost.color, Is.Not.EqualTo(normal));
@@ -209,6 +211,7 @@ namespace ThrowingWorld.Tests
                 buttons = GetButtons(ui);
                 hero = session.Character.State;
                 Assert.That(oldButton.gameObject.activeSelf, Is.False);
+                Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None), Is.Empty);
                 Assert.That(oldSkills.TryUseSkill(2, Time.frameCount), Is.EqualTo(SkillUseResult.BattleInactive));
                 Assert.That(session.CharacterSkills.GetRemainingCooldown(1), Is.EqualTo(3f));
                 oldButton.onClick.Invoke();
@@ -501,9 +504,9 @@ namespace ThrowingWorld.Tests
             catalog = ScriptableObject.CreateInstance<SkillCatalog>();
             catalog.SetImportedData(new[]
             {
-                new SkillDefinition("A", "당근", 1, 1, 1, cooldown, 2.6f),
-                new SkillDefinition("B", "냄비", 1, 1, 2, 0f, 2.6f),
-                new SkillDefinition("C", "나무", 1, 1, 3, 0f, 0f)
+                new SkillDefinition("A", "당근", 1, 1, 1, cooldown, 2.6f, "PR_CARROT"),
+                new SkillDefinition("B", "냄비", 1, 1, 2, 0f, 2.6f, "PR_COOKINGPOT"),
+                new SkillDefinition("C", "나무", 1, 1, 3, 0f, 0f, "PR_WOODLOG")
             });
             var loadout = ScriptableObject.CreateInstance<CharacterSkillLoadout>();
             var data = new SerializedObject(loadout);

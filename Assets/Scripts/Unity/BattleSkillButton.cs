@@ -32,7 +32,7 @@ namespace ThrowingWorld.Unity
             maxCooldown = skill.MaxCooldownSec;
             skillIcon.sprite = sprite;
             skillIcon.enabled = sprite != null;
-            lane.text = skill.LaneId switch { 1 => "↑", 2 => "↗", _ => "→" };
+            lane.text = skill.LaneId switch { 1 => "↑", 2 => "↗", 3 => "→", _ => "" };
             cost.text = Math.Round(skill.StaminaCost, MidpointRounding.AwayFromZero).ToString("0");
             slotNumber.text = id.ToString();
             normalCostColor = cost.color;

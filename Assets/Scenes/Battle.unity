@@ -402,6 +402,10 @@ MonoBehaviour:
   previewMonster: {fileID: 11400000, guid: 376b07bce0495f643a43997beac3cedd, type: 2}
   characterSkillLoadout: {fileID: 11400000, guid: 486cc5b005dbe1845a60084020286339, type: 2}
   skillUI: {fileID: 763700090}
+  projectileCatalog: {fileID: 11400000, guid: b6b7a61cdb6865b4184007512cde956b, type: 2}
+  projectileResourceCatalog: {fileID: 11400000, guid: 500067976c6f6a847b8f1a77a613ff44, type: 2}
+  upperLaneHeight: 3
+  middleLaneHeight: 1.5
 --- !u!4 &430327446
 Transform:
   m_ObjectHideFlags: 0
