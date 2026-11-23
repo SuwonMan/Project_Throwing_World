@@ -1,0 +1,16 @@
+{
+  "name": "ThrowingWorld.StageMap.EditModeTests",
+  "references": [
+    "ThrowingWorld.StageMap.Core",
+    "UnityEngine.UI",
+    "ThrowingWorld.Unity",
+    "ThrowingWorld.Core"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}
