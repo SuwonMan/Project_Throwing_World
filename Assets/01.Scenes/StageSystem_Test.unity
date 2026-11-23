@@ -847,6 +847,7 @@ MonoBehaviour:
   _shopIcon: {fileID: 849306997, guid: e7dc14c96a60fdd488ffc5b0a41bf0f7, type: 3}
   _previewMode: 4
   _fallbackMap: {fileID: 4900000, guid: 1fb77dfb665b496bbc49dadefe987c53, type: 3}
+  _saveProgress: 1
 --- !u!114 &1640362945
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -918,7 +919,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: a14dbaa3cebad8145976977a0d81e1b6, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 01db67ca90bf50840aac9052e2ad296a, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
