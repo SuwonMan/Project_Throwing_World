@@ -14,6 +14,48 @@ namespace ThrowingWorld.Tests
     public sealed class BattleTestMenuTests
     {
         [UnityTest]
+        public IEnumerator RuntimeLoadoutControlsChangeButtonsAndProjectilesWithoutEditingAsset()
+        {
+            var source = UnityEditor.AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>(
+                "Assets/Data/Generated/SampleCharacterSkillLoadout.asset");
+            var original = UnityEditor.EditorJsonUtility.ToJson(source);
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/BattleTest.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            var menu = Object.FindFirstObjectByType<BattleTestMenu>();
+            var fields = menu.GetComponentsInChildren<Dropdown>(true).ToDictionary(d => d.name);
+            var timeout = Time.realtimeSinceStartup + 10;
+            while (fields["slotSkill1"].options.Count != source.Catalog.Skills.Count && Time.realtimeSinceStartup < timeout)
+                yield return null;
+            var session = Object.FindFirstObjectByType<BattleSessionInitializer>();
+            var ui = Object.FindFirstObjectByType<UIManager>();
+            var count = fields["slotCount"];
+            Assert.That(count.value + 3, Is.EqualTo(source.SlotCount));
+            var fifth = fields["slotSkill5"];
+            var carrot = source.Catalog.Skills.ToList().FindIndex(skill => skill.Id == "SK_CARROT");
+            count.value = 1;
+            Assert.That(ui.GetComponentsInChildren<BattleSkillButton>(), Has.Length.EqualTo(4));
+            count.value = 2;
+            Assert.That(fifth.gameObject.activeInHierarchy);
+            fifth.value = carrot;
+            count.value = 0;
+            Assert.That(fifth.gameObject.activeInHierarchy, Is.False);
+            Assert.That(ui.GetComponentsInChildren<BattleSkillButton>(), Has.Length.EqualTo(3));
+            count.value = 2;
+            fields["characterLevel"].value = 1;
+            Assert.That(ui.GetComponentsInChildren<BattleSkillButton>(), Has.Length.EqualTo(5));
+            session.CharacterSkills.TickCooldowns(100, Time.frameCount + 1);
+            Assert.That(ui.RequestSkillUse(5), Is.EqualTo(ThrowingWorld.Core.SkillUseResult.Success));
+            Assert.That(Object.FindFirstObjectByType<BattleProjectile>().SkillId, Is.EqualTo("SK_CARROT"));
+            Assert.That(UnityEditor.EditorJsonUtility.ToJson(source), Is.EqualTo(original));
+
+            yield return SceneManager.LoadSceneAsync("Battle", LoadSceneMode.Single);
+            yield return null;
+            ui = Object.FindFirstObjectByType<UIManager>();
+            Assert.That(ui.GetComponentsInChildren<BattleSkillButton>(), Has.Length.EqualTo(source.SlotCount));
+            Assert.That(UnityEditor.EditorJsonUtility.ToJson(source), Is.EqualTo(original));
+        }
+
+        [UnityTest]
         public IEnumerator ChangingDropdownsReplacesCombatantsAndRebindsSkillUI()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/BattleTest.unity",

@@ -36,6 +36,7 @@ namespace ThrowingWorld.Unity
         private BoxCollider2D monsterHitbox;
         private readonly HashSet<BattleProjectile> projectiles = new();
 
+        internal CharacterSkillLoadout DefaultSkillLoadout => characterSkillLoadout;
         internal CombatantCatalog Catalog => catalog;
         public CombatantView Character { get; private set; }
         public CombatantView Monster { get; private set; }
@@ -60,6 +61,14 @@ namespace ThrowingWorld.Unity
             Validate();
             StartSession(catalog.FindCharacter(characterId), characterLevel, currentHp,
                 catalog.FindMonster(monsterId), monsterLevel);
+        }
+
+        internal void InitializeTestBattle(CombatantLevel hero, CombatantLevel enemy, SkillDefinition[] loadout)
+        {
+            EnsureNoSession();
+            Validate();
+            StartSession(catalog.FindCharacter(hero.Id), hero.Level, hero.MaxHp,
+                catalog.FindMonster(enemy.Id), enemy.Level, loadout);
         }
 
         public void Initialize(BattleCharacterData character, int characterLevel, float currentHp,
@@ -228,7 +237,7 @@ namespace ThrowingWorld.Unity
         }
 
         private void StartSession(CombatantDefinition character, int characterLevel, float? currentHp,
-            CombatantDefinition monster, int monsterLevel)
+            CombatantDefinition monster, int monsterLevel, SkillDefinition[] testLoadout = null)
         {
             var heroContext = $"{catalog.Describe(CombatantCatalog.CharactorsList, character.Id)} / {HeroSlotName}";
             var enemyContext = $"{catalog.Describe(CombatantCatalog.MonstersList, monster.Id)} / {EnemySlotName}";
@@ -247,7 +256,7 @@ namespace ThrowingWorld.Unity
             if (skillUI != null && characterSkillLoadout == null)
                 throw new InvalidOperationException("Battle skill UI requires a CharacterSkillLoadout.");
 
-            var definitions = characterSkillLoadout != null ? characterSkillLoadout.ResolveSkills() : null;
+            var definitions = testLoadout ?? characterSkillLoadout?.ResolveSkills();
 
             try
             {

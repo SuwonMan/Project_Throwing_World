@@ -19,6 +19,12 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Dropdown monster;
         [SerializeField] private Dropdown monsterLevel;
 
+        [SerializeField] private Dropdown slotCount;
+        [SerializeField] private Dropdown[] slotSkills;
+
+        private SkillDefinition[] availableSkills;
+        private const int MinimumSlots = 3;
+
         private CombatantDefinition[] characters;
         private CombatantDefinition[] monsters;
         private CombatantLevel[] heroLevels;
@@ -60,6 +66,7 @@ namespace ThrowingWorld.Unity
             monsters = PopulateUnits(monster, catalog.Monsters, catalog.MonsterLevels, session.Monster.UnitId);
             heroLevels = PopulateLevels(characterLevel, catalog.CharacterLevels, characters[character.value].Id, 1);
             enemyLevels = PopulateLevels(monsterLevel, catalog.MonsterLevels, monsters[monster.value].Id, 1);
+            BindLoadout(session.DefaultSkillLoadout);
             character.onValueChanged.AddListener(ChangeCharacter);
             monster.onValueChanged.AddListener(ChangeMonster);
             characterLevel.onValueChanged.AddListener(Restart);
@@ -94,6 +101,37 @@ namespace ThrowingWorld.Unity
             return entries;
         }
 
+        private void BindLoadout(CharacterSkillLoadout source)
+        {
+            availableSkills = source.Catalog.Skills.ToArray();
+            var names = availableSkills.Select(skill => skill.DisplayName).ToList();
+            slotCount.ClearOptions();
+            slotCount.AddOptions(Enumerable.Range(MinimumSlots, slotSkills.Length - MinimumSlots + 1)
+                .Select(count => count.ToString()).ToList());
+            slotCount.SetValueWithoutNotify(source.SlotCount - MinimumSlots);
+            for (int i = 0; i < slotSkills.Length; i++)
+            {
+                var field = slotSkills[i];
+                field.ClearOptions();
+                field.AddOptions(names);
+                int index = System.Array.FindIndex(availableSkills, skill => skill.Id == source.GetSkillId(i + 1));
+                field.SetValueWithoutNotify(Mathf.Max(0, index));
+                field.onValueChanged.AddListener(Restart);
+            }
+            UpdateSlotVisibility();
+            slotCount.onValueChanged.AddListener(_ =>
+            {
+                UpdateSlotVisibility();
+                Restart(0);
+            });
+        }
+
+        private void UpdateSlotVisibility()
+        {
+            for (int i = 0; i < slotSkills.Length; i++)
+                slotSkills[i].transform.parent.gameObject.SetActive(i < MinimumSlots + slotCount.value);
+        }
+
         private void ChangeCharacter(int index)
         {
             heroLevels = PopulateLevels(characterLevel, catalog.CharacterLevels, characters[index].Id, heroLevels[characterLevel.value].Level);
@@ -110,8 +148,11 @@ namespace ThrowingWorld.Unity
         {
             var hero = heroLevels[characterLevel.value];
             var enemy = enemyLevels[monsterLevel.value];
+            var loadout = new SkillDefinition[MinimumSlots + slotCount.value];
+            for (int i = 0; i < loadout.Length; i++)
+                loadout[i] = availableSkills[slotSkills[i].value];
             session.Events.EndBattle();
-            session.Initialize(hero.Id, hero.Level, hero.MaxHp, enemy.Id, enemy.Level);
+            session.InitializeTestBattle(hero, enemy, loadout);
         }
     }
 }
