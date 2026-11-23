@@ -56,6 +56,62 @@ namespace ThrowingWorld.Tests
             yield return null;
         }
 
+        [Test]
+        public void MissingFeedbackPrefabRejectsBattleStart()
+        {
+            session.Events.EndBattle();
+            SetReference(session, "feedbackPrefab", null);
+            var error = Assert.Throws<System.InvalidOperationException>(
+                () => session.Initialize("pc_hero", 1, 50f, "mon_gob_001", 1));
+            Assert.That(error.Message, Does.Contain("feedbackPrefab"));
+            Assert.That(session.Character, Is.Null);
+            Assert.That(session.Monster, Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator RestartDuringStaminaNotificationCancelsPreparedShot()
+        {
+            Restart(2, projectileId: "PR_CARROT");
+            var original = session.Character;
+            var attacks = 0;
+            session.Events.Attacked += (_, _) => attacks++;
+            original.State.StaminaChanged += _ => Restart(2, projectileId: "PR_CARROT");
+
+            Assert.That(session.TryUseCharacterSkill(1), Is.EqualTo(SkillUseResult.BattleInactive));
+            Assert.That(session.Character, Is.Not.SameAs(original));
+            Assert.That(attacks, Is.Zero);
+            yield return null;
+            Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsInactive.Include, FindObjectsSortMode.None), Is.Empty);
+        }
+
+        private sealed class FryingPanRoll : System.Random
+        {
+            public override double NextDouble() => 0.8;
+        }
+
+        [UnityTest]
+        public IEnumerator OrcFryingPanPublishesSlashForMiddleLane()
+        {
+            session.Events.EndBattle();
+            session.Initialize("pc_hero", 1, 50f, "mon_orc_001", 1);
+            Assert.That(session.MonsterPattern.Id, Is.EqualTo("pat_orc_a"));
+            var decisions = session.MonsterPattern.CreateDecisions(new FryingPanRoll());
+            typeof(BattleSessionInitializer).GetField("decisions",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(session, decisions);
+            var attacks = new List<BattleAttack>();
+            session.Events.Attacked += (id, attack) =>
+            {
+                if (id == session.Monster.UnitId) attacks.Add(attack);
+            };
+            session.SetPaused(false);
+            Time.timeScale = 1f;
+            for (var frame = 0; frame < 20 && attacks.Count == 0; frame++) yield return null;
+            Assert.That(attacks, Is.EqualTo(new[] { BattleAttack.Slash }));
+            var shot = Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None).Single();
+            Assert.That(shot.SkillId, Is.EqualTo("SK_FRYINGPAN"));
+            Assert.That(shot.LaneId, Is.EqualTo(2));
+        }
+
         [TestCase(1, BattleAttack.Magic, "AttackMagic")]
         [TestCase(2, BattleAttack.Slash, "AttackSlash")]
         [TestCase(3, BattleAttack.Shoot, "AttackShoot")]
@@ -503,6 +559,7 @@ namespace ThrowingWorld.Tests
             Assert.That(hero.GetComponentsInChildren<Text>().Single().text, Is.EqualTo("20"));
             Assert.That(hero.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0).IsName("Base Layer.Death"));
             Assert.That(deaths, Is.EqualTo(1));
+            Assert.That(session.TryUseCharacterSkill(1), Is.EqualTo(SkillUseResult.OwnerDead));
             Restart(3);
             Assert.That(session.Character.GetComponentsInChildren<BattleFeedback>(), Is.Empty);
         }

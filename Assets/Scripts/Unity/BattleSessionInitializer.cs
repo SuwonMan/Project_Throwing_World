@@ -123,22 +123,15 @@ namespace ThrowingWorld.Unity
             {
                 var result = skills.TryUseSkill(slotId, Time.frameCount,
                     () => TryPrepareProjectile(equippedSkills[slotId - 1], out prepared));
+                if (result != SkillUseResult.Success) return result;
                 // A synchronous stamina listener can end or replace the session.
-                if (result == SkillUseResult.Success && CharacterSkills == skills)
-                {
-                    if (resolved) return SkillUseResult.BattleInactive;
-                    var attack = prepared.Skill.LaneId switch
-                    {
-                        1 => BattleAttack.Magic,
-                        2 => BattleAttack.Slash,
-                        3 => BattleAttack.Shoot,
-                        _ => throw new InvalidOperationException("Prepared projectile has an invalid lane.")
-                    };
-                    prepared.Activate();
-                    activated = true;
-                    Events.PublishAttack(Character.UnitId, attack);
-                }
-                return result;
+                if (CharacterSkills != skills || resolved) return SkillUseResult.BattleInactive;
+
+                var attack = AttackForLane(prepared.LaneId);
+                prepared.Activate();
+                activated = true;
+                Events.PublishAttack(Character.UnitId, attack);
+                return SkillUseResult.Success;
             }
             finally
             {
@@ -251,6 +244,7 @@ namespace ThrowingWorld.Unity
                 throw new InvalidOperationException($"{HeroSlotName} must reference an active Transform.");
             if (enemySlot == null || !enemySlot.gameObject.activeInHierarchy)
                 throw new InvalidOperationException($"{EnemySlotName} must reference an active Transform.");
+            if (feedbackPrefab == null) throw new InvalidOperationException("Battle requires a feedbackPrefab.");
             if (heroSlot == enemySlot)
                 throw new InvalidOperationException($"{HeroSlotName} and {EnemySlotName} must be different Transforms.");
         }
@@ -344,9 +338,17 @@ namespace ThrowingWorld.Unity
                 return false;
             }
             shot.Activate();
-            Events.PublishAttack(owner.UnitId, BattleAttack.Shoot);
+            Events.PublishAttack(owner.UnitId, AttackForLane(shot.LaneId));
             return true;
         }
+
+        private static BattleAttack AttackForLane(int lane) => lane switch
+        {
+            1 => BattleAttack.Magic,
+            2 => BattleAttack.Slash,
+            3 => BattleAttack.Shoot,
+            _ => throw new InvalidOperationException("Prepared projectile has an invalid lane.")
+        };
 
         private static CombatantView ValidateView(CombatantDefinition definition, string context)
         {

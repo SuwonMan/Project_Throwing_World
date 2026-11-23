@@ -69,6 +69,10 @@ namespace ThrowingWorld.Editor
                 var enemySlot = new GameObject("EnemySlot").transform;
                 enemySlot.SetParent(root.transform);
                 initializer.SetSlots(heroSlot, enemySlot);
+                var serialized = new SerializedObject(initializer);
+                serialized.FindProperty("feedbackPrefab").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<BattleFeedback>("Assets/Prefabs/BattleFeedback.prefab");
+                serialized.ApplyModifiedPropertiesWithoutUndo();
                 // Explicit test input, not a default for a new or continuing run.
                 initializer.Initialize("pc_hero", 1, 23, "mon_gob_001", 1);
                 if (initializer.Character.State.CurrentHp != 23 || initializer.Character.State.CurrentStamina != 100 ||

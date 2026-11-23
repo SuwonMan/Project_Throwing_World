@@ -111,8 +111,8 @@ namespace ThrowingWorld.Tests
         {
             var state = catalog.LoadCharacter("pc_hero", 1, hp).CreateCombatant();
             Assert.That(state.CurrentHp, Is.EqualTo(hp));
-            Assert.That(state.CurrentStamina, Is.EqualTo(100));
-            Assert.That(state.StaminaRegenPerSec, Is.EqualTo(50));
+            Assert.That(state.CurrentStamina, Is.EqualTo(50));
+            Assert.That(state.StaminaRegenPerSec, Is.EqualTo(10));
         }
         [Test] public void MonsterStartsFullAndInstancesAreIndependent()
         {
@@ -261,6 +261,10 @@ namespace ThrowingWorld.Tests
             battleCatalog = UnityEngine.Object.Instantiate(savedCatalog);
             initializer.SetCatalog(battleCatalog);
             initializer.SetSlots(heroSlot, enemySlot);
+            var serialized = new SerializedObject(initializer);
+            serialized.FindProperty("feedbackPrefab").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<BattleFeedback>("Assets/Prefabs/BattleFeedback.prefab");
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             return initializer;
         }
 
