@@ -47,6 +47,23 @@ namespace ThrowingWorld.Unity
         public IReadOnlyList<MonsterPatternSlot> Slots => Array.AsReadOnly(slots);
         public IReadOnlyList<MonsterPatternTransition> Transitions => Array.AsReadOnly(transitions);
 
+        public MonsterSkillPattern CreateDecisions(System.Random random)
+        {
+            var indices = new Dictionary<string, int>();
+            var initial = new float[slots.Length];
+            var weights = new float[slots.Length, slots.Length];
+            for (int i = 0; i < slots.Length; i++)
+            {
+                indices.Add(slots[i].SlotId, i);
+                initial[i] = slots[i].InitialWeight;
+            }
+            foreach (var edge in transitions)
+                weights[indices[edge.PreviousSlotId], indices[edge.NextSlotId]] = edge.Weight;
+            return new MonsterSkillPattern(initial, weights, RecoveryEnterRatio, RecoveryExitRatio,
+                () => (1 + random.Next(MinSelectionIntervalFrames - 1, MaxSelectionIntervalFrames)) / (double)FramesPerSecond,
+                random.NextDouble);
+        }
+
         public MonsterPattern(string id, int minFrames, int maxFrames, float enter, float exit,
             MonsterPatternSlot[] slots, MonsterPatternTransition[] transitions)
         {
@@ -65,11 +82,13 @@ namespace ThrowingWorld.Unity
         public SkillDefinition Skill { get; }
         public ProjectileDefinition Projectile { get; }
         public Sprite Sprite { get; }
-        internal ResolvedMonsterSkill(SkillDefinition skill, ProjectileDefinition projectile, Sprite sprite)
+        public float Size { get; }
+        internal ResolvedMonsterSkill(SkillDefinition skill, ProjectileDefinition projectile, Sprite sprite, float size)
         {
             Skill = skill;
             Projectile = projectile;
             Sprite = sprite;
+            Size = size;
         }
     }
 
@@ -99,8 +118,9 @@ namespace ThrowingWorld.Unity
                     throw new InvalidOperationException($"{context}: missing SkillCatalog definition.");
                 if (projectiles == null || !projectiles.TryGetProjectile(skill.ProjectileId, out var projectile))
                     throw new InvalidOperationException($"{context}: missing projectile '{skill.ProjectileId}'.");
+                var size = resources != null && resources.TryGetResource(projectile.Id, out var resource) ? resource.ProjectileSize : 0f;
                 result.Add(slot.SlotId, new ResolvedMonsterSkill(skill, projectile,
-                    resources.GetProjectileSpriteOrDefault(projectile.Id)));
+                    resources?.GetProjectileSpriteOrDefault(projectile.Id), size));
             }
             return result;
         }

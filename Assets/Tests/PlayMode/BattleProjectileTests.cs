@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using ThrowingWorld.Core;
 using ThrowingWorld.Unity;
@@ -266,6 +267,118 @@ namespace ThrowingWorld.Tests
             Assert.That(hits, Is.EqualTo(1));
         }
 
+        [UnityTest]
+        public IEnumerator GoblinShootsAndHitsCharacterOnceAfterResume()
+        {
+            Restart(3);
+            var hero = session.Character;
+            var enemy = session.Monster;
+            var hp = hero.State.CurrentHp;
+            var hitCount = 0;
+            var motionCount = 0;
+            var launches = 0;
+            BattleProjectile shot = null;
+            session.Events.Attacked += (id, attack) =>
+            {
+                Assert.That(id, Is.EqualTo(enemy.UnitId));
+                shot = Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None).Single();
+                Assert.That(shot.SkillId, Is.EqualTo("SK_CARROT"));
+                Assert.That(enemy.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0).IsName("Base Layer.AttackShoot"));
+                launches++;
+            };
+            session.Events.ProjectileHit += (p, owner, target, skill, power, point) =>
+            {
+                Assert.That(p, Is.SameAs(shot));
+                Assert.That(owner, Is.SameAs(enemy));
+                Assert.That(target, Is.SameAs(hero));
+                Assert.That(Vector2.Distance(hero.GetComponent<BoxCollider2D>().ClosestPoint(point), point), Is.LessThan(0.001f));
+                hitCount++;
+            };
+            session.Events.Hit += id =>
+            {
+                Assert.That(id, Is.EqualTo(hero.UnitId));
+                Assert.That(hero.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0).IsName("Base Layer.Hit"));
+                motionCount++;
+            };
+            session.SetPaused(true);
+            Time.timeScale = 1f;
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.That(launches, Is.Zero);
+            session.SetPaused(false);
+            for (int i = 0; i < 16 && launches == 0; i++) yield return null;
+            Assert.That(launches, Is.EqualTo(1));
+            enemy.GetComponent<BoxCollider2D>().enabled = false;
+            session.SetPaused(true);
+            var elapsed = shot.ElapsedTime;
+            yield return null;
+            Assert.That(shot.ElapsedTime, Is.EqualTo(elapsed));
+            session.SetPaused(false);
+            for (int i = 0; i < 12; i++) yield return null;
+            Assert.That(shot == null);
+            Assert.That(hitCount, Is.EqualTo(1));
+            Assert.That(motionCount, Is.EqualTo(1));
+            Assert.That(hero.State.CurrentHp, Is.EqualTo(hp));
+        }
+
+        [UnityTest]
+        public IEnumerator MissAndRestartDiscardGoblinShotsWithoutHit()
+        {
+            Restart(3);
+            int impacts = 0;
+            int reactions = 0;
+            session.Events.ProjectileHit += (p, owner, target, skill, power, point) => impacts++;
+            session.Events.Hit += id => reactions++;
+            Time.timeScale = 1f;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                BattleProjectile shot = null;
+                for (int i = 0; i < 16 && shot == null; i++)
+                {
+                    yield return null;
+                    shot = Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None).FirstOrDefault();
+                }
+                Assert.That(shot, Is.Not.Null);
+                Assert.That(shot.Owner, Is.SameAs(session.Monster));
+                if (pass == 0)
+                    session.Character.transform.position += Vector3.up * 10;
+                else
+                    Restart(3);
+                session.Monster.GetComponent<BoxCollider2D>().enabled = false;
+                for (int i = 0; i < 12; i++) yield return null;
+                Assert.That(shot == null);
+                Assert.That(impacts, Is.Zero);
+                Assert.That(reactions, Is.Zero);
+                if (pass == 0) Restart(3);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator OpposingCarrotsCrossTheSameLaneWithFullDurability()
+        {
+            Restart(3, projectileId: "PR_CARROT");
+            BattleProjectile enemyShot = null;
+            BattleProjectile heroShot = null;
+            bool enemyHit = false;
+            bool heroHit = false;
+            session.Events.Attacked += (id, attack) =>
+            {
+                if (!ReferenceEquals(enemyShot, null)) return;
+                enemyShot = Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None).Single();
+                Assert.That(ui.RequestSkillUse(1), Is.EqualTo(SkillUseResult.Success));
+                heroShot = GetShot();
+                Assert.That(heroShot.LaneId, Is.EqualTo(enemyShot.LaneId));
+            };
+            session.Events.ProjectileHit += (p, owner, target, skill, power, point) =>
+            {
+                Assert.That(p.CurrentDurability, Is.EqualTo(p.InitialDurability));
+                if (p == enemyShot) enemyHit = true;
+                if (p == heroShot) heroHit = true;
+            };
+            Time.timeScale = 1f;
+            for (int i = 0; i < 24 && !(enemyHit && heroHit); i++) yield return null;
+            Assert.That(enemyHit && heroHit);
+        }
+
         private void Restart(int lane, float cooldown = 0f, string projectileId = ProjectileId)
         {
             session.Events.EndBattle();
@@ -328,6 +441,7 @@ namespace ThrowingWorld.Tests
         private void RecordHit(BattleProjectile shot, CombatantView owner, CombatantView target,
             SkillDefinition skill, int attackPower, Vector2 point)
         {
+            if (owner != session.Character) return;
             Assert.That(shot.HasHit, Is.True);
             Assert.That(shot.gameObject.activeInHierarchy, Is.False);
             Assert.That(owner, Is.SameAs(session.Character));
@@ -342,10 +456,10 @@ namespace ThrowingWorld.Tests
 
         private Button FirstButton() => ui.GetComponentInChildren<Button>();
 
-        private static BattleProjectile[] ActiveProjectiles() =>
-            Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None);
+        private BattleProjectile[] ActiveProjectiles() =>
+            Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None).Where(p => p.Owner == session.Character).ToArray();
 
-        private static BattleProjectile GetShot()
+        private BattleProjectile GetShot()
         {
             var shots = ActiveProjectiles();
             Assert.That(shots, Has.Length.EqualTo(1));
@@ -359,7 +473,7 @@ namespace ThrowingWorld.Tests
             Assert.That(shot.ElapsedTime, Is.EqualTo(seconds).Within(0.001f));
         }
 
-        private static IEnumerator WaitForRemoval(BattleProjectile shot)
+        private IEnumerator WaitForRemoval(BattleProjectile shot)
         {
             for (var frame = 0; frame < 12 && shot != null && shot.gameObject.activeSelf; frame++) yield return null;
             Assert.That(ActiveProjectiles(), Is.Empty);
