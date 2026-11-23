@@ -9,13 +9,13 @@ public static class StageMapProgressPreview
     {
         if (!Application.isPlaying)
         {
-            Debug.LogWarning("StageSystem_Test를 Play한 뒤 노드의 이동 확정을 먼저 요청하세요.");
+            Debug.LogWarning("StageMapSystem를 Play한 뒤 노드의 이동 확정을 먼저 요청하세요.");
             return;
         }
         var views = Object.FindObjectsByType<StageStartSelectionView>(FindObjectsSortMode.None);
-        if (views.Length != 1 || views[0].gameObject.scene.path != "Assets/01.Scenes/StageSystem_Test.unity")
+        if (views.Length != 1 || views[0].gameObject.scene.path != "Assets/01.Scenes/StageMapSystem.unity")
         {
-            Debug.LogWarning("StageSystem_Test의 지도 하나에서만 진행 신호를 시험할 수 있습니다.");
+            Debug.LogWarning("StageMapSystem의 지도 하나에서만 진행 신호를 시험할 수 있습니다.");
             return;
         }
         var view = views[0];
@@ -34,6 +34,6 @@ public static class StageMapProgressPreview
         view.ConfirmSaved(target.row, target.col);
         view.BeginPreparedContent(target.row, target.col);
         if (view.CompleteSavedContent(target.row, target.col))
-            Debug.Log($"[테스트 신호] {target.row}행 {target.col}열 완료. 실제 저장·콘텐츠·보상은 실행하지 않았습니다.", view);
+            Debug.Log($"[테스트 신호] {target.row}행 {target.col}열 완료. 스테이지 저장은 수행했으며 콘텐츠·보상은 테스트 신호입니다.", view);
     }
 }

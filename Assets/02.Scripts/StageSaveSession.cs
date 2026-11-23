@@ -42,6 +42,7 @@ public sealed class StageSaveSession
         if (data == null || data.version != 1 || string.IsNullOrEmpty(data.stageId))
             throw new InvalidDataException("Unsupported or incomplete stage save.");
         StageResumeRules.Validate(data);
+        StageRunProgress.Validate(data);
         ValidateSnapshot?.Invoke(data);
         return data;
     }
@@ -78,7 +79,7 @@ public sealed class StageSaveSession
         // A durable tombstone also prevents an older backup from resurrecting an abandoned run.
         using (var file = new FileStream(FilePath + ".abandoned", FileMode.Create, FileAccess.Write, FileShare.None))
         { file.WriteByte(1); file.Flush(true); }
-        var candidate = CopyData(); candidate.abandoned = true; Save(candidate);
+        var candidate = CopyData(); candidate.abandoned = true; StageRunProgress.UpdateCompletion(candidate); Save(candidate);
     }
 
     public void Save(StageSaveData candidate)
@@ -128,6 +129,8 @@ public sealed class StageSaveSession
         candidate.resultPending = candidate.pending == null && Data.followUpComplete && Data.outcome == "victory";
         candidate.outcome = candidate.pending == null && !candidate.resultPending ? null : outcome ?? Data.outcome;
         if (candidate.outcome == null) candidate.followUpComplete = false;
+        StageRunProgress.UpdateCompletion(candidate);
+        StageRunProgress.Validate(candidate);
         Save(candidate);
     }
 

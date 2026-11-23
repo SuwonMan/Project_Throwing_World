@@ -159,4 +159,39 @@ public class StageSaveTests
         Assert.That(recovered.stageId, Is.EqualTo(first.stageId));
         Assert.That(recovered.hasPending, Is.False, "Never manufacture a lost move target.");
     }
+
+    [Test]
+    public void ConfirmedLayerPreparationResumesSavedStructureWithoutReplayingBoss()
+    {
+        var data = Create();
+        var catalog = new[] {
+            new StageRegionDefinition { themeId="LAND", themeName="육지", order=1, regionId="LAND_01", regionName="평원" },
+            new StageRegionDefinition { themeId="LAND", themeName="육지", order=2, regionId="LAND_02", regionName="협곡" },
+            new StageRegionDefinition { themeId="LAND", themeName="육지", order=3, regionId="LAND_03", regionName="화산" }
+        };
+        StageRunProgress.Start(data, catalog); StagePrototypeEvents.Assign(data, (min,max) => min);
+        var store = Session(); Invoke(store, "Save", data);
+        var selection = new StageStartSelection(graph);
+        for (int row = 1; row <= 8; row++) Complete(selection, (row, routes[0][row-1]));
+        Complete(selection, (9,0)); Invoke(store, "SaveProgress", selection, null);
+        var checkpoint = (StageSaveData)Invoke(store, "CopyData");
+        StageRunProgress.ConfirmNext(checkpoint);
+        checkpoint.nextRoutes = checkpoint.routes;
+        Invoke(store, "Save", checkpoint);
+        var resumed = Session(); var loaded = (StageSaveData)Invoke(resumed, "Load");
+        Assert.That(loaded.nextLayerConfirmed, Is.True); Assert.That(loaded.completedLayers, Is.EqualTo(1));
+        var go = new GameObject("LayerPreparationTest");
+        try
+        {
+            var generatorType = Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);
+            var generator = go.AddComponent(generatorType);
+            generatorType.GetMethod("PrepareNextLayer").Invoke(generator, new[] { resumed });
+            var next = (StageSaveData)Invoke(Session(), "Load");
+            Assert.That(next.layer, Is.EqualTo(2)); Assert.That(next.runId, Is.EqualTo(data.runId));
+            Assert.That(next.stageId, Is.Not.EqualTo(data.stageId)); Assert.That(next.completed.Count, Is.Zero);
+            for (int row=0; row<5; row++) CollectionAssert.AreEqual(routes[row], next.routes[row].columns);
+            StagePrototypeEvents.Validate(next);
+        }
+        finally { UnityEngine.Object.DestroyImmediate(go); }
+    }
 }

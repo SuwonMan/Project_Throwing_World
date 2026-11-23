@@ -10,9 +10,9 @@ public static class StageMapScrollSetup
     private static void Apply()
     {
         Scene scene = SceneManager.GetActiveScene();
-        if (Application.isPlaying || scene.path != "Assets/01.Scenes/StageSystem_Test.unity")
+        if (Application.isPlaying || scene.path != "Assets/01.Scenes/StageMapSystem.unity")
         {
-            Debug.LogWarning("Open StageSystem_Test in Edit Mode first.");
+            Debug.LogWarning("Open StageMapSystem in Edit Mode first.");
             return;
         }
 
@@ -26,7 +26,7 @@ public static class StageMapScrollSetup
                 if (!candidate.isRootCanvas) continue;
                 if (canvas != null)
                 {
-                    Debug.LogWarning("Multiple root canvases in StageSystem_Test. Select the map Canvas and run again.");
+                    Debug.LogWarning("Multiple root canvases in StageMapSystem. Select the map Canvas and run again.");
                     canvas = Selection.activeGameObject?.GetComponentInParent<Canvas>()?.rootCanvas;
                     if (canvas == null || canvas.gameObject.scene != scene) return;
                     goto FoundCanvas;
@@ -35,7 +35,7 @@ public static class StageMapScrollSetup
             }
         }
         FoundCanvas:
-        if (canvas == null) { Debug.LogWarning("StageSystem_Test has no Canvas."); return; }
+        if (canvas == null) { Debug.LogWarning("StageMapSystem has no Canvas."); return; }
         var texturePath = AssetDatabase.GUIDToAssetPath("a14dbaa3cebad8145976977a0d81e1b6");
         if (string.IsNullOrEmpty(texturePath)) texturePath = "Assets/04.Sprites/지도 양피지.png";
         var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);

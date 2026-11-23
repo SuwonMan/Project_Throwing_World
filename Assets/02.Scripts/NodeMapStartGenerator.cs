@@ -156,7 +156,15 @@ public class NodeMapStartGenerator : MonoBehaviour
         }
         if (save != null && !restored)
         {
-            try { save.Save(StageSaveBinding.Create(routes, stageContent)); }
+            try
+            {
+                var candidate = StageSaveBinding.Create(routes, stageContent);
+                var catalog = Resources.Load<StageRegionCatalog>("StageMap/RegionCatalog");
+                if (catalog == null) throw new System.IO.InvalidDataException("Prototype region catalog is missing.");
+                ThrowingWorld.StageMap.StageRunProgress.Start(candidate, catalog.regions);
+                ThrowingWorld.StageMap.StagePrototypeEvents.Assign(candidate, Random.Range);
+                save.Save(candidate);
+            }
             catch (System.Exception error)
             {
                 Debug.LogError("스테이지 최초 저장 실패. 지도 표시를 중단합니다: " + error.Message, this);
@@ -216,11 +224,64 @@ public class NodeMapStartGenerator : MonoBehaviour
 #if UNITY_EDITOR
             gameObject.AddComponent<StageBattlePreview>().Initialize(selectionView, stageContent);
 #endif
-            gameObject.AddComponent<StageResumeController>().Initialize(selectionView, save, stageContent);
+            var resume = gameObject.AddComponent<StageResumeController>();
+            resume.Initialize(selectionView, save, stageContent);
+            if (save != null) gameObject.AddComponent<StageRunController>().Initialize(selectionView, save, this, resume);
         }
 
         Canvas.ForceUpdateCanvases();
         _layoutDirty = true;
+    }
+
+    public void PrepareNextLayer(StageSaveSession save)
+    {
+        if (!ThrowingWorld.StageMap.StageRunProgress.CanAdvance(save.Data) || !save.Data.nextLayerConfirmed)
+            throw new System.InvalidOperationException("Saved next-layer confirmation is required.");
+        var routes = new List<int[]>();
+        StageGraph graph = null;
+        Vector2Int starts = default;
+        if (save.Data.nextRoutes != null && save.Data.nextRoutes.Count > 0)
+        {
+            var csv = new System.Text.StringBuilder("Row1,Row2,Row3,Row4,Row5,Row6,Row7,Row8\n");
+            foreach (var route in save.Data.nextRoutes)
+            {
+                if (route == null || route.columns == null || route.columns.Length != 8)
+                    throw new System.IO.InvalidDataException("Invalid prepared layer structure.");
+                csv.AppendLine(string.Join(",", route.columns));
+            }
+            string error = LoadFallback(csv.ToString(), routes, out graph, out starts);
+            if (error != null) throw new System.IO.InvalidDataException(error);
+        }
+        else
+        {
+            // Reuse the current generator's route builder, validator and D2 fallback.
+            bool ready = false;
+            for (int attempt = 0; _previewMode != PreviewMode.FallbackD2 && attempt < 6; attempt++)
+            {
+                starts = StartColumnPairs[Random.Range(0, StartColumnPairs.Length)];
+                if (!TryBuildRoutes(starts.x, starts.y, 5, 8, Random.Range, routes)) continue;
+                graph = StageGraph.Merge(routes);
+                if (graph.Validate(routes, starts.x, starts.y) == null) { ready = true; break; }
+            }
+            if (!ready)
+            {
+                string error = LoadFallback(_fallbackMap == null ? null : _fallbackMap.text, routes, out graph, out starts);
+                if (error != null) throw new System.IO.InvalidDataException(error);
+            }
+            // Persist verified structure before placement so placement retries never reroll it.
+            var checkpoint = save.CopyData(); checkpoint.nextRoutes = new List<ThrowingWorld.StageMap.StageSavedRoute>();
+            foreach (var route in routes) checkpoint.nextRoutes.Add(new ThrowingWorld.StageMap.StageSavedRoute { columns = (int[])route.Clone() });
+            save.Save(checkpoint);
+        }
+        var search = new System.Random(Random.Range(0, int.MaxValue));
+        var recovery = new System.Random(Random.Range(0, int.MaxValue));
+        var allocation = ThrowingWorld.StageMap.StageContentAllocator.Allocate(graph.Next, search.Next, recovery.Next);
+        var next = StageSaveBinding.Create(routes, allocation.Content);
+        var candidate = save.CopyData();
+        ThrowingWorld.StageMap.StageRunProgress.Advance(candidate, next.stageId, next.routes, next.content);
+        ThrowingWorld.StageMap.StagePrototypeEvents.Assign(candidate, Random.Range);
+        StageSaveBinding.ValidateContentAndProgress(candidate, graph.Next);
+        save.Save(candidate);
     }
 
     private static string LoadFallback(string csv, List<int[]> routes, out StageGraph graph, out Vector2Int starts)
