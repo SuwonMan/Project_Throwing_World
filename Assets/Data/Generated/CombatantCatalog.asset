@@ -28,7 +28,7 @@ MonoBehaviour:
   monsters:
   - id: mon_gob_001
     displayName: "\uD3C9\uC6D0 \uACE0\uBE14\uB9B0"
-    patternId: 
+    patternId: pat_gob_a
     appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
     battleViewPrefab: {fileID: 7937408261560475755, guid: a03364fd28949fb4fa02c17dc115d41a, type: 3}
     battleKey: Goblin_1
@@ -100,3 +100,4 @@ MonoBehaviour:
     maxHp: 120
     maxStamina: 70
     staminaRegenPerSec: 35
+  <MonsterPatterns>k__BackingField: {fileID: 11400000, guid: 84849af6ccf89354d95392ca351d7773, type: 2}

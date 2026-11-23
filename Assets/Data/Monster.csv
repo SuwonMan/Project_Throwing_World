@@ -1,7 +1,7 @@
 monster,,,,monster_status_by_level,,,,
 monster_id,name,pattern_id,,monster_id,level,max_hp,max_stamina,stamina_recovery_per_sec
 string,string,string,,string,int,int,int,float
-mon_gob_001,평원 고블린,,,mon_gob_001,1,50,50,25
+mon_gob_001,평원 고블린,pat_gob_a,,mon_gob_001,1,50,50,25
 mon_orc_001,평원 오크,pat_orc_a,,mon_gob_001,2,75,60,30
 ,,,,mon_gob_001,3,100,70,35
 ,,,,mon_orc_001,1,80,50,25

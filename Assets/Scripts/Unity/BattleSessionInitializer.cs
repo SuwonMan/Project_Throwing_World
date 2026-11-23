@@ -34,6 +34,8 @@ namespace ThrowingWorld.Unity
         public CombatantView Character { get; private set; }
         public CombatantView Monster { get; private set; }
         public CharacterSkillManager CharacterSkills { get; private set; }
+        public MonsterPattern MonsterPattern { get; private set; }
+        public IReadOnlyDictionary<string, ResolvedMonsterSkill> MonsterSkills { get; private set; }
         public BattleViewEvents Events { get; } = new();
 
         private void Start()
@@ -218,7 +220,12 @@ namespace ThrowingWorld.Unity
                 throw new InvalidOperationException($"{heroContext} and {enemyContext} share a unit ID.");
 
             var heroState = catalog.LoadCharacter(character, characterLevel, currentHp).CreateCombatant();
-            var enemyState = catalog.LoadMonster(monster, monsterLevel).CreateCombatant();
+            var monsterData = catalog.LoadMonster(monster, monsterLevel);
+            var enemyState = monsterData.CreateCombatant();
+            if (catalog.MonsterPatterns == null)
+                throw new InvalidOperationException($"Monster.csv [{monster.Id}]: missing MonsterPatternCatalog.");
+            var pattern = catalog.MonsterPatterns.Find(monsterData);
+            var slots = catalog.MonsterPatterns.ResolveSkills(pattern);
             if (skillUI != null && characterSkillLoadout == null)
                 throw new InvalidOperationException("Battle skill UI requires a CharacterSkillLoadout.");
 
@@ -226,6 +233,8 @@ namespace ThrowingWorld.Unity
 
             try
             {
+                MonsterPattern = pattern;
+                MonsterSkills = slots;
                 Character = CreateView(heroPrefab, character.AppearanceData, heroSlot, heroState, faceRight: false);
                 Monster = CreateView(enemyPrefab, monster.AppearanceData, enemySlot, enemyState, faceRight: true);
                 characterHitbox = Character.GetComponent<BoxCollider2D>();
@@ -296,6 +305,8 @@ namespace ThrowingWorld.Unity
             CharacterSkills?.Stop();
             CharacterSkills = null;
             equippedSkills = null;
+            MonsterSkills = null;
+            MonsterPattern = null;
             characterHitbox = null;
             monsterHitbox = null;
             projectileResumeFrame = -1;

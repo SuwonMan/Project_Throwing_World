@@ -1,0 +1,6 @@
+pattern_master,,,,
+pattern_id,min_selection_interval_frames,max_selection_interval_frames,recovery_enter_ratio,recovery_exit_ratio
+pat_gob_a,30,60,20,40
+pat_orc_a,30,60,20,40
+pat_troll_a,60,120,20,40
+pat_default,30,60,20,40

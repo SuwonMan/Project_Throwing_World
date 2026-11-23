@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using ThrowingWorld.Core;
+using UnityEngine;
+
+namespace ThrowingWorld.Unity
+{
+    [Serializable]
+    public sealed class MonsterPatternSlot
+    {
+        [field: SerializeField] public string SlotId { get; private set; }
+        [field: SerializeField] public string SkillId { get; private set; }
+        [field: SerializeField] public float InitialWeight { get; private set; }
+        public MonsterPatternSlot(string slotId, string skillId, float initialWeight)
+        {
+            SlotId = slotId;
+            SkillId = skillId;
+            InitialWeight = initialWeight;
+        }
+    }
+
+    [Serializable]
+    public sealed class MonsterPatternTransition
+    {
+        [field: SerializeField] public string PreviousSlotId { get; private set; }
+        [field: SerializeField] public string NextSlotId { get; private set; }
+        [field: SerializeField] public float Weight { get; private set; }
+        public MonsterPatternTransition(string previousSlotId, string nextSlotId, float weight)
+        {
+            PreviousSlotId = previousSlotId;
+            NextSlotId = nextSlotId;
+            Weight = weight;
+        }
+    }
+
+    [Serializable]
+    public sealed class MonsterPattern
+    {
+        public const int FramesPerSecond = 30;
+        [field: SerializeField] public string Id { get; private set; }
+        [field: SerializeField] public int MinSelectionIntervalFrames { get; private set; }
+        [field: SerializeField] public int MaxSelectionIntervalFrames { get; private set; }
+        [field: SerializeField] public float RecoveryEnterRatio { get; private set; }
+        [field: SerializeField] public float RecoveryExitRatio { get; private set; }
+        [SerializeField] private MonsterPatternSlot[] slots;
+        [SerializeField] private MonsterPatternTransition[] transitions;
+        public IReadOnlyList<MonsterPatternSlot> Slots => Array.AsReadOnly(slots);
+        public IReadOnlyList<MonsterPatternTransition> Transitions => Array.AsReadOnly(transitions);
+
+        public MonsterPattern(string id, int minFrames, int maxFrames, float enter, float exit,
+            MonsterPatternSlot[] slots, MonsterPatternTransition[] transitions)
+        {
+            Id = id;
+            MinSelectionIntervalFrames = minFrames;
+            MaxSelectionIntervalFrames = maxFrames;
+            RecoveryEnterRatio = enter;
+            RecoveryExitRatio = exit;
+            this.slots = slots;
+            this.transitions = transitions;
+        }
+    }
+
+    public sealed class ResolvedMonsterSkill
+    {
+        public SkillDefinition Skill { get; }
+        public ProjectileDefinition Projectile { get; }
+        public Sprite Sprite { get; }
+        internal ResolvedMonsterSkill(SkillDefinition skill, ProjectileDefinition projectile, Sprite sprite)
+        {
+            Skill = skill;
+            Projectile = projectile;
+            Sprite = sprite;
+        }
+    }
+
+    public sealed class MonsterPatternCatalog : ScriptableObject
+    {
+        [SerializeField] private MonsterPattern[] patterns = Array.Empty<MonsterPattern>();
+        [SerializeField] private SkillCatalog skills;
+        [SerializeField] private ProjectileCatalog projectiles;
+        [SerializeField] private ProjectileResourceCatalog resources;
+        public IReadOnlyList<MonsterPattern> Patterns => Array.AsReadOnly(patterns);
+        public static string EffectiveId(string id) => string.IsNullOrWhiteSpace(id) ? "pat_default" : id;
+
+        public MonsterPattern Find(MonsterData monster)
+        {
+            var id = EffectiveId(monster.PatternId);
+            return Array.Find(patterns, item => item.Id == id) ??
+                throw new KeyNotFoundException($"Monster.csv [{monster.MonsterId}]: missing Pattern_Master.csv pattern '{id}'.");
+        }
+
+        public IReadOnlyDictionary<string, ResolvedMonsterSkill> ResolveSkills(MonsterPattern pattern)
+        {
+            var result = new Dictionary<string, ResolvedMonsterSkill>();
+            foreach (var slot in pattern.Slots)
+            {
+                var context = $"Pattern_Weight.csv slot [{pattern.Id}/{slot.SlotId}/{slot.SkillId}]";
+                if (skills == null || !skills.TryGetSkill(slot.SkillId, out var skill))
+                    throw new InvalidOperationException($"{context}: missing SkillCatalog definition.");
+                if (projectiles == null || !projectiles.TryGetProjectile(skill.ProjectileId, out var projectile))
+                    throw new InvalidOperationException($"{context}: missing projectile '{skill.ProjectileId}'.");
+                result.Add(slot.SlotId, new ResolvedMonsterSkill(skill, projectile,
+                    resources.GetProjectileSpriteOrDefault(projectile.Id)));
+            }
+            return result;
+        }
+
+#if UNITY_EDITOR
+        public void SetImportedData(MonsterPattern[] values, SkillCatalog skillCatalog,
+            ProjectileCatalog projectileCatalog, ProjectileResourceCatalog resourceCatalog)
+        {
+            patterns = values;
+            skills = skillCatalog;
+            projectiles = projectileCatalog;
+            resources = resourceCatalog;
+        }
+#endif
+    }
+}
