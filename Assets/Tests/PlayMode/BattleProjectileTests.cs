@@ -56,6 +56,32 @@ namespace ThrowingWorld.Tests
             yield return null;
         }
 
+        [TestCase(1, BattleAttack.Magic, "AttackMagic")]
+        [TestCase(2, BattleAttack.Slash, "AttackSlash")]
+        [TestCase(3, BattleAttack.Shoot, "AttackShoot")]
+        public void SkillInFirstSlotPlaysItsLaneAttackOnce(int lane, BattleAttack expected, string motion)
+        {
+            Restart(lane, cooldown: 3f, projectileId: "PR_CARROT");
+            var hero = session.Character;
+            var animator = hero.GetComponent<Animator>();
+            var attacks = new List<BattleAttack>();
+            session.Events.Attacked += (id, attack) =>
+            {
+                if (id == hero.UnitId) attacks.Add(attack);
+            };
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer.Idle"), Is.True);
+            Assert.That(session.TryUseCharacterSkill(1), Is.EqualTo(SkillUseResult.Success));
+            Assert.That(GetShot().LaneId, Is.EqualTo(lane));
+            Assert.That(attacks, Is.EqualTo(new[] { expected }));
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer." + motion), Is.True);
+
+            Assert.That(session.TryUseCharacterSkill(1), Is.EqualTo(SkillUseResult.Cooldown));
+            Assert.That(attacks, Has.Count.EqualTo(1));
+            hero.State.TrySpendStamina(hero.State.CurrentStamina);
+            Assert.That(session.TryUseCharacterSkill(2), Is.EqualTo(SkillUseResult.InsufficientStamina));
+            Assert.That(attacks, Has.Count.EqualTo(1));
+        }
+
         [UnityTest]
         public IEnumerator EachLaneEquippedInSlotOneUsesTheSceneButtonAndHitsTheSameMonsterOnce()
         {

@@ -124,8 +124,16 @@ namespace ThrowingWorld.Unity
                 // A synchronous stamina listener can end or replace the session.
                 if (result == SkillUseResult.Success && CharacterSkills == skills)
                 {
+                    var attack = prepared.Skill.LaneId switch
+                    {
+                        1 => BattleAttack.Magic,
+                        2 => BattleAttack.Slash,
+                        3 => BattleAttack.Shoot,
+                        _ => throw new InvalidOperationException("Prepared projectile has an invalid lane.")
+                    };
                     prepared.Activate();
                     activated = true;
+                    Events.PublishAttack(Character.UnitId, attack);
                 }
                 return result;
             }
