@@ -32,6 +32,20 @@ namespace ThrowingWorld.Tests
             UnityEngine.Object.DestroyImmediate(battleCatalog);
         }
 
+        [Test]
+        public void FractionalDamageChangesHpOnceAndStopsAtZero()
+        {
+            var target = new Combatant("test", 50f, 3f, 5f, 0f);
+            int notifications = 0;
+            target.HpChanged += _ => notifications++;
+            target.ApplyDamage(2.5f);
+            Assert.That(target.CurrentHp, Is.EqualTo(0.5f));
+            target.ApplyDamage(20f);
+            target.ApplyDamage(20f);
+            Assert.That(target.CurrentHp, Is.Zero);
+            Assert.That(notifications, Is.EqualTo(2));
+        }
+
         [Test] public void CsvReadsBothTablesAndKoreanNames()
         {
             Assert.That(catalog.Characters.Count, Is.EqualTo(2));

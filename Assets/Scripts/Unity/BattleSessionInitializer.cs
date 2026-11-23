@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace ThrowingWorld.Unity
 {
-    public sealed class BattleSessionInitializer : MonoBehaviour
+    public sealed partial class BattleSessionInitializer : MonoBehaviour
     {
         private const string HeroSlotName = "HeroSlot";
         private const string EnemySlotName = "EnemySlot";
@@ -101,6 +101,7 @@ namespace ThrowingWorld.Unity
 
         public void SetPaused(bool paused)
         {
+            effectsPaused = paused;
             if (!paused && regenPhase == RegenPhase.Paused)
                 projectileResumeFrame = Time.frameCount;
             if (regenPhase != RegenPhase.Inactive)
@@ -112,6 +113,7 @@ namespace ThrowingWorld.Unity
 
         public SkillUseResult TryUseCharacterSkill(int slotId)
         {
+            if (resolved) return Character == defeated ? SkillUseResult.OwnerDead : SkillUseResult.BattleInactive;
             var skills = CharacterSkills;
             if (skills == null) return SkillUseResult.BattleInactive;
 
@@ -124,6 +126,7 @@ namespace ThrowingWorld.Unity
                 // A synchronous stamina listener can end or replace the session.
                 if (result == SkillUseResult.Success && CharacterSkills == skills)
                 {
+                    if (resolved) return SkillUseResult.BattleInactive;
                     var attack = prepared.Skill.LaneId switch
                     {
                         1 => BattleAttack.Magic,
@@ -170,8 +173,8 @@ namespace ThrowingWorld.Unity
             if (source.size.x <= 0f || source.size.y <= 0f || target.size.x <= 0f || target.size.y <= 0f)
                 return false;
 
-            var start = new Vector2(enemy ? source.min.x : source.max.x, source.center.y);
-            var end = new Vector2(enemy ? target.min.x : target.max.x, target.center.y);
+            var start = new Vector2(source.max.x, source.center.y);
+            var end = new Vector2(target.max.x, target.center.y);
             var height = skill.LaneId switch { 1 => upperLaneHeight, 2 => middleLaneHeight, _ => 0f };
             projectile = BattleProjectile.Prepare(this, enemy ? Monster : Character, enemy ? Character : Monster, hitbox, skill, definition,
                 sprite, size, start, end, height);
@@ -193,9 +196,17 @@ namespace ThrowingWorld.Unity
                 if (!contact.HasValue) return;
                 var enemyHit = projectile.Owner == Monster && projectile.Target == Character;
                 if (enemyHit || (projectile.Owner == Character && projectile.Target == Monster))
+                {
+                    var target = projectile.Target;
+                    target.State.ApplyDamage(projectile.AttackPower);
+                    if (target != Character && target != Monster) return;
+                    NewFeedback(target.transform).ShowDamage(projectile.AttackPower, this);
                     Events.PublishProjectileHit(projectile, contact.Value);
-                if (enemyHit && Character != null && Character == projectile.Target)
-                    Events.PublishHit(Character.UnitId);
+                    if (target != Character && target != Monster || resolved) return;
+                    if (target.State.CurrentHp <= 0f) Events.PublishDeath(target.UnitId);
+                    else Events.PublishHit(target.UnitId);
+                }
+
             }
             finally
             {
@@ -268,6 +279,10 @@ namespace ThrowingWorld.Unity
 
             try
             {
+                resolved = false;
+                defeated = null;
+                effectsPaused = false;
+                sequence = 0;
                 MonsterPattern = pattern;
                 MonsterSkills = slots;
                 Character = CreateView(heroPrefab, character.AppearanceData, heroSlot, heroState, faceRight: false);
@@ -323,7 +338,7 @@ namespace ThrowingWorld.Unity
             BattleProjectile shot = null;
             var result = monsterCooldowns.TryUseSkill(index + 1, monsterStep,
                 () => TryPrepareProjectile(true, entry.Skill, entry.Projectile, entry.Sprite, entry.Size, out shot));
-            if (result != SkillUseResult.Success || owner != Monster)
+            if (result != SkillUseResult.Success || owner != Monster || resolved)
             {
                 if (shot != null && projectiles.Remove(shot)) Release(shot.gameObject);
                 return false;
@@ -412,11 +427,19 @@ namespace ThrowingWorld.Unity
         }
 
         private void OnAttacked(string unitId, BattleAttack attack) => FindView(unitId)?.PlayAttack(attack, Monster != null && unitId == Monster.UnitId);
-        private void OnHit(string unitId) => FindView(unitId)?.PlayHit();
+        private void OnHit(string unitId)
+        {
+            if (!resolved) FindView(unitId)?.PlayHit();
+        }
         private void OnDied(string unitId)
         {
             var view = FindView(unitId);
-            if (view == null) return;
+            if (view == null || resolved) return;
+            resolved = true;
+            defeated = view;
+            if (view == Monster) CharacterSkills?.Stop();
+            foreach (var shot in projectiles) if (shot != null) Release(shot.gameObject);
+            projectiles.Clear();
             regenPhase = RegenPhase.Inactive;
             if (view == Character)
             {

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -21,6 +21,12 @@ namespace ThrowingWorld.Unity
         private float worldZ;
         private int launchFrame;
         private bool inFlight;
+        [SerializeField, Min(0f)] private float destroyTime = 0.5f;
+        private BattleFeedback durabilityBar;
+        internal long Sequence { get; private set; }
+        internal bool Ready => inFlight && launchFrame != Time.frameCount && isActiveAndEnabled;
+        internal float Remaining => ArrivalTime - ElapsedTime;
+        private SpriteRenderer visual;
 
         public BattleSessionInitializer Session { get; private set; }
         public CombatantView Owner { get; private set; }
@@ -42,14 +48,15 @@ namespace ThrowingWorld.Unity
             CombatantView target, BoxCollider2D targetHitbox, SkillDefinition skill, ProjectileDefinition definition,
             Sprite sprite, float size, Vector2 start, Vector2 end, float height)
         {
-            var root = new GameObject("BattleProjectile");
+            var projectile = Instantiate(session.ProjectilePrefab);
+            var root = projectile.gameObject;
             root.SetActive(false);
             SceneManager.MoveGameObjectToScene(root, session.gameObject.scene);
 
-            var circle = root.AddComponent<CircleCollider2D>();
+            var circle = root.GetComponent<CircleCollider2D>();
             circle.radius = Radius;
             circle.isTrigger = true;
-            var projectile = root.AddComponent<BattleProjectile>();
+            projectile.Sequence = session.NextSequence();
             projectile.Session = session;
             projectile.Owner = owner;
             projectile.Target = target;
@@ -72,6 +79,7 @@ namespace ThrowingWorld.Unity
             projectile.SetPosition(start);
 
             var renderer = new GameObject("ProjectileView").AddComponent<SpriteRenderer>();
+            projectile.visual = renderer;
             projectile.view = renderer.transform;
             projectile.view.SetParent(root.transform, worldPositionStays: false);
             renderer.sprite = sprite;
@@ -94,67 +102,89 @@ namespace ThrowingWorld.Unity
             gameObject.SetActive(true);
         }
 
-        private void Update()
+        internal void Advance(float dt)
         {
-            if (!inFlight || Time.frameCount == launchFrame || !Session.CanAdvanceProjectile || Time.deltaTime <= 0f)
-                return;
-
-            var nextTime = Mathf.Min(ArrivalTime, ElapsedTime + Time.deltaTime);
-            var from = Mathf.Clamp01(ElapsedTime / ArrivalTime);
-            var to = Mathf.Clamp01(nextTime / ArrivalTime);
-            var position = PositionAt(to);
-            if (targetHitbox != null && targetHitbox.isActiveAndEnabled)
-            {
-                Physics2D.SyncTransforms();
-                if (Sweep(from, to)) return;
-            }
-
-            ElapsedTime = nextTime;
-            SetPosition(position);
+            ElapsedTime = Mathf.Min(ArrivalTime, ElapsedTime + dt);
+            SetPosition(PositionAt(ElapsedTime / ArrivalTime));
             UpdateViewAngle();
-            if (nextTime == ArrivalTime) Finish(null);
         }
 
-        private bool Sweep(float from, float to)
+        internal void CompleteStep(float dt)
         {
-            // For this parabola, the maximum gap between a chord and the curve is H * deltaP².
-            var idealSteps = (to - from) * Mathf.Sqrt(height / MaxChordError);
-            var steps = Mathf.CeilToInt(Mathf.Clamp(idealSteps, 1f, 1024f));
-            var start = PositionAt(from);
-            var startProgress = from;
-            targetFilter.SetLayerMask(1 << targetHitbox.gameObject.layer);
-            for (var i = 1; i <= steps; i++)
+            Advance(dt);
+            if (ElapsedTime >= ArrivalTime) Finish(null);
+        }
+
+        internal void Hit(float dt, Vector2 point)
+        {
+            Advance(dt);
+            HasHit = true;
+            Finish(point);
+        }
+
+        internal void Clash(int opposingDurability, float dt)
+        {
+            CurrentDurability = System.Math.Max(0, CurrentDurability - opposingDurability);
+            if (CurrentDurability > 0)
             {
-                var progress = Mathf.Lerp(from, to, (float)i / steps);
-                var end = PositionAt(progress);
-                var closest = targetHitbox.ClosestPoint(start);
-                if ((closest - start).sqrMagnitude <= Radius * Radius)
+                if (durabilityBar == null) durabilityBar = Session.NewFeedback(transform);
+                durabilityBar.ShowBar((float)CurrentDurability / InitialDurability);
+                return;
+            }
+            Advance(dt);
+            inFlight = false;
+            GetComponent<CircleCollider2D>().enabled = false;
+            if (durabilityBar != null) durabilityBar.gameObject.SetActive(false);
+            StartCoroutine(Fade());
+        }
+
+        private System.Collections.IEnumerator Fade()
+        {
+            float elapsed = 0f;
+            while (elapsed < destroyTime)
+            {
+                yield return null;
+                if (Session.EffectsPaused) continue;
+                elapsed += Time.deltaTime;
+                var color = visual.color;
+                color.a = Mathf.Clamp01(1f - elapsed / destroyTime);
+                visual.color = color;
+            }
+            Finish(null);
+        }
+
+        internal Vector2 After(float dt) => PositionAt((ElapsedTime + dt) / ArrivalTime);
+        internal int Segments(float dt) => Mathf.CeilToInt(Mathf.Clamp(dt / ArrivalTime * Mathf.Sqrt(height / MaxChordError), 1, 1024));
+
+        internal bool BodyContact(float dt, out float time, out Vector2 point)
+        {
+            time = 0;
+            point = default;
+            if (targetHitbox == null || !targetHitbox.isActiveAndEnabled) return false;
+            int steps = Segments(dt);
+            var start = After(0);
+            targetFilter.SetLayerMask(1 << targetHitbox.gameObject.layer);
+            for (int i = 0; i < steps; i++)
+            {
+                var end = After(dt * (i + 1) / steps);
+                point = targetHitbox.ClosestPoint(start);
+                if ((point - start).sqrMagnitude <= Radius * Radius)
                 {
-                    RegisterHit(startProgress, start, closest);
+                    time = dt * i / steps;
                     return true;
                 }
-
                 var delta = end - start;
-                var distance = delta.magnitude;
-                if (distance > 0f)
+                physicsScene.CircleCast(start, Radius, delta.normalized, delta.magnitude, targetFilter, castHits);
+                foreach (var hit in castHits)
                 {
-                    physicsScene.CircleCast(start, Radius, delta / distance, distance, targetFilter, castHits);
-                    foreach (var hit in castHits)
-                    {
-                        if (hit.collider != targetHitbox) continue;
-                        RegisterHit(Mathf.Lerp(startProgress, progress, hit.fraction), hit.centroid, hit.point);
-                        return true;
-                    }
+                    if (hit.collider != targetHitbox) continue;
+                    time = dt * (i + hit.fraction) / steps;
+                    point = hit.point;
+                    return true;
                 }
-
                 start = end;
-                startProgress = progress;
             }
-
-            var finalClosest = targetHitbox.ClosestPoint(start);
-            if ((finalClosest - start).sqrMagnitude > Radius * Radius) return false;
-            RegisterHit(to, start, finalClosest);
-            return true;
+            return false;
         }
 
         private Vector2 PositionAt(float progress) => Vector2.Lerp(StartPoint, EndPoint, progress) +
@@ -168,14 +198,6 @@ namespace ThrowingWorld.Unity
             var angle = initialAngle - (float)(revolutions % 1d) * 360f;
             view.localRotation = Quaternion.Euler(0f, 0f, angle);
             view.localPosition = view.localRotation * viewCenterOffset;
-        }
-
-        private void RegisterHit(float progress, Vector2 center, Vector2 contact)
-        {
-            HasHit = true;
-            ElapsedTime = ArrivalTime * progress;
-            SetPosition(center);
-            Finish(contact);
         }
 
         private void Finish(Vector2? contact)

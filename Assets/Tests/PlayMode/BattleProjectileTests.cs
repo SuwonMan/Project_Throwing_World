@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -99,6 +99,7 @@ namespace ThrowingWorld.Tests
                 heroBox.offset += new Vector2(0.2f, 0.3f);
                 var monsterBox = monster.GetComponent<BoxCollider2D>();
                 monsterBox.offset += new Vector2(-0.1f, 0.3f);
+                monster.State.TrySpendStamina(monster.State.CurrentStamina);
                 var health = monster.State.CurrentHp;
                 var staminaBefore = hero.State.CurrentStamina;
                 var hitsBefore = hits;
@@ -144,7 +145,7 @@ namespace ThrowingWorld.Tests
                 yield return WaitForRemoval(shot);
                 Assert.That(hits, Is.EqualTo(hitsBefore + 1));
                 Assert.That(hitElapsed, Is.LessThan(2f));
-                Assert.That(monster.State.CurrentHp, Is.EqualTo(health));
+                Assert.That(monster.State.CurrentHp, Is.EqualTo(health - 19));
                 Assert.That(Vector2.Distance(contact, monsterBox.ClosestPoint(contact)), Is.LessThan(0.001f));
                 yield return null;
                 Assert.That(hits, Is.EqualTo(hitsBefore + 1));
@@ -281,7 +282,7 @@ namespace ThrowingWorld.Tests
             yield return WaitForElapsed(shot, 1.5f);
             Assert.That(Mathf.DeltaAngle(view.transform.eulerAngles.z, angle), Is.EqualTo(0f).Within(0.001f));
             var oldMonster = session.Monster;
-            Restart(3);
+            Restart(2);
             Assert.That(session.Monster, Is.Not.SameAs(oldMonster));
             Assert.That(shot.gameObject.activeSelf, Is.False);
             Assert.That(ActiveProjectiles(), Is.Empty);
@@ -343,7 +344,7 @@ namespace ThrowingWorld.Tests
             Assert.That(shot == null);
             Assert.That(hitCount, Is.EqualTo(1));
             Assert.That(motionCount, Is.EqualTo(1));
-            Assert.That(hero.State.CurrentHp, Is.EqualTo(hp));
+            Assert.That(hero.State.CurrentHp, Is.EqualTo(hp - 10));
         }
 
         [UnityTest]
@@ -379,7 +380,7 @@ namespace ThrowingWorld.Tests
         }
 
         [UnityTest]
-        public IEnumerator OpposingCarrotsCrossTheSameLaneWithFullDurability()
+        public IEnumerator OpposingCarrotsClashAndSurvivorHitsWithFullAttack()
         {
             Restart(3, projectileId: "PR_CARROT");
             BattleProjectile enemyShot = null;
@@ -396,13 +397,165 @@ namespace ThrowingWorld.Tests
             };
             session.Events.ProjectileHit += (p, owner, target, skill, power, point) =>
             {
-                Assert.That(p.CurrentDurability, Is.EqualTo(p.InitialDurability));
+                if (p == enemyShot) Assert.That(p.CurrentDurability, Is.EqualTo(6));
                 if (p == enemyShot) enemyHit = true;
                 if (p == heroShot) heroHit = true;
             };
             Time.timeScale = 1f;
-            for (int i = 0; i < 24 && !(enemyHit && heroHit); i++) yield return null;
-            Assert.That(enemyHit && heroHit);
+            for (int i = 0; i < 24 && !enemyHit; i++) yield return null;
+            Assert.That(enemyHit && !heroHit);
+        }
+
+        // Use the normal preparation and activation paths with controlled opposing launch data.
+        private BattleProjectile Launch(bool enemy, int durability, float arrival, int lane = 3)
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic;
+            var prepare = typeof(BattleSessionInitializer).GetMethods(flags).Single(m =>
+                m.Name == "TryPrepareProjectile" && m.GetParameters().Length == 6);
+            var skill = new SkillDefinition("TEST_SKILL", "Test", 20, durability, lane, 0f, 0f, ProjectileId);
+            var resource = AssetDatabase.LoadAssetAtPath<ProjectileResourceCatalog>(
+                "Assets/Data/Generated/ProjectileResourceCatalog.asset");
+            var args = new object[] { enemy, skill, new ProjectileDefinition(ProjectileId, arrival, 0),
+                resource.DefaultProjectileSprite, enemy ? 3f : 0.5f, null };
+            Assert.That(prepare.Invoke(session, args), Is.EqualTo(true));
+            var shot = (BattleProjectile)args[5];
+            typeof(BattleProjectile).GetMethod("Activate", flags).Invoke(shot, null);
+            return shot;
+        }
+
+        [UnityTest]
+        public IEnumerator ClashUpdatesHalfBarAndPausesOnlyTheRemainingFade()
+        {
+            Restart(3);
+            var a = Launch(false, 30, 0.45f);
+            var b = Launch(true, 15, 0.45f);
+            Time.timeScale = 1;
+            for (int i = 0; i < 4 && b.CurrentDurability != 0; i++) yield return null;
+            Assert.That(a.CurrentDurability, Is.EqualTo(15));
+            Assert.That(a.GetComponentInChildren<Image>().rectTransform.localScale.x, Is.EqualTo(0.5f));
+            Assert.That(b.GetComponent<CircleCollider2D>().enabled, Is.False);
+            Assert.That(b.GetComponentInChildren<Image>(), Is.Null);
+            Time.captureDeltaTime = 0.05f;
+            yield return null;
+            var visual = b.GetComponentInChildren<SpriteRenderer>();
+            var alpha = visual.color.a;
+            Assert.That(alpha, Is.InRange(0.01f, 0.99f));
+            session.SetPaused(true);
+            yield return null;
+            yield return null;
+            Assert.That(visual.color.a, Is.EqualTo(alpha));
+            session.SetPaused(false);
+            for (int i = 0; i < 14 && b != null; i++) yield return null;
+            Assert.That(b == null);
+        }
+
+        [UnityTest]
+        public IEnumerator OneStepClashesUseTheSurvivingDurabilityInLaunchOrder()
+        {
+            Restart(3);
+            var a = Launch(false, 30, 0.01f);
+            var b = Launch(true, 15, 0.01f);
+            var c = Launch(true, 20, 0.01f);
+            session.Character.GetComponent<BoxCollider2D>().enabled = false;
+            Time.timeScale = 1;
+            for (int i = 0; i < 3 && a.CurrentDurability != 0; i++) yield return null;
+            Assert.That(a.CurrentDurability, Is.Zero);
+            Assert.That(b.CurrentDurability, Is.Zero);
+            Assert.That(c.CurrentDurability, Is.EqualTo(5));
+        }
+
+        [UnityTest]
+        public IEnumerator EqualDurabilityDisablesBothAndRestartClearsBothFades()
+        {
+            Restart(3);
+            var a = Launch(false, 15, 0.01f);
+            var b = Launch(true, 15, 0.01f);
+            Time.timeScale = 1;
+            for (int i = 0; i < 3 && a.CurrentDurability != 0; i++) yield return null;
+            foreach (var shot in new[] { a, b })
+            {
+                Assert.That(shot.CurrentDurability, Is.Zero);
+                Assert.That(shot.GetComponent<CircleCollider2D>().enabled, Is.False);
+                Assert.That(shot.GetComponentInChildren<SpriteRenderer>().enabled);
+                Assert.That(shot.GetComponentInChildren<Image>(), Is.Null);
+            }
+            Restart(3);
+            yield return null;
+            Assert.That(a == null && b == null);
+            Assert.That(hits, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator LethalHitInterruptsAttackAndDiscardsTheNextImpact()
+        {
+            Restart(3);
+            var hero = session.Character;
+            hero.State.SetCurrentHp(3f);
+            session.Events.PublishAttack(hero.UnitId, BattleAttack.Shoot);
+            var deaths = 0;
+            session.Events.Died += _ => deaths++;
+            Launch(true, 1, 0.01f);
+            Launch(true, 1, 0.01f);
+            Time.timeScale = 1;
+            for (int i = 0; i < 4 && deaths == 0; i++) yield return null;
+            Assert.That(hero.State.CurrentHp, Is.Zero);
+            Assert.That(hero.GetComponentsInChildren<Text>().Single().text, Is.EqualTo("20"));
+            Assert.That(hero.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0).IsName("Base Layer.Death"));
+            Assert.That(deaths, Is.EqualTo(1));
+            Restart(3);
+            Assert.That(session.Character.GetComponentsInChildren<BattleFeedback>(), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator BodyContactTimeDecidesWhetherEqualShotsCancel()
+        {
+            foreach (bool earlier in new[] { false, true })
+            {
+                Restart(3);
+                var monster = session.Monster;
+                var hp = monster.State.CurrentHp;
+                var a = Launch(false, 15, 0.01f);
+                Launch(true, 15, 0.01f);
+                var middle = (a.StartPoint + a.EndPoint) * 0.5f;
+                var box = monster.GetComponent<BoxCollider2D>();
+                monster.transform.position += Vector3.right * (middle.x - box.bounds.min.x - (earlier ? 0.1f : 0f));
+                Time.timeScale = 1;
+                yield return null;
+                yield return null;
+                Assert.That(monster.State.CurrentHp, Is.EqualTo(earlier ? hp - 20 : hp));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DifferentLanesCrossAndBothApplyDamage()
+        {
+            Restart(3);
+            var monster = session.Monster;
+            float hp = monster.State.CurrentHp;
+            Launch(false, 1, 0.01f, 1);
+            Launch(true, 1, 0.01f);
+            Time.timeScale = 1;
+            yield return null;
+            yield return null;
+            Assert.That(session.Character.State.CurrentHp, Is.EqualTo(30));
+            Assert.That(monster.State.CurrentHp, Is.EqualTo(hp - 20));
+            Assert.That(session.Character.GetComponentsInChildren<Text>().Single().text, Is.EqualTo("20"));
+        }
+
+        [UnityTest]
+        public IEnumerator OneDurabilityAfterClashHitsForFullLaunchPower()
+        {
+            Restart(3);
+            Launch(true, 11, 0.01f);
+            Launch(false, 10, 0.01f);
+            Time.timeScale = 1;
+            yield return null;
+            yield return null;
+            Assert.That(session.Character.State.CurrentHp, Is.EqualTo(30));
+            Assert.That(session.Character.GetComponentsInChildren<Text>().Single().text, Is.EqualTo("20"));
+            Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None)
+                .Any(p => p.Owner == session.Monster), Is.False);
         }
 
         private void Restart(int lane, float cooldown = 0f, string projectileId = ProjectileId)
@@ -473,7 +626,7 @@ namespace ThrowingWorld.Tests
             Assert.That(owner, Is.SameAs(session.Character));
             Assert.That(target, Is.SameAs(session.Monster));
             Assert.That(skill, Is.SameAs(shot.Skill));
-            Assert.That(attackPower, Is.EqualTo(19));
+            Assert.That(attackPower, Is.EqualTo(skill.AttackPower));
             contact = point;
             stoppedCenter = shot.transform.position;
             hitElapsed = shot.ElapsedTime;

@@ -395,6 +395,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75861f24e9c67c24dabeec970685c5d1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.BattleSessionInitializer
+  projectilePrefab: {fileID: 7760239090062589187, guid: 3c8542175d1a39a45878fd48b2965917, type: 3}
+  feedbackPrefab: {fileID: 2469919681226982254, guid: ee5425790dc5a5645a8878621914a62c, type: 3}
   catalog: {fileID: 11400000, guid: a0ffdf54d4db6554b83aa438669437b9, type: 2}
   heroSlot: {fileID: 420170708}
   enemySlot: {fileID: 1129313371}
