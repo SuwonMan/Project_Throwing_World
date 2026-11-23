@@ -36,6 +36,12 @@ namespace ThrowingWorld.Core
             }
         }
 
+        public void ApplyDamage(float amount)
+        {
+            if (!IsFinite(amount) || amount < 0f) throw new ArgumentOutOfRangeException(nameof(amount));
+            SetCurrentHp(Math.Max(0f, CurrentHp - amount));
+        }
+
         public void SetCurrentHp(float value)
         {
             ValidateCurrentHp(value, MaxHp, nameof(value));

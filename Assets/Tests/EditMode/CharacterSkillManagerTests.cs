@@ -126,6 +126,24 @@ namespace ThrowingWorld.Tests
             Assert.That(skills.GetRemainingCooldown(2), Is.Zero);
         }
 
+        [Test]
+        public void FailedPreparationLeavesTheSlotAndStaminaUnchanged()
+        {
+            var owner = CreateOwner(5f);
+            var skills = new CharacterSkillManager(owner, new[] { new SkillSlotSettings(2f, 1f) });
+            skills.StartBattle(1);
+            skills.TickCooldowns(1f, 2);
+
+            Assert.That(skills.TryUseSkill(1, 3, () =>
+            {
+                Assert.That(skills.TryUseSkill(1, 3), Is.EqualTo(SkillUseResult.RequestInProgress));
+                return false;
+            }), Is.EqualTo(SkillUseResult.ProjectileUnavailable));
+            Assert.That(skills.GetRemainingCooldown(1), Is.Zero);
+            Assert.That(owner.CurrentStamina, Is.EqualTo(5f));
+            Assert.That(skills.TryUseSkill(1, 3), Is.EqualTo(SkillUseResult.Success));
+        }
+
         private static Combatant CreateOwner(float stamina) => new("hero", 1f, 1f, stamina, 0f);
     }
 }

@@ -179,11 +179,12 @@ namespace ThrowingWorld.Tests
                 var hero = session.Character.State;
                 var monster = session.Monster.State;
                 var initialMonsterStamina = monster.CurrentStamina;
-                Assert.That(hero.TrySpendStamina(95f), Is.True);
+                Assert.That(hero.TrySpendStamina(hero.CurrentStamina - 5f), Is.True);
                 session.CharacterSkills.TickCooldowns(3f, Time.frameCount + 1);
                 session.SetPaused(false);
                 yield return Click(mouse, buttons[0]);
                 Assert.That(hero.CurrentStamina, Is.EqualTo(5f - 2.6f));
+                Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
                 Assert.That(monster.CurrentStamina, Is.EqualTo(initialMonsterStamina));
                 Assert.That(session.CharacterSkills.GetRemainingCooldown(1), Is.GreaterThan(0f));
                 Assert.That(buttons[0].interactable, Is.False);
@@ -194,6 +195,7 @@ namespace ThrowingWorld.Tests
                 var iconColor = icon.color;
                 yield return Tap(touch, buttons[1], 1);
                 Assert.That(hero.CurrentStamina, Is.EqualTo(5f - 2.6f));
+                Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
                 Assert.That(session.CharacterSkills.GetRemainingCooldown(2), Is.Zero);
                 Assert.That(buttons[1].interactable, Is.True);
                 Assert.That(cost.color, Is.Not.EqualTo(normal));
@@ -209,6 +211,7 @@ namespace ThrowingWorld.Tests
                 buttons = GetButtons(ui);
                 hero = session.Character.State;
                 Assert.That(oldButton.gameObject.activeSelf, Is.False);
+                Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None), Is.Empty);
                 Assert.That(oldSkills.TryUseSkill(2, Time.frameCount), Is.EqualTo(SkillUseResult.BattleInactive));
                 Assert.That(session.CharacterSkills.GetRemainingCooldown(1), Is.EqualTo(3f));
                 oldButton.onClick.Invoke();
@@ -249,7 +252,7 @@ namespace ThrowingWorld.Tests
             AssertPanel(monsterPanel, new Vector2(1f, 1f), -76f);
             Assert.That(characterPanel.transform.parent, Is.SameAs(monsterPanel.transform.parent));
             Assert.That(characterPanel.transform.parent.name, Is.EqualTo("SafeArea"));
-            AssertBars(characterPanel, monsterPanel, 50f, 100f);
+            AssertBars(characterPanel, monsterPanel, 50f, 50f);
 
             var loadout = CreateLoadout(0f, out var catalog);
             try
@@ -257,7 +260,7 @@ namespace ThrowingWorld.Tests
                 Restart(session, loadout);
                 var hero = session.Character.State;
                 var monster = session.Monster.State;
-                AssertBars(characterPanel, monsterPanel, 23f, 100f);
+                AssertBars(characterPanel, monsterPanel, 23f, 50f);
 
                 // Verify the fill geometry as well as fillAmount, including the fill's left origin.
                 var fill = characterPanel.transform.Find("HP/Fill").GetComponent<Image>();
@@ -267,7 +270,7 @@ namespace ThrowingWorld.Tests
                 Assert.That(mesh.vertices.Max(vertex => vertex.x),
                     Is.EqualTo(pixelRect.xMin + pixelRect.width * 23f / 50f).Within(0.1f));
 
-                Assert.That(hero.TrySpendStamina(97f), Is.True);
+                Assert.That(hero.TrySpendStamina(hero.CurrentStamina - 3f), Is.True);
                 Assert.That(hero.TrySpendStamina(0.4f), Is.True);
                 Assert.That(hero.CurrentStamina, Is.EqualTo(2.6f));
                 AssertBars(characterPanel, monsterPanel, 23f, 2.6f);
@@ -298,7 +301,7 @@ namespace ThrowingWorld.Tests
                 hero.SetCurrentHp(7f);
                 monster.SetCurrentHp(10f);
                 Assert.That(monster.TrySpendStamina(10f), Is.True);
-                AssertBars(characterPanel, monsterPanel, 23f, 100f);
+                AssertBars(characterPanel, monsterPanel, 23f, 50f);
             }
             finally
             {
@@ -323,31 +326,31 @@ namespace ThrowingWorld.Tests
             var fixedDeltaTime = Time.fixedDeltaTime;
             try
             {
-                Time.fixedDeltaTime = 0.01f;
+                Time.fixedDeltaTime = 0.05f;
                 Restart(session, loadout);
                 var hero = session.Character.State;
                 var monster = session.Monster.State;
-                Assert.That(hero.StaminaRegenPerSec, Is.EqualTo(50f));
-                Assert.That(monster.StaminaRegenPerSec, Is.EqualTo(25f));
+                Assert.That(hero.StaminaRegenPerSec, Is.EqualTo(10f));
+                Assert.That(monster.StaminaRegenPerSec, Is.EqualTo(10f));
                 Assert.That(ui.RequestSkillUse(2), Is.EqualTo(SkillUseResult.Success));
                 Assert.That(monster.TrySpendStamina(4f), Is.True);
                 yield return new WaitForFixedUpdate();
-                AssertBar(characterPanel, "Stamina", 97.4f, 100f);
+                AssertBar(characterPanel, "Stamina", 47.4f, 50f);
                 AssertBar(monsterPanel, "Stamina", 46f, 50f);
 
                 session.SetPaused(true);
                 for (var i = 0; i < 4; i++) yield return new WaitForFixedUpdate();
-                Assert.That(hero.CurrentStamina, Is.EqualTo(97.4f).Within(0.0001f));
+                Assert.That(hero.CurrentStamina, Is.EqualTo(47.4f).Within(0.0001f));
                 Assert.That(monster.CurrentStamina, Is.EqualTo(46f));
 
                 session.SetPaused(false);
                 yield return new WaitForFixedUpdate();
-                AssertBar(characterPanel, "Stamina", 98.4f, 100f);
-                AssertBar(monsterPanel, "Stamina", 46f, 50f);
-                yield return new WaitForFixedUpdate();
-                yield return new WaitForFixedUpdate();
-                AssertBar(characterPanel, "Stamina", 99.4f, 100f);
+                AssertBar(characterPanel, "Stamina", 48.4f, 50f);
                 AssertBar(monsterPanel, "Stamina", 47f, 50f);
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                AssertBar(characterPanel, "Stamina", 49.4f, 50f);
+                AssertBar(monsterPanel, "Stamina", 48f, 50f);
                 AssertBar(characterPanel, "HP", 23f, 50f);
                 AssertBar(monsterPanel, "HP", 80f, 80f);
 
@@ -355,26 +358,26 @@ namespace ThrowingWorld.Tests
                 session.SetPaused(true);
                 session.SetPaused(false);
                 for (var i = 0; i < 4; i++) yield return new WaitForFixedUpdate();
-                AssertBar(characterPanel, "Stamina", 99.4f, 100f);
-                AssertBar(monsterPanel, "Stamina", 47f, 50f);
+                AssertBar(characterPanel, "Stamina", 49.4f, 50f);
+                AssertBar(monsterPanel, "Stamina", 48f, 50f);
 
                 Restart(session, loadout);
-                AssertBars(characterPanel, monsterPanel, 23f, 100f);
+                AssertBars(characterPanel, monsterPanel, 23f, 50f);
                 for (var i = 0; i < 3; i++) yield return new WaitForFixedUpdate();
                 Assert.That(session.Character.State.TrySpendStamina(1f), Is.True);
                 yield return new WaitForFixedUpdate();
-                AssertBar(characterPanel, "Stamina", 99f, 100f);
+                AssertBar(characterPanel, "Stamina", 49f, 50f);
                 yield return new WaitForFixedUpdate();
-                AssertBar(characterPanel, "Stamina", 100f, 100f);
+                AssertBar(characterPanel, "Stamina", 50f, 50f);
 
                 var endedHero = session.Character.State;
                 Assert.That(endedHero.TrySpendStamina(1f), Is.True);
                 session.Events.EndBattle();
                 yield return new WaitForFixedUpdate();
                 yield return new WaitForFixedUpdate();
-                Assert.That(endedHero.CurrentStamina, Is.EqualTo(99f));
-                Assert.That(hero.CurrentStamina, Is.EqualTo(99.4f).Within(0.0001f));
-                Assert.That(monster.CurrentStamina, Is.EqualTo(47f));
+                Assert.That(endedHero.CurrentStamina, Is.EqualTo(49f));
+                Assert.That(hero.CurrentStamina, Is.EqualTo(49.4f).Within(0.0001f));
+                Assert.That(monster.CurrentStamina, Is.EqualTo(48f));
             }
             finally
             {
@@ -446,7 +449,7 @@ namespace ThrowingWorld.Tests
         private static void AssertBars(CombatantResourceUI character, CombatantResourceUI monster, float hp, float stamina)
         {
             AssertBar(character, "HP", hp, 50f);
-            AssertBar(character, "Stamina", stamina, 100f);
+            AssertBar(character, "Stamina", stamina, 50f);
             AssertBar(monster, "HP", 80f, 80f);
             AssertBar(monster, "Stamina", 50f, 50f);
         }
@@ -501,9 +504,9 @@ namespace ThrowingWorld.Tests
             catalog = ScriptableObject.CreateInstance<SkillCatalog>();
             catalog.SetImportedData(new[]
             {
-                new SkillDefinition("A", "당근", 1, 1, 1, cooldown, 2.6f),
-                new SkillDefinition("B", "냄비", 1, 1, 2, 0f, 2.6f),
-                new SkillDefinition("C", "나무", 1, 1, 3, 0f, 0f)
+                new SkillDefinition("A", "당근", 1, 1, 1, cooldown, 2.6f, "PR_CARROT"),
+                new SkillDefinition("B", "냄비", 1, 1, 2, 0f, 2.6f, "PR_COOKINGPOT"),
+                new SkillDefinition("C", "나무", 1, 1, 3, 0f, 0f, "PR_WOODLOG")
             });
             var loadout = ScriptableObject.CreateInstance<CharacterSkillLoadout>();
             var data = new SerializedObject(loadout);

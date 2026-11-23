@@ -72,7 +72,9 @@ namespace ThrowingWorld.Unity
                 Play(Idle);
         }
 
-        public void PlayAttack(BattleAttack attack)
+        public void PlayAttack(BattleAttack attack) => PlayAttack(attack, false);
+
+        internal void PlayAttack(BattleAttack attack, bool immediate)
         {
             if (!CanPlay) return;
 
@@ -84,7 +86,7 @@ namespace ThrowingWorld.Unity
                 _ => throw new ArgumentOutOfRangeException(nameof(attack), attack, null)
             };
 
-            if (pendingAttacks.Count == 0 && IsIdle)
+            if (immediate || (pendingAttacks.Count == 0 && IsIdle))
                 Play(motion);
             else
                 pendingAttacks.Enqueue(motion);
