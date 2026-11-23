@@ -843,6 +843,8 @@ MonoBehaviour:
   _bossNodeSize: 200
   _pathDashPrefab: {fileID: 8824637515856483473, guid: e37ab12e30fa88049803c2bd575a3b50, type: 3}
   _dashGap: 12
+  _eventIcon: {fileID: -973039161, guid: e7dc14c96a60fdd488ffc5b0a41bf0f7, type: 3}
+  _shopIcon: {fileID: 849306997, guid: e7dc14c96a60fdd488ffc5b0a41bf0f7, type: 3}
   _previewMode: 4
   _fallbackMap: {fileID: 4900000, guid: 1fb77dfb665b496bbc49dadefe987c53, type: 3}
 --- !u!114 &1640362945

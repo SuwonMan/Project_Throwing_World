@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7601fcce37010ad489b59c29bf169176, type: 3}
+  m_Name: ProjectileCatalog
+  m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.ProjectileCatalog
+  projectiles:
+  - id: PR_CARROT
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 0
+  - id: PR_RADISH
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 0
+  - id: PR_POTATO
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 2
+  - id: PR_SWEETPOTATO
+    projectileArrivalTime: 2
+    projectileRotationSpeed: 2
+  - id: PR_REDCARROT
+    projectileArrivalTime: 0.5
+    projectileRotationSpeed: 0
+  - id: PR_FRYINGPAN
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 3
+  - id: PR_COOKINGPOT
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 3
+  - id: PR_CASTIRONPAN
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 3
+  - id: PR_STOCKPOT
+    projectileArrivalTime: 2
+    projectileRotationSpeed: 1
+  - id: PR_POTLID
+    projectileArrivalTime: 0.5
+    projectileRotationSpeed: 5
+  - id: PR_WOODLOG
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 1
+  - id: PR_SHRUB
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 1
+  - id: PR_SPIKEDLOG
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 1
+  - id: PR_TREE
+    projectileArrivalTime: 2
+    projectileRotationSpeed: 1
+  - id: PR_BRANCH
+    projectileArrivalTime: 0.5
+    projectileRotationSpeed: 3
+  - id: PR_HOLYRADISH
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 0

@@ -12,6 +12,9 @@ public class NodeMapStartGenerator : MonoBehaviour
     [SerializeField] private RectTransform _pathDashPrefab;
     [SerializeField, Min(0f)] private float _dashGap = 12f;
 
+    [SerializeField] private Sprite _eventIcon;
+    [SerializeField] private Sprite _shopIcon;
+
     private enum PreviewMode
     {
         FirstRoute,
@@ -26,6 +29,8 @@ public class NodeMapStartGenerator : MonoBehaviour
     private readonly Dictionary<(int row, int column), RectTransform> _nodes = new Dictionary<(int, int), RectTransform>();
     private readonly Dictionary<(RectTransform from, RectTransform to), RectTransform> _segments = new Dictionary<(RectTransform, RectTransform), RectTransform>();
     [SerializeField] private TextAsset _fallbackMap;
+    [SerializeField] private bool _saveProgress = true;
+    public string StageSavePath => System.IO.Path.Combine(StageSaveSession.DirectoryPath, _previewMode + ".json");
     private RectTransform _firstNode;
     private bool _layoutDirty;
 
@@ -62,7 +67,39 @@ public class NodeMapStartGenerator : MonoBehaviour
 
         StageGraph graph = null;
         bool ready = false;
-        for (int attempt = 1; !previewFallback && attempt <= 6; attempt++)
+        bool restored = false;
+        StageSaveSession save = null;
+        ThrowingWorld.StageMap.StageSaveData saved = null;
+        Dictionary<(int row, int col), ThrowingWorld.StageMap.StageContent> stageContent = null;
+        if (Application.isPlaying && _saveProgress && routeCount == 5)
+        {
+            try
+            {
+                save = new StageSaveSession(StageSavePath);
+                save.ValidateSnapshot = snapshot =>
+                {
+                    if (snapshot.routes == null || snapshot.routes.Count != 5) throw new System.IO.InvalidDataException("Saved routes missing.");
+                    var csv = new System.Text.StringBuilder("Row1,Row2,Row3,Row4,Row5,Row6,Row7,Row8\n");
+                    foreach (var route in snapshot.routes)
+                    {
+                        if (route == null || route.columns == null || route.columns.Length != 8)
+                            throw new System.IO.InvalidDataException("Invalid saved route.");
+                        csv.AppendLine(string.Join(",", route.columns));
+                    }
+                    string error = LoadFallback(csv.ToString(), routes, out graph, out starts);
+                    if (error != null) throw new System.IO.InvalidDataException(error);
+                    stageContent = StageSaveBinding.ValidateContentAndProgress(snapshot, graph.Next);
+                };
+                saved = save.Load();
+                restored = ready = saved != null;
+            }
+            catch (System.Exception error)
+            {
+                Debug.LogError("스테이지 저장 읽기/검증 실패. 원본을 보존하고 지도 생성을 중단합니다: " + error.Message, this);
+                return;
+            }
+        }
+        for (int attempt = 1; !restored && !previewFallback && attempt <= 6; attempt++)
         {
             starts = StartColumnPairs[Random.Range(0, StartColumnPairs.Length)];
             if (!TryBuildRoutes(starts.x, starts.y, routeCount, fullRoute ? 8 : 2, Random.Range, routes))
@@ -100,6 +137,32 @@ public class NodeMapStartGenerator : MonoBehaviour
             }
         }
 
+        ThrowingWorld.StageMap.StageContentAllocation allocation = null;
+        if (graph != null && !restored)
+        {
+            try
+            {
+                // Independent streams: recovery never consumes the search stream.
+                var searchRandom = new System.Random(Random.Range(0, int.MaxValue));
+                var recoveryRandom = new System.Random(Random.Range(0, int.MaxValue));
+                allocation = ThrowingWorld.StageMap.StageContentAllocator.Allocate(graph.Next, searchRandom.Next, recoveryRandom.Next);
+                stageContent = allocation.Content;
+            }
+            catch (System.Exception error)
+            {
+                Debug.LogError("콘텐츠 배치 기술 오류. 지도 표시를 중단합니다: " + error, this);
+                return;
+            }
+        }
+        if (save != null && !restored)
+        {
+            try { save.Save(StageSaveBinding.Create(routes, stageContent)); }
+            catch (System.Exception error)
+            {
+                Debug.LogError("스테이지 최초 저장 실패. 지도 표시를 중단합니다: " + error.Message, this);
+                return;
+            }
+        }
         _firstNode = GetNode(1, starts.x);
         GetNode(1, starts.y);
         if (graph == null)
@@ -116,10 +179,45 @@ public class NodeMapStartGenerator : MonoBehaviour
             var lines = routes.ConvertAll(route => string.Join(" → ", route) + " → 보스");
             string source = ready ? "구조 검증 통과" : "D-2 대체 지도 검증 통과";
             Debug.Log(source + " | 생성 경로 5개\n" + string.Join("\n", lines), this);
+            var placement = graph.GetPlacementOrder(out int totalPaths);
+            var report = new System.Text.StringBuilder($"실제 완주 경로 {totalPaths}개 | 콘텐츠 배치 순서");
+            for (int i = 0; i < placement.Count; i++)
+            {
+                var node = placement[i];
+                report.Append($"\n{i + 1}. {node.row}행 {node.col}열 · {node.paths}개 경로 통과");
+            }
+            Debug.Log(report.ToString(), this);
+            foreach (var pair in stageContent)
+            {
+                if (pair.Key.row == 1 || pair.Key.row == 9) continue;
+                Sprite icon = pair.Value == ThrowingWorld.StageMap.StageContent.Event ? _eventIcon :
+                    pair.Value == ThrowingWorld.StageMap.StageContent.Shop ? _shopIcon : _battleIcon;
+                var node = GetNode(pair.Key.row, pair.Key.col);
+                node.name += "_" + pair.Value;
+                if (icon != null && node.TryGetComponent<Image>(out var image))
+                {
+                    image.sprite = icon;
+                    image.preserveAspect = true;
+                }
+            }
+            if (_eventIcon == null || _shopIcon == null)
+                Debug.LogWarning("Event Icon / Shop Icon 참조를 연결해 주세요. 배정 결과는 노드 이름에서도 확인할 수 있습니다.", this);
+            if (allocation != null) Debug.Log($"콘텐츠 전체 경로 검증 통과 | 탐색 {allocation.SearchAttempts}회 | 후보 검사 {string.Join(",", allocation.CandidateChecks)} | 즉시 제외 {string.Join(",", allocation.ImmediateRejections)} | 되돌림 {string.Join(",", allocation.Backtracks)} | D 복구 {allocation.UsedRecovery} | 복구 제안/검사/수용 {allocation.RecoveryProposals}/{allocation.RecoveryChecks}/{allocation.RecoveryAccepted}", this);
         }
 
         if (_pathDashPrefab == null)
             Debug.LogWarning("Path Dash Prefab에 PathDash를 연결해 주세요.", this);
+
+        if (graph != null)
+        {
+            var selectionView = gameObject.AddComponent<StageStartSelectionView>();
+            selectionView.Initialize(_nodes, graph.Next);
+            if (save != null) selectionView.AttachSave(save, graph.Next);
+#if UNITY_EDITOR
+            gameObject.AddComponent<StageBattlePreview>().Initialize(selectionView, stageContent);
+#endif
+            gameObject.AddComponent<StageResumeController>().Initialize(selectionView, save, stageContent);
+        }
 
         Canvas.ForceUpdateCanvases();
         _layoutDirty = true;
@@ -231,6 +329,11 @@ public class NodeMapStartGenerator : MonoBehaviour
                 }
             }
             return graph;
+        }
+
+        public List<(int row, int col, int paths)> GetPlacementOrder(out int totalPaths)
+        {
+            return ThrowingWorld.StageMap.StagePlacementOrder.GetPlacementOrder(Next, out totalPaths);
         }
 
         public string Validate(List<int[]> routes, int left, int right)

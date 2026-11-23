@@ -1,0 +1,8 @@
+character,,,,character_status_by_level,,,,
+character_id,name,,,character_id,level,max_hp,max_stamina,stamina_recovery_per_sec
+string,string,,,string,int,int,int,float
+pc_hero,주인공,,,pc_hero,1,50,100,50
+pc_hidden,히든,,,pc_hero,2,75,125,60
+,,,,pc_hero,3,100,150,70
+,,,,pc_hero,4,125,175,80
+,,,,pc_hero,5,150,200,90
