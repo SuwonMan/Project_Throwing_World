@@ -160,7 +160,10 @@ public class NodeMapStartGenerator : MonoBehaviour
             string error = StageMapStructure.FromCsv(fallback == null ? null : fallback.text, out structure);
             if (error != null) throw new InvalidDataException("D-2 복구 실패: " + error);
         }
-        return StageSaveBinding.Create(structure.Routes, Allocate(structure.Next).Content);
+        var stage = StageSaveBinding.Create(structure.Routes, Allocate(structure.Next).Content);
+        // 통합 런에서도 이벤트 노드의 상황을 지도 생성 시점에 확정해 저장합니다.
+        StagePrototypeEvents.Assign(stage, Random.Range);
+        return stage;
     }
 
     // main의 RunProgress가 저장된 지도의 이동 규칙을 복원할 때 호출합니다. 시그니처를 유지합니다.
