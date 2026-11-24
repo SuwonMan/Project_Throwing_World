@@ -9,6 +9,10 @@ public sealed class StageStartSelectionView : MonoBehaviour
 {
     private StageStartSelection selection;
     private readonly Dictionary<(int row, int col), Button> buttons = new Dictionary<(int, int), Button>();
+    private ScrollRect scroll;
+    private RectTransform focusBounds;
+    private Vector2 focusViewportSize;
+    private bool focusLayoutPending;
     private Image selectionCircle;
     private Sprite[] circleFrames;
     private (int row, int col)? displayedSelection;
@@ -46,7 +50,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
         var starts = new List<(int, int)>();
         foreach (var key in nodes.Keys) if (key.row == 1) starts.Add(key);
         selection = graph == null ? new StageStartSelection(starts) : new StageStartSelection(graph);
-        var scroll = GetComponentInParent<ScrollRect>();
+        scroll = GetComponentInParent<ScrollRect>();
         if (scroll == null || scroll.transform.parent == null)
             throw new InvalidOperationException("A parent map ScrollRect is required.");
 
@@ -164,6 +168,64 @@ public sealed class StageStartSelectionView : MonoBehaviour
     {
         selection = StageStartSelection.Restore(graph, data);
         Refresh();
+        FocusCompletedNode();
+    }
+
+    public void FocusCompletedNode()
+    {
+        if (selection.Current is not { } coordinate || !buttons.TryGetValue(coordinate, out var button)) return;
+
+        Canvas.ForceUpdateCanvases();
+        var viewport = scroll.viewport;
+        var map = (RectTransform)transform;
+        var node = (RectTransform)button.transform;
+        var center = map.InverseTransformPoint(node.TransformPoint(node.rect.center));
+        var viewSize = viewport.rect.size;
+        var mapRect = map.rect;
+
+        // Keep the map's size and add only the scroll space needed to center an edge node.
+        float horizontalPadding = Mathf.Max(0f, viewSize.x * 0.5f -
+            Mathf.Min(center.x - mapRect.xMin, mapRect.xMax - center.x));
+        float bottomPadding = Mathf.Max(0f, viewSize.y * 0.5f - (center.y - mapRect.yMin));
+        float topPadding = Mathf.Max(0f, viewSize.y * 0.5f - (mapRect.yMax - center.y));
+
+        if (focusBounds == null)
+        {
+            focusBounds = MakeRect("MapScrollBounds", viewport);
+            focusBounds.anchorMin = Vector2.zero;
+            focusBounds.anchorMax = Vector2.right;
+            focusBounds.pivot = new Vector2(0.5f, 0f);
+            map.SetParent(focusBounds, false);
+            scroll.content = focusBounds;
+        }
+
+        focusBounds.sizeDelta = new Vector2(horizontalPadding * 2f, mapRect.height + bottomPadding + topPadding);
+        map.sizeDelta = new Vector2(-horizontalPadding * 2f, mapRect.height);
+        map.anchoredPosition = new Vector2(0f, bottomPadding);
+        scroll.horizontal = horizontalPadding > 0f;
+        scroll.StopMovement();
+        Canvas.ForceUpdateCanvases();
+
+        var centerInBounds = (Vector2)focusBounds.InverseTransformPoint(node.TransformPoint(node.rect.center));
+        var scrollable = focusBounds.rect.size - viewSize;
+        var offset = centerInBounds - focusBounds.rect.min - viewSize * 0.5f;
+        scroll.normalizedPosition = new Vector2(
+            scrollable.x > 0f ? Mathf.Clamp01(offset.x / scrollable.x) : 0.5f,
+            scrollable.y > 0f ? Mathf.Clamp01(offset.y / scrollable.y) : 0f);
+        focusViewportSize = viewSize;
+        focusLayoutPending = false;
+    }
+
+    private void OnRectTransformDimensionsChange()
+    {
+        if (focusBounds != null) focusLayoutPending = true;
+    }
+
+    private void LateUpdate()
+    {
+        if (!focusLayoutPending) return;
+        focusLayoutPending = false;
+        if (scroll.viewport.rect.size != focusViewportSize) FocusCompletedNode();
     }
 
     public bool RecordBattleOutcome(bool victory)

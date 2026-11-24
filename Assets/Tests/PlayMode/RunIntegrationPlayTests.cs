@@ -93,14 +93,20 @@ public sealed class RunIntegrationPlayTests
         Assert.That(Manager.CurrentRun.CompletedNodeIds, Is.EqualTo(new[] { firstTicket.NodeId }));
         Assert.That(progress.completed[0].col, Is.EqualTo(start.col));
         Assert.That(Manager.CurrentRun.Gold, Is.Zero);
+        AssertNodeCentered(start);
 
-        EnterNode(FindNode(progress, 2, route.columns[1]));
+        var second = FindNode(progress, 2, route.columns[1]);
+        EnterNode(second);
         yield return WaitForScene(GameManager.Arena);
         Assert.That(Battle.Character.State.CurrentHp, Is.EqualTo(29));
         Assert.That(Battle.Character.State.CurrentStamina, Is.EqualTo(run.Character.MaxStamina));
         Assert.That(Battle.CharacterSkills.GetRemainingCooldown(1), Is.GreaterThan(1.3f));
         Assert.That(Battle.CharacterSkills.GetRemainingCooldown(3), Is.GreaterThan(1.3f));
         Assert.That(Manager.CurrentRun.Content.SessionId, Is.Not.EqualTo(firstTicket.SessionId));
+        Win(Battle, 24);
+        Click(Next);
+        yield return WaitForScene(GameManager.MapScene);
+        AssertNodeCentered(second);
     }
 
     [UnityTest]
@@ -416,12 +422,21 @@ public sealed class RunIntegrationPlayTests
     private static StageSavedContent FindNode(StageSaveData stage, int row, int col) =>
         stage.content.Single(node => node.row == row && node.col == col);
 
+    private static string NodeName(StageSavedContent node) => node.row == 1 ? $"StartNode_R1_C{node.col}" :
+        node.row == 9 ? "Boss_R9" : $"Node_R{node.row}_C{node.col}_{node.type}";
+
     private static void EnterNode(StageSavedContent node)
     {
-        string name = node.row == 1 ? $"StartNode_R1_C{node.col}" :
-            node.row == 9 ? "Boss_R9" : $"Node_R{node.row}_C{node.col}_{node.type}";
-        Click(ButtonNamed(name));
+        Click(ButtonNamed(NodeName(node)));
         Click(ButtonNamed("ConfirmMove"));
+    }
+
+    private static void AssertNodeCentered(StageSavedContent completed)
+    {
+        var node = (RectTransform)ButtonNamed(NodeName(completed)).transform;
+        var viewport = node.GetComponentInParent<ScrollRect>().viewport;
+        var center = viewport.InverseTransformPoint(node.TransformPoint(node.rect.center));
+        Assert.That(Vector2.Distance(center, viewport.rect.center), Is.LessThan(1f), completed.row + " completed");
     }
 
     private static Button ButtonNamed(string name)

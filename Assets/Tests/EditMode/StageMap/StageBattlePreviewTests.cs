@@ -87,6 +87,10 @@ public class StageBattlePreviewTests
         move.onClick.Invoke();
         yield return WaitFor(() => !Read(preview, "IsBusy"));
         Assert.That(mapCanvas.enabled, Is.True);
+        var completedNode = GameObject.Find("StartNode_R1_C4").GetComponent<RectTransform>();
+        var viewport = view.GetComponentInParent<ScrollRect>().viewport;
+        var completedCenter = viewport.InverseTransformPoint(completedNode.TransformPoint(completedNode.rect.center));
+        Assert.That(Vector2.Distance(completedCenter, viewport.rect.center), Is.LessThan(1f));
         Assert.That(SceneManager.GetSceneByPath("Assets/Scenes/Battle.unity").isLoaded, Is.False);
         CollectionAssert.AreEqual(nodeNames, view.GetComponentsInChildren<Button>().Select(button => button.name).OrderBy(name => name).ToArray());
         Assert.That(view.GetComponentsInChildren<Image>().Count(image => image.name == "CompletedCircle"), Is.EqualTo(1));
