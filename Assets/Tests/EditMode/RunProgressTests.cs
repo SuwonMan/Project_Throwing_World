@@ -49,8 +49,9 @@ public sealed class RunProgressTests
         var original = progress.Current;
         fail = true;
 
-        Assert.Throws<IOException>(() => progress.Enter(stage, 1, 1));
+        Assert.Throws<IOException>(() => progress.Enter(stage, 1, 1, .37f));
         var failedEntry = written;
+        Assert.That(failedEntry.Stage.mapScrollPosition, Is.EqualTo(.37f));
         Assert.That(progress.Current, Is.SameAs(original));
         Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Map));
         Assert.That(progress.Enter(stage, 1, 2), Is.False);
@@ -82,6 +83,7 @@ public sealed class RunProgressTests
         Assert.That(progress.ApplyBattleResult(result), Is.False);
         Assert.That(progress.Complete(RunPhase.Reward, previousSession), Is.False);
         Assert.That(progress.Complete(RunPhase.Reward, entry.Ticket), Is.True);
+        Assert.That(progress.Saved.Stage.mapScrollPosition, Is.EqualTo(.37f));
         Assert.That(progress.Complete(RunPhase.Reward, entry.Ticket), Is.False);
 
         Assert.That(progress.Enter(stage, 2, 1), Is.True);

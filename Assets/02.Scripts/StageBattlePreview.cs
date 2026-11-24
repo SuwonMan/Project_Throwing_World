@@ -216,15 +216,12 @@ public sealed class StageBattlePreview : MonoBehaviour
         RestoreMap();
         IsBusy = false;
         if (Defeated) resume?.ShowDefeat();
-        else
-        {
-            if (outcomeReceived && !AwaitingFollowUp) map.FocusCompletedNode();
-            resume?.ReturnedToMap();
-        }
+        else resume?.ReturnedToMap();
     }
 
     private void HideMap()
     {
+        map.StopMapScroll();
         hidden.Clear();
         foreach (var root in mapScene.GetRootGameObjects())
             foreach (var component in root.GetComponentsInChildren<Behaviour>(true))

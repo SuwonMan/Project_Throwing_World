@@ -132,7 +132,8 @@ namespace ThrowingWorld.Unity
         public StageSaveData GetStageSnapshot() =>
             JsonUtility.FromJson<StageSaveData>(JsonUtility.ToJson(progress.Saved.Stage));
 
-        public void EnterNode(string stageId, int row, int col) => Change(() => progress.Enter(stageId, row, col));
+        public void EnterNode(string stageId, int row, int col, float mapScrollPosition = 0f) =>
+            Change(() => progress.Enter(stageId, row, col, mapScrollPosition));
 
         public void CompleteEvent(RunContentTicket ticket)
         {

@@ -63,7 +63,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             var (runRoutes, runGraph, runStarts, runContent) = ReadStage(snapshot);
             var view = DrawMap(runRoutes, runGraph, runStarts, runContent, null, true, true);
             view.RestoreRunProgress(runGraph.Next, snapshot);
-            view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col);
+            view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col, view.MapScrollPosition);
             return;
         }
 

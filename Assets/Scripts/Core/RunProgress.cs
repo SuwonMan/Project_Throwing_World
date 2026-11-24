@@ -56,7 +56,7 @@ namespace ThrowingWorld.Core
             Publish(checkpoint);
         }
 
-        public bool Enter(string stageId, int row, int col)
+        public bool Enter(string stageId, int row, int col, float mapScrollPosition = 0f)
         {
             if (NeedsSave || Saved?.phase != RunPhase.Map || Saved.Stage.stageId != stageId) return false;
             var stage = Saved.Stage;
@@ -67,6 +67,7 @@ namespace ThrowingWorld.Core
 
             var candidate = Copy();
             var target = CopyStage(candidate);
+            target.mapScrollPosition = float.IsFinite(mapScrollPosition) ? Math.Clamp(mapScrollPosition, 0f, 1f) : 0f;
             target.pending = new StageSavedCoordinate(row, col);
             target.hasPending = target.contentActive = true;
             candidate.nodeType = node.type;
