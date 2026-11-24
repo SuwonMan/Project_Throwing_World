@@ -8,6 +8,8 @@ namespace ThrowingWorld.Unity
     // ScriptableObject는 설정값을 프로젝트 파일로 보관하는 Unity 자료형입니다. 여기에는 에디터에서 변환한 보상 표가 들어갑니다.
     public sealed class RewardCatalog : ScriptableObject
     {
+        public Sprite rewardBanner, rewardCard, coin, exitButton;
+        public SkillResourceCatalog skillArt;
         public GoldRule[] gold;
         public WeaponRule[] weapons;
         public WeaponCandidate[] entries;

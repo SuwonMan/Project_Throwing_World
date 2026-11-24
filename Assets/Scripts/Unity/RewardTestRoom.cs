@@ -29,7 +29,7 @@ namespace ThrowingWorld.Unity
             session = new RewardSession(id, catalog, () => new RewardRun {
                 gold = 50, hp = 100, capacity = 25, weapons = new List<string>(new string[25]) });
             controls = Box(transform, "Test controls", 0, 0, 1300, 670, Navy);
-            balance = Label(Box(transform, "Gold balance", -680, 438, 400, 90, Navy), "", 24);
+            balance = Label(Box(transform, "Gold balance", -680, 438, 400, 90, Navy), "");
             var layer = Box(transform, "Reward overlay", 0, 0, 1920, 1080, new Color(0,0,0,0.65f));
             popup = layer.gameObject.AddComponent<RewardPopup>();
             layer.gameObject.SetActive(false);

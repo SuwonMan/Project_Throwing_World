@@ -29,6 +29,8 @@ namespace ThrowingWorld.Unity
             {
                 saved = Read(File.ReadAllText(path));
                 if (saved.session != sessionId.ToString("N")) throw new InvalidDataException("Wrong reward session.");
+                // 이전 버전에서 미수령으로 저장한 이벤트 비용도 한 번만 정산합니다.
+                if (SettleEventCost(saved)) Persist(saved);
             }
             else
             {
@@ -62,7 +64,18 @@ namespace ThrowingWorld.Unity
             var next = Editable();
             next.pending = NodeRewardRules.Roll(next, node, catalog.Find(floor, nodeType, eventGoldId),
                 hp, goldOnly ? Array.Empty<WeaponRule>() : catalog.weapons, catalog.entries, random);
+            SettleEventCost(next);
             Persist(next);
+        }
+
+        // 비용과 수령 표시를 같은 저장에 반영하므로 재시작하거나 넘겨도 재차감되지 않습니다.
+        private static bool SettleEventCost(RewardRun run)
+        {
+            var reward = run.pending;
+            if (reward == null || reward.nodeType != 2 || reward.gold >= 0 || reward.goldTaken) return false;
+            run.gold = checked(run.gold + reward.gold);
+            reward.goldTaken = true;
+            return true;
         }
 
         // 선택한 무기와 교체할 칸을 저장해 다음 묶음부터 이어 갈 수 있게 합니다.

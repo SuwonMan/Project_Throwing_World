@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UI;
 using ThrowingWorld.Core;
 
 namespace ThrowingWorld.Unity
@@ -63,8 +64,8 @@ namespace ThrowingWorld.Unity
             {
                 var box = Box(transform, "Skip warning", 0, 0, 700, 300, Paper);
                 Label(Box(box, "Question", 0, 70, 630, 90, Paper), "남은 보상을 건너뛸까요? 이미 선택한 장비는 유지됩니다.");
-                Tile(box, "돌아가기", -145, -60, 240, 85, Card, () => { warning = false; Draw(); });
-                Tile(box, "스킵", 145, -60, 240, 85, Red, () => Apply(session.SkipRemaining));
+                ExitButton("취소", () => { warning = false; Draw(); });
+                Tile(box, "넘기기 확인", 0, -60, 240, 85, Red, () => Apply(session.SkipRemaining));
             }
             else if (skill != null) DrawEquipment(run);
             else DrawRewards(r);
@@ -73,21 +74,23 @@ namespace ThrowingWorld.Unity
         // 보스에서는 기본 보상을 선택하면 고유 보상 카드가 활성화됩니다.
         private void DrawRewards(NodeReward r)
         {
-            var panel = Box(transform, "Rewards", 0, 0, 920, 360, Paper);
-            Label(Box(panel, "Title", 0, 133, 840, 64, Paper), "보상");
-            var cards = new List<(string title, Action action)>();
+            // 명세의 좌상단 좌표를 1920×1080 Canvas 중앙 기준으로 환산합니다.
+            var banner = Box(transform, "Reward banner", -40, 208, 920, 184, Paper);
+            banner.GetComponent<Image>().sprite = catalog.rewardBanner;
+            Label(banner, "Reward");
+            var cards = new List<(string title, Sprite icon, Action action)>();
             for (int i = r.nextGroup; i < r.groups.Count; i++)
             {
-                var group = r.groups[i];
                 bool enabled = i == r.nextGroup;
-                foreach (var id in group.choices)
-                    cards.Add((Name(id), enabled ? (Action)(() => { skill = id; Draw(); }) : null));
+                foreach (var id in r.groups[i].choices)
+                    cards.Add((Name(id), catalog.skillArt?.GetProjectileSpriteOrDefault(id),
+                        enabled ? (Action)(() => { skill = id; Draw(); }) : null));
             }
             if (!r.goldTaken)
-                cards.Add(($"골드 {r.gold:+#;-#;0}", () => Apply(session.TakeGold)));
+                cards.Add(($"골드 +{r.gold}", catalog.coin, () => Apply(session.TakeGold)));
             if (cards.Count == 0)
             {
-                Tile(panel, "수령 완료", 0, 0, 184, 184, Card, () => Apply(session.Claim));
+                Tile(transform, "수령 완료", -40, -110, 240, 110, Card, () => Apply(session.Claim));
                 return;
             }
             const int perPage = 4;
@@ -95,13 +98,41 @@ namespace ThrowingWorld.Unity
             for (int j = 0; j < count; j++)
             {
                 var card = cards[page * perPage + j];
-                var button = Tile(panel, card.title, (j - (count - 1) / 2f) * 205, -12, 184, 184,
-                    card.title.StartsWith("골드") ? Paper : Card, card.action ?? (() => {}));
+                float x = -40 + (j - (count - 1) / 2f) * 300;
+                var rect = Box(transform, card.title, x, -107.5f, 300, 375, Paper);
+                var image = rect.GetComponent<Image>();
+                image.sprite = catalog.rewardCard;
+                var button = rect.gameObject.AddComponent<Button>();
+                button.targetGraphic = image;
                 button.interactable = card.action != null;
+                if (card.action != null) button.onClick.AddListener(() => card.action());
+                if (card.icon != null)
+                {
+                    var icon = Box(rect, "Icon", 0, 59.5f, 160, 160, Paper).GetComponent<Image>();
+                    icon.sprite = card.icon;
+                    icon.preserveAspect = true;
+                    icon.raycastTarget = false;
+                }
+                var label = Label(rect, card.title);
+                label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, .5f);
+                label.rectTransform.sizeDelta = new Vector2(255, 96);
+                label.rectTransform.anchoredPosition = new Vector2(0, -71);
             }
             if (cards.Count > perPage)
-                Tile(panel, "다음 선택지", 0, -145, 180, 50, Card, () => { page = (page + 1) % ((cards.Count + 3) / 4); Draw(); });
-            Tile(transform, "취소", 803, -408, 184, 184, Red, () => { warning = true; Draw(); });
+                Tile(transform, "다음 선택지", -40, -362, 220, 66, Card, () => { page = (page + 1) % ((cards.Count + perPage - 1) / perPage); Draw(); });
+            ExitButton("넘기기", () => { warning = true; Draw(); });
+        }
+
+        private void ExitButton(string title, Action click)
+        {
+            var button = Tile(transform, title, 800, -380, 240, 240, Red, click);
+            var graphic = button.GetComponent<Image>();
+            if (catalog.exitButton != null)
+            {
+                graphic.sprite = catalog.exitButton;
+                graphic.color = Color.white;
+            }
+            button.GetComponentInChildren<Text>().color = Color.black;
         }
 
         private string Name(string id) => catalog.entries.FirstOrDefault(e => e.skill == id)?.displayName ?? id;
@@ -160,7 +191,7 @@ namespace ThrowingWorld.Unity
                 Label(Box(panel, "Comparison", -120, -185, 660, 145, Card), $"{Stats(slots[compare])}     →     {Stats(skill)}");
                 Tile(panel, "이 칸에 장착", 360, -185, 210, 100, Card, () => Apply(() => session.Select(skill, compare)));
             }
-            Tile(transform, "취소", 803, -408, 184, 184, Red, () =>
+            ExitButton("취소", () =>
             {
                 if (compare >= 0) compare = -1;
                 else if (subMain >= 0) subMain = -1;
