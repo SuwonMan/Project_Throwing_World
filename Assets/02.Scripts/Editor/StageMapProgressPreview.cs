@@ -9,13 +9,13 @@ public static class StageMapProgressPreview
     {
         if (!Application.isPlaying)
         {
-            Debug.LogWarning("StageMapSystem를 Play한 뒤 노드의 이동 확정을 먼저 요청하세요.");
+            Debug.LogWarning("StageSystem_Test를 Play한 뒤 노드의 이동 확정을 먼저 요청하세요.");
             return;
         }
         var views = Object.FindObjectsByType<StageStartSelectionView>(FindObjectsSortMode.None);
         if (views.Length != 1 || views[0].gameObject.scene.path != "Assets/Scenes/Tests/StageSystem_Test.unity")
         {
-            Debug.LogWarning("StageMapSystem의 지도 하나에서만 진행 신호를 시험할 수 있습니다.");
+            Debug.LogWarning("StageSystem_Test의 지도 하나에서만 진행 신호를 시험할 수 있습니다.");
             return;
         }
         var view = views[0];

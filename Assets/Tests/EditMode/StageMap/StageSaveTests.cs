@@ -22,11 +22,10 @@ public class StageSaveTests
         directory = Path.Combine(Path.GetTempPath(), "StageSaveTests_" + Guid.NewGuid().ToString("N"));
         sessionType = Type.GetType("StageSaveSession, Assembly-CSharp", true);
         bindingType = Type.GetType("StageSaveBinding, Assembly-CSharp", true);
-        var generator = Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);
-        routes = new List<int[]>();
-        var args = new object[] { AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/05.Data/FallbackMap_D2.csv").text, routes, null, default(Vector2Int) };
-        Assert.That(generator.GetMethod("LoadFallback", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, args), Is.Null);
-        graph = (Dictionary<(int, int), HashSet<(int, int)>>)args[2].GetType().GetField("Next").GetValue(args[2]);
+        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/05.Data/FallbackMap_D2.csv").text;
+        Assert.That(StageMapStructure.FromCsv(csv, out var structure), Is.Null);
+        routes = structure.Routes;
+        graph = structure.Next;
     }
 
     [TearDown]
