@@ -1,0 +1,196 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65de56fa414b93548beaafc2a2fc0c27, type: 3}
+  m_Name: StageEventCatalog
+  m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.StageEventCatalog
+  events:
+  - data:
+      eventId: M_EV_01
+      savedEventId: Main-001
+      title: "\uC218\uC0C1\uD55C \uD589\uC0C1\uC778"
+      introduction: "\uCEE4\uB2E4\uB780 \uAC00\uBC29\uC744 \uBA58 \uD589\uC0C1\uC778\uC774
+        \uBB3C\uAC74\uC744 \uD3BC\uCCD0\uBCF4\uC778\uB2E4. \uB179\uC2A8 \uAC80\uBD80\uD130
+        \uC190\uC7A1\uC774 \uC138 \uAC1C\uC9DC\uB9AC \uB9DD\uCE58\uAE4C\uC9C0, \uC815\uC0C1\uC801\uC778
+        \uBB3C\uAC74\uC740 \uC5C6\uC5B4 \uBCF4\uC778\uB2E4. \u201C\uC88B\uC740 \uBB3C\uAC74\uB4E4\uC774\uC8E0?
+        \uC0AC\uC6A9\uBC95\uC740 \uC800\uB3C4 \uC798 \uBAA8\uB985\uB2C8\uB2E4!\u201D"
+      choices:
+      - number: 1
+        text: "\uACE8\uB4DC\uB97C \uC9C0\uBD88\uD558\uC5EC \uBB34\uAE30\uB97C \uAD6C\uB9E4\uD55C\uB2E4."
+        results:
+        - scriptId: M_EV_S_01
+          text: "\uD589\uC0C1\uC778\uC740 \uACE8\uB4DC\uB97C \uBC1B\uC544 \uB4E4\uACE0
+            \uBB34\uAE30\uB97C \uAC74\uB128\uB2E4.\"\uC88B\uC740 \uC120\uD0DD\uC785\uB2C8\uB2E4!
+            \uC5B4\uB514\uB97C \uC7A1\uC544\uC57C\uD558\uB294\uC9C0\uB9CC \uC870\uC2EC\uD558\uC138\uC694!\""
+          portrait: happy
+          sequenceType: "\uBB34\uAE30\uD68D\uB4DD"
+          probability: 1
+      - number: 2
+        text: "\uC0C1\uC778\uC744 \uC704\uD611\uD558\uC5EC \uBB34\uAE30\uB97C \uBE7C\uC557\uB294\uB2E4."
+        results:
+        - scriptId: M_EV_S_02
+          text: "\uD589\uC0C1\uC778\uC758 \uD45C\uC815\uC774 \uAD73\uB294\uB2E4.
+            \"\uC190\uB2D8, \uADF8\uAC74 \uC880 \uACE4\uB780\uD55C\uB370\uC694.\"
+            \uADF8\uAC00 \uAC00\uBC29\uC5D0\uC11C \uBB34\uAE30\uB97C \uAEBC\uB0B4\uB4E0\uB2E4..!"
+          portrait: hostile
+          sequenceType: "\uC804\uD22C"
+          probability: 0.5
+        - scriptId: M_EV_S_03
+          text: "\uD589\uC0C1\uC778\uC740 \uAC81\uC5D0 \uC9C8\uB824 \uBB34\uAE30\uB97C
+            \uB0B4\uBBFC\uB2E4. \"\uAC00, \uAC00\uC838\uAC00\uC138\uC694! \uC5B4\uCC28\uD53C
+            \uC0AC\uC6A9\uBC95\uB3C4 \uBAA8\uB974\uB2C8\uAE4C\uC694!\""
+          portrait: surprised
+          sequenceType: "\uBB34\uAE30\uD68D\uB4DD"
+          probability: 0.5
+      - number: 3
+        text: "\uB2A5\uB825\uCE58\uB97C \uC62C\uB824\uC8FC\uB294 \uC544\uC774\uD15C\uC744
+          \uAD6C\uB9E4\uD55C\uB2E4."
+        results:
+        - scriptId: M_EV_S_04
+          text: "\uD589\uC0C1\uC778\uC774 \uAC00\uBC29 \uAE4A\uC219\uD55C \uACF3\uC5D0\uC11C
+            \uBB3C\uAC74 \uD558\uB098\uB97C \uAEBC\uB0B8\uB2E4. \"\uC774\uAC74 \uC81C\uAC00
+            \uC544\uB07C\uB358 \uBB3C\uAC74\uC778\uB370... \uBB50, \uB3C8\uC744 \uC8FC\uC2E0\uB2E4\uB2C8
+            \uD2B9\uBCC4\uD788 \uB4DC\uB9AC\uC8E0!\""
+          portrait: happy
+          sequenceType: "\uB2A5\uB825\uCE58"
+          probability: 1
+      - number: 4
+        text: "\uC544\uBB34\uAC83\uB3C4 \uD558\uC9C0 \uC54A\uACE0 \uC9C0\uB098\uAC04\uB2E4."
+        results:
+        - scriptId: M_EV_S_05
+          text: "\"\uAD6C\uACBD\uC740 \uACF5\uC9DC\uC778\uB370 \uB9D0\uC774\uC8E0!\"
+            \uD589\uC0C1\uC778\uC758 \uC544\uC26C\uC6B4 \uBAA9\uC18C\uB9AC\uB97C
+            \uB4A4\uB85C\uD558\uACE0 \uAE38\uC744 \uB5A0\uB0AC\uB2E4."
+          portrait: normal
+          sequenceType: None
+          probability: 1
+    normal: {fileID: 21300000, guid: 198463f80d7f2624daf45f30630b9511, type: 3}
+    happy: {fileID: 21300000, guid: 564b187ed1556ac4c97bab83a5f7e32e, type: 3}
+    surprised: {fileID: 21300000, guid: 9315b60407942d046a9b541ea566b586, type: 3}
+    hostile: {fileID: 21300000, guid: a1b5ae9d0b5c3b24aa0bc6f399b2b19e, type: 3}
+  - data:
+      eventId: M_EV_02
+      savedEventId: Main-002
+      title: "\uC218\uC0C1\uD55C \uB3C4\uBC15\uAFBC"
+      introduction: "\uB0AF\uC120 \uB3C4\uBC15\uAFBC\uC774 \uC8FC\uBA38\uB2C8 \uC138
+        \uAC1C\uB97C \uB0B4\uBBFC\uB2E4. \uAC01\uAC01 \uB2E4\uB978 \uBB3C\uAC74\uB4E4\uC774
+        \uB4E4\uC5B4 \uC788\uC9C0\uB9CC, \uB0B4\uC6A9\uBB3C\uC740 \uBCF4\uC5EC\uC8FC\uC9C0
+        \uC54A\uB294\uB2E4. \u201C\uC5B4\uB54C? \uC6B4\uC5D0 \uD55C\uBC88 \uB9E1\uACA8\uBCF4\uACA0\uC5B4?\u201D"
+      choices:
+      - number: 1
+        text: "\uC791\uC740 \uC8FC\uBA38\uB2C8\uB97C \uACE0\uB978\uB2E4."
+        results:
+        - scriptId: M_EV_S_06
+          text: "\uC791\uC740 \uC8FC\uBA38\uB2C8\uB97C \uC5F4\uC790 \uC548\uC5D0\uC11C
+            \uBB34\uC5B8\uAC00\uAC00 \uC190\uBC14\uB2E5 \uC704\uB85C \uD22D \uB5A8\uC5B4\uC9C4\uB2E4.
+            \uB3C4\uBC15\uAFBC\uC774 \uC529 \uC6C3\uB294\uB2E4. \u201C\uC791\uB2E4\uACE0
+            \uC595\uBCF4\uBA74 \uC548 \uB418\uC9C0!\u201D"
+          portrait: happy
+          sequenceType: "\uBB34\uAE30\uD68D\uB4DD"
+          probability: 1
+      - number: 2
+        text: "\uBB35\uC9C1\uD55C \uC8FC\uBA38\uB2C8\uB97C \uACE0\uB978\uB2E4."
+        results:
+        - scriptId: M_EV_S_07
+          text: "\uBB35\uC9C1\uD55C \uC8FC\uBA38\uB2C8\uB97C \uC5F4\uC5B4\uBCF4\uB2C8
+            \uC0DD\uAC01\uBCF4\uB2E4 \uBB34\uAC8C\uAC00 \uC0C1\uB2F9\uD558\uB2E4.
+            \uB3C4\uBC15\uAFBC\uC774 \uB084\uB084 \uC6C3\uB294\uB2E4. \u201C\uBB34\uAC81\uB2E4\uACE0
+            \uAF2D \uC88B\uC740 \uAC8C \uB4E4\uC5B4 \uC788\uB294 \uAC74 \uC544\uB2C8\uB77C\uACE0!\u201D"
+          portrait: happy
+          sequenceType: "\uACE8\uB4DC\uD68D\uB4DD"
+          probability: 1
+      - number: 3
+        text: "\uC218\uC0C1\uD55C \uC8FC\uBA38\uB2C8\uB97C \uACE0\uB978\uB2E4."
+        results:
+        - scriptId: M_EV_S_08
+          text: "\uC218\uC0C1\uD55C \uC8FC\uBA38\uB2C8\uB97C \uC9D1\uC5B4 \uB4E4\uC790
+            \uB3C4\uBC15\uAFBC\uC758 \uC6C3\uC74C\uC774 \uC7A0\uAE50 \uBA48\uCD98\uB2E4.
+            \u201C\uC5B4\u2026 \uADF8\uAC78 \uACE0\uB978\uB2E4\uACE0?\u201D \uC8FC\uBA38\uB2C8\uB97C
+            \uC5F4\uC790 \uADF8\uAC00 \uC2AC\uCA4D \uD55C \uAC78\uC74C \uBB3C\uB7EC\uC120\uB2E4."
+          portrait: surprised
+          sequenceType: "\uBB34\uAE30\uD68D\uB4DD"
+          probability: 1
+      - number: 4
+        text: "\uB3C4\uBC15\uC744 \uAC70\uC808\uD55C\uB2E4."
+        results:
+        - scriptId: M_EV_S_09
+          text: "\u201C\uC5D0\uC774, \uC7AC\uBBF8\uC5C6\uB294 \uC0AC\uB78C\uC774\uB124!\u201D
+            \uB3C4\uBC15\uAFBC\uC774 \uC8FC\uBA38\uB2C8\uB97C \uAC70\uB450\uC5B4\uB4E4\uC778\uB2E4.
+            \uB2F9\uC2E0\uC740 \uADF8\uB97C \uB4A4\uB85C\uD558\uACE0 \uAE38\uC744
+            \uB5A0\uB0AC\uB2E4."
+          portrait: normal
+          sequenceType: None
+          probability: 1
+    normal: {fileID: 21300000, guid: df0e3231272f43246836b8b0ebae7d60, type: 3}
+    happy: {fileID: 21300000, guid: 4b592a61705cb3242afb31ab48c0bb8f, type: 3}
+    surprised: {fileID: 21300000, guid: 14ccf8574d199624f89cafa1da67a15d, type: 3}
+    hostile: {fileID: 0}
+  - data:
+      eventId: M_EV_03
+      savedEventId: Main-003
+      title: "\uC815\uCCB4\uBD88\uBA85\uC758 \uC720\uBB3C"
+      introduction: "\uB0A1\uC740 \uC7A5\uCE58\uC5D0 \uB450 \uBB38\uC7A5\uC774 \uC0C8\uACA8\uC838
+        \uC788\uB2E4. \u201C\uC808\uB300 \uB204\uB974\uC9C0 \uB9C8\uC2DC\uC624.\u201D
+        \uADF8\uB9AC\uACE0 \uADF8 \uC544\uB798\uC5D0\uB294 \u201C\uD55C \uBC88\uCBE4\uC740
+        \uAD1C\uCC2E\uC2B5\uB2C8\uB2E4.\u201D \uAC00\uC7A5 \uD070 \uBC84\uD2BC\uB9CC
+        \uC720\uB09C\uD788 \uBC18\uC9C8\uBC18\uC9C8\uD558\uB2E4."
+      choices:
+      - number: 1
+        text: "\uBC84\uD2BC\uC744 \uB20C\uB7EC\uBCF8\uB2E4."
+        results:
+        - scriptId: M_EV_S_10
+          text: "\uBC84\uD2BC\uC744 \uB204\uB974\uC790 \uC7A5\uCE58\uC5D0\uC11C \uB538\uAE4D,
+            \uC18C\uB9AC\uAC00 \uB09C\uB2E4. \uC7A0\uC2DC \uC544\uBB34 \uC77C\uB3C4
+            \uC77C\uC5B4\uB098\uC9C0 \uC54A\uB294 \uB4EF\uD588\uC9C0\uB9CC, \uACE7
+            \uC7A5\uCE58 \uC548\uCABD\uC5D0\uC11C \uAE30\uBB18\uD55C \uC18C\uB9AC\uAC00
+            \uC6B8\uB824 \uD37C\uC9C4\uB2E4. \uC5ED\uC2DC \uB204\uB974\uC9C0 \uB9D0\uB77C\uB294
+            \uB370\uC5D0\uB294 \uC774\uC720\uAC00 \uC788\uC5C8\uB358 \uAC78\uAE4C?"
+          portrait: normal
+          sequenceType: "\uB2A5\uB825\uCE58"
+          probability: 1
+      - number: 2
+        text: "\uC7A5\uCE58\uB97C \uBD84\uD574\uD55C\uB2E4."
+        results:
+        - scriptId: M_EV_S_11
+          text: "\uC7A5\uCE58\uC758 \uBD80\uD488\uC744 \uD558\uB098\uC529 \uB5BC\uC5B4\uB0B4\uC790
+            \uC548\uCABD\uC5D0\uC11C \uC815\uCCB4\uB97C \uC54C \uC218 \uC5C6\uB294
+            \uBB3C\uAC74\uC774 \uBAA8\uC2B5\uC744 \uB4DC\uB7EC\uB0B8\uB2E4. \uB300\uCCB4
+            \uBB34\uC2A8 \uC6A9\uB3C4\uB85C \uB9CC\uB4E4\uC5B4\uC9C4 \uC7A5\uCE58\uC600\uC744\uAE4C?"
+          portrait: normal
+          sequenceType: "\uBB34\uAE30\uD68D\uB4DD"
+          probability: 1
+      - number: 3
+        text: "\uC7A5\uCE58\uB97C \uBD80\uC21C\uB2E4."
+        results:
+        - scriptId: M_EV_S_12
+          text: "\uC7A5\uCE58\uB97C \uD798\uAECF \uB0B4\uB9AC\uCE58\uC790 \uC694\uB780\uD55C
+            \uC18C\uB9AC\uC640 \uD568\uAED8 \uBD80\uD488\uC774 \uC0AC\uBC29\uC73C\uB85C
+            \uD280\uC5B4 \uC624\uB978\uB2E4. \uADF8\uB7F0\uB370 \uBD80\uC11C\uC9C4
+            \uC794\uD574 \uC18D\uC5D0\uC11C \uBB34\uC5B8\uAC00\uAC00 \uD76C\uBBF8\uD558\uAC8C
+            \uBE5B\uB098\uACE0 \uC788\uB2E4."
+          portrait: normal
+          sequenceType: "\uBB34\uAE30\uD68D\uB4DD"
+          probability: 1
+      - number: 4
+        text: "\uAC74\uB4DC\uB9AC\uC9C0 \uC54A\uACE0 \uB5A0\uB09C\uB2E4."
+        results:
+        - scriptId: M_EV_S_13
+          text: "\uC544\uBB34\uB9AC \uBD10\uB3C4 \uC218\uC0C1\uD55C \uC7A5\uCE58\uB2E4.
+            \uD638\uAE30\uC2EC\uC740 \uC7A0\uC2DC \uC811\uC5B4\uB450\uACE0 \uC870\uC6A9\uD788
+            \uC790\uB9AC\uB97C \uB5A0\uB0AC\uB2E4. \uC801\uC5B4\uB3C4 \uC774\uBC88\uC5D0\uB294
+            \uC544\uBB34\uAC83\uB3C4 \uD3ED\uBC1C\uD558\uC9C0 \uC54A\uC558\uB2E4."
+          portrait: normal
+          sequenceType: None
+          probability: 1
+    normal: {fileID: 21300000, guid: 36ce402b7f915e540a0845c001b04723, type: 3}
+    happy: {fileID: 0}
+    surprised: {fileID: 0}
+    hostile: {fileID: 0}

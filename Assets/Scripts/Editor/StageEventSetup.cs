@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using ThrowingWorld.Core;
+using ThrowingWorld.Unity;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace ThrowingWorld.Editor
+{
+    public static class StageEventSetup
+    {
+        public const string CatalogPath = "Assets/Data/CommonEvents/StageEventCatalog.asset";
+        public const string ScenePath = "Assets/Scenes/CommonEvent.unity";
+        private const string Art = "Assets/Art/CommonEvents/";
+
+        [MenuItem("Tools/Throwing World/Events/Import Common Event Data")]
+        public static void Import()
+        {
+            var eventRows = CsvFileReader.ReadRows(CsvFileReader.ReadText("Assets/Data/CommonEvents/Events.csv"));
+            var resultRows = CsvFileReader.ReadRows(CsvFileReader.ReadText("Assets/Data/CommonEvents/Results.csv"));
+            if (string.Join(",",eventRows[0].Fields) != "event_id,saved_event_id,title,introduction" ||
+                string.Join(",",resultRows[0].Fields) != "event_id,choice_number,choice_text,script_id,probability,sequence_type,result_text,portrait")
+                throw new InvalidDataException("Unexpected common event CSV header.");
+            var entries = new List<StageEventCatalog.Entry>();
+            var eventIds = new HashSet<string>();
+            var usedResults = new HashSet<string>();
+            foreach (var row in eventRows.Skip(1))
+            {
+                var f = row.Fields;
+                if (f.Count != 4 || !eventIds.Add(f[0])) throw new InvalidDataException("Duplicate or malformed event.");
+                var choices = new List<EventChoicePresentation>();
+                foreach (var group in resultRows.Skip(1).Where(r => r.Fields[0] == f[0]).GroupBy(r => r.Fields[1]).OrderBy(g => int.Parse(g.Key)))
+                {
+                    var first = group.First().Fields;
+                    var results = new List<EventResultPresentation>();
+                    foreach (var item in group)
+                    {
+                        var r = item.Fields;
+                        if (r.Count != 8 || !usedResults.Add(r[3]) || r[2] != first[2]) throw new InvalidDataException("Invalid result or inconsistent choice text.");
+                        results.Add(new EventResultPresentation { scriptId=r[3], probability=double.Parse(r[4],CultureInfo.InvariantCulture),
+                            sequenceType=r[5], text=r[6], portrait=r[7] });
+                    }
+                    choices.Add(new EventChoicePresentation { number=int.Parse(group.Key), text=first[2], results=results.ToArray() });
+                }
+                var data = new EventPresentationData { eventId=f[0], savedEventId=f[1], title=f[2], introduction=f[3], choices=choices.ToArray() };
+                data.Validate();
+                string name = f[0] == "M_EV_01" ? "이벤트 상인 " : f[0] == "M_EV_02" ? "이벤트 도박꾼 " : null;
+                var entry = new StageEventCatalog.Entry { data=data, normal=LoadSprite(name == null ? "이벤트 유물.png" : name+"기본값.png") };
+                if (name != null) { entry.happy=LoadSprite(name+"기쁨.png"); entry.surprised=LoadSprite(name+"당황.png"); }
+                if (f[0] == "M_EV_01") entry.hostile=LoadSprite(name+"적대.png");
+                foreach (var c in data.choices) foreach (var r in c.results)
+                    if (entry.Portrait(r.portrait) == null) throw new InvalidDataException("Missing portrait for "+r.scriptId);
+                entries.Add(entry);
+            }
+            if (entries.Count != 3 || usedResults.Count != 13 || resultRows.Count != 14)
+                throw new InvalidDataException("Expected three common events and thirteen results.");
+            var existing = AssetDatabase.LoadAssetAtPath<StageEventCatalog>(CatalogPath);
+            if (existing == null) { existing=ScriptableObject.CreateInstance<StageEventCatalog>(); AssetDatabase.CreateAsset(existing,CatalogPath); }
+            existing.events=entries.ToArray(); EditorUtility.SetDirty(existing); AssetDatabase.SaveAssets();
+        }
+        private static Sprite LoadSprite(string file)
+        {
+            string path=Art+file;
+            var importer=AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new FileNotFoundException(path);
+            if (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single || importer.textureCompression != TextureImporterCompression.Uncompressed)
+            {
+                importer.textureType=TextureImporterType.Sprite; importer.spriteImportMode=SpriteImportMode.Single;
+                importer.alphaIsTransparency=true; importer.mipmapEnabled=false; importer.filterMode=FilterMode.Bilinear;
+                importer.textureCompression=TextureImporterCompression.Uncompressed; importer.maxTextureSize=2048;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+        [MenuItem("Tools/Throwing World/Events/Create Presentation Scene")]
+        public static void CreateScene()
+        {
+            Import();
+            // Never overwrite a scene that the user may have adjusted.
+            if (File.Exists(ScenePath)) { Debug.Log("CommonEvent scene already exists; preserved."); return; }
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var previous=SceneManagerSetup();
+            var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,Application.isBatchMode ? NewSceneMode.Single : NewSceneMode.Additive);
+            UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene);
+            var camera=new GameObject("EventCamera").AddComponent<Camera>();
+            camera.clearFlags=CameraClearFlags.SolidColor; camera.backgroundColor=new Color32(22,25,25,255);
+            camera.orthographic=true; camera.transform.position=new Vector3(0,0,-10);
+            var canvas=new GameObject("EventCanvas",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster)).GetComponent<Canvas>();
+            canvas.renderMode=RenderMode.ScreenSpaceCamera; canvas.worldCamera=camera; canvas.planeDistance=1;
+            var scaler=canvas.GetComponent<CanvasScaler>(); scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution=new Vector2(1920,1080); scaler.matchWidthOrHeight=0.5f;
+            var safe=Rect("SafeArea",canvas.transform,Vector2.zero,Vector2.one);
+            var portraitRect=Rect("Portrait",safe,new Vector2(.04f,.05f),new Vector2(.47f,.95f));
+            var portrait=portraitRect.gameObject.AddComponent<Image>(); portrait.preserveAspect=true; portrait.raycastTarget=false;
+            var panel=Rect("StoryPanel",safe,new Vector2(.50f,.10f),new Vector2(.95f,.90f));
+            panel.gameObject.AddComponent<Image>().color=new Color32(235,224,200,255);
+            var font=AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/NotoSansKR-Battle.ttf");
+            if (font == null) throw new InvalidDataException("Existing Korean font is required.");
+            var heading=Text("Heading",panel,new Vector2(.07f,.83f),new Vector2(.93f,.95f),font,38);
+            heading.fontStyle=FontStyle.Bold;
+            var body=Text("Story",panel,new Vector2(.07f,.51f),new Vector2(.93f,.81f),font,27);
+            var buttons=new Button[4];
+            for(int i=0;i<4;i++)
+            {
+                float top=.46f-i*.105f;
+                var rect=Rect("Choice"+(i+1),panel,new Vector2(.07f,top-.085f),new Vector2(.93f,top));
+                var image=rect.gameObject.AddComponent<Image>(); image.color=new Color32(70,65,55,255);
+                var button=rect.gameObject.AddComponent<Button>(); button.targetGraphic=image;
+                button.navigation=new Navigation { mode=Navigation.Mode.None };
+                var label=Text("Label",rect,new Vector2(.04f,0),new Vector2(.96f,1),font,23);
+                label.color=new Color32(250,244,230,255); label.alignment=TextAnchor.MiddleLeft;
+                buttons[i]=button;
+            }
+            var view=canvas.gameObject.AddComponent<StageEventView>();
+            var serialized=new SerializedObject(view);
+            serialized.FindProperty("catalog").objectReferenceValue=AssetDatabase.LoadAssetAtPath<StageEventCatalog>(CatalogPath);
+            serialized.FindProperty("safeArea").objectReferenceValue=safe;
+            serialized.FindProperty("portrait").objectReferenceValue=portrait;
+            serialized.FindProperty("heading").objectReferenceValue=heading;
+            serialized.FindProperty("body").objectReferenceValue=body;
+            var array=serialized.FindProperty("choiceButtons"); array.arraySize=4;
+            for(int i=0;i<4;i++) array.GetArrayElementAtIndex(i).objectReferenceValue=buttons[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            new GameObject("EventSystem",typeof(EventSystem),typeof(InputSystemUIInputModule));
+            view.ShowEvent("M_EV_01");
+            EditorSceneManager.SaveScene(scene,ScenePath);
+            if (!Application.isBatchMode) { EditorSceneManager.CloseScene(scene,true); EditorSceneManager.RestoreSceneManagerSetup(previous); }
+        }
+        private static SceneSetup[] SceneManagerSetup() => EditorSceneManager.GetSceneManagerSetup();
+        private static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
+        {
+            var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent,false); rect.anchorMin=min; rect.anchorMax=max; rect.offsetMin=rect.offsetMax=Vector2.zero;
+            return rect;
+        }
+        private static Text Text(string name,Transform parent,Vector2 min,Vector2 max,Font font,int size)
+        {
+            var label=Rect(name,parent,min,max).gameObject.AddComponent<Text>(); label.font=font; label.fontSize=size;
+            label.color=new Color32(42,40,35,255); label.alignment=TextAnchor.UpperLeft;
+            label.horizontalOverflow=HorizontalWrapMode.Wrap; label.verticalOverflow=VerticalWrapMode.Overflow;
+            label.raycastTarget=false; return label;
+        }
+        public static void Capture()
+        {
+            if (!Application.isBatchMode) throw new InvalidOperationException("Capture runs only in the isolated batch project.");
+            var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+            var view=UnityEngine.Object.FindFirstObjectByType<StageEventView>();
+            StageEventResultPreview.Attach();
+            view.InteractionRequested += (id,result) => { };
+            var camera=UnityEngine.Object.FindFirstObjectByType<Camera>();
+            var rt=new RenderTexture(1920,1080,24); camera.targetTexture=rt;
+            Directory.CreateDirectory("EventCaptures");
+            var catalog=AssetDatabase.LoadAssetAtPath<StageEventCatalog>(CatalogPath);
+            foreach(var e in catalog.events)
+            {
+                view.ShowEvent(e.data.eventId); Render(e.data.eventId,camera,rt);
+                foreach(var c in e.data.choices) foreach(var r in c.results)
+                {
+                    view.ShowResult(r.scriptId);
+                    string changes=r.scriptId=="M_EV_S_01" ? "골드 -100" : r.scriptId=="M_EV_S_07" ? "골드 +100" :
+                        r.scriptId=="M_EV_S_08" || r.scriptId=="M_EV_S_12" ? "현재 체력 -10" : r.scriptId=="M_EV_S_10" ? "최대 체력 +10" : "";
+                    view.SetOutcomeDetails(r.scriptId,changes,r.sequenceType.Replace(" ","")=="무기획득" ? "SK_CARROT" : null);
+                    Render(r.scriptId,camera,rt);
+                }
+            }
+            camera.targetTexture=null; rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
+        }
+        private static void Render(string id,Camera camera,RenderTexture target)
+        {
+            Canvas.ForceUpdateCanvases(); camera.Render(); var before=RenderTexture.active; RenderTexture.active=target;
+            var texture=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
+            texture.ReadPixels(new Rect(0,0,target.width,target.height),0,0); texture.Apply();
+            File.WriteAllBytes("EventCaptures/"+id+".png",texture.EncodeToPNG());
+            RenderTexture.active=before; UnityEngine.Object.DestroyImmediate(texture);
+        }
+    }
+    [CustomEditor(typeof(StageEventView))]
+    public sealed class StageEventViewInspector : UnityEditor.Editor
+    {
+        public override void OnInspectorGUI()
+        {
+            DrawDefaultInspector();
+            EditorGUILayout.HelpBox("화면 확인 전용입니다. 지급·전투·지도 진행은 실행하지 않습니다.",MessageType.Info);
+            if(!Application.isPlaying) return;
+            StageEventResultPreview.Attach();
+            EditorGUILayout.LabelField("결과/전환 테스트 입력 · 실제 지급 없음");
+            StageEventResultPreview.WeaponId=EditorGUILayout.TextField("테스트 무기 ID",StageEventResultPreview.WeaponId);
+            StageEventResultPreview.UseTableChanges=EditorGUILayout.Toggle("테이블 임시 변화값 표시",StageEventResultPreview.UseTableChanges);
+            StageEventResultPreview.ChangeText=EditorGUILayout.TextField("변화 표시 문구",StageEventResultPreview.ChangeText);
+            if(GUILayout.Button("현재 결과에 테스트 입력 표시")) StageEventResultPreview.ApplyDetails();
+            if(GUILayout.Button("이벤트 화면으로 돌아오기")) StageEventResultPreview.Reset();
+            EditorGUILayout.LabelField(StageEventResultPreview.LastAction);
+            if(!string.IsNullOrEmpty(StageEventResultPreview.Unresolved)) EditorGUILayout.HelpBox(StageEventResultPreview.Unresolved,MessageType.Warning);
+            var view=(StageEventView)target;
+            foreach(var id in new[]{"M_EV_01","M_EV_02","M_EV_03"})
+                if(GUILayout.Button(id+" 진입 화면")) view.ShowEvent(id);
+            var catalog=AssetDatabase.LoadAssetAtPath<StageEventCatalog>(StageEventSetup.CatalogPath);
+            if(view.CurrentEventId == null) return;
+            foreach(var c in catalog.Find(view.CurrentEventId).data.choices) foreach(var r in c.results)
+                if(GUILayout.Button(r.scriptId+" 결과 확인")) view.ShowResult(r.scriptId);
+        }
+    }
+}
