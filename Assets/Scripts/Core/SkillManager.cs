@@ -32,7 +32,7 @@ namespace ThrowingWorld.Core
         }
     }
 
-    public sealed class CharacterSkillManager
+    public sealed class SkillManager
     {
         private enum BattlePhase { Ready, Running, Paused, Ended }
 
@@ -60,7 +60,7 @@ namespace ThrowingWorld.Core
         public bool IsRunning => phase == BattlePhase.Running;
         private bool OwnerAlive => owner.CurrentHp > 0 && !ownerDefeated;
 
-        public CharacterSkillManager(Combatant owner, IReadOnlyList<SkillSlotSettings> settings)
+        public SkillManager(Combatant owner, IReadOnlyList<SkillSlotSettings> settings)
         {
             this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
             if (settings == null) throw new ArgumentNullException(nameof(settings));

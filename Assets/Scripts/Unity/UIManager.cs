@@ -15,7 +15,7 @@ namespace ThrowingWorld.Unity
         private Rect lastSafeArea;
         private Vector2Int lastScreenSize;
 
-        internal void Bind(Combatant character, Combatant monster, CharacterSkillManager manager,
+        internal void Bind(Combatant character, Combatant monster, SkillManager manager,
             SkillDefinition[] definitions, BattleSessionInitializer battleSession)
         {
             if (safeArea == null || characterSkillUI == null || characterResources == null ||

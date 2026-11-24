@@ -11,6 +11,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Battle.unity
     guid: 4cf524b8c05bada419977b306a8f1a30
+  - enabled: 1
+    path: Assets/Scenes/RunTest.unity
+    guid: 31601c29a92a8f84aa9cff0c12c9a249
+  - enabled: 1
+    path: Assets/Scenes/RunTestBattle.unity
+    guid: ecc9185b6709b7c4ba5e18d6abac7e88
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -84,9 +84,132 @@ namespace ThrowingWorld.Tests
             Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsInactive.Include, FindObjectsSortMode.None), Is.Empty);
         }
 
+        [Test]
+        public void EndListenerCanReplaceBattleBeforeOldManagerHandlesEnd()
+        {
+            session.DisposePartial();
+            session.Events.BattleEnded += ReplaceBattle;
+            session.Initialize("pc_hero", 1, 50f, "mon_gob_001", 1);
+            var previous = session.Manager;
+            session.Events.EndBattle();
+            Assert.That(previous.Character, Is.Null);
+            Assert.That(session.Manager, Is.Not.Null.And.Not.SameAs(previous));
+            Assert.That(session.Character.State.CurrentHp, Is.EqualTo(33f));
+
+            void ReplaceBattle()
+            {
+                session.Events.BattleEnded -= ReplaceBattle;
+                session.DisposePartial();
+                session.Initialize("pc_hero", 1, 33f, "mon_gob_001", 1);
+            }
+        }
+
         private sealed class FryingPanRoll : System.Random
         {
             public override double NextDouble() => 0.8;
+        }
+
+        [UnityTest]
+        public IEnumerator RepeatedSkillButtonsUseSlotsOneAndThreeIndependentlyInTheSameFrame()
+        {
+            foreach (var onlyOneUseAffordable in new[] { false, true })
+            {
+                Restart(3, cooldown: 3f, projectileId: "PR_CARROT");
+                var owner = session.Character.State;
+                if (onlyOneUseAffordable) owner.TrySpendStamina(owner.CurrentStamina - 7f);
+                var stamina = owner.CurrentStamina;
+                int spends = 0, attacks = 0;
+                owner.StaminaChanged += _ => spends++;
+                void OnAttack(string id, BattleAttack _) { if (id == owner.Id) attacks++; }
+                session.Events.Attacked += OnAttack;
+                var buttons = ui.GetComponentsInChildren<Button>();
+                Assert.That(buttons[0].IsInteractable() && buttons[2].IsInteractable(), Is.True);
+
+                buttons[0].onClick.Invoke();
+                Assert.That(session.CharacterSkills.IsInputReady(3), Is.True);
+                buttons[2].onClick.Invoke();
+
+                var count = onlyOneUseAffordable ? 1 : 2;
+                Assert.That(owner.CurrentStamina, Is.EqualTo(stamina - count * 7f));
+                Assert.That(spends, Is.EqualTo(count));
+                Assert.That(attacks, Is.EqualTo(count));
+                Assert.That(session.CharacterSkills.GetRemainingCooldown(1), Is.EqualTo(3f));
+                Assert.That(session.CharacterSkills.GetRemainingCooldown(2), Is.Zero);
+                Assert.That(session.CharacterSkills.GetRemainingCooldown(3), Is.EqualTo(onlyOneUseAffordable ? 0f : 3f));
+                Assert.That(buttons[2].IsInteractable(), Is.EqualTo(onlyOneUseAffordable));
+                var shots = ActiveProjectiles();
+                Assert.That(shots, Has.Length.EqualTo(count));
+                if (count == 2) Assert.That(shots[0].Skill, Is.SameAs(shots[1].Skill));
+                session.Events.Attacked -= OnAttack;
+                yield return null;
+                Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsInactive.Include, FindObjectsSortMode.None),
+                    Has.Length.EqualTo(count));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RepeatedMonsterSlotsRetryPreparationAndCommitOnlyTheAISelectedSlot()
+        {
+            RestartWithRepeatedMonsterSkill();
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance;
+            var manager = session.Manager;
+            var skills = (SkillManager)typeof(BattleManager).GetField("monsterCooldowns", flags).GetValue(manager);
+            var ai = (MonsterSkillPattern)typeof(BattleManager).GetField("decisions", flags).GetValue(manager);
+            var tick = typeof(BattleManager).GetMethod("TickFixed", flags);
+            Assert.That(skills, Is.Not.SameAs(session.CharacterSkills));
+            Assert.That(skills.GetRemainingCooldown(1), Is.EqualTo(3f));
+            Assert.That(skills.GetRemainingCooldown(2), Is.EqualTo(3f));
+            skills.TickCooldowns(3f, 1);
+            var owner = session.Monster.State;
+            var stamina = owner.CurrentStamina;
+            int attacks = 0, spends = 0;
+            session.Events.Attacked += (_, _) => attacks++;
+            owner.StaminaChanged += _ => spends++;
+            var hitbox = session.Monster.GetComponent<BoxCollider2D>();
+            hitbox.enabled = false;
+            for (int i = 0; i < 4; i++) tick.Invoke(manager, null);
+            Assert.That(ai.LastSuccess, Is.EqualTo(-1));
+            Assert.That(skills.GetRemainingCooldown(1), Is.Zero);
+            Assert.That(skills.GetRemainingCooldown(2), Is.Zero);
+            Assert.That(owner.CurrentStamina, Is.EqualTo(stamina));
+            Assert.That(attacks, Is.Zero);
+            Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None), Is.Empty);
+
+            hitbox.enabled = true;
+            for (int i = 0; i < 2; i++) tick.Invoke(manager, null);
+            Assert.That(ai.LastSuccess, Is.EqualTo(1));
+            Assert.That(skills.GetRemainingCooldown(1), Is.Zero);
+            Assert.That(skills.GetRemainingCooldown(2), Is.EqualTo(3f));
+            for (int i = 0; i < 2; i++) tick.Invoke(manager, null);
+            Assert.That(ai.LastSuccess, Is.Zero);
+            Assert.That(skills.GetRemainingCooldown(1), Is.EqualTo(3f));
+            Assert.That(skills.GetRemainingCooldown(2), Is.LessThan(3f).And.GreaterThan(0f));
+            Assert.That(owner.CurrentStamina, Is.EqualTo(stamina - 14f));
+            Assert.That(attacks, Is.EqualTo(2));
+            Assert.That(spends, Is.EqualTo(2));
+            Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None)
+                .Count(p => p.Owner == session.Monster && p.SkillId == "AI_SHARED"), Is.EqualTo(2));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator MonsterStaminaNotificationCannotFireIntoAReplacementSession()
+        {
+            var original = session.Monster;
+            var ai = (MonsterSkillPattern)typeof(BattleManager).GetField("decisions",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(session.Manager);
+            var attacks = 0;
+            session.Events.Attacked += (_, _) => attacks++;
+            original.State.StaminaChanged += _ => Restart(2, projectileId: "PR_CARROT");
+            Time.timeScale = 1f;
+            for (int frame = 0; frame < 20 && session.Monster == original; frame++) yield return null;
+            Time.timeScale = 0f;
+            Assert.That(session.Monster, Is.Not.SameAs(original));
+            Assert.That(ai.LastSuccess, Is.EqualTo(-1));
+            Assert.That(attacks, Is.Zero);
+            yield return null;
+            Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsInactive.Include, FindObjectsSortMode.None), Is.Empty);
         }
 
         [UnityTest]
@@ -96,8 +219,8 @@ namespace ThrowingWorld.Tests
             session.Initialize("pc_hero", 1, 50f, "mon_orc_001", 1);
             Assert.That(session.MonsterPattern.Id, Is.EqualTo("pat_orc_a"));
             var decisions = session.MonsterPattern.CreateDecisions(new FryingPanRoll());
-            typeof(BattleSessionInitializer).GetField("decisions",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(session, decisions);
+            typeof(BattleManager).GetField("decisions",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(session.Manager, decisions);
             var attacks = new List<BattleAttack>();
             session.Events.Attacked += (id, attack) =>
             {
@@ -467,14 +590,14 @@ namespace ThrowingWorld.Tests
         {
             const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance |
                 System.Reflection.BindingFlags.NonPublic;
-            var prepare = typeof(BattleSessionInitializer).GetMethods(flags).Single(m =>
+            var prepare = typeof(BattleManager).GetMethods(flags).Single(m =>
                 m.Name == "TryPrepareProjectile" && m.GetParameters().Length == 6);
             var skill = new SkillDefinition("TEST_SKILL", "Test", 20, durability, lane, 0f, 0f, ProjectileId);
             var resource = AssetDatabase.LoadAssetAtPath<ProjectileResourceCatalog>(
                 "Assets/Data/Generated/ProjectileResourceCatalog.asset");
             var args = new object[] { enemy, skill, new ProjectileDefinition(ProjectileId, arrival, 0),
                 resource.DefaultProjectileSprite, enemy ? 3f : 0.5f, null };
-            Assert.That(prepare.Invoke(session, args), Is.EqualTo(true));
+            Assert.That(prepare.Invoke(session.Manager, args), Is.EqualTo(true));
             var shot = (BattleProjectile)args[5];
             typeof(BattleProjectile).GetMethod("Activate", flags).Invoke(shot, null);
             return shot;
@@ -613,6 +736,32 @@ namespace ThrowingWorld.Tests
             Assert.That(session.Character.GetComponentsInChildren<Text>().Single().text, Is.EqualTo("20"));
             Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None)
                 .Any(p => p.Owner == session.Monster), Is.False);
+        }
+
+        private void RestartWithRepeatedMonsterSkill()
+        {
+            session.DisposePartial();
+            var catalog = Object.Instantiate(AssetDatabase.LoadAssetAtPath<CombatantCatalog>(
+                "Assets/Data/Generated/CombatantCatalog.asset"));
+            temporaryObjects.Add(catalog);
+            var skills = NewAsset<SkillCatalog>();
+            skills.SetImportedData(new[] { new SkillDefinition("AI_SHARED", "Test", 1, 4, 3, 3f, 7f, "PR_CARROT") });
+            var pattern = new MonsterPattern("pat_orc_a", 1, 1, 0f, 0.4f,
+                new[] { new MonsterPatternSlot("slot_20", "AI_SHARED", 0f), new MonsterPatternSlot("slot_03", "AI_SHARED", 1f) },
+                new[]
+                {
+                    new MonsterPatternTransition("slot_20", "slot_20", 0f),
+                    new MonsterPatternTransition("slot_20", "slot_03", 1f),
+                    new MonsterPatternTransition("slot_03", "slot_20", 1f),
+                    new MonsterPatternTransition("slot_03", "slot_03", 0f)
+                });
+            var patterns = NewAsset<MonsterPatternCatalog>();
+            patterns.SetImportedData(new[] { pattern }, skills,
+                AssetDatabase.LoadAssetAtPath<ProjectileCatalog>("Assets/Data/Generated/ProjectileCatalog.asset"),
+                AssetDatabase.LoadAssetAtPath<ProjectileResourceCatalog>("Assets/Data/Generated/ProjectileResourceCatalog.asset"));
+            catalog.SetMonsterPatterns(patterns, catalog.Monsters.ToDictionary(m => m.Id, m => m.PatternId));
+            session.SetCatalog(catalog);
+            session.Initialize("pc_hero", 1, 50f, "mon_orc_001", 1);
         }
 
         private void Restart(int lane, float cooldown = 0f, string projectileId = ProjectileId)

@@ -4,20 +4,16 @@ using UnityEngine;
 
 namespace ThrowingWorld.Unity
 {
-    public sealed partial class BattleSessionInitializer
+    public sealed partial class BattleManager
     {
-        [SerializeField] private BattleProjectile projectilePrefab;
-        [SerializeField] private BattleFeedback feedbackPrefab;
         private bool resolved;
         private CombatantView defeated;
         private bool effectsPaused;
         private long sequence;
         private readonly List<BattleProjectile> stepShots = new();
         private readonly List<Contact> contacts = new();
-        internal BattleProjectile ProjectilePrefab => projectilePrefab;
         internal long NextSequence() => ++sequence;
         internal bool EffectsPaused => effectsPaused || projectileResumeFrame == Time.frameCount;
-        internal BattleFeedback NewFeedback(Transform parent) => Instantiate(feedbackPrefab, parent);
 
         private readonly struct Contact : IComparable<Contact>
         {
@@ -42,7 +38,7 @@ namespace ThrowingWorld.Unity
             }
         }
 
-        private void Update()
+        internal void TickProjectiles()
         {
             if (!CanAdvanceProjectile || Time.deltaTime <= 0 || projectiles.Count == 0) return;
             stepShots.Clear();

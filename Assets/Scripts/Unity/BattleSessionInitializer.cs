@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace ThrowingWorld.Unity
 {
-    public sealed partial class BattleSessionInitializer : MonoBehaviour
+    public sealed class BattleSessionInitializer : MonoBehaviour
     {
         private const string HeroSlotName = "HeroSlot";
         private const string EnemySlotName = "EnemySlot";
@@ -22,27 +22,35 @@ namespace ThrowingWorld.Unity
         [SerializeField, Min(0.01f)] private float upperLaneHeight = 3f;
         [SerializeField, Min(0.01f)] private float middleLaneHeight = 1.5f;
 
-        private enum RegenPhase { Inactive, Running, Paused }
+        [SerializeField] private BattleProjectile projectilePrefab;
+        [SerializeField] private BattleFeedback feedbackPrefab;
+        public BattleManager Manager { get; private set; }
+        internal BattleProjectile ProjectilePrefab => projectilePrefab;
+        internal bool TryResolveProjectile(string id, out ProjectileDefinition definition, out Sprite sprite, out float size)
+        {
+            definition = default;
+            sprite = null;
+            size = 0f;
+            if (projectileCatalog == null || projectileResourceCatalog == null ||
+                !projectileCatalog.TryGetProjectile(id, out definition) ||
+                !projectileResourceCatalog.TryGetResource(id, out var resource)) return false;
+            sprite = projectileResourceCatalog.GetProjectileSpriteOrDefault(id);
+            size = resource.ProjectileSize;
+            return true;
+        }
 
-        private RegenPhase regenPhase;
-        private MonsterSkillPattern decisions;
-        private CharacterSkillManager monsterCooldowns;
-        private ResolvedMonsterSkill[] monsterSlots;
-        private int monsterStep;
-        private Func<int, bool> useMonsterSlot;
-        private int projectileResumeFrame = -1;
-        private SkillDefinition[] equippedSkills;
-        private BoxCollider2D characterHitbox;
-        private BoxCollider2D monsterHitbox;
-        private readonly HashSet<BattleProjectile> projectiles = new();
+        internal float UpperLaneHeight => upperLaneHeight;
+        internal float MiddleLaneHeight => middleLaneHeight;
+        internal BattleFeedback NewFeedback(Transform parent) => Instantiate(feedbackPrefab, parent);
+        internal void RefreshUI() { if (skillUI != null) skillUI.Refresh(); }
 
         internal CharacterSkillLoadout DefaultSkillLoadout => characterSkillLoadout;
         internal CombatantCatalog Catalog => catalog;
-        public CombatantView Character { get; private set; }
-        public CombatantView Monster { get; private set; }
-        public CharacterSkillManager CharacterSkills { get; private set; }
-        public MonsterPattern MonsterPattern { get; private set; }
-        public IReadOnlyDictionary<string, ResolvedMonsterSkill> MonsterSkills { get; private set; }
+        public CombatantView Character => Manager?.Character;
+        public CombatantView Monster => Manager?.Monster;
+        public SkillManager CharacterSkills => Manager?.CharacterSkills;
+        public MonsterPattern MonsterPattern => Manager?.MonsterPattern;
+        public IReadOnlyDictionary<string, ResolvedMonsterSkill> MonsterSkills => Manager?.MonsterSkills;
         public BattleViewEvents Events { get; } = new();
 
         private void Start()
@@ -61,6 +69,18 @@ namespace ThrowingWorld.Unity
             Validate();
             StartSession(catalog.FindCharacter(characterId), characterLevel, currentHp,
                 catalog.FindMonster(monsterId), monsterLevel);
+        }
+
+        internal void InitializeRun(RunData run, SkillCatalog skills)
+        {
+            EnsureNoSession();
+            Validate();
+            var definitions = new SkillDefinition[run.Slots.Count];
+            for (int i = 0; i < definitions.Length; i++)
+                if (!skills.TryGetSkill(run.Slots[i].SkillId, out definitions[i]))
+                    throw new InvalidOperationException($"Unknown run skill: {run.Slots[i].SkillId}");
+            StartSession(catalog.FindCharacter(run.Character.CharacterId), run.Level, run.Character.CurrentHp,
+                catalog.FindMonster(previewMonster), 1, definitions, run.Character);
         }
 
         internal void InitializeTestBattle(CombatantLevel hero, CombatantLevel enemy, SkillDefinition[] loadout)
@@ -99,112 +119,16 @@ namespace ThrowingWorld.Unity
             characterSkillLoadout = value != null ? value : throw new ArgumentNullException(nameof(value));
         }
 
-        public void SetPaused(bool paused)
+        public void SetPaused(bool paused) => Manager?.SetPaused(paused);
+        public SkillUseResult TryUseCharacterSkill(int slotId) =>
+            Manager?.TryUseCharacterSkill(slotId) ?? SkillUseResult.BattleInactive;
+
+        private void FixedUpdate() => Manager?.TickFixed();
+        private void Update() => Manager?.TickProjectiles();
+        private void LateUpdate()
         {
-            effectsPaused = paused;
-            if (!paused && regenPhase == RegenPhase.Paused)
-                projectileResumeFrame = Time.frameCount;
-            if (regenPhase != RegenPhase.Inactive)
-                regenPhase = paused ? RegenPhase.Paused : RegenPhase.Running;
-
-            CharacterSkills?.SetPaused(paused, Time.frameCount);
-            if (skillUI != null) skillUI.Refresh();
-        }
-
-        public SkillUseResult TryUseCharacterSkill(int slotId)
-        {
-            if (resolved) return Character == defeated ? SkillUseResult.OwnerDead : SkillUseResult.BattleInactive;
-            var skills = CharacterSkills;
-            if (skills == null) return SkillUseResult.BattleInactive;
-
-            BattleProjectile prepared = null;
-            var activated = false;
-            try
-            {
-                var result = skills.TryUseSkill(slotId, Time.frameCount,
-                    () => TryPrepareProjectile(equippedSkills[slotId - 1], out prepared));
-                if (result != SkillUseResult.Success) return result;
-                // A synchronous stamina listener can end or replace the session.
-                if (CharacterSkills != skills || resolved) return SkillUseResult.BattleInactive;
-
-                var attack = AttackForLane(prepared.LaneId);
-                prepared.Activate();
-                activated = true;
-                Events.PublishAttack(Character.UnitId, attack);
-                return SkillUseResult.Success;
-            }
-            finally
-            {
-                if (!activated && prepared != null && projectiles.Remove(prepared))
-                    Release(prepared.gameObject);
-            }
-        }
-
-        private bool TryPrepareProjectile(SkillDefinition skill, out BattleProjectile projectile)
-        {
-            projectile = null;
-            if (projectileCatalog == null || projectileResourceCatalog == null ||
-                !projectileCatalog.TryGetProjectile(skill.ProjectileId, out var definition) ||
-                !projectileResourceCatalog.TryGetResource(skill.ProjectileId, out var resource)) return false;
-            return TryPrepareProjectile(false, skill, definition, projectileResourceCatalog.GetProjectileSpriteOrDefault(skill.ProjectileId),
-                resource.ProjectileSize, out projectile);
-        }
-
-        private bool TryPrepareProjectile(bool enemy, SkillDefinition skill, ProjectileDefinition definition,
-            Sprite sprite, float size, out BattleProjectile projectile)
-        {
-            projectile = null;
-            if (skill.LaneId < 1 || skill.LaneId > 3 || sprite == null || !(size > 0f && float.IsFinite(size)) ||
-                !(definition.ProjectileArrivalTime > 0f && float.IsFinite(definition.ProjectileArrivalTime)) ||
-                !(definition.ProjectileRotationSpeed >= 0f && float.IsFinite(definition.ProjectileRotationSpeed)) ||
-                !IsActiveHitbox(characterHitbox) || !IsActiveHitbox(monsterHitbox)) return false;
-
-            Physics2D.SyncTransforms();
-            var source = (enemy ? monsterHitbox : characterHitbox).bounds;
-            var hitbox = enemy ? characterHitbox : monsterHitbox;
-            var target = hitbox.bounds;
-            if (source.size.x <= 0f || source.size.y <= 0f || target.size.x <= 0f || target.size.y <= 0f)
-                return false;
-
-            var start = new Vector2(source.max.x, source.center.y);
-            var end = new Vector2(target.max.x, target.center.y);
-            var height = skill.LaneId switch { 1 => upperLaneHeight, 2 => middleLaneHeight, _ => 0f };
-            projectile = BattleProjectile.Prepare(this, enemy ? Monster : Character, enemy ? Character : Monster, hitbox, skill, definition,
-                sprite, size, start, end, height);
-            projectiles.Add(projectile);
-            return true;
-        }
-
-        private static bool IsActiveHitbox(BoxCollider2D hitbox) =>
-            hitbox != null && hitbox.isActiveAndEnabled && hitbox.isTrigger;
-
-        internal bool CanAdvanceProjectile =>
-            regenPhase == RegenPhase.Running && Time.frameCount != projectileResumeFrame;
-
-        internal void FinishProjectile(BattleProjectile projectile, Vector2? contact)
-        {
-            if (!projectiles.Remove(projectile)) return;
-            try
-            {
-                if (!contact.HasValue) return;
-                var enemyHit = projectile.Owner == Monster && projectile.Target == Character;
-                if (enemyHit || (projectile.Owner == Character && projectile.Target == Monster))
-                {
-                    var target = projectile.Target;
-                    target.State.ApplyDamage(projectile.AttackPower);
-                    if (target != Character && target != Monster) return;
-                    NewFeedback(target.transform).ShowDamage(projectile.AttackPower, this);
-                    Events.PublishProjectileHit(projectile, contact.Value);
-                    if (target != Character && target != Monster || resolved) return;
-                    if (target.State.CurrentHp <= 0f) Events.PublishDeath(target.UnitId);
-                    else Events.PublishHit(target.UnitId);
-                }
-
-            }
-            finally
-            {
-                Release(projectile.gameObject);
-            }
+            Manager?.TickCharacterCooldowns();
+            RefreshUI();
         }
 
         private void OnValidate()
@@ -212,29 +136,6 @@ namespace ThrowingWorld.Unity
             if (!(middleLaneHeight >= 0.01f && middleLaneHeight < float.MaxValue / 8f)) middleLaneHeight = 1.5f;
             if (!(upperLaneHeight > middleLaneHeight && upperLaneHeight <= float.MaxValue / 4f))
                 upperLaneHeight = Mathf.Max(3f, middleLaneHeight * 2f);
-        }
-
-        private bool CanTickRegen =>
-            regenPhase == RegenPhase.Running && Character != null && Monster != null &&
-            Character.State.CurrentHp > 0f && Monster.State.CurrentHp > 0f;
-
-        private void FixedUpdate()
-        {
-            if (!CanTickRegen) return;
-
-            var monster = Monster;
-            Character.State.TickRegen(Time.fixedDeltaTime);
-            if (Monster == monster && CanTickRegen)
-                monster.State.TickRegen(Time.fixedDeltaTime);
-            if (Monster != monster || !CanTickRegen) return;
-            monsterCooldowns.TickCooldowns(Time.fixedDeltaTime, ++monsterStep);
-            decisions.Tick(Time.fixedDeltaTime, monster.State, monsterCooldowns, useMonsterSlot);
-        }
-
-        private void LateUpdate()
-        {
-            CharacterSkills?.TickCooldowns(Time.deltaTime, Time.frameCount);
-            if (skillUI != null) skillUI.Refresh();
         }
 
         public void Validate()
@@ -250,7 +151,7 @@ namespace ThrowingWorld.Unity
         }
 
         private void StartSession(CombatantDefinition character, int characterLevel, float? currentHp,
-            CombatantDefinition monster, int monsterLevel, SkillDefinition[] testLoadout = null)
+            CombatantDefinition monster, int monsterLevel, SkillDefinition[] testLoadout = null, CharacterData runCharacter = null)
         {
             var heroContext = $"{catalog.Describe(CombatantCatalog.CharactorsList, character.Id)} / {HeroSlotName}";
             var enemyContext = $"{catalog.Describe(CombatantCatalog.MonstersList, monster.Id)} / {EnemySlotName}";
@@ -259,7 +160,7 @@ namespace ThrowingWorld.Unity
             if (character.Id == monster.Id)
                 throw new InvalidOperationException($"{heroContext} and {enemyContext} share a unit ID.");
 
-            var heroState = catalog.LoadCharacter(character, characterLevel, currentHp).CreateCombatant();
+            var heroState = (runCharacter ?? catalog.LoadCharacter(character, characterLevel, currentHp)).CreateCombatant();
             var monsterData = catalog.LoadMonster(monster, monsterLevel);
             var enemyState = monsterData.CreateCombatant();
             if (catalog.MonsterPatterns == null)
@@ -270,85 +171,52 @@ namespace ThrowingWorld.Unity
                 throw new InvalidOperationException("Battle skill UI requires a CharacterSkillLoadout.");
 
             var definitions = testLoadout ?? characterSkillLoadout?.ResolveSkills();
-
+            CombatantView hero = null;
+            CombatantView enemy = null;
             try
             {
-                resolved = false;
-                defeated = null;
-                effectsPaused = false;
-                sequence = 0;
-                MonsterPattern = pattern;
-                MonsterSkills = slots;
-                Character = CreateView(heroPrefab, character.AppearanceData, heroSlot, heroState, faceRight: false);
-                Monster = CreateView(enemyPrefab, monster.AppearanceData, enemySlot, enemyState, faceRight: true);
-                characterHitbox = Character.GetComponent<BoxCollider2D>();
-                monsterHitbox = Monster.GetComponent<BoxCollider2D>();
-                Events.Attacked += OnAttacked;
-                Events.Hit += OnHit;
-                Events.Died += OnDied;
-                Events.BattleEnded += DisposePartial;
+                hero = CreateView(heroPrefab, character.AppearanceData, heroSlot, heroState, faceRight: false);
+                enemy = CreateView(enemyPrefab, monster.AppearanceData, enemySlot, enemyState, faceRight: true);
+                SkillManager skills = null;
                 if (definitions != null)
                 {
-                    equippedSkills = definitions;
-                    CharacterSkills = new CharacterSkillManager(heroState, Array.ConvertAll(definitions,
+                    skills = new SkillManager(heroState, Array.ConvertAll(definitions,
                         skill => new SkillSlotSettings(skill.StaminaCost, skill.MaxCooldownSec)));
-                    CharacterSkills.StartBattle(Time.frameCount);
-                    if (skillUI != null) skillUI.Bind(Character.State, Monster.State, CharacterSkills, definitions, this);
+                    skills.StartBattle(Time.frameCount);
                 }
-
-                InitializeMonsterDecisions(pattern, slots, enemyState);
-                regenPhase = RegenPhase.Running;
+                var aiSlots = ResolveMonsterSlots(pattern, slots, out var settings);
+                var cooldowns = new SkillManager(enemyState, settings);
+                cooldowns.StartBattle(0);
+                Manager = new BattleManager(this, hero, enemy, skills, definitions, pattern, slots,
+                    aiSlots, cooldowns, pattern.CreateDecisions(new System.Random()));
+                if (skillUI != null) skillUI.Bind(heroState, enemyState, skills, definitions, this);
             }
             catch
             {
-                DisposePartial();
+                if (Manager != null) DisposePartial();
+                else
+                {
+                    if (hero != null) Release(hero.gameObject);
+                    if (enemy != null) Release(enemy.gameObject);
+                }
                 throw;
             }
         }
 
-        private void InitializeMonsterDecisions(MonsterPattern pattern, IReadOnlyDictionary<string, ResolvedMonsterSkill> resolved, Combatant owner)
+        private static ResolvedMonsterSkill[] ResolveMonsterSlots(MonsterPattern pattern,
+            IReadOnlyDictionary<string, ResolvedMonsterSkill> resolved, out SkillSlotSettings[] settings)
         {
             var slots = pattern.Slots;
-            var settings = new SkillSlotSettings[slots.Count];
-            monsterSlots = new ResolvedMonsterSkill[slots.Count];
+            settings = new SkillSlotSettings[slots.Count];
+            var monsterSlots = new ResolvedMonsterSkill[slots.Count];
             for (var i = 0; i < slots.Count; i++)
             {
                 var slot = slots[i];
                 var entry = monsterSlots[i] = resolved[slot.SlotId];
                 settings[i] = new SkillSlotSettings(entry.Skill.StaminaCost, entry.Skill.MaxCooldownSec);
             }
-            decisions = pattern.CreateDecisions(new System.Random());
-            monsterCooldowns = new CharacterSkillManager(owner, settings);
-            monsterStep = 0;
-            monsterCooldowns.StartBattle(monsterStep);
-            useMonsterSlot = TryUseMonsterSlot;
+            return monsterSlots;
         }
-
-        private bool TryUseMonsterSlot(int index)
-        {
-            var entry = monsterSlots[index];
-            if (!CanTickRegen || Monster.State.CurrentStamina < entry.Skill.StaminaCost) return false;
-            var owner = Monster;
-            BattleProjectile shot = null;
-            var result = monsterCooldowns.TryUseSkill(index + 1, monsterStep,
-                () => TryPrepareProjectile(true, entry.Skill, entry.Projectile, entry.Sprite, entry.Size, out shot));
-            if (result != SkillUseResult.Success || owner != Monster || resolved)
-            {
-                if (shot != null && projectiles.Remove(shot)) Release(shot.gameObject);
-                return false;
-            }
-            shot.Activate();
-            Events.PublishAttack(owner.UnitId, AttackForLane(shot.LaneId));
-            return true;
-        }
-
-        private static BattleAttack AttackForLane(int lane) => lane switch
-        {
-            1 => BattleAttack.Magic,
-            2 => BattleAttack.Slash,
-            3 => BattleAttack.Shoot,
-            _ => throw new InvalidOperationException("Prepared projectile has an invalid lane.")
-        };
 
         private static CombatantView ValidateView(CombatantDefinition definition, string context)
         {
@@ -384,35 +252,11 @@ namespace ThrowingWorld.Unity
 
         public void DisposePartial()
         {
-            regenPhase = RegenPhase.Inactive;
-
-            Events.Attacked -= OnAttacked;
-            Events.Hit -= OnHit;
-            Events.Died -= OnDied;
-            Events.BattleEnded -= DisposePartial;
-
-            CharacterSkills?.Stop();
-            CharacterSkills = null;
-            equippedSkills = null;
-            monsterCooldowns?.Stop();
-            monsterCooldowns = null;
-            monsterSlots = null;
-            decisions = null;
-            useMonsterSlot = null;
-            MonsterSkills = null;
-            MonsterPattern = null;
-            characterHitbox = null;
-            monsterHitbox = null;
-            projectileResumeFrame = -1;
-            foreach (var projectile in projectiles)
-                if (projectile != null) Release(projectile.gameObject);
-            projectiles.Clear();
+            var current = Manager;
+            if (current == null) return;
+            Manager = null;
+            current.Dispose();
             if (skillUI != null) skillUI.Unbind();
-
-            if (Character != null) Release(Character.gameObject);
-            if (Monster != null) Release(Monster.gameObject);
-            Character = null;
-            Monster = null;
         }
 
         private void EnsureNoSession()
@@ -421,38 +265,9 @@ namespace ThrowingWorld.Unity
                 throw new InvalidOperationException("Dispose the existing session before initializing again.");
         }
 
-        private CombatantView FindView(string unitId)
-        {
-            if (Character != null && Character.UnitId == unitId) return Character;
-            if (Monster != null && Monster.UnitId == unitId) return Monster;
-            return null;
-        }
-
-        private void OnAttacked(string unitId, BattleAttack attack) => FindView(unitId)?.PlayAttack(attack, Monster != null && unitId == Monster.UnitId);
-        private void OnHit(string unitId)
-        {
-            if (!resolved) FindView(unitId)?.PlayHit();
-        }
-        private void OnDied(string unitId)
-        {
-            var view = FindView(unitId);
-            if (view == null || resolved) return;
-            resolved = true;
-            defeated = view;
-            if (view == Monster) CharacterSkills?.Stop();
-            foreach (var shot in projectiles) if (shot != null) Release(shot.gameObject);
-            projectiles.Clear();
-            regenPhase = RegenPhase.Inactive;
-            if (view == Character)
-            {
-                CharacterSkills?.MarkOwnerDefeated();
-                if (skillUI != null) skillUI.Refresh();
-            }
-            view.PlayDeath();
-        }
         private void OnDisable() => DisposePartial();
 
-        private static void Release(GameObject instance)
+        internal static void Release(GameObject instance)
         {
             instance.SetActive(false);
             if (Application.isPlaying) Destroy(instance);

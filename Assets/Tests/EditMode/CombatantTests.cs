@@ -58,7 +58,7 @@ namespace ThrowingWorld.Tests
         [TestCase("pat_default,slot_01,slot_01,100", "pat_default,slot_01,slot_01,0", "sum is zero")]
         [TestCase("pat_default,slot_01,slot_01,100", "", "missing transition")]
         [TestCase("pat_default,slot_01,slot_01,100", "pat_default,slot_01,slot_02,100", "undefined")]
-        [TestCase("SK_FRYINGPAN", "SK_CARROT", "duplicate")]
+        [TestCase("pat_orc_a,slot_02,30,SK_FRYINGPAN", "pat_orc_a,slot_01,30,SK_FRYINGPAN", "duplicate slot_id")]
         [TestCase("SK_FRYINGPAN", "SK_UNKNOWN", "missing skill")]
         [TestCase("slot_02,30,SK_FRYINGPAN", "slot_02,NaN,SK_FRYINGPAN", "finite")]
         public void InvalidWeightReimportPreservesSavedCatalog(string before, string after, string cause)
@@ -75,6 +75,56 @@ namespace ThrowingWorld.Tests
                 Assert.That(File.ReadAllBytes(MonsterPatternImporter.AssetPath), Is.EqualTo(original));
             }
             finally { File.Delete(path); }
+        }
+
+        [Test]
+        public void RepeatedMonsterSkillImportsAndAITracksTheSelectedSlot()
+        {
+            var path = Path.GetTempFileName();
+            var patterns = AssetDatabase.LoadAssetAtPath<MonsterPatternCatalog>(MonsterPatternImporter.AssetPath);
+            var combatants = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(CombatantDataImporter.AssetPath);
+            var originalPatterns = EditorJsonUtility.ToJson(patterns);
+            var originalCombatants = EditorJsonUtility.ToJson(combatants);
+            try
+            {
+                var source = File.ReadAllText("Assets/Data/Pattern_Weight.csv");
+                File.WriteAllText(path, source.Replace("pat_orc_a,slot_02,30,SK_FRYINGPAN", "pat_orc_a,slot_02,30,SK_CARROT"));
+                MonsterPatternImporter.ImportFiles("Assets/Data/Pattern_Master.csv", path);
+                var pattern = patterns.Patterns.Single(p => p.Id == "pat_orc_a");
+                var slots = patterns.ResolveSkills(pattern);
+                Assert.That(slots.Keys, Is.EquivalentTo(new[] { "slot_01", "slot_02" }));
+                Assert.That(slots["slot_01"].Skill, Is.SameAs(slots["slot_02"].Skill));
+                var definition = slots["slot_01"].Skill;
+                Assert.That(definition.MaxCooldownSec, Is.GreaterThan(0));
+                var owner = new Combatant("test", 1f, 1f, 100f, 0f);
+                var skills = new SkillManager(owner, pattern.Slots.Select(s =>
+                    new SkillSlotSettings(slots[s.SlotId].Skill.StaminaCost, slots[s.SlotId].Skill.MaxCooldownSec)).ToArray());
+                skills.StartBattle(0);
+                skills.TickCooldowns(definition.MaxCooldownSec, 1);
+                var ai = pattern.CreateDecisions(new System.Random(1));
+                ai.Tick(2, owner, skills, i => skills.TryUseSkill(i + 1, 2) == SkillUseResult.Success);
+                var selected = ai.LastSuccess;
+                Assert.That(selected, Is.InRange(0, 1));
+                Assert.That(skills.GetRemainingCooldown(selected + 1), Is.EqualTo(definition.MaxCooldownSec));
+                Assert.That(skills.GetRemainingCooldown(2 - selected), Is.Zero);
+                Assert.That(owner.CurrentStamina, Is.EqualTo(100f - definition.StaminaCost));
+                // The first slot is still cooling, so the next weighted choice must use the other slot.
+                ai.Tick(2, owner, skills, i => skills.TryUseSkill(i + 1, 3) == SkillUseResult.Success);
+                Assert.That(ai.LastSuccess, Is.EqualTo(1 - selected));
+                Assert.That(skills.GetRemainingCooldown(1), Is.EqualTo(definition.MaxCooldownSec));
+                Assert.That(skills.GetRemainingCooldown(2), Is.EqualTo(definition.MaxCooldownSec));
+                Assert.That(owner.CurrentStamina, Is.EqualTo(100f - 2f * definition.StaminaCost));
+            }
+            finally
+            {
+                EditorJsonUtility.FromJsonOverwrite(originalPatterns, patterns);
+                EditorJsonUtility.FromJsonOverwrite(originalCombatants, combatants);
+                EditorUtility.SetDirty(patterns);
+                EditorUtility.SetDirty(combatants);
+                AssetDatabase.SaveAssetIfDirty(patterns);
+                AssetDatabase.SaveAssetIfDirty(combatants);
+                File.Delete(path);
+            }
         }
 
         [Test] public void SessionResolvesMonsterPatternsAndBothWeightBlocks()
