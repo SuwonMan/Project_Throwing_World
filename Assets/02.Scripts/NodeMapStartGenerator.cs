@@ -55,11 +55,9 @@ public class NodeMapStartGenerator : MonoBehaviour
             return;
         }
 
-        if (gameObject.scene.name == GameManager.MapScene)
+        var manager = GameManager.Instance;
+        if (manager != null && manager.TryGetRunMap(gameObject.scene, out var snapshot))
         {
-            var manager = GameManager.Instance;
-            if (manager?.CurrentRun?.Phase != ThrowingWorld.Core.RunPhase.Map) return;
-            var snapshot = manager.GetStageSnapshot();
             var (runRoutes, runGraph, runStarts, runContent) = ReadStage(snapshot);
             var view = DrawMap(runRoutes, runGraph, runStarts, runContent, null, true, true);
             view.RestoreRunProgress(runGraph.Next, snapshot);

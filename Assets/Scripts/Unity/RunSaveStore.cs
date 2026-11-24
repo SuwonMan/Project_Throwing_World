@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using ThrowingWorld.Core;
 using ThrowingWorld.StageMap;
 using UnityEngine;
@@ -33,13 +34,19 @@ namespace ThrowingWorld.Unity
             return checkpoint;
         }
 
-        public RunCheckpoint LoadLatest()
+        public RunCheckpoint LoadLatest() => LoadLatest(out _);
+
+        public RunCheckpoint LoadLatest(out bool quarantined)
         {
-            if (!Directory.Exists(directory)) return null;
+            quarantined = false;
+            string[] paths;
+            try { paths = Directory.GetFiles(directory, "*.json*"); }
+            catch (DirectoryNotFoundException) { return null; }
+
             // RunTest has one resumable slot. The checkpoint files themselves are the index,
             // so a crash between initial save and opening the map cannot orphan a run.
             var files = new Dictionary<string, DateTime>(StringComparer.Ordinal);
-            foreach (string file in Directory.EnumerateFiles(directory, "*.json*"))
+            foreach (string file in paths)
             {
                 string name = Path.GetFileName(file);
                 int suffix = name.IndexOf(".json", StringComparison.Ordinal);
@@ -51,16 +58,34 @@ namespace ThrowingWorld.Unity
                     files[runId] = stamp;
             }
 
-            string latest = null;
-            DateTime time = DateTime.MinValue;
-            foreach (var file in files)
-                if (file.Value > time || (file.Value == time && string.CompareOrdinal(file.Key, latest) > 0))
+            foreach (var candidate in files.OrderByDescending(file => file.Value)
+                         .ThenByDescending(file => file.Key, StringComparer.Ordinal))
+            {
+                RunCheckpoint checkpoint;
+                try { checkpoint = Load(candidate.Key); }
+                catch (Exception error) when (AtomicCheckpoint<RunCheckpoint>.IsInvalid(error))
                 {
-                    time = file.Value;
-                    latest = file.Key;
+                    Quarantine(candidate.Key);
+                    quarantined = true;
+                    Debug.LogWarning($"손상된 런 저장을 격리했습니다: {candidate.Key}");
+                    continue;
                 }
+                if (checkpoint != null) return checkpoint;
+            }
 
-            return latest == null ? null : Load(latest);
+            return null;
+        }
+
+        private void Quarantine(string runId)
+        {
+            string destination = Path.Combine(directory, "Corrupt", runId + "_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(destination);
+            foreach (string suffix in new[] { ".json", ".json.bak", ".json.tmp" })
+            {
+                string file = runId + suffix;
+                try { File.Move(Path.Combine(directory, file), Path.Combine(destination, file)); }
+                catch (FileNotFoundException) { }
+            }
         }
 
         private AtomicCheckpoint<RunCheckpoint> ForRun(string runId)

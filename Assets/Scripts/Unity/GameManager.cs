@@ -9,8 +9,8 @@ namespace ThrowingWorld.Unity
     public sealed class GameManager : MonoBehaviour
     {
         public const string Lobby = "RunTest";
-        public const string Arena = "RunTestBattle";
-        public const string MapScene = "RunMap";
+        public const string Arena = "Battle";
+        public const string MapScene = "StageSystem_Test";
         public const string ShopScene = "RunShopTest";
         public const string EventScene = "RunEventTest";
         public const string RewardScene = "RunRewardTest";
@@ -21,9 +21,12 @@ namespace ThrowingWorld.Unity
         public RunData CurrentRun => legacyRun ?? progress?.Current;
         public bool CanEnter => !Busy && legacyBattle == null && legacyRun?.IsActive == true;
         public bool CanStart => !Busy && legacyBattle == null;
-        public bool CanResume => !Busy && available != null && available.phase != RunPhase.Main;
+        public bool CanResume => !Busy && !lobbyLoadFailed && available != null && available.phase != RunPhase.Main;
         public bool CanAbandon => CanResume && available.outcome == RunOutcome.None;
-        public bool CanStartFullRun => CanStart && (available == null || available.phase == RunPhase.Main) && prepareStage != null;
+        public bool CanStartFullRun => CanStart && !lobbyLoadFailed &&
+            (available == null || available.phase == RunPhase.Main) && prepareStage != null;
+        public bool CanRetryRunLoad => CanStart && lobbyLoadFailed;
+        public string RunLoadMessage { get; private set; }
 
         public event Action<RunContentTicket> EventEntryRequested;
         public event Action LobbyChanged;
@@ -40,9 +43,11 @@ namespace ThrowingWorld.Unity
         private RunPrototypePanel overlay;
         private Action retryWork;
         private string requestedScene;
+        private Scene runScene;
         private object battleAttempt;
         private RunContentTicket? eventAttempt;
         private bool transitioning;
+        private bool lobbyLoadFailed;
         private bool Busy => transitioning || requestedScene != null || retryWork != null || progress?.NeedsSave == true;
 
         private void Awake()
@@ -69,12 +74,29 @@ namespace ThrowingWorld.Unity
             restoreStage = restore;
             panelPrefab = prototypePanel;
             store = new RunSaveStore(restoreStage);
-            Execute(ReadAvailable, ReadAvailable);
+            ReadAvailable();
+        }
+
+        public void RetryRunLoad()
+        {
+            if (CanRetryRunLoad) ReadAvailable();
         }
 
         private void ReadAvailable()
         {
-            available = store.LoadLatest();
+            try
+            {
+                available = store.LoadLatest(out bool quarantined);
+                lobbyLoadFailed = false;
+                RunLoadMessage = quarantined ? "손상된 런 저장 파일을 격리했습니다." : null;
+            }
+            catch (Exception error)
+            {
+                available = null;
+                lobbyLoadFailed = true;
+                RunLoadMessage = "런 저장을 읽지 못했습니다. 다시 읽기 버튼을 눌러 재시도하세요.";
+                Debug.LogWarning("런 저장 읽기 오류: " + error.Message, this);
+            }
             LobbyChanged?.Invoke();
         }
 
@@ -132,6 +154,15 @@ namespace ThrowingWorld.Unity
         public StageSaveData GetStageSnapshot() =>
             JsonUtility.FromJson<StageSaveData>(JsonUtility.ToJson(progress.Saved.Stage));
 
+        public bool TryGetRunMap(Scene scene, out StageSaveData snapshot)
+        {
+            snapshot = scene == runScene && scene.name == MapScene && progress?.Saved?.phase == RunPhase.Map
+                ? GetStageSnapshot() : null;
+            return snapshot != null;
+        }
+
+        internal bool IsRunArena(Scene scene) => scene == runScene && scene.name == Arena;
+
         public void EnterNode(string stageId, int row, int col, float mapScrollPosition = 0f) =>
             Change(() => progress.Enter(stageId, row, col, mapScrollPosition));
 
@@ -142,7 +173,19 @@ namespace ThrowingWorld.Unity
 
         private void Complete(RunPhase phase, RunContentTicket ticket) => Change(() => progress.Complete(phase, ticket));
 
-        private void HandleBattleResult(BattleResult result) => Change(() => progress.ApplyBattleResult(result));
+        private bool HandleBattleResult(BattleResult result, Action retry)
+        {
+            if (Busy || progress == null) return false;
+            bool saved = false;
+            Execute(() => { saved = progress.ApplyBattleResult(result); }, retry);
+            if (saved)
+            {
+                available = progress.Saved;
+                Execute(RouteCurrent, RouteCurrent);
+            }
+            // A verified result with a failed write is already queued by RunProgress for Retry.
+            return saved || progress.NeedsSave;
+        }
 
         private void Change(Func<bool> operation)
         {
@@ -231,7 +274,7 @@ namespace ThrowingWorld.Unity
             };
 
             var active = SceneManager.GetActiveScene();
-            if (saved.phase == RunPhase.Reward && active.name == Arena)
+            if (saved.phase == RunPhase.Reward && IsRunArena(active))
             {
                 ShowRunScreen(active);
                 return;
@@ -242,6 +285,7 @@ namespace ThrowingWorld.Unity
         private void Load(string scene)
         {
             requestedScene = scene;
+            runScene = default;
             battleAttempt = null;
             eventAttempt = null;
             transitioning = true;
@@ -268,6 +312,7 @@ namespace ThrowingWorld.Unity
             if (mode != LoadSceneMode.Single || scene.name != requestedScene) return;
             transitioning = false;
             requestedScene = null;
+            runScene = scene;
             try
             {
                 if (scene.name == Arena && legacyRun != null)
@@ -295,10 +340,8 @@ namespace ThrowingWorld.Unity
             {
                 case RunPhase.Battle:
                     var attempt = battleAttempt = new object();
-                    FindBattle(scene).InitializeRun(progress.BattleStart(), result =>
-                    {
-                        if (attempt == battleAttempt) HandleBattleResult(result);
-                    });
+                    FindBattle(scene).InitializeRun(progress.BattleStart(), (result, retry) =>
+                        attempt == battleAttempt && HandleBattleResult(result, retry));
                     break;
                 case RunPhase.Reward:
                     Panel().ShowNext(() => Complete(RunPhase.Reward, ticket));
@@ -358,7 +401,7 @@ namespace ThrowingWorld.Unity
                 var initializer = root.GetComponentInChildren<BattleSessionInitializer>();
                 if (initializer != null) return initializer;
             }
-            throw new InvalidOperationException("RunTestBattle needs a battle initializer.");
+            throw new InvalidOperationException($"{scene.name} needs a battle initializer.");
         }
 
         // Original RunTest verification path, independent of the integrated checkpoint.

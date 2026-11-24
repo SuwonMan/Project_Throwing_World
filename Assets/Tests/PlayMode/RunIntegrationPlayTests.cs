@@ -45,6 +45,35 @@ public sealed class RunIntegrationPlayTests
     }
 
     [UnityTest]
+    public IEnumerator CorruptRunIsQuarantinedAndBothStartPathsRemainAvailable()
+    {
+        string runId = Guid.NewGuid().ToString("N");
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, runId + ".json");
+        File.WriteAllText(path, "damaged primary");
+        File.WriteAllText(path + ".bak", "damaged backup");
+
+        yield return Load(GameManager.Lobby);
+        StringAssert.Contains("격리했습니다", GameObject.Find("Run Data").GetComponent<Text>().text);
+        Assert.That(ButtonNamed("Resume Run").interactable, Is.False);
+        Assert.That(ButtonNamed("Run Start").interactable, Is.True);
+        var quarantined = Directory.GetFiles(Path.Combine(directory, "Corrupt"), runId + ".*", SearchOption.AllDirectories);
+        Assert.That(quarantined.Select(File.ReadAllText), Is.EquivalentTo(new[] { "damaged primary", "damaged backup" }));
+
+        Click(ButtonNamed("Battle Test Start"));
+        Click(ButtonNamed("Enter Battle"));
+        yield return WaitForScene(GameManager.Arena);
+        var battle = Battle;
+        battle.Character.State.SetCurrentHp(0);
+        battle.Events.PublishDeath(battle.Character.UnitId);
+        yield return WaitForScene(GameManager.Lobby);
+
+        Click(ButtonNamed("Run Start"));
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.RunId, Is.Not.EqualTo(runId));
+    }
+
+    [UnityTest]
     public IEnumerator StartMapVictoryAndNextBattleCarryHpAndKeepDuplicateCooldownsIndependent()
     {
         yield return Load(GameManager.Lobby);
@@ -278,7 +307,7 @@ public sealed class RunIntegrationPlayTests
     }
 
     [UnityTest]
-    public IEnumerator PlayerDeathWinsTheRaceAndDefeatScreenReturnsToMain()
+    public IEnumerator BothCombatantsDownIsDefeatRegardlessOfNotificationOrder([Values] bool monsterFirst)
     {
         var (_, node) = SeedMap(1, StageContent.Battle);
         yield return Resume();
@@ -287,9 +316,9 @@ public sealed class RunIntegrationPlayTests
         yield return WaitForScene(GameManager.Arena);
         var battle = Battle;
         battle.Character.State.SetCurrentHp(0);
-        battle.Events.PublishDeath(battle.Character.UnitId);
         battle.Monster.State.SetCurrentHp(0);
-        battle.Events.PublishDeath(battle.Monster.UnitId);
+        battle.Events.PublishDeath(monsterFirst ? battle.Monster.UnitId : battle.Character.UnitId);
+        battle.Events.PublishDeath(monsterFirst ? battle.Character.UnitId : battle.Monster.UnitId);
         yield return WaitForScene(GameManager.Intermission);
         Assert.That(Manager.CurrentRun.Outcome, Is.EqualTo(RunOutcome.Defeat));
         Assert.That(Manager.CurrentRun.Character.CurrentHp, Is.Zero);

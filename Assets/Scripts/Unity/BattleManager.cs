@@ -9,7 +9,7 @@ namespace ThrowingWorld.Unity
     {
         internal event Action<BattleManager, bool, float> Result;
         private readonly BattleStartData entry;
-        private readonly Action<BattleResult> onRunResult;
+        private readonly Func<BattleResult, Action, bool> acceptRunResult;
         private readonly BattleResolution resolution = new();
         private enum RegenPhase { Inactive, Running, Paused }
 
@@ -37,11 +37,11 @@ namespace ThrowingWorld.Unity
         internal BattleManager(BattleSessionInitializer initializer, CombatantView hero, CombatantView enemy,
             SkillManager skills, SkillDefinition[] definitions, MonsterPattern pattern,
             IReadOnlyDictionary<string, ResolvedMonsterSkill> slots, ResolvedMonsterSkill[] aiSlots,
-            SkillManager cooldowns, MonsterSkillPattern ai, BattleStartData entry, Action<BattleResult> onRunResult)
+            SkillManager cooldowns, MonsterSkillPattern ai, BattleStartData entry, Func<BattleResult, Action, bool> acceptRunResult)
         {
             Initializer = initializer;
             this.entry = entry;
-            this.onRunResult = onRunResult;
+            this.acceptRunResult = acceptRunResult;
             Character = hero;
             Monster = enemy;
             CharacterSkills = skills;
@@ -273,23 +273,25 @@ namespace ThrowingWorld.Unity
         private void OnDied(string unitId)
         {
             var view = FindView(unitId);
-            if (view == null || (entry != null && view.State.CurrentHp > 0) ||
-                !resolution.TryResolve(view == Monster, out bool victory)) return;
-            defeated = view;
+            if (view == null || resolved || (entry != null && view.State.CurrentHp > 0)) return;
+            float hp = Character.State.CurrentHp;
+            if (!resolution.TryResolve(view == Monster, hp <= 0f, won =>
+                    entry == null || acceptRunResult(new BattleResult(entry.Ticket, won, hp), () => OnDied(unitId)),
+                    out bool victory)) return;
+
+            defeated = victory ? Monster : Character;
             if (victory) CharacterSkills?.Stop();
             monsterCooldowns?.Stop();
             foreach (var shot in projectiles) if (shot != null) BattleSessionInitializer.Release(shot.gameObject);
             projectiles.Clear();
             regenPhase = RegenPhase.Inactive;
-            if (view == Character)
+            if (defeated == Character)
             {
                 CharacterSkills?.MarkOwnerDefeated();
                 Initializer.RefreshUI();
             }
-            float hp = Character.State.CurrentHp;
-            view.PlayDeath();
-            if (entry != null) onRunResult?.Invoke(new BattleResult(entry.Ticket, victory, hp));
-            else Result?.Invoke(this, victory, hp);
+            defeated.PlayDeath();
+            if (entry == null) Result?.Invoke(this, victory, hp);
         }
     }
 }
