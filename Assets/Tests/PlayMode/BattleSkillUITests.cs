@@ -38,7 +38,7 @@ namespace ThrowingWorld.Tests
             var sample = AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>(SamplePath);
             Assert.That(sample, Is.Not.Null);
             Assert.That(session.CharacterSkills.IsRunning, Is.True);
-            AssertRow(ui, sample, 3);
+            AssertRow(ui, sample, sample.SlotCount);
 
             var loadout = Object.Instantiate(sample);
             try
