@@ -16,29 +16,61 @@ namespace ThrowingWorld.Editor
         private static string[][] Rows(string file) => File.ReadAllLines("Assets/Data/" + file + ".csv")
             .Skip(1).Where(line => line.Length > 0).Select(line => line.Split(',')).ToArray();
 
+        private static GoldRule[] ReadGold()
+        {
+            var lines = File.ReadAllLines("Assets/Data/GoldDrop.csv");
+            var columns = lines.First().Split(',').Select((name, index) => (name, index))
+                .ToDictionary(column => column.name.Trim(), column => column.index);
+            var result = lines.Skip(1).Where(line => !string.IsNullOrWhiteSpace(line)).Select(line =>
+            {
+                var cells = line.Split(',');
+                string Value(string key) => cells[columns[key]].Trim();
+                return new GoldRule { id = Value("gold_drop_id"), floor = int.Parse(Value("floor")),
+                    amount = int.Parse(Value("gold_base")), variance = int.Parse(Value("gold_variance")),
+                    sequenceType = Value("sequence_type") };
+            }).ToArray();
+            if (result.Any(r => string.IsNullOrWhiteSpace(r.id) || r.floor < 1 || r.floor > 3 ||
+                r.variance < 0 || r.variance == int.MaxValue || r.variance > Math.Abs((long)r.amount) ||
+                (long)r.amount - r.variance < int.MinValue || (long)r.amount + r.variance > int.MaxValue ||
+                !(new[] { "event", "battle_normal", "battle_event", "battle_boss" }).Contains(r.sequenceType)) ||
+                result.GroupBy(r => r.id).Any(g => g.Count() != 1))
+                throw new FormatException("GoldDrop.csv contains an invalid or duplicate gold rule.");
+            for (int floor = 1; floor <= 3; floor++)
+            {
+                foreach (string sequence in new[] { "battle_normal", "battle_event", "battle_boss" })
+                    if (result.Count(r => r.floor == floor && r.sequenceType == sequence) != 1)
+                        throw new FormatException($"GoldDrop.csv: expected one {sequence} for floor {floor}.");
+                foreach (string outcome in new[] { "EARN", "SPENT" })
+                {
+                    var row = result.SingleOrDefault(r => r.id == $"GD_F{floor}_EVENT_{outcome}" &&
+                        r.floor == floor && r.sequenceType == "event");
+                    if (row == null || (outcome == "SPENT" ? row.amount >= 0 : row.amount <= 0))
+                        throw new FormatException($"GoldDrop.csv: missing or invalid {outcome} for floor {floor}.");
+                }
+            }
+            return result;
+        }
+
         // Unity 상단의 Tools → Throwing World → Import Reward Tables를 누르면 아래 Import 함수가 실행됩니다.
         [MenuItem("Tools/Throwing World/Import Reward Tables")]
         public static void Import()
         {
-            var gold = Rows("GoldDrop").Select(r => new GoldRule { id=r[0], floor=int.Parse(r[1]),
-                nodeType=int.Parse(r[2]), amount=int.Parse(r[3]), variance=int.Parse(r[4]) }).ToArray();
-            var pools = Rows("WeaponDropPool").ToDictionary(r => r[0], r => int.Parse(r[2]));
+            var gold = ReadGold();
+            var pools = Rows("WeaponDropPool").ToDictionary(r => r[0], r => bool.Parse(r[3]));
             // 무기 규칙의 각 칸을 층, 노드 종류, 선택지 수 같은 이름 있는 값으로 옮깁니다.
             var rules = Rows("WeaponDropRule").Select(r =>
             {
                 if (r[6] != "1") throw new FormatException("Only one selection per group is supported.");
                 return new WeaponRule { id=r[0], floor=int.Parse(r[1]), nodeType=int.Parse(r[2]),
-                    order=int.Parse(r[3]), pool=r[4], choices=int.Parse(r[5]), fallback=r[7] };
+                    order=int.Parse(r[3]), pool=r[4], choices=int.Parse(r[5]), fallback=r[7],
+                    repeatable=pools.TryGetValue(r[4], out bool unique) && !unique };
             }).ToArray();
             var stats = Rows("RewardSkillStats").ToDictionary(r => r[0]);
             var entries = Rows("WeaponDropEntry").Select(r => new WeaponCandidate { pool=r[1], skill=r[2],
                 displayName=r[3], attack=int.Parse(stats[r[2]][1]), durability=int.Parse(stats[r[2]][2]),
                 weight=double.Parse(r[4], CultureInfo.InvariantCulture), needsUnlock=bool.Parse(r[5]) }).ToArray();
             // 잘못된 변동폭, 존재하지 않는 풀, 중복된 규칙 등을 먼저 검사합니다. 잘못된 표로 기존 설정을 덮어쓰는 일을 막습니다.
-            if (gold.Any(g => g.variance < 0 || g.variance > Math.Abs((long)g.amount))
-                || gold.GroupBy(g => g.id).Any(g => g.Count() > 1)
-                || gold.Where(g => g.nodeType != 2).GroupBy(g => (g.floor,g.nodeType)).Any(g => g.Count() > 1)
-                || rules.Any(r => !pools.ContainsKey(r.pool) || r.choices < 1 || string.IsNullOrEmpty(r.fallback))
+            if (rules.Any(r => !pools.ContainsKey(r.pool) || r.choices < 1 || string.IsNullOrEmpty(r.fallback))
                 || rules.GroupBy(r => (r.floor,r.nodeType,r.order)).Any(g => g.Count() > 1)
                 || entries.Any(e => !pools.ContainsKey(e.pool) || !(e.weight > 0) || double.IsInfinity(e.weight))
                 || entries.GroupBy(e => (e.pool,e.skill)).Any(g => g.Count() > 1))

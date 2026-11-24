@@ -21,7 +21,7 @@ namespace ThrowingWorld.Unity
         public bool NeedsSave => retry != null;
 
         // 이 객체를 만들 때 실행됩니다. 같은 세션 ID의 파일이 있으면 이어 하고, 처음이면 newRun()으로 시작 상태를 만듭니다.
-        public RewardSession(Guid sessionId, RewardCatalog catalog, Func<RewardRun> newRun)
+        public RewardSession(Guid sessionId, RewardCatalog catalog, Func<RewardRun> newRun, Func<RewardRun, bool> configureSkills = null)
         {
             this.catalog = catalog;
             path = Path.Combine(Application.persistentDataPath, "rewards-" + sessionId.ToString("N") + ".json");
@@ -30,11 +30,20 @@ namespace ThrowingWorld.Unity
                 saved = Read(File.ReadAllText(path));
                 if (saved.session != sessionId.ToString("N")) throw new InvalidDataException("Wrong reward session.");
                 // 이전 버전에서 미수령으로 저장한 이벤트 비용도 한 번만 정산합니다.
-                if (SettleEventCost(saved)) Persist(saved);
+                bool migrated = (saved.mainSlots == 0 || saved.pending == null) &&
+                    (configureSkills?.Invoke(saved) ?? false);
+                if (saved.pending != null && string.IsNullOrEmpty(saved.pending.sequenceType))
+                {
+                    var pending = saved.pending;
+                    pending.sequenceType = catalog.LegacySequence(pending.floor, pending.nodeType, pending.goldRule);
+                    migrated = true;
+                }
+                if (SettleEventCost(saved) || migrated) Persist(saved);
             }
             else
             {
                 var initial = newRun();
+                configureSkills?.Invoke(initial);
                 if (initial.capacity < 1 || initial.weapons.Count > initial.capacity || initial.gold < 0)
                     throw new ArgumentException("Invalid starting inventory.");
                 initial.session = sessionId.ToString("N");
@@ -56,13 +65,18 @@ namespace ThrowingWorld.Unity
 
         // 이벤트 선택지를 그릴 때 호출합니다. 노드에 들어올 당시의 골드로 최대 지출을 감당할 수 있는지 확인합니다.
         public bool CanChooseEvent(int floor, string goldId, int entryGold) =>
-            catalog.Find(floor, 2, goldId).CanAfford(entryGold);
+            catalog.Find(floor, "event", goldId).CanAfford(entryGold);
 
         // 보상 창을 열기 전에 호출합니다. 추첨 결과를 먼저 저장해야 게임을 다시 켜도 같은 선택지가 보입니다.
         public void Begin(string node, int floor, int nodeType, float hp, string eventGoldId = null, bool goldOnly = false)
         {
+            Begin(node, floor, catalog.LegacySequence(floor, nodeType, eventGoldId), hp, eventGoldId, goldOnly);
+        }
+
+        public void Begin(string node, int floor, string sequenceType, float hp, string eventGoldId = null, bool goldOnly = false)
+        {
             var next = Editable();
-            next.pending = NodeRewardRules.Roll(next, node, catalog.Find(floor, nodeType, eventGoldId),
+            next.pending = NodeRewardRules.Roll(next, node, catalog.Find(floor, sequenceType, eventGoldId),
                 hp, goldOnly ? Array.Empty<WeaponRule>() : catalog.weapons, catalog.entries, random);
             SettleEventCost(next);
             Persist(next);
@@ -72,7 +86,7 @@ namespace ThrowingWorld.Unity
         private static bool SettleEventCost(RewardRun run)
         {
             var reward = run.pending;
-            if (reward == null || reward.nodeType != 2 || reward.gold >= 0 || reward.goldTaken) return false;
+            if (reward == null || reward.sequenceType != "event" || reward.gold >= 0 || reward.goldTaken) return false;
             run.gold = checked(run.gold + reward.gold);
             reward.goldTaken = true;
             return true;

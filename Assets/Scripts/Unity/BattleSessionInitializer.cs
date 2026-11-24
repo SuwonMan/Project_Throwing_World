@@ -63,6 +63,28 @@ namespace ThrowingWorld.Unity
                 catalog.FindMonster(monsterId), monsterLevel);
         }
 
+        // 런에서 확정한 장착만 읽습니다. 보상 화면의 미리보기는 전투에 전달하지 않습니다.
+        public void Initialize(string characterId, int characterLevel, float currentHp, string monsterId,
+            int monsterLevel, RunSkillData runSkills)
+        {
+            EnsureNoSession();
+            Validate();
+            if (runSkills == null || runSkills.mainSlots < 3 || runSkills.mainSlots > 5 ||
+                runSkills.subSlots < 3 || runSkills.subSlots > 5)
+                throw new ArgumentException("Invalid run skill slot count.", nameof(runSkills));
+            if (characterSkillLoadout == null || characterSkillLoadout.Catalog == null || projectileCatalog == null)
+                throw new InvalidOperationException("A skill and projectile catalog is required.");
+            var skills = new SkillDefinition[runSkills.mainSlots];
+            for (int main = 0; main < skills.Length; main++)
+                skills[main] = SkillCombination.Resolve(runSkills, main, characterSkillLoadout.Catalog, projectileCatalog);
+            StartSession(catalog.FindCharacter(characterId), characterLevel, currentHp,
+                catalog.FindMonster(monsterId), monsterLevel, skills);
+        }
+
+        public void InitializePreview(RewardRun run) =>
+            Initialize(catalog.FindCharacter(previewCharacter).Id, 1, run.hp,
+                catalog.FindMonster(previewMonster).Id, 1, run);
+
         internal void InitializeTestBattle(CombatantLevel hero, CombatantLevel enemy, SkillDefinition[] loadout)
         {
             EnsureNoSession();

@@ -9,12 +9,42 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 namespace ThrowingWorld.Editor
 {
     public static class RewardTestSceneSetup
     {
         private const string Path = "Assets/Scenes/RewardTestRoom.unity";
+
+        [InitializeOnLoadMethod]
+        private static void RegisterBattleLauncher()
+        {
+            RewardTestRoom.LaunchBattle = run =>
+            {
+                const string battlePath = "Assets/Scenes/Battle.unity";
+                void InitializeBattle(Scene scene, LoadSceneMode mode)
+                {
+                    if (scene.path != battlePath) return;
+                    SceneManager.sceneLoaded -= InitializeBattle;
+                    var battle = scene.GetRootGameObjects()
+                        .Select(root => root.GetComponentInChildren<BattleSessionInitializer>())
+                        .FirstOrDefault(component => component != null);
+                    if (battle == null) throw new InvalidOperationException("Battle scene is missing BattleSessionInitializer.");
+                    battle.InitializePreview(run);
+                }
+                SceneManager.sceneLoaded += InitializeBattle;
+                try
+                {
+                    EditorSceneManager.LoadSceneAsyncInPlayMode(battlePath, new LoadSceneParameters(LoadSceneMode.Single));
+                }
+                catch
+                {
+                    SceneManager.sceneLoaded -= InitializeBattle;
+                    throw;
+                }
+            };
+        }
 
         // 최초 실행 때 PNG 원본을 프로젝트에 복사합니다. 이후에는 프로젝트 안의 파일을 재사용합니다.
         private static bool ImportArtwork(RewardCatalog catalog)
@@ -71,7 +101,13 @@ namespace ThrowingWorld.Editor
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             RewardCatalogImporter.Import();
             var catalog = AssetDatabase.LoadAssetAtPath<RewardCatalog>("Assets/Data/RewardCatalog.asset");
-            if (!ImportArtwork(catalog)) return;
+            ImportArtwork(catalog);
+            catalog.startingLoadout = AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>("Assets/Data/Generated/SampleCharacterSkillLoadout.asset");
+            catalog.projectiles = AssetDatabase.LoadAssetAtPath<ProjectileCatalog>("Assets/Data/Generated/ProjectileCatalog.asset");
+            if (catalog.startingLoadout == null || catalog.projectiles == null)
+                throw new InvalidOperationException("Missing starting skill loadout or projectile catalog.");
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
             if (!File.Exists(Path))
             {
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

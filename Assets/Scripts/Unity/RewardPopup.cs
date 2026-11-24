@@ -77,7 +77,10 @@ namespace ThrowingWorld.Unity
             // 명세의 좌상단 좌표를 1920×1080 Canvas 중앙 기준으로 환산합니다.
             var banner = Box(transform, "Reward banner", -40, 208, 920, 184, Paper);
             banner.GetComponent<Image>().sprite = catalog.rewardBanner;
-            Label(banner, "Reward");
+            // Reward 글자 위치 조정
+            var rewardTitle = Label(banner, "Reward");
+            rewardTitle.rectTransform.anchoredPosition = new Vector2(0f, 20f);
+
             var cards = new List<(string title, Sprite icon, Action action)>();
             for (int i = r.nextGroup; i < r.groups.Count; i++)
             {
@@ -108,7 +111,9 @@ namespace ThrowingWorld.Unity
                 if (card.action != null) button.onClick.AddListener(() => card.action());
                 if (card.icon != null)
                 {
-                    var icon = Box(rect, "Icon", 0, 59.5f, 160, 160, Paper).GetComponent<Image>();
+                    // 스킬, 골드 스프라이트 크기 조정
+                    float iconSize = card.icon == catalog.coin ? 112f : 200f;
+                    var icon = Box(rect, "Icon", 0, 59.5f, iconSize, iconSize, Paper).GetComponent<Image>();
                     icon.sprite = card.icon;
                     icon.preserveAspect = true;
                     icon.raycastTarget = false;
@@ -132,7 +137,10 @@ namespace ThrowingWorld.Unity
                 graphic.sprite = catalog.exitButton;
                 graphic.color = Color.white;
             }
-            button.GetComponentInChildren<Text>().color = Color.black;
+            // 넘기기 & 취소 버튼 글자 색, 크기 변경
+            var label = button.GetComponentInChildren<Text>();
+            label.color = Color.black;
+            label.rectTransform.anchoredPosition = new Vector2(0f, 8f);
         }
 
         private string Name(string id) => catalog.entries.FirstOrDefault(e => e.skill == id)?.displayName ?? id;
@@ -144,52 +152,57 @@ namespace ThrowingWorld.Unity
             return item == null ? id : $"{item.displayName}\n공격력 {item.attack} · 내구도 {item.durability}";
         }
 
-        // 0~4는 메인, 5~24는 각 메인에 딸린 서브 네 칸입니다. 확정 전 선택도 미리보기에 반영합니다.
         private void DrawEquipment(RewardRun run)
         {
-            var slots = new string[25];
-            run.weapons.CopyTo(0, slots, 0, Math.Min(25, run.weapons.Count));
-            int used = run.weapons.Count;
-            foreach (var before in run.pending.groups.Take(run.pending.nextGroup))
-                {
-                int index = before.replaceSlot >= 0 ? before.replaceSlot : used;
-                if (index < slots.Length) slots[index] = before.selected;
-                used = Math.Max(used, index + 1);
-            }
+            var loadout = NodeRewardRules.PreviewLoadout(run);
+            int mainCount = run.mainSlots > 0 ? run.mainSlots : 5;
+            int subCount = run.subSlots > 0 ? run.subSlots : 4;
+            float StartX(int index, int count) => (index - (count - 1) / 2f) * 302;
+            bool CanEquip(int slot) => run.mainSlots > 0 ? loadout.CanEquip(slot) : slot < run.capacity;
             var panel = Box(transform, "Equipment", 0, 0, 1650, 740, Paper);
             Label(Box(panel, "Title", 0, 300, 1000, 60, Paper), $"{Name(skill)} 장착 위치 선택");
             // 가는 선으로 어떤 메인 칸에 속한 서브 슬롯인지 표시합니다.
             var ink = new Color32(68, 70, 76, 255);
             if (subMain < 0)
             {
-                for (int i = 0; i < 5; i++) Box(panel, "Slot link", (i - 2) * 302, 94, 2, 52, ink);
+                for (int i = 0; i < mainCount; i++) Box(panel, "Slot link", StartX(i, mainCount), 94, 2, 52, ink);
             }
             else
             {
-                float x = (subMain - 2) * 302;
+                float x = StartX(subMain, mainCount);
                 Box(panel, "Main link", x, 104, 2, 32, ink);
-                float left = Math.Min(x, -453f), right = Math.Max(x, 453f);
+                float left = Math.Min(x, StartX(0, subCount)), right = Math.Max(x, StartX(subCount - 1, subCount));
                 Box(panel, "Sub links", (left + right) / 2, 88, right - left, 2, ink);
-                for (int i = 0; i < 4; i++) Box(panel, "Sub link", (i - 1.5f) * 302, 80, 2, 21, ink);
+                for (int i = 0; i < subCount; i++) Box(panel, "Sub link", StartX(i, subCount), 80, 2, 21, ink);
             }
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < mainCount; i++)
             {
                 int main = i;
-                float x = (i - 2) * 302;
-                Tile(panel, $"메인 {i + 1}\n{Stats(slots[i])}", x, 183, 245, 130, Card, () => Inspect(main)).interactable = main < run.capacity;
+                float x = StartX(i, mainCount);
+                Tile(panel, $"메인 {i + 1}\n{Stats(loadout.At(i))}", x, 183, 245, 130, Card, () => Inspect(main, main)).interactable = CanEquip(main);
                 if (subMain < 0)
-                    Tile(panel, $"서브 {i + 1}", x, 5, 245, 130, Card, () => { subMain = main; compare = -1; Draw(); });
+                    Tile(panel, $"서브 {i + 1}", x, 5, 245, 130, Card, () => { subMain = main; compare = -1; Draw(); }).interactable = CanEquip(RunSkillData.SubIndex(main, 0));
             }
             if (subMain >= 0)
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < subCount; i++)
                 {
-                    int slot = 5 + subMain * 4 + i;
-                    Tile(panel, $"{subMain + 1}_{i + 2}\n{Stats(slots[slot])}", (i - 1.5f) * 302, 5, 245, 130, Card, () => Inspect(slot)).interactable = slot < run.capacity;
+                    int slot = RunSkillData.SubIndex(subMain, i);
+                    Tile(panel, $"{subMain + 1}_{i + 2}\n{Stats(loadout.At(slot))}", StartX(i, subCount), 5, 245, 130, Card, () => Inspect(slot, subMain)).interactable = CanEquip(slot);
                 }
             if (compare >= 0)
             {
-                Label(Box(panel, "Comparison", -120, -185, 660, 145, Card), $"{Stats(slots[compare])}     →     {Stats(skill)}");
-                Tile(panel, "이 칸에 장착", 360, -185, 210, 100, Card, () => Apply(() => session.Select(skill, compare)));
+                var before = Stats(loadout.At(compare));
+                var after = Stats(skill);
+                if (run.mainSlots > 0)
+                {
+                    var skills = catalog.startingLoadout.Catalog;
+                    before = string.IsNullOrEmpty(loadout.At(compareMain)) ? "빈 슬롯" :
+                        SkillCombination.Describe(SkillCombination.Resolve(loadout, compareMain, skills, catalog.projectiles));
+                    after = SkillCombination.Describe(SkillCombination.Resolve(loadout, compareMain, skills, catalog.projectiles, compare, skill));
+                }
+                Label(Box(panel, "Before", -395, -175, 720, 145, Card), $"현재\n{before}");
+                Label(Box(panel, "After", 395, -175, 720, 145, Card), $"장착 후\n{after}");
+                Tile(panel, "이 칸에 장착", 0, -310, 240, 80, Card, () => Apply(() => session.Select(skill, compare)));
             }
             ExitButton("취소", () =>
             {
@@ -200,6 +213,13 @@ namespace ThrowingWorld.Unity
             });
         }
 
-        private void Inspect(int slot) { compare = slot; Draw(); }
+        private int compareMain;
+
+        private void Inspect(int slot, int main)
+        {
+            compare = slot;
+            compareMain = main;
+            Draw();
+        }
     }
 }

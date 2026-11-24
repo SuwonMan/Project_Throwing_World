@@ -24,6 +24,7 @@ namespace ThrowingWorld.Unity
         public float MaxCooldownSec => maxCooldownSec;
         public float StaminaCost => staminaCost;
         public string ProjectileId => projectileId;
+        internal float? ArrivalTimeOverride { get; set; }
 
         public SkillDefinition(string id, string displayName, int attackPower, int initialDurability,
             int laneId, float maxCooldownSec, float staminaCost)

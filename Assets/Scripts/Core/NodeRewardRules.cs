@@ -8,7 +8,14 @@ namespace ThrowingWorld.Core
     [Serializable] public class GoldRule
     {
         public string id;
-        public int floor, nodeType, amount, variance;
+        public string sequenceType;
+        public int floor, amount, variance;
+
+        // 무기 표는 기존 노드 종류를 사용하므로 골드 상황을 무기 조회 시에만 변환합니다.
+        public int WeaponNodeType => sequenceType switch {
+            "battle_normal" => 1, "event" => 2, "battle_event" => 2, "battle_boss" => 3,
+            _ => throw new InvalidOperationException($"Unknown gold sequence: {sequenceType}")
+        };
         // 예를 들어 기준이 -10이고 변동폭이 5이면 최대 15골드를 씁니다. 입장할 때 15골드가 있어야 선택할 수 있습니다.
         public bool CanAfford(int entryGold) => (long)entryGold + amount - variance >= 0;
     }
@@ -18,6 +25,7 @@ namespace ThrowingWorld.Core
     {
         public string id, pool, fallback;
         public int floor, nodeType, order, choices;
+        public bool repeatable;
     }
 
     // 추첨에 참여할 무기 한 개입니다. weight가 2인 무기는 1인 무기보다 한 번의 추첨에서 뽑힐 확률이 두 배입니다.
@@ -43,7 +51,7 @@ namespace ThrowingWorld.Core
     // 지도에서 한 지점(노드)을 마친 결과입니다. nextGroup은 다음에 선택할 묶음의 번호입니다.
     [Serializable] public class NodeReward
     {
-        public string node, goldRule;
+        public string node, goldRule, sequenceType;
         public bool goldTaken;
         public int floor, nodeType, gold, nextGroup;
         public float hp;
@@ -51,12 +59,11 @@ namespace ThrowingWorld.Core
     }
 
     // 게임을 시작해서 끝낼 때까지 한 차례의 플레이를 ‘런’이라고 합니다. 이 객체에 한 런의 보상 진행 상황을 모읍니다.
-    [Serializable] public class RewardRun
+    [Serializable] public class RewardRun : RunSkillData
     {
         public string session;
         public int gold, capacity;
         public float hp;
-        public List<string> weapons = new List<string>();
         // 이미 얻은 일반 추첨 무기를 기억합니다. 장착 중인 무기를 교체해도 이 기록은 유지됩니다.
         public List<string> acquired = new List<string>();
         // 런 시작 때 해금한 무기 목록입니다. 이번 런에서 새로 해금된 무기는 다음 런부터 후보가 됩니다.
@@ -81,13 +88,13 @@ namespace ThrowingWorld.Core
             }
             if (!gold.CanAfford(run.gold)) throw new InvalidOperationException("Insufficient gold.");
             // Random.Next는 끝 숫자를 제외하므로 +1을 해야 변동폭의 양 끝값이 모두 나옵니다.
-            var reward = new NodeReward { node = node, floor = gold.floor, nodeType = gold.nodeType,
-                goldRule = gold.id, hp = hp, gold = checked(gold.amount + random.Next(-gold.variance, gold.variance + 1)) };
+            var reward = new NodeReward { node = node, floor = gold.floor, nodeType = gold.WeaponNodeType,
+                goldRule = gold.id, sequenceType = gold.sequenceType, hp = hp, gold = checked(gold.amount + random.Next(-gold.variance, gold.variance + 1)) };
             // 현재 층과 노드 종류에 맞는 규칙만 보상 순서대로 실행합니다. 3층 보스에는 무기 규칙이 없어 골드 계산만 거칩니다.
-            foreach (var rule in rules.Where(r => r.floor == gold.floor && r.nodeType == gold.nodeType).OrderBy(r => r.order))
+            foreach (var rule in rules.Where(r => r.floor == gold.floor && r.nodeType == gold.WeaponNodeType).OrderBy(r => r.order))
             {
-                // 이미 획득한 무기와 런 시작 당시 해금 조건을 충족하지 못한 무기를 후보에서 뺍니다.
-                var pool = entries.Where(e => e.pool == rule.pool && !run.acquired.Contains(e.skill)
+                // 조합 런은 같은 스킬을 다시 뽑아 한 개씩 추가 장착할 수 있습니다.
+                var pool = entries.Where(e => e.pool == rule.pool && ((run.mainSlots > 0 && rule.repeatable) || !run.acquired.Contains(e.skill))
                     && (!e.needsUnlock || run.initialUnlocks.Contains(e.skill))).ToList();
                 var group = new RewardGroup { rule = rule.id, fallback = pool.Count == 0 };
                 // 후보가 하나도 없을 때만 표에 지정된 기본 무기(당근)를 표시합니다.
@@ -118,9 +125,24 @@ namespace ThrowingWorld.Core
             bool full = run.weapons.Count + reward.nextGroup >= run.capacity;
             if (replaceSlot < -1 || replaceSlot >= run.capacity || (full && replaceSlot < 0))
                 throw new ArgumentException("Choose a slot to replace.");
+            if (run.mainSlots > 0 && !PreviewLoadout(run).CanEquip(replaceSlot))
+                throw new ArgumentException("Choose an active slot with an equipped main skill.");
             group.selected = skill;
             group.replaceSlot = replaceSlot;
             reward.nextGroup++;
+        }
+
+        public static RunSkillData PreviewLoadout(RewardRun run)
+        {
+            var loadout = new RunSkillData {
+                mainSlots = run.mainSlots, subSlots = run.subSlots,
+                weapons = new List<string>(run.weapons)
+            };
+            var reward = run.pending;
+            if (reward != null)
+                foreach (var group in reward.groups.Take(reward.nextGroup))
+                    loadout.Equip(group.replaceSlot < 0 ? loadout.weapons.Count : group.replaceSlot, group.selected);
+            return loadout;
         }
 
         // 모든 묶음을 선택했을 때만 무기·골드·HP를 반영하고 노드를 완료합니다.
@@ -135,8 +157,7 @@ namespace ThrowingWorld.Core
                 else
                 {
                     // 비어 있는 뒤쪽 칸을 직접 골랐다면 그 자리까지 빈 칸을 만든 뒤 장착합니다.
-                    while (run.weapons.Count <= group.replaceSlot) run.weapons.Add(string.Empty);
-                    run.weapons[group.replaceSlot] = group.selected;
+                    run.Equip(group.replaceSlot, group.selected);
                 }
                 // 빈 풀에서 대신 받은 무기는 획득 제외 목록에 넣지 않아 다음에도 기본 보상으로 받을 수 있습니다.
                 if (!group.fallback && !run.acquired.Contains(group.selected)) run.acquired.Add(group.selected);
