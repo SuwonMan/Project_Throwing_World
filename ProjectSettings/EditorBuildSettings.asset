@@ -17,6 +17,21 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/RunTestBattle.unity
     guid: ecc9185b6709b7c4ba5e18d6abac7e88
+  - enabled: 1
+    path: Assets/Scenes/RunMap.unity
+    guid: 3e49b119891cc8b4887d97c56ed85a38
+  - enabled: 1
+    path: Assets/Scenes/RunShopTest.unity
+    guid: 32165e4bc20fa2f4ca5d77d0d05c883d
+  - enabled: 1
+    path: Assets/Scenes/RunRewardTest.unity
+    guid: b2a2a19c6b6df0d4ebbec65b8abe6fd8
+  - enabled: 1
+    path: Assets/Scenes/RunIntermission.unity
+    guid: a61e36ebbd8fdd946b39b156e1308822
+  - enabled: 1
+    path: Assets/Scenes/RunMain.unity
+    guid: 59debaf91dda86b46b08211bec896d4d
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

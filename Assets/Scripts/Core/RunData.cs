@@ -10,22 +10,33 @@ namespace ThrowingWorld.Core
         public int EnhancementLevel { get; }
         public string CombinationId { get; }
 
-        internal SkillInstanceData(string skillId, int instanceId)
+        internal SkillInstanceData(string skillId, int instanceId, int enhancementLevel = 0, string combinationId = null)
         {
             SkillId = skillId;
             InstanceId = instanceId;
+            EnhancementLevel = enhancementLevel;
+            CombinationId = string.IsNullOrEmpty(combinationId) ? null : combinationId;
         }
     }
 
     public sealed class RunData
     {
+        public string RunId { get; }
         public CharacterData Character { get; private set; }
         public int Level { get; }
         public int Gold { get; }
+        public string ThemeId { get; }
+        public string RegionId { get; }
+        public string StageId { get; }
+        public int Floor { get; }
+        public RunPhase Phase { get; }
+        public RunOutcome Outcome { get; }
+        public RunContentTicket Content { get; }
+        public IReadOnlyList<string> CompletedNodeIds { get; } = Array.Empty<string>();
         // Index + 1 is the slot ID, matching SkillManager's one-based API.
         public IReadOnlyList<SkillInstanceData> Slots { get; }
         public bool? LastVictory { get; private set; }
-        public bool IsActive => LastVictory != false;
+        public bool IsActive => RunId == null ? LastVictory != false : Outcome == RunOutcome.None;
 
         public RunData(CharacterData character, int level, IReadOnlyList<string> skillIds)
         {
@@ -37,9 +48,29 @@ namespace ThrowingWorld.Core
             Slots = Array.AsReadOnly(slots);
         }
 
+        internal RunData(RunCheckpoint saved)
+        {
+            RunId = saved.runId;
+            Character = saved.Character(saved.hp);
+            Level = saved.level;
+            Gold = saved.gold;
+            ThemeId = saved.themeId;
+            Floor = saved.Floor;
+            RegionId = saved.RegionId;
+            StageId = saved.Stage.stageId;
+            Phase = saved.phase;
+            Outcome = saved.outcome;
+            Content = saved.Ticket;
+            CompletedNodeIds = Array.AsReadOnly(saved.Stage.completed.ConvertAll(node =>
+                RunCheckpoint.NodeId(StageId, node.row, node.col)).ToArray());
+            Slots = Array.AsReadOnly(saved.slots.ConvertAll(slot =>
+                new SkillInstanceData(slot.skillId, slot.instanceId, slot.enhancementLevel, slot.combinationId)).ToArray());
+            LastVictory = saved.lastBattle == "victory" ? true : saved.lastBattle == "defeat" ? false : null;
+        }
+
         public void ApplyBattleResult(bool victory, float hp)
         {
-            if (!IsActive) throw new InvalidOperationException("The run has ended.");
+            if (RunId != null || !IsActive) throw new InvalidOperationException("The run cannot accept a direct battle result.");
             Character = new CharacterData(Character.CharacterId, Character.MaxHp, hp,
                 Character.MaxStamina, Character.StaminaRegenPerSec);
             LastVictory = victory;

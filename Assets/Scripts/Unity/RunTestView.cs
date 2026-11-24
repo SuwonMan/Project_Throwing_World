@@ -1,4 +1,6 @@
+using System;
 using System.Text;
+using ThrowingWorld.StageMap;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,7 +14,19 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Button startRun;
         [SerializeField] private Button enterBattle;
         [SerializeField] private Text status;
+        [SerializeField] private Button fullStart;
+        [SerializeField] private Button resumeRun;
+        [SerializeField] private Button abandonRun;
+        [SerializeField] private RunPrototypePanel prototypePanel;
+        private Func<StageSaveData> prepareMap;
+        private Func<StageSaveData, StageStartSelection> restoreMap;
         private GameManager manager;
+
+        public void ConfigureMap(Func<StageSaveData> prepare, Func<StageSaveData, StageStartSelection> restore)
+        {
+            prepareMap = prepare;
+            restoreMap = restore;
+        }
 
         private void Start()
         {
@@ -20,7 +34,20 @@ namespace ThrowingWorld.Unity
             if (manager == null) manager = new GameObject("GameManager").AddComponent<GameManager>();
             startRun.onClick.AddListener(StartRun);
             enterBattle.onClick.AddListener(EnterBattle);
+            if (fullStart != null)
+            {
+                fullStart.onClick.AddListener(() => { manager.StartFullRun(catalog, loadout); Refresh(); });
+                resumeRun.onClick.AddListener(() => { manager.ResumeFullRun(); Refresh(); });
+                abandonRun.onClick.AddListener(manager.AskToAbandon);
+                manager.LobbyChanged += Refresh;
+                manager.ConfigureRun(prepareMap, restoreMap, prototypePanel);
+            }
             Refresh();
+        }
+
+        private void OnDestroy()
+        {
+            if (manager != null) manager.LobbyChanged -= Refresh;
         }
 
         private void StartRun()
@@ -39,8 +66,18 @@ namespace ThrowingWorld.Unity
         {
             startRun.interactable = manager.CanStart;
             enterBattle.interactable = manager.CanEnter;
+            if (fullStart != null)
+            {
+                fullStart.interactable = manager.CanStartFullRun;
+                resumeRun.interactable = manager.CanResume;
+                abandonRun.interactable = manager.CanAbandon;
+            }
             var run = manager.CurrentRun;
-            if (run == null) { status.text = "Press Run Start to create a run."; return; }
+            if (run == null || run.RunId != null)
+            {
+                status.text = "Run Start에서 전체 런을 시작하세요.\nBattle Test Start는 독립 전투 반복 검증입니다.";
+                return;
+            }
             var heroStats = run.Character;
             var text = new StringBuilder();
             text.AppendLine($"{heroStats.CharacterId}    Lv. {run.Level}");

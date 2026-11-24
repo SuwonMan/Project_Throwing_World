@@ -41,7 +41,7 @@ public class RunTestFlowTests
         yield return SceneManager.LoadSceneAsync(GameManager.Lobby);
         yield return null;
         Assert.IsFalse(ButtonNamed("Enter Battle").IsInteractable());
-        Click(ButtonNamed("Run Start"));
+        Click(ButtonNamed("Battle Test Start"));
         var manager = GameManager.Instance;
         var run = manager.CurrentRun;
         StringAssert.Contains("pc_hero    Lv. 1", Status);
@@ -111,7 +111,7 @@ public class RunTestFlowTests
         StringAssert.Contains("Defeat", Status);
         StringAssert.Contains("HP  0 / 50", Status);
         Assert.IsFalse(ButtonNamed("Enter Battle").IsInteractable());
-        Click(ButtonNamed("Run Start"));
+        Click(ButtonNamed("Battle Test Start"));
         Assert.AreNotSame(run, manager.CurrentRun);
         StringAssert.Contains("HP  50 / 50", Status);
         Assert.IsTrue(ButtonNamed("Enter Battle").IsInteractable());

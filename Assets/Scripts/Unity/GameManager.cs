@@ -1,5 +1,6 @@
 using System;
 using ThrowingWorld.Core;
+using ThrowingWorld.StageMap;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -9,14 +10,39 @@ namespace ThrowingWorld.Unity
     {
         public const string Lobby = "RunTest";
         public const string Arena = "RunTestBattle";
-        public static GameManager Instance { get; private set; }
-        public RunData CurrentRun { get; private set; }
-        public bool CanEnter => !transitioning && battle == null && CurrentRun?.IsActive == true;
-        public bool CanStart => !transitioning && battle == null;
+        public const string MapScene = "RunMap";
+        public const string ShopScene = "RunShopTest";
+        public const string RewardScene = "RunRewardTest";
+        public const string Intermission = "RunIntermission";
+        public const string Main = "RunMain";
 
+        public static GameManager Instance { get; private set; }
+        public RunData CurrentRun => legacyRun ?? progress?.Current;
+        public bool CanEnter => !Busy && legacyBattle == null && legacyRun?.IsActive == true;
+        public bool CanStart => !Busy && legacyBattle == null;
+        public bool CanResume => !Busy && available != null && available.phase != RunPhase.Main;
+        public bool CanAbandon => CanResume && available.outcome == RunOutcome.None;
+        public bool CanStartFullRun => CanStart && (available == null || available.phase == RunPhase.Main) && prepareStage != null;
+
+        public event Action<RunContentTicket> EventEntryRequested;
+        public event Action LobbyChanged;
+
+        private RunData legacyRun;
+        private BattleManager legacyBattle;
+        private SkillCatalog legacySkillCatalog;
+        private RunProgress progress;
+        private RunSaveStore store;
+        private RunCheckpoint available;
+        private Func<StageSaveData> prepareStage;
+        private Func<StageSaveData, StageStartSelection> restoreStage;
+        private RunPrototypePanel panelPrefab;
+        private RunPrototypePanel overlay;
+        private Action retryWork;
+        private string requestedScene;
+        private object battleAttempt;
+        private RunContentTicket? eventAttempt;
         private bool transitioning;
-        private BattleManager battle;
-        private SkillCatalog skillCatalog;
+        private bool Busy => transitioning || requestedScene != null || retryWork != null || progress?.NeedsSave == true;
 
         private void Awake()
         {
@@ -29,55 +55,330 @@ namespace ThrowingWorld.Unity
         private void OnDestroy()
         {
             SceneManager.sceneLoaded -= SceneLoaded;
+            if (legacyBattle != null) legacyBattle.Result -= HandleLegacyResult;
+            battleAttempt = null;
+            eventAttempt = null;
             if (Instance == this) Instance = null;
         }
 
-        public void StartRun(CombatantCatalog catalog, BattleCharacterData hero, CharacterSkillLoadout loadout)
+        public void ConfigureRun(Func<StageSaveData> prepare, Func<StageSaveData, StageStartSelection> restore,
+            RunPrototypePanel prototypePanel)
         {
-            if (!CanStart) return;
-            var stats = catalog.LoadCharacter(catalog.FindCharacter(hero), 1, null);
-            CurrentRun = new RunData(stats, 1, Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id));
-            skillCatalog = loadout.Catalog;
+            prepareStage = prepare;
+            restoreStage = restore;
+            panelPrefab = prototypePanel;
+            store = new RunSaveStore(restoreStage);
+            Execute(ReadAvailable, ReadAvailable);
         }
 
-        public void EnterBattle()
+        private void ReadAvailable()
         {
-            if (!CanEnter) return;
-            Load(Arena);
+            available = store.LoadLatest();
+            LobbyChanged?.Invoke();
+        }
+
+        private RunProgress NewProgress() => new(store.Save, restoreStage, upper => UnityEngine.Random.Range(0, upper));
+
+        public void StartFullRun(CombatantCatalog catalog, CharacterSkillLoadout loadout)
+        {
+            if (!CanStartFullRun) return;
+            var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper));
+            void StartPrepared()
+            {
+                var character = catalog.LoadCharacter(catalog.FindCharacter("pc_hero"), 1, null);
+                var skills = Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id);
+                var stage = prepareStage();
+                legacyRun = null;
+                progress = NewProgress();
+                Change(() => progress.Start(character, 1, skills, stage, theme, regions));
+            }
+            Execute(StartPrepared, StartPrepared);
+        }
+
+        public void ResumeFullRun()
+        {
+            if (!CanResume) return;
+            var checkpoint = available;
+            Execute(() =>
+            {
+                Restore(checkpoint);
+                RouteCurrent();
+            }, ResumeFullRun);
+        }
+
+        public void AskToAbandon()
+        {
+            if (!CanAbandon) return;
+            var checkpoint = available;
+            Panel().Show("런을 포기하시겠습니까?", "포기", () =>
+            {
+                Execute(() =>
+                {
+                    Restore(checkpoint);
+                    Change(() => progress.Abandon(checkpoint.runId));
+                }, AskToAbandon);
+            }, "취소", HideOverlay);
+        }
+
+        private void Restore(RunCheckpoint checkpoint)
+        {
+            var restored = NewProgress();
+            restored.Restore(checkpoint);
+            legacyRun = null;
+            progress = restored;
+        }
+
+        public StageSaveData GetStageSnapshot() =>
+            JsonUtility.FromJson<StageSaveData>(JsonUtility.ToJson(progress.Saved.Stage));
+
+        public void EnterNode(string stageId, int row, int col) => Change(() => progress.Enter(stageId, row, col));
+
+        public void CompleteEvent(RunContentTicket ticket)
+        {
+            if (eventAttempt.HasValue && eventAttempt.Value.Equals(ticket)) Complete(RunPhase.Event, ticket);
+        }
+
+        private void Complete(RunPhase phase, RunContentTicket ticket) => Change(() => progress.Complete(phase, ticket));
+
+        private void HandleBattleResult(BattleResult result) => Change(() => progress.ApplyBattleResult(result));
+
+        private void Change(Func<bool> operation)
+        {
+            if (Busy || progress == null) return;
+            Execute(() =>
+            {
+                if (!operation()) return;
+                available = progress.Saved;
+                RouteCurrent();
+            }, () => Change(operation));
+        }
+
+        private void Execute(Action work, Action retry, bool canReturnToMain = false)
+        {
+            try { work(); }
+            catch (Exception error)
+            {
+                retryWork = retry;
+                ShowFailure(error, canReturnToMain);
+            }
+        }
+
+        private void ShowFailure(Exception error, bool canReturnToMain = false)
+        {
+            Debug.LogWarning("런 진행 오류: " + error.Message, this);
+            if (panelPrefab == null) return;
+            canReturnToMain &= progress?.NeedsSave != true;
+            Panel().Show("런 진행을 완료하지 못했습니다.\n" + error.Message, "다시 시도", Retry,
+                canReturnToMain ? "메인으로" : null, canReturnToMain ? ReturnToMain : null);
+        }
+
+        public void Retry()
+        {
+            if (transitioning) return;
+            if (overlay != null) HideOverlay();
+            if (progress?.NeedsSave == true)
+            {
+                Execute(() =>
+                {
+                    if (!progress.Retry()) return;
+                    retryWork = null;
+                    available = progress.Saved;
+                    RouteCurrent();
+                }, Retry, progress.Saved?.phase == RunPhase.PreparingFloor);
+                return;
+            }
+            if (requestedScene != null)
+            {
+                Load(requestedScene);
+                return;
+            }
+            var retry = retryWork;
+            retryWork = null;
+            if (retry != null) Execute(retry, retry);
+        }
+
+        private void ReturnToMain()
+        {
+            if (progress?.NeedsSave == true) return;
+            retryWork = null;
+            Load(Main);
+        }
+
+        private void RouteCurrent()
+        {
+            var saved = progress.Saved;
+            if (saved.phase == RunPhase.PreparingFloor)
+            {
+                Execute(() =>
+                {
+                    if (!progress.PrepareNextFloor(prepareStage)) return;
+                    available = progress.Saved;
+                    RouteCurrent();
+                }, RouteCurrent, true);
+                return;
+            }
+
+            string scene = saved.phase switch
+            {
+                RunPhase.Map => MapScene,
+                RunPhase.Battle or RunPhase.Reward => Arena,
+                RunPhase.Shop => ShopScene,
+                RunPhase.Main => Main,
+                _ => Intermission
+            };
+
+            var active = SceneManager.GetActiveScene();
+            if (saved.phase == RunPhase.Reward && active.name == Arena)
+            {
+                ShowRunScreen(active);
+                return;
+            }
+            Load(scene);
         }
 
         private void Load(string scene)
         {
+            requestedScene = scene;
+            battleAttempt = null;
+            eventAttempt = null;
             transitioning = true;
-            try { SceneManager.LoadSceneAsync(scene); }
-            catch { transitioning = false; throw; }
+            try
+            {
+                var operation = SceneManager.LoadSceneAsync(scene);
+                if (operation == null) throw new InvalidOperationException("Could not load " + scene);
+                operation.completed += _ =>
+                {
+                    if (!transitioning || requestedScene != scene) return;
+                    transitioning = false;
+                    ShowFailure(new InvalidOperationException("Could not activate " + scene));
+                };
+            }
+            catch (Exception error)
+            {
+                transitioning = false;
+                ShowFailure(error);
+            }
         }
 
         private void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (!transitioning) return;
-            if (scene.name == Arena)
-            {
-                BattleSessionInitializer initializer = null;
-                foreach (var root in scene.GetRootGameObjects())
-                {
-                    initializer = root.GetComponentInChildren<BattleSessionInitializer>();
-                    if (initializer != null) break;
-                }
-                if (initializer == null) throw new InvalidOperationException("RunTestBattle needs a battle initializer.");
-                initializer.InitializeRun(CurrentRun, skillCatalog);
-                battle = initializer.Manager;
-                battle.Result += HandleResult;
-            }
+            if (mode != LoadSceneMode.Single || scene.name != requestedScene) return;
             transitioning = false;
+            requestedScene = null;
+            try
+            {
+                if (scene.name == Arena && legacyRun != null)
+                {
+                    var initializer = FindBattle(scene);
+                    initializer.InitializeRunTest(legacyRun, legacySkillCatalog, HandleLegacyResult);
+                    legacyBattle = initializer.Manager;
+                }
+                else if (legacyRun == null && progress?.Current != null &&
+                    (scene.name == Arena || scene.name == ShopScene || scene.name == Intermission))
+                    ShowRunScreen(scene);
+            }
+            catch (Exception error)
+            {
+                requestedScene = scene.name;
+                ShowFailure(error);
+            }
         }
 
-        private void HandleResult(BattleManager session, bool victory, float hp)
+        private void ShowRunScreen(Scene scene)
         {
-            if (battle != session || transitioning) return;
-            battle.Result -= HandleResult;
-            battle = null;
-            CurrentRun.ApplyBattleResult(victory, hp);
+            var run = CurrentRun;
+            var ticket = run.Content;
+            switch (run.Phase)
+            {
+                case RunPhase.Battle:
+                    var attempt = battleAttempt = new object();
+                    FindBattle(scene).InitializeRun(progress.BattleStart(), result =>
+                    {
+                        if (attempt == battleAttempt) HandleBattleResult(result);
+                    });
+                    break;
+                case RunPhase.Reward:
+                    Panel().ShowNext(() => Complete(RunPhase.Reward, ticket));
+                    break;
+                case RunPhase.Shop:
+                    ScenePanel(scene).ShowNext(() => Complete(RunPhase.Shop, ticket));
+                    break;
+                case RunPhase.Event:
+                    eventAttempt = ticket;
+                    var enterEvent = EventEntryRequested;
+                    var eventPanel = ScenePanel(scene);
+                    if (enterEvent == null)
+                        eventPanel.Show("이벤트 세션 연결 대기", "메인으로", ReturnToMain);
+                    else
+                    {
+                        eventPanel.gameObject.SetActive(false);
+                        enterEvent(ticket);
+                    }
+                    break;
+                case RunPhase.NextFloor:
+                    string stageId = run.StageId;
+                    ScenePanel(scene).Show($"{run.Floor + 1}계층으로 이동하시겠습니까?", "진입",
+                        () => Change(() => progress.ConfirmNextFloor(stageId)), "메인으로", ReturnToMain);
+                    break;
+                case RunPhase.Ended:
+                    string runId = run.RunId;
+                    string message = run.Outcome switch
+                    {
+                        RunOutcome.Success => "런 성공",
+                        RunOutcome.Defeat => "런 패배",
+                        _ => "런 포기"
+                    };
+                    ScenePanel(scene).Show(message, "메인으로", () => Change(() => progress.Acknowledge(runId)));
+                    break;
+            }
+        }
+
+        private static RunPrototypePanel ScenePanel(Scene scene) =>
+            RunPrototypePanel.Find(scene) ?? throw new InvalidOperationException($"{scene.name} needs its run panel.");
+
+        private RunPrototypePanel Panel()
+        {
+            if (overlay == null)
+            {
+                overlay = Instantiate(panelPrefab);
+                overlay.name = "Run Overlay";
+            }
+            return overlay;
+        }
+
+        private void HideOverlay() => overlay.gameObject.SetActive(false);
+
+        private static BattleSessionInitializer FindBattle(Scene scene)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                var initializer = root.GetComponentInChildren<BattleSessionInitializer>();
+                if (initializer != null) return initializer;
+            }
+            throw new InvalidOperationException("RunTestBattle needs a battle initializer.");
+        }
+
+        // Original RunTest verification path, independent of the integrated checkpoint.
+        public void StartRun(CombatantCatalog catalog, BattleCharacterData hero, CharacterSkillLoadout loadout)
+        {
+            if (!CanStart) return;
+            var stats = catalog.LoadCharacter(catalog.FindCharacter(hero), 1, null);
+            legacyRun = new RunData(stats, 1, Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id));
+            progress = null;
+            legacySkillCatalog = loadout.Catalog;
+        }
+
+        public void EnterBattle()
+        {
+            if (CanEnter) Load(Arena);
+        }
+
+        private void HandleLegacyResult(BattleManager session, bool victory, float hp)
+        {
+            if (legacyBattle != session || transitioning) return;
+            session.Result -= HandleLegacyResult;
+            legacyBattle = null;
+            legacyRun.ApplyBattleResult(victory, hp);
             Load(Lobby);
         }
     }

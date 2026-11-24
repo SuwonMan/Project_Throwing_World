@@ -1,1 +1,1 @@
-{"name":"ThrowingWorld.Unity","references":["ThrowingWorld.Core","UnityEngine.UI"]}
+{"name":"ThrowingWorld.Unity","references":["ThrowingWorld.Core","ThrowingWorld.StageMap.Core","UnityEngine.UI"]}

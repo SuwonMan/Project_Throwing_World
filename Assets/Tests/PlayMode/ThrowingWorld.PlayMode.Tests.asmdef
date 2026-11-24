@@ -1,5 +1,5 @@
 {
     "name": "ThrowingWorld.PlayMode.Tests",
-    "references": ["ThrowingWorld.Unity", "ThrowingWorld.Core", "UnityEngine.UI", "Unity.InputSystem"],
+    "references": ["ThrowingWorld.Unity", "ThrowingWorld.Core", "ThrowingWorld.StageMap.Core", "UnityEngine.UI", "Unity.InputSystem"],
     "optionalUnityReferences": ["TestAssemblies"]
 }

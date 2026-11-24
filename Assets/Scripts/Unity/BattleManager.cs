@@ -8,6 +8,9 @@ namespace ThrowingWorld.Unity
     public sealed partial class BattleManager
     {
         internal event Action<BattleManager, bool, float> Result;
+        private readonly BattleStartData entry;
+        private readonly Action<BattleResult> onRunResult;
+        private readonly BattleResolution resolution = new();
         private enum RegenPhase { Inactive, Running, Paused }
 
         private RegenPhase regenPhase;
@@ -34,9 +37,11 @@ namespace ThrowingWorld.Unity
         internal BattleManager(BattleSessionInitializer initializer, CombatantView hero, CombatantView enemy,
             SkillManager skills, SkillDefinition[] definitions, MonsterPattern pattern,
             IReadOnlyDictionary<string, ResolvedMonsterSkill> slots, ResolvedMonsterSkill[] aiSlots,
-            SkillManager cooldowns, MonsterSkillPattern ai)
+            SkillManager cooldowns, MonsterSkillPattern ai, BattleStartData entry, Action<BattleResult> onRunResult)
         {
             Initializer = initializer;
+            this.entry = entry;
+            this.onRunResult = onRunResult;
             Character = hero;
             Monster = enemy;
             CharacterSkills = skills;
@@ -53,7 +58,14 @@ namespace ThrowingWorld.Unity
             Events.Hit += OnHit;
             Events.Died += OnDied;
             Events.BattleEnded += OnBattleEnded;
+        }
+
+        internal void Begin()
+        {
+            CharacterSkills?.StartBattle(Time.frameCount);
+            monsterCooldowns.StartBattle(0);
             regenPhase = RegenPhase.Running;
+            Initializer.RefreshUI();
         }
 
         private void OnBattleEnded()
@@ -155,18 +167,19 @@ namespace ThrowingWorld.Unity
             if (!projectiles.Remove(projectile)) return;
             try
             {
-                if (!contact.HasValue) return;
+                if (!contact.HasValue || !CanAdvanceProjectile) return;
                 var enemyHit = projectile.Owner == Monster && projectile.Target == Character;
                 if (enemyHit || (projectile.Owner == Character && projectile.Target == Monster))
                 {
                     var target = projectile.Target;
                     target.State.ApplyDamage(projectile.AttackPower);
                     if (target != Character && target != Monster) return;
+                    bool lethal = target.State.CurrentHp <= 0f;
+                    if (lethal) Events.PublishDeath(target.UnitId);
+                    if (target != Character && target != Monster) return;
                     Initializer.NewFeedback(target.transform).ShowDamage(projectile.AttackPower, this);
                     Events.PublishProjectileHit(projectile, contact.Value);
-                    if (target != Character && target != Monster || resolved) return;
-                    if (target.State.CurrentHp <= 0f) Events.PublishDeath(target.UnitId);
-                    else Events.PublishHit(target.UnitId);
+                    if (!resolved) Events.PublishHit(target.UnitId);
                 }
 
             }
@@ -195,7 +208,7 @@ namespace ThrowingWorld.Unity
 
         internal void TickCharacterCooldowns()
         {
-            CharacterSkills?.TickCooldowns(Time.deltaTime, Time.frameCount);
+            if (!resolved) CharacterSkills?.TickCooldowns(Time.deltaTime, Time.frameCount);
         }
 
         private bool TryUseMonsterSlot(int index)
@@ -260,10 +273,11 @@ namespace ThrowingWorld.Unity
         private void OnDied(string unitId)
         {
             var view = FindView(unitId);
-            if (view == null || resolved) return;
-            resolved = true;
+            if (view == null || (entry != null && view.State.CurrentHp > 0) ||
+                !resolution.TryResolve(view == Monster, out bool victory)) return;
             defeated = view;
-            if (view == Monster) CharacterSkills?.Stop();
+            if (victory) CharacterSkills?.Stop();
+            monsterCooldowns?.Stop();
             foreach (var shot in projectiles) if (shot != null) BattleSessionInitializer.Release(shot.gameObject);
             projectiles.Clear();
             regenPhase = RegenPhase.Inactive;
@@ -272,8 +286,10 @@ namespace ThrowingWorld.Unity
                 CharacterSkills?.MarkOwnerDefeated();
                 Initializer.RefreshUI();
             }
+            float hp = Character.State.CurrentHp;
             view.PlayDeath();
-            Result?.Invoke(this, view == Monster, Character.State.CurrentHp);
+            if (entry != null) onRunResult?.Invoke(new BattleResult(entry.Ticket, victory, hp));
+            else Result?.Invoke(this, victory, hp);
         }
     }
 }

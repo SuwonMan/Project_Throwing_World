@@ -159,6 +159,13 @@ public sealed class StageStartSelectionView : MonoBehaviour
         Debug.Log("스테이지 저장 연결: " + save.FilePath + (resumePending ? " · 재개 확인 대기" : ""), this);
     }
 
+    public void RestoreRunProgress(IReadOnlyDictionary<(int row, int col), HashSet<(int row, int col)>> graph,
+        StageSaveData data)
+    {
+        selection = StageStartSelection.Restore(graph, data);
+        Refresh();
+    }
+
     public bool RecordBattleOutcome(bool victory)
     {
         if (saveFault || resumePending || selection == null || !selection.ContentActive || !string.IsNullOrEmpty(SavedData?.outcome)) return false;

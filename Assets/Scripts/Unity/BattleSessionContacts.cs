@@ -6,7 +6,7 @@ namespace ThrowingWorld.Unity
 {
     public sealed partial class BattleManager
     {
-        private bool resolved;
+        private bool resolved => resolution.IsResolved;
         private CombatantView defeated;
         private bool effectsPaused;
         private long sequence;

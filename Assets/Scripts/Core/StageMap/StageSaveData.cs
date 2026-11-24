@@ -36,5 +36,12 @@ namespace ThrowingWorld.StageMap
         public bool followUpComplete;
         public bool resultPending;
         public bool abandoned;
+
+        public StageSaveData CopyForProgress()
+        {
+            var copy = (StageSaveData)MemberwiseClone();
+            copy.completed = new List<StageSavedCoordinate>(completed);
+            return copy;
+        }
     }
 }

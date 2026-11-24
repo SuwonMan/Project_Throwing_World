@@ -55,7 +55,8 @@ namespace ThrowingWorld.Unity
 
         private void Start()
         {
-            if (Character != null || Monster != null || (previewCharacter == null && previewMonster == null))
+            if ((gameObject.scene.name == GameManager.Arena && GameManager.Instance != null) ||
+                Character != null || Monster != null || (previewCharacter == null && previewMonster == null))
                 return;
 
             // The scene preview starts at level one with full HP. Live sessions supply the run's HP.
@@ -71,16 +72,31 @@ namespace ThrowingWorld.Unity
                 catalog.FindMonster(monsterId), monsterLevel);
         }
 
-        internal void InitializeRun(RunData run, SkillCatalog skills)
+        internal void InitializeRun(BattleStartData entry, Action<BattleResult> onResult)
         {
             EnsureNoSession();
             Validate();
-            var definitions = new SkillDefinition[run.Slots.Count];
-            for (int i = 0; i < definitions.Length; i++)
-                if (!skills.TryGetSkill(run.Slots[i].SkillId, out definitions[i]))
-                    throw new InvalidOperationException($"Unknown run skill: {run.Slots[i].SkillId}");
+            StartSession(catalog.FindCharacter(entry.Character.CharacterId), entry.CharacterLevel, entry.Character.CurrentHp,
+                catalog.FindMonster(entry.MonsterId), entry.MonsterLevel,
+                ResolveSlots(entry.Slots, characterSkillLoadout.Catalog), entry.Character, entry, onResult);
+        }
+
+        internal void InitializeRunTest(RunData run, SkillCatalog skills, Action<BattleManager, bool, float> onResult)
+        {
+            EnsureNoSession();
+            Validate();
             StartSession(catalog.FindCharacter(run.Character.CharacterId), run.Level, run.Character.CurrentHp,
-                catalog.FindMonster(previewMonster), 1, definitions, run.Character);
+                catalog.FindMonster(previewMonster), 1, ResolveSlots(run.Slots, skills), run.Character,
+                onPrepared: manager => manager.Result += onResult);
+        }
+
+        private static SkillDefinition[] ResolveSlots(IReadOnlyList<SkillInstanceData> slots, SkillCatalog skills)
+        {
+            var definitions = new SkillDefinition[slots.Count];
+            for (int i = 0; i < definitions.Length; i++)
+                if (!skills.TryGetSkill(slots[i].SkillId, out definitions[i]))
+                    throw new InvalidOperationException($"Unknown run skill: {slots[i].SkillId}");
+            return definitions;
         }
 
         internal void InitializeTestBattle(CombatantLevel hero, CombatantLevel enemy, SkillDefinition[] loadout)
@@ -151,7 +167,9 @@ namespace ThrowingWorld.Unity
         }
 
         private void StartSession(CombatantDefinition character, int characterLevel, float? currentHp,
-            CombatantDefinition monster, int monsterLevel, SkillDefinition[] testLoadout = null, CharacterData runCharacter = null)
+            CombatantDefinition monster, int monsterLevel, SkillDefinition[] testLoadout = null,
+            CharacterData runCharacter = null, BattleStartData entry = null, Action<BattleResult> onResult = null,
+            Action<BattleManager> onPrepared = null)
         {
             var heroContext = $"{catalog.Describe(CombatantCatalog.CharactorsList, character.Id)} / {HeroSlotName}";
             var enemyContext = $"{catalog.Describe(CombatantCatalog.MonstersList, monster.Id)} / {EnemySlotName}";
@@ -182,14 +200,14 @@ namespace ThrowingWorld.Unity
                 {
                     skills = new SkillManager(heroState, Array.ConvertAll(definitions,
                         skill => new SkillSlotSettings(skill.StaminaCost, skill.MaxCooldownSec)));
-                    skills.StartBattle(Time.frameCount);
                 }
                 var aiSlots = ResolveMonsterSlots(pattern, slots, out var settings);
                 var cooldowns = new SkillManager(enemyState, settings);
-                cooldowns.StartBattle(0);
                 Manager = new BattleManager(this, hero, enemy, skills, definitions, pattern, slots,
-                    aiSlots, cooldowns, pattern.CreateDecisions(new System.Random()));
+                    aiSlots, cooldowns, pattern.CreateDecisions(new System.Random()), entry, onResult);
                 if (skillUI != null) skillUI.Bind(heroState, enemyState, skills, definitions, this);
+                onPrepared?.Invoke(Manager);
+                Manager.Begin();
             }
             catch
             {
