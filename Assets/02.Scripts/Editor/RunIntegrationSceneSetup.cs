@@ -14,8 +14,6 @@ using UnityEngine.UI;
 
 public static class RunIntegrationSceneSetup
 {
-    private const string SceneFolder = "Assets/Scenes/";
-    private const string OriginalMap = "Assets/01.Scenes/StageSystem_Test.unity";
     private const string PanelPath = "Assets/Prefabs/RunPrototypePanel.prefab";
 
     [MenuItem("Tools/Throwing World/Configure Run Integration Scenes")]
@@ -23,20 +21,22 @@ public static class RunIntegrationSceneSetup
     {
         var active = SceneManager.GetActiveScene();
         if (Application.isBatchMode && string.IsNullOrEmpty(active.path) && !active.isDirty)
-            EditorSceneManager.OpenScene(SceneFolder + "SampleScene.unity");
+            EditorSceneManager.OpenScene(RunTestSceneSetup.ScenesFolder + "SampleScene.unity");
+        MoveTestScenes();
         RunTestSceneSetup.Create();
         var panel = MakePanel();
         EditScene(GameManager.Lobby, () => ConfigureLobby(panel));
         string mapPath = PathFor(GameManager.MapScene);
-        if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(mapPath) && !AssetDatabase.CopyAsset(OriginalMap, mapPath))
+        if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(mapPath) && !AssetDatabase.CopyAsset(RunTestSceneSetup.StageTestScenePath, mapPath))
             throw new InvalidOperationException("Could not duplicate the stage map scene.");
         EditScene(GameManager.ShopScene, () => ConfigureScreen(panel, standalone: true));
+        EditScene(GameManager.EventScene, () => ConfigureScreen(panel, standalone: true));
         EditScene(GameManager.RewardScene, () => ConfigureScreen(panel, standalone: true));
         EditScene(GameManager.Intermission, () => ConfigureScreen(panel));
         EditScene(GameManager.Main, () => ConfigureScreen(panel, mainMenu: true));
 
         var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-        foreach (string scene in new[] { GameManager.MapScene, GameManager.ShopScene, GameManager.RewardScene,
+        foreach (string scene in new[] { GameManager.MapScene, GameManager.ShopScene, GameManager.EventScene, GameManager.RewardScene,
                      GameManager.Intermission, GameManager.Main })
         {
             string path = PathFor(scene);
@@ -49,7 +49,31 @@ public static class RunIntegrationSceneSetup
         Debug.Log("Run integration scenes and shared Next panel configured.");
     }
 
-    private static string PathFor(string name) => SceneFolder + name + ".unity";
+    private static string PathFor(string name) => RunTestSceneSetup.TestFolder + name + ".unity";
+
+    private static void MoveTestScenes()
+    {
+        RunTestSceneSetup.EnsureTestFolder();
+        var moved = new Dictionary<string, string>(StringComparer.Ordinal);
+        var settings = EditorBuildSettings.scenes;
+        foreach (string scene in new[] { "BattleTest", "RewardTestRoom", GameManager.Lobby, GameManager.Arena,
+                     GameManager.MapScene, GameManager.ShopScene, GameManager.EventScene, GameManager.RewardScene,
+                     GameManager.Intermission, GameManager.Main })
+            Move(RunTestSceneSetup.ScenesFolder + scene + ".unity", PathFor(scene));
+        Move("Assets/01.Scenes/StageSystem_Test.unity", RunTestSceneSetup.StageTestScenePath);
+
+        if (moved.Count > 0)
+            EditorBuildSettings.scenes = Array.ConvertAll(settings, item =>
+                moved.TryGetValue(item.path, out var path) ? new EditorBuildSettingsScene(path, item.enabled) : item);
+
+        void Move(string source, string destination)
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(source) == null) return;
+            string error = AssetDatabase.MoveAsset(source, destination);
+            if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
+            moved.Add(source, destination);
+        }
+    }
 
     private static void EditScene(string name, Action edit)
     {

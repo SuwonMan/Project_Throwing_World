@@ -28,7 +28,7 @@ public class StageBattlePreviewTests
 
     private void OpenMap()
     {
-        var scene = EditorSceneManager.OpenScene("Assets/01.Scenes/StageSystem_Test.unity", OpenSceneMode.Single);
+        var scene = EditorSceneManager.OpenScene("Assets/Scenes/Tests/StageSystem_Test.unity", OpenSceneMode.Single);
         var type = Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);
         var generator = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren(type)).Single();
         type.GetField("_saveProgress", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(generator, false);

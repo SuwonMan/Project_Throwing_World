@@ -292,6 +292,33 @@ public sealed class RunIntegrationPlayTests
     }
 
     [UnityTest]
+    public IEnumerator EventTestResumesAndNextCompletesTheSameNodeOnce()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        var ticket = Manager.CurrentRun.Content;
+        Assert.That(Manager.GetStageSnapshot().completed.Count, Is.EqualTo(node.row - 1));
+
+        yield return Resume();
+        yield return WaitForScene(GameManager.EventScene);
+        Assert.That(Manager.CurrentRun.Content, Is.EqualTo(ticket));
+        var next = Next;
+        Assert.That(next.GetComponentInChildren<Text>().text, Is.EqualTo("다음"));
+        Click(next);
+        next.onClick.Invoke();
+        yield return WaitForScene(GameManager.MapScene);
+
+        Assert.That(Manager.CurrentRun.StageId, Is.EqualTo(fixture.Stage.stageId));
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row));
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Last(), Is.EqualTo(ticket.NodeId));
+        Assert.That(Manager.CurrentRun.Character.CurrentHp, Is.EqualTo(fixture.hp));
+        Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(fixture.gold));
+    }
+
+    [UnityTest]
     public IEnumerator EventNodeRemainsPendingUntilItsOwnSessionCompletes()
     {
         var (fixture, node) = SeedMap(1, StageContent.Event);
@@ -300,7 +327,8 @@ public sealed class RunIntegrationPlayTests
         RunContentTicket? eventEntry = null;
         Manager.EventEntryRequested += ticket => eventEntry = ticket;
         EnterNode(node);
-        yield return WaitForScene(GameManager.Intermission);
+        yield return WaitForScene(GameManager.EventScene);
+        Assert.That(GameObject.Find("Next"), Is.Null);
         Assert.That(eventEntry.HasValue, Is.True);
         var entry = eventEntry.Value;
         Assert.That(entry.NodeType, Is.EqualTo(StageContent.Event));

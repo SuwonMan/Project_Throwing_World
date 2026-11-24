@@ -12,6 +12,7 @@ namespace ThrowingWorld.Unity
         public const string Arena = "RunTestBattle";
         public const string MapScene = "RunMap";
         public const string ShopScene = "RunShopTest";
+        public const string EventScene = "RunEventTest";
         public const string RewardScene = "RunRewardTest";
         public const string Intermission = "RunIntermission";
         public const string Main = "RunMain";
@@ -223,6 +224,7 @@ namespace ThrowingWorld.Unity
                 RunPhase.Map => MapScene,
                 RunPhase.Battle or RunPhase.Reward => Arena,
                 RunPhase.Shop => ShopScene,
+                RunPhase.Event => EventScene,
                 RunPhase.Main => Main,
                 _ => Intermission
             };
@@ -274,7 +276,7 @@ namespace ThrowingWorld.Unity
                     legacyBattle = initializer.Manager;
                 }
                 else if (legacyRun == null && progress?.Current != null &&
-                    (scene.name == Arena || scene.name == ShopScene || scene.name == Intermission))
+                    (scene.name == Arena || scene.name == ShopScene || scene.name == EventScene || scene.name == Intermission))
                     ShowRunScreen(scene);
             }
             catch (Exception error)
@@ -308,7 +310,7 @@ namespace ThrowingWorld.Unity
                     var enterEvent = EventEntryRequested;
                     var eventPanel = ScenePanel(scene);
                     if (enterEvent == null)
-                        eventPanel.Show("이벤트 세션 연결 대기", "메인으로", ReturnToMain);
+                        eventPanel.ShowNext(() => CompleteEvent(ticket));
                     else
                     {
                         eventPanel.gameObject.SetActive(false);

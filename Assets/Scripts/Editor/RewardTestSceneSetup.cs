@@ -11,7 +11,7 @@ namespace ThrowingWorld.Editor
 {
     public static class RewardTestSceneSetup
     {
-        private const string Path = "Assets/Scenes/RewardTestRoom.unity";
+        private const string Path = RunTestSceneSetup.TestFolder + "RewardTestRoom.unity";
 
         // 메뉴 한 번으로 표를 변환하고 독립 테스트 씬을 열어 Play 모드에 들어갑니다.
         [MenuItem("Tools/Throwing World/Run Reward UI Test")]
@@ -20,6 +20,7 @@ namespace ThrowingWorld.Editor
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             RewardCatalogImporter.Import();
+            RunTestSceneSetup.EnsureTestFolder();
             if (!File.Exists(Path))
             {
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

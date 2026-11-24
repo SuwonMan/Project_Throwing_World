@@ -14,15 +14,19 @@ namespace ThrowingWorld.Editor
 {
     public static class RunTestSceneSetup
     {
-        private const string Folder = "Assets/Scenes/";
-        private const string Lobby = Folder + GameManager.Lobby + ".unity";
-        private const string Arena = Folder + GameManager.Arena + ".unity";
+        public const string ScenesFolder = "Assets/Scenes/";
+        public const string TestFolder = ScenesFolder + "Tests/";
+        public const string StageTestScenePath = TestFolder + "StageSystem_Test.unity";
+        private const string Battle = ScenesFolder + "Battle.unity";
+        private const string Lobby = TestFolder + GameManager.Lobby + ".unity";
+        private const string Arena = TestFolder + GameManager.Arena + ".unity";
 
         [MenuItem("Tools/Throwing World/Create Run Test Scenes")]
         public static void Create()
         {
+            EnsureTestFolder();
             if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(Arena) &&
-                !AssetDatabase.CopyAsset(Folder + "Battle.unity", Arena))
+                !AssetDatabase.CopyAsset(Battle, Arena))
                 throw new InvalidOperationException("Could not duplicate Battle.");
             if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(Lobby)) CreateLobby();
 
@@ -37,11 +41,17 @@ namespace ThrowingWorld.Editor
             AssetDatabase.SaveAssets();
         }
 
+        public static void EnsureTestFolder()
+        {
+            if (!AssetDatabase.IsValidFolder(ScenesFolder + "Tests"))
+                AssetDatabase.CreateFolder("Assets/Scenes", "Tests");
+        }
+
         private static void CreateLobby()
         {
             var previous = SceneManager.GetActiveScene();
             if (Application.isBatchMode && string.IsNullOrEmpty(previous.path) && !previous.isDirty)
-                previous = EditorSceneManager.OpenScene(Folder + "Battle.unity");
+                previous = EditorSceneManager.OpenScene(Battle);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             SceneManager.SetActiveScene(scene);
             try
