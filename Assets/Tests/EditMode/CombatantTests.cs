@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using NUnit.Framework;
 using ThrowingWorld.Core;
 using ThrowingWorld.Editor;
@@ -31,6 +32,20 @@ namespace ThrowingWorld.Tests
             UnityEngine.Object.DestroyImmediate(battleCatalog);
         }
 
+        [Test]
+        public void FractionalDamageChangesHpOnceAndStopsAtZero()
+        {
+            var target = new Combatant("test", 50f, 3f, 5f, 0f);
+            int notifications = 0;
+            target.HpChanged += _ => notifications++;
+            target.ApplyDamage(2.5f);
+            Assert.That(target.CurrentHp, Is.EqualTo(0.5f));
+            target.ApplyDamage(20f);
+            target.ApplyDamage(20f);
+            Assert.That(target.CurrentHp, Is.Zero);
+            Assert.That(notifications, Is.EqualTo(2));
+        }
+
         [Test] public void CsvReadsBothTablesAndKoreanNames()
         {
             Assert.That(catalog.Characters.Count, Is.EqualTo(2));
@@ -38,15 +53,116 @@ namespace ThrowingWorld.Tests
             Assert.That(catalog.Monsters[0].DisplayName, Is.EqualTo("평원 고블린"));
             Assert.That(catalog.LoadCharacter("pc_hero", 5, 12).MaxHp, Is.EqualTo(150));
             Assert.That(catalog.LoadMonster("mon_orc_001", 3).MaxHp, Is.EqualTo(120));
-            Assert.That(catalog.LoadMonster("mon_gob_001", 1).PatternId, Is.Empty);
+            Assert.That(catalog.LoadMonster("mon_gob_001", 1).PatternId, Is.EqualTo("pat_gob_a"));
         }
+        [TestCase("pat_default,slot_01,slot_01,100", "pat_default,slot_01,slot_01,0", "sum is zero")]
+        [TestCase("pat_default,slot_01,slot_01,100", "", "missing transition")]
+        [TestCase("pat_default,slot_01,slot_01,100", "pat_default,slot_01,slot_02,100", "undefined")]
+        [TestCase("pat_orc_a,slot_02,30,SK_FRYINGPAN", "pat_orc_a,slot_01,30,SK_FRYINGPAN", "duplicate slot_id")]
+        [TestCase("SK_FRYINGPAN", "SK_UNKNOWN", "missing skill")]
+        [TestCase("slot_02,30,SK_FRYINGPAN", "slot_02,NaN,SK_FRYINGPAN", "finite")]
+        public void InvalidWeightReimportPreservesSavedCatalog(string before, string after, string cause)
+        {
+            var path = Path.GetTempFileName();
+            try
+            {
+                var source = File.ReadAllText("Assets/Data/Pattern_Weight.csv");
+                File.WriteAllText(path, source.Replace(before, after));
+                var original = File.ReadAllBytes(MonsterPatternImporter.AssetPath);
+                var error = Assert.Throws<FormatException>(() =>
+                    MonsterPatternImporter.ImportFiles("Assets/Data/Pattern_Master.csv", path));
+                Assert.That(error.Message, Does.Contain(path).And.Contain(cause));
+                Assert.That(File.ReadAllBytes(MonsterPatternImporter.AssetPath), Is.EqualTo(original));
+            }
+            finally { File.Delete(path); }
+        }
+
+        [Test]
+        public void RepeatedMonsterSkillImportsAndAITracksTheSelectedSlot()
+        {
+            var path = Path.GetTempFileName();
+            var patterns = AssetDatabase.LoadAssetAtPath<MonsterPatternCatalog>(MonsterPatternImporter.AssetPath);
+            var combatants = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(CombatantDataImporter.AssetPath);
+            var originalPatterns = EditorJsonUtility.ToJson(patterns);
+            var originalCombatants = EditorJsonUtility.ToJson(combatants);
+            try
+            {
+                var source = File.ReadAllText("Assets/Data/Pattern_Weight.csv");
+                File.WriteAllText(path, source.Replace("pat_orc_a,slot_02,30,SK_FRYINGPAN", "pat_orc_a,slot_02,30,SK_CARROT"));
+                MonsterPatternImporter.ImportFiles("Assets/Data/Pattern_Master.csv", path);
+                var pattern = patterns.Patterns.Single(p => p.Id == "pat_orc_a");
+                var slots = patterns.ResolveSkills(pattern);
+                Assert.That(slots.Keys, Is.EquivalentTo(new[] { "slot_01", "slot_02" }));
+                Assert.That(slots["slot_01"].Skill, Is.SameAs(slots["slot_02"].Skill));
+                var definition = slots["slot_01"].Skill;
+                Assert.That(definition.MaxCooldownSec, Is.GreaterThan(0));
+                var owner = new Combatant("test", 1f, 1f, 100f, 0f);
+                var skills = new SkillManager(owner, pattern.Slots.Select(s =>
+                    new SkillSlotSettings(slots[s.SlotId].Skill.StaminaCost, slots[s.SlotId].Skill.MaxCooldownSec)).ToArray());
+                skills.StartBattle(0);
+                skills.TickCooldowns(definition.MaxCooldownSec, 1);
+                var ai = pattern.CreateDecisions(new System.Random(1));
+                ai.Tick(2, owner, skills, i => skills.TryUseSkill(i + 1, 2) == SkillUseResult.Success);
+                var selected = ai.LastSuccess;
+                Assert.That(selected, Is.InRange(0, 1));
+                Assert.That(skills.GetRemainingCooldown(selected + 1), Is.EqualTo(definition.MaxCooldownSec));
+                Assert.That(skills.GetRemainingCooldown(2 - selected), Is.Zero);
+                Assert.That(owner.CurrentStamina, Is.EqualTo(100f - definition.StaminaCost));
+                // The first slot is still cooling, so the next weighted choice must use the other slot.
+                ai.Tick(2, owner, skills, i => skills.TryUseSkill(i + 1, 3) == SkillUseResult.Success);
+                Assert.That(ai.LastSuccess, Is.EqualTo(1 - selected));
+                Assert.That(skills.GetRemainingCooldown(1), Is.EqualTo(definition.MaxCooldownSec));
+                Assert.That(skills.GetRemainingCooldown(2), Is.EqualTo(definition.MaxCooldownSec));
+                Assert.That(owner.CurrentStamina, Is.EqualTo(100f - 2f * definition.StaminaCost));
+            }
+            finally
+            {
+                EditorJsonUtility.FromJsonOverwrite(originalPatterns, patterns);
+                EditorJsonUtility.FromJsonOverwrite(originalCombatants, combatants);
+                EditorUtility.SetDirty(patterns);
+                EditorUtility.SetDirty(combatants);
+                AssetDatabase.SaveAssetIfDirty(patterns);
+                AssetDatabase.SaveAssetIfDirty(combatants);
+                File.Delete(path);
+            }
+        }
+
+        [Test] public void SessionResolvesMonsterPatternsAndBothWeightBlocks()
+        {
+            var session = CreateSession(out _, out _);
+            session.Initialize("pc_hero", 1, 23, "mon_gob_001", 1);
+            Assert.That(session.MonsterPattern.Id, Is.EqualTo("pat_gob_a"));
+            Assert.That(session.MonsterSkills.Count, Is.EqualTo(1));
+            Assert.That(session.MonsterPattern.Transitions.Single().NextSlotId, Is.EqualTo("slot_01"));
+            session.DisposePartial();
+            session.Initialize("pc_hero", 1, 23, "mon_orc_001", 1);
+            var orc = session.MonsterPattern;
+            Assert.That(orc.Id, Is.EqualTo("pat_orc_a"));
+            Assert.That(orc.Slots.Select(s => s.InitialWeight), Is.EqualTo(new[] {70f, 30f}));
+            Assert.That(orc.Transitions.OrderBy(t => t.PreviousSlotId).ThenBy(t => t.NextSlotId).Select(t => t.Weight),
+                Is.EqualTo(new[] {50f, 50f, 70f, 30f}));
+            var first = session.MonsterSkills["slot_01"];
+            var second = session.MonsterSkills["slot_02"];
+            Assert.That((first.Skill.Id, first.Skill.LaneId, first.Projectile.Id), Is.EqualTo(("SK_CARROT", 3, "PR_CARROT")));
+            Assert.That((second.Skill.Id, second.Skill.LaneId, second.Projectile.Id), Is.EqualTo(("SK_FRYINGPAN", 2, "PR_FRYINGPAN")));
+            Assert.That((orc.MinSelectionIntervalFrames, orc.MaxSelectionIntervalFrames), Is.EqualTo((30, 60)));
+            Assert.That((orc.RecoveryEnterRatio, orc.RecoveryExitRatio), Is.EqualTo((0.2f, 0.4f)));
+            var patterns = battleCatalog.MonsterPatterns;
+            var troll = patterns.Patterns.Single(p => p.Id == "pat_troll_a");
+            Assert.That((troll.Slots.Count, troll.Transitions.Count), Is.EqualTo((3, 9)));
+            var fallback = patterns.Find(new MonsterData("test", "", 1, 1, 0));
+            Assert.That(fallback.Id, Is.EqualTo("pat_default"));
+            var transition = fallback.Transitions.Single();
+            Assert.That((transition.PreviousSlotId, transition.NextSlotId), Is.EqualTo(("slot_01", "slot_01")));
+        }
+
         [TestCase(0)] [TestCase(23)] [TestCase(50)]
         public void CharacterPreservesCurrentHpAndFillsStamina(float hp)
         {
             var state = catalog.LoadCharacter("pc_hero", 1, hp).CreateCombatant();
             Assert.That(state.CurrentHp, Is.EqualTo(hp));
-            Assert.That(state.CurrentStamina, Is.EqualTo(100));
-            Assert.That(state.StaminaRegenPerSec, Is.EqualTo(50));
+            Assert.That(state.CurrentStamina, Is.EqualTo(50));
+            Assert.That(state.StaminaRegenPerSec, Is.EqualTo(10));
         }
         [Test] public void MonsterStartsFullAndInstancesAreIndependent()
         {
@@ -195,6 +311,10 @@ namespace ThrowingWorld.Tests
             battleCatalog = UnityEngine.Object.Instantiate(savedCatalog);
             initializer.SetCatalog(battleCatalog);
             initializer.SetSlots(heroSlot, enemySlot);
+            var serialized = new SerializedObject(initializer);
+            serialized.FindProperty("feedbackPrefab").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<BattleFeedback>("Assets/Prefabs/BattleFeedback.prefab");
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             return initializer;
         }
 

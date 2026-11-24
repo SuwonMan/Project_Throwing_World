@@ -28,7 +28,7 @@ MonoBehaviour:
   monsters:
   - id: mon_gob_001
     displayName: "\uD3C9\uC6D0 \uACE0\uBE14\uB9B0"
-    patternId: 
+    patternId: pat_gob_a
     appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
     battleViewPrefab: {fileID: 7937408261560475755, guid: a03364fd28949fb4fa02c17dc115d41a, type: 3}
     battleKey: Goblin_1
@@ -42,61 +42,57 @@ MonoBehaviour:
   - id: pc_hero
     level: 1
     maxHp: 50
-    maxStamina: 100
-    staminaRegenPerSec: 50
+    maxStamina: 50
+    staminaRegenPerSec: 10
   - id: pc_hero
     level: 2
     maxHp: 75
-    maxStamina: 125
-    staminaRegenPerSec: 60
+    maxStamina: 60
+    staminaRegenPerSec: 12
   - id: pc_hero
     level: 3
     maxHp: 100
-    maxStamina: 150
-    staminaRegenPerSec: 70
+    maxStamina: 70
+    staminaRegenPerSec: 14
   - id: pc_hero
     level: 4
     maxHp: 125
-    maxStamina: 175
-    staminaRegenPerSec: 80
+    maxStamina: 80
+    staminaRegenPerSec: 16
   - id: pc_hero
     level: 5
     maxHp: 150
-    maxStamina: 200
-    staminaRegenPerSec: 90
+    maxStamina: 90
+    staminaRegenPerSec: 18
   monsterLevels:
   - id: mon_gob_001
     level: 1
     maxHp: 50
     maxStamina: 50
-    staminaRegenPerSec: 25
+    staminaRegenPerSec: 10
   - id: mon_gob_001
     level: 2
     maxHp: 75
     maxStamina: 60
-    staminaRegenPerSec: 30
+    staminaRegenPerSec: 12
   - id: mon_gob_001
     level: 3
     maxHp: 100
     maxStamina: 70
-    staminaRegenPerSec: 35
+    staminaRegenPerSec: 14
   - id: mon_orc_001
     level: 1
     maxHp: 80
     maxStamina: 50
-    staminaRegenPerSec: 25
+    staminaRegenPerSec: 10
   - id: mon_orc_001
     level: 2
     maxHp: 100
     maxStamina: 60
-    staminaRegenPerSec: 30
+    staminaRegenPerSec: 12
   - id: mon_orc_001
     level: 3
     maxHp: 120
     maxStamina: 70
-    staminaRegenPerSec: 35
-  - id: mon_orc_001
-    level: 3
-    maxHp: 120
-    maxStamina: 70
-    staminaRegenPerSec: 35
+    staminaRegenPerSec: 14
+  <MonsterPatterns>k__BackingField: {fileID: 11400000, guid: 84849af6ccf89354d95392ca351d7773, type: 2}

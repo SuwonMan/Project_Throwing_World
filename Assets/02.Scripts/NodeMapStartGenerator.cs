@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using System.IO;
+using ThrowingWorld.StageMap;
+using ThrowingWorld.Unity;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -52,6 +55,16 @@ public class NodeMapStartGenerator : MonoBehaviour
             return;
         }
 
+        var manager = GameManager.Instance;
+        if (manager != null && manager.TryGetRunMap(gameObject.scene, out var snapshot))
+        {
+            var (runRoutes, runGraph, runStarts, runContent) = ReadStage(snapshot);
+            var view = DrawMap(runRoutes, runGraph, runStarts, runContent, null, true, true);
+            view.RestoreRunProgress(runGraph.Next, snapshot);
+            view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col, view.MapScrollPosition);
+            return;
+        }
+
         if (_previewMode == PreviewMode.Grid)
         {
             CreateGridPreview();
@@ -78,17 +91,7 @@ public class NodeMapStartGenerator : MonoBehaviour
                 save = new StageSaveSession(StageSavePath);
                 save.ValidateSnapshot = snapshot =>
                 {
-                    if (snapshot.routes == null || snapshot.routes.Count != 5) throw new System.IO.InvalidDataException("Saved routes missing.");
-                    var csv = new System.Text.StringBuilder("Row1,Row2,Row3,Row4,Row5,Row6,Row7,Row8\n");
-                    foreach (var route in snapshot.routes)
-                    {
-                        if (route == null || route.columns == null || route.columns.Length != 8)
-                            throw new System.IO.InvalidDataException("Invalid saved route.");
-                        csv.AppendLine(string.Join(",", route.columns));
-                    }
-                    string error = LoadFallback(csv.ToString(), routes, out graph, out starts);
-                    if (error != null) throw new System.IO.InvalidDataException(error);
-                    stageContent = StageSaveBinding.ValidateContentAndProgress(snapshot, graph.Next);
+                    (routes, graph, starts, stageContent) = ReadStage(snapshot);
                 };
                 saved = save.Load();
                 restored = ready = saved != null;
@@ -99,27 +102,9 @@ public class NodeMapStartGenerator : MonoBehaviour
                 return;
             }
         }
-        for (int attempt = 1; !restored && !previewFallback && attempt <= 6; attempt++)
-        {
-            starts = StartColumnPairs[Random.Range(0, StartColumnPairs.Length)];
-            if (!TryBuildRoutes(starts.x, starts.y, routeCount, fullRoute ? 8 : 2, Random.Range, routes))
-            {
-                Debug.LogWarning($"지도 시도 {attempt}/6: 중복 없는 경로 생성 한도 초과", this);
-                continue;
-            }
-            if (_previewMode == PreviewMode.FiveRoutes)
-            {
-                graph = StageGraph.Merge(routes);
-                string error = graph.Validate(routes, starts.x, starts.y);
-                if (error != null)
-                {
-                    Debug.LogWarning($"구조 검증 실패 ({attempt}/6): {error}", this);
-                    continue;
-                }
-            }
-            ready = true;
-            break;
-        }
+        if (!restored && !previewFallback)
+            ready = TryGenerateRoutes(routeCount, fullRoute ? 8 : 2, _previewMode == PreviewMode.FiveRoutes,
+                routes, out graph, out starts, warning => Debug.LogWarning(warning, this));
         if (!ready)
         {
             if (routeCount != 5)
@@ -142,10 +127,7 @@ public class NodeMapStartGenerator : MonoBehaviour
         {
             try
             {
-                // Independent streams: recovery never consumes the search stream.
-                var searchRandom = new System.Random(Random.Range(0, int.MaxValue));
-                var recoveryRandom = new System.Random(Random.Range(0, int.MaxValue));
-                allocation = ThrowingWorld.StageMap.StageContentAllocator.Allocate(graph.Next, searchRandom.Next, recoveryRandom.Next);
+                allocation = Allocate(graph);
                 stageContent = allocation.Content;
             }
             catch (System.Exception error)
@@ -171,6 +153,91 @@ public class NodeMapStartGenerator : MonoBehaviour
                 return;
             }
         }
+        var preview = DrawMap(routes, graph, starts, stageContent, allocation, ready, fullRoute);
+        if (preview == null) return;
+        if (save != null) preview.AttachSave(save, graph.Next);
+#if UNITY_EDITOR
+        gameObject.AddComponent<StageBattlePreview>().Initialize(preview, stageContent);
+#endif
+        var resume = gameObject.AddComponent<StageResumeController>();
+        resume.Initialize(preview, save, stageContent);
+        if (save != null) gameObject.AddComponent<StageRunController>().Initialize(preview, save, this, resume);
+    }
+
+    public static StageSaveData PrepareRunStage(TextAsset fallback)
+    {
+        var routes = new List<int[]>(5);
+        if (!TryGenerateRoutes(5, 8, true, routes, out var graph, out _, Debug.LogWarning))
+        {
+            string error = LoadFallback(fallback == null ? null : fallback.text, routes, out graph, out _);
+            if (error != null) throw new InvalidDataException("D-2 복구 실패: " + error);
+        }
+        return StageSaveBinding.Create(routes, Allocate(graph).Content);
+    }
+
+    public static StageStartSelection RestoreRunStage(StageSaveData stage)
+    {
+        var (_, graph, _, _) = ReadStage(stage);
+        return StageStartSelection.Restore(graph.Next, stage);
+    }
+
+    private static (List<int[]> routes, StageGraph graph, Vector2Int starts, Dictionary<(int row, int col), StageContent> content)
+        ReadStage(StageSaveData snapshot)
+    {
+        if (snapshot.routes == null || snapshot.routes.Count != 5)
+            throw new InvalidDataException("Saved routes missing.");
+        var csv = new System.Text.StringBuilder("Row1,Row2,Row3,Row4,Row5,Row6,Row7,Row8\n");
+        foreach (var route in snapshot.routes)
+        {
+            if (route == null || route.columns == null || route.columns.Length != 8)
+                throw new InvalidDataException("Invalid saved route.");
+            csv.AppendLine(string.Join(",", route.columns));
+        }
+        var routes = new List<int[]>(5);
+        string error = LoadFallback(csv.ToString(), routes, out var graph, out var starts);
+        if (error != null) throw new InvalidDataException(error);
+        return (routes, graph, starts, StageSaveBinding.ValidateContentAndProgress(snapshot, graph.Next));
+    }
+
+    private static bool TryGenerateRoutes(int routeCount, int rows, bool validateGraph, List<int[]> routes,
+        out StageGraph graph, out Vector2Int starts, System.Action<string> warn)
+    {
+        starts = default;
+        graph = null;
+        for (int attempt = 1; attempt <= 6; attempt++)
+        {
+            starts = StartColumnPairs[Random.Range(0, StartColumnPairs.Length)];
+            if (!TryBuildRoutes(starts.x, starts.y, routeCount, rows, Random.Range, routes))
+            {
+                warn($"지도 시도 {attempt}/6: 중복 없는 경로 생성 한도 초과");
+                continue;
+            }
+            if (validateGraph)
+            {
+                graph = StageGraph.Merge(routes);
+                string error = graph.Validate(routes, starts.x, starts.y);
+                if (error != null)
+                {
+                    warn($"구조 검증 실패 ({attempt}/6): {error}");
+                    continue;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static StageContentAllocation Allocate(StageGraph graph)
+    {
+        // Independent streams: recovery never consumes the search stream.
+        var searchRandom = new System.Random(Random.Range(0, int.MaxValue));
+        var recoveryRandom = new System.Random(Random.Range(0, int.MaxValue));
+        return StageContentAllocator.Allocate(graph.Next, searchRandom.Next, recoveryRandom.Next);
+    }
+
+    private StageStartSelectionView DrawMap(List<int[]> routes, StageGraph graph, Vector2Int starts,
+        Dictionary<(int row, int col), StageContent> stageContent, StageContentAllocation allocation, bool ready, bool fullRoute)
+    {
         _firstNode = GetNode(1, starts.x);
         GetNode(1, starts.y);
         if (graph == null)
@@ -216,21 +283,16 @@ public class NodeMapStartGenerator : MonoBehaviour
         if (_pathDashPrefab == null)
             Debug.LogWarning("Path Dash Prefab에 PathDash를 연결해 주세요.", this);
 
+        StageStartSelectionView selectionView = null;
         if (graph != null)
         {
-            var selectionView = gameObject.AddComponent<StageStartSelectionView>();
+            selectionView = gameObject.AddComponent<StageStartSelectionView>();
             selectionView.Initialize(_nodes, graph.Next);
-            if (save != null) selectionView.AttachSave(save, graph.Next);
-#if UNITY_EDITOR
-            gameObject.AddComponent<StageBattlePreview>().Initialize(selectionView, stageContent);
-#endif
-            var resume = gameObject.AddComponent<StageResumeController>();
-            resume.Initialize(selectionView, save, stageContent);
-            if (save != null) gameObject.AddComponent<StageRunController>().Initialize(selectionView, save, this, resume);
         }
 
         Canvas.ForceUpdateCanvases();
         _layoutDirty = true;
+        return selectionView;
     }
 
     public void PrepareNextLayer(StageSaveSession save)

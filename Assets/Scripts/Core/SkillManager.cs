@@ -11,7 +11,8 @@ namespace ThrowingWorld.Core
         InvalidSlot,
         Cooldown,
         InsufficientStamina,
-        RequestInProgress
+        RequestInProgress,
+        ProjectileUnavailable
     }
 
     public readonly struct SkillSlotSettings
@@ -31,7 +32,7 @@ namespace ThrowingWorld.Core
         }
     }
 
-    public sealed class CharacterSkillManager
+    public sealed class SkillManager
     {
         private enum BattlePhase { Ready, Running, Paused, Ended }
 
@@ -59,7 +60,7 @@ namespace ThrowingWorld.Core
         public bool IsRunning => phase == BattlePhase.Running;
         private bool OwnerAlive => owner.CurrentHp > 0 && !ownerDefeated;
 
-        public CharacterSkillManager(Combatant owner, IReadOnlyList<SkillSlotSettings> settings)
+        public SkillManager(Combatant owner, IReadOnlyList<SkillSlotSettings> settings)
         {
             this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
             if (settings == null) throw new ArgumentNullException(nameof(settings));
@@ -94,7 +95,9 @@ namespace ThrowingWorld.Core
         public bool IsInputReady(int slotId) =>
             IsRunning && OwnerAlive && IsValidSlot(slotId) && GetRemainingCooldown(slotId) == 0f;
 
-        public SkillUseResult TryUseSkill(int slotId, int frame)
+        public SkillUseResult TryUseSkill(int slotId, int frame) => TryUseSkill(slotId, frame, null);
+
+        public SkillUseResult TryUseSkill(int slotId, int frame, Func<bool> prepareUse)
         {
             if (!IsRunning) return SkillUseResult.BattleInactive;
             if (processingRequest) return SkillUseResult.RequestInProgress;
@@ -107,6 +110,8 @@ namespace ThrowingWorld.Core
             var previous = slot;
             try
             {
+                if (prepareUse != null && !prepareUse()) return SkillUseResult.ProjectileUnavailable;
+
                 // The stamina notification is synchronous and observes the committed cooldown.
                 slot.RemainingCooldown = slot.Settings.MaxCooldownSec;
                 slot.LastUsedFrame = frame;

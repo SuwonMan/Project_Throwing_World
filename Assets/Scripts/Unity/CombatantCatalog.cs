@@ -26,6 +26,8 @@ namespace ThrowingWorld.Unity
         { this.id = id; this.displayName = displayName; this.patternId = patternId; }
 
 #if UNITY_EDITOR
+        internal void SetPatternId(string value) => patternId = value;
+
         internal CombatantDefinition WithBattlePresentationFrom(CombatantDefinition previous)
         {
             return new CombatantDefinition(id, displayName, patternId)
@@ -65,6 +67,15 @@ namespace ThrowingWorld.Unity
         [SerializeField] private CombatantDefinition[] monsters = Array.Empty<CombatantDefinition>();
         [SerializeField] private CombatantLevel[] characterLevels = Array.Empty<CombatantLevel>();
         [SerializeField] private CombatantLevel[] monsterLevels = Array.Empty<CombatantLevel>();
+        [field: SerializeField] public MonsterPatternCatalog MonsterPatterns { get; private set; }
+#if UNITY_EDITOR
+        public void SetMonsterPatterns(MonsterPatternCatalog patterns, IReadOnlyDictionary<string, string> assignments)
+        {
+            foreach (var monster in monsters) monster.SetPatternId(assignments[monster.Id]);
+            MonsterPatterns = patterns;
+        }
+#endif
+
         public IReadOnlyList<CombatantDefinition> Characters => Array.AsReadOnly(charactors);
         public IReadOnlyList<CombatantDefinition> Monsters => Array.AsReadOnly(monsters);
         public IReadOnlyList<CombatantLevel> CharacterLevels => Array.AsReadOnly(characterLevels);

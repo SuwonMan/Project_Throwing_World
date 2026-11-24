@@ -10,7 +10,7 @@ public static class StageMapScrollSetup
     private static void Apply()
     {
         Scene scene = SceneManager.GetActiveScene();
-        if (Application.isPlaying || scene.path != "Assets/01.Scenes/StageMapSystem.unity")
+        if (Application.isPlaying || scene.path != "Assets/Scenes/Tests/StageSystem_Test.unity")
         {
             Debug.LogWarning("Open StageMapSystem in Edit Mode first.");
             return;

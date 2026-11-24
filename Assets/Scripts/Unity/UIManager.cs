@@ -11,19 +11,19 @@ namespace ThrowingWorld.Unity
         [SerializeField] private CombatantResourceUI characterResources;
         [SerializeField] private CombatantResourceUI monsterResources;
 
-        private CharacterSkillManager skills;
+        private BattleSessionInitializer session;
         private Rect lastSafeArea;
         private Vector2Int lastScreenSize;
 
-        internal void Bind(Combatant character, Combatant monster, CharacterSkillManager manager,
-            SkillDefinition[] definitions)
+        internal void Bind(Combatant character, Combatant monster, SkillManager manager,
+            SkillDefinition[] definitions, BattleSessionInitializer battleSession)
         {
             if (safeArea == null || characterSkillUI == null || characterResources == null ||
                 monsterResources == null || characterResources == monsterResources)
                 throw new InvalidOperationException("Battle UI needs a Safe Area, character skill UI and two resource panels.");
 
             Unbind();
-            skills = manager;
+            session = battleSession;
             BindResources(characterResources, character);
             BindResources(monsterResources, monster);
             characterSkillUI.Bind(manager, definitions, RequestSkillUse);
@@ -32,14 +32,14 @@ namespace ThrowingWorld.Unity
 
         public SkillUseResult RequestSkillUse(int slotId)
         {
-            var result = skills?.TryUseSkill(slotId, Time.frameCount) ?? SkillUseResult.BattleInactive;
+            var result = session?.TryUseCharacterSkill(slotId) ?? SkillUseResult.BattleInactive;
             if (characterSkillUI != null) characterSkillUI.Refresh();
             return result;
         }
 
         internal void Refresh()
         {
-            if (skills == null) return;
+            if (session == null) return;
             RefreshSafeArea();
             characterSkillUI.FitToWidth(safeArea.rect.width);
             characterSkillUI.Refresh();
@@ -47,7 +47,7 @@ namespace ThrowingWorld.Unity
 
         internal void Unbind()
         {
-            skills = null;
+            session = null;
             if (characterSkillUI != null) characterSkillUI.Unbind();
             UnbindResources(characterResources);
             UnbindResources(monsterResources);

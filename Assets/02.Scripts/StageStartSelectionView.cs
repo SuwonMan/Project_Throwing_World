@@ -9,6 +9,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
 {
     private StageStartSelection selection;
     private readonly Dictionary<(int row, int col), Button> buttons = new Dictionary<(int, int), Button>();
+    private ScrollRect scroll;
     private Image selectionCircle;
     private Sprite[] circleFrames;
     private (int row, int col)? displayedSelection;
@@ -39,6 +40,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
     public event Action NodeCompleted;
     public event Action<int, int> ConfirmationRequested;
     public (int row, int col)? RequestedNode => selection?.Requested;
+    public float MapScrollPosition => scroll.verticalNormalizedPosition;
 
     public void Initialize(Dictionary<(int row, int column), RectTransform> nodes,
         IReadOnlyDictionary<(int row, int col), HashSet<(int row, int col)>> graph = null)
@@ -47,7 +49,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
         var starts = new List<(int, int)>();
         foreach (var key in nodes.Keys) if (key.row == 1) starts.Add(key);
         selection = graph == null ? new StageStartSelection(starts) : new StageStartSelection(graph);
-        var scroll = GetComponentInParent<ScrollRect>();
+        scroll = GetComponentInParent<ScrollRect>();
         if (scroll == null || scroll.transform.parent == null)
             throw new InvalidOperationException("A parent map ScrollRect is required.");
 
@@ -104,6 +106,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
     public void RequestConfirmation()
     {
         if (saveFault || resumePending || selection == null || !selection.TryRequestConfirmation()) return;
+        StopMapScroll();
         Refresh();
         var target = selection.Requested.Value;
         if (saveSession != null)
@@ -160,6 +163,16 @@ public sealed class StageStartSelectionView : MonoBehaviour
         Refresh();
         Debug.Log("스테이지 저장 연결: " + save.FilePath + (resumePending ? " · 재개 확인 대기" : ""), this);
     }
+
+    public void RestoreRunProgress(IReadOnlyDictionary<(int row, int col), HashSet<(int row, int col)>> graph,
+        StageSaveData data)
+    {
+        selection = StageStartSelection.Restore(graph, data);
+        Refresh();
+        scroll.verticalNormalizedPosition = data.mapScrollPosition;
+    }
+
+    public void StopMapScroll() => scroll.StopMovement();
 
     public bool RecordBattleOutcome(bool victory)
     {

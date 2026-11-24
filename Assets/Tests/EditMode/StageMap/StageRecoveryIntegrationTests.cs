@@ -13,7 +13,7 @@ using UnityEngine.UI;
 
 public class StageRecoveryIntegrationTests
 {
-    private const string MapPath = "Assets/01.Scenes/StageMapSystem.unity";
+    private const string MapPath = "Assets/Scenes/Tests/StageSystem_Test.unity";
     private const string BattlePath = "Assets/Scenes/Battle.unity";
     private static Type T(string name) => Type.GetType(name + ", Assembly-CSharp", true);
     private Component View => (Component)UnityEngine.Object.FindFirstObjectByType(T("StageStartSelectionView"));

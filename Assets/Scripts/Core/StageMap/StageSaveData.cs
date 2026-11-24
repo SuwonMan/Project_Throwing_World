@@ -25,6 +25,8 @@ namespace ThrowingWorld.StageMap
     {
         public int version = 1;
         public string stageId;
+        // Normalized vertical map position at the last content entry.
+        public float mapScrollPosition;
         // Legacy snapshots have no runId; they remain single-map saves.
         public string themeId;
         public int layer;
@@ -51,5 +53,12 @@ namespace ThrowingWorld.StageMap
         public bool followUpComplete;
         public bool resultPending;
         public bool abandoned;
+
+        public StageSaveData CopyForProgress()
+        {
+            var copy = (StageSaveData)MemberwiseClone();
+            copy.completed = new List<StageSavedCoordinate>(completed);
+            return copy;
+        }
     }
 }

@@ -15,7 +15,7 @@ public class StageSaveResumeTests
     private static Type Store => Type.GetType("StageSaveSession, Assembly-CSharp", true);
     private static Type View => Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
     private static Type Generator => Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);
-    private const string ScenePath = "Assets/01.Scenes/StageMapSystem.unity";
+    private const string ScenePath = "Assets/Scenes/Tests/StageSystem_Test.unity";
 
     [UnityTest]
     public IEnumerator ReloadPreservesMapAndCompletionThenLocksInterruptedTarget()

@@ -13,7 +13,7 @@ public static class StageMapProgressPreview
             return;
         }
         var views = Object.FindObjectsByType<StageStartSelectionView>(FindObjectsSortMode.None);
-        if (views.Length != 1 || views[0].gameObject.scene.path != "Assets/01.Scenes/StageMapSystem.unity")
+        if (views.Length != 1 || views[0].gameObject.scene.path != "Assets/Scenes/Tests/StageSystem_Test.unity")
         {
             Debug.LogWarning("StageMapSystem의 지도 하나에서만 진행 신호를 시험할 수 있습니다.");
             return;

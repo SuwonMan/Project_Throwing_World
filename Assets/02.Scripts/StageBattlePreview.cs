@@ -221,6 +221,7 @@ public sealed class StageBattlePreview : MonoBehaviour
 
     private void HideMap()
     {
+        map.StopMapScroll();
         hidden.Clear();
         foreach (var root in mapScene.GetRootGameObjects())
             foreach (var component in root.GetComponentsInChildren<Behaviour>(true))

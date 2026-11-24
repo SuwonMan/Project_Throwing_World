@@ -26,7 +26,10 @@ namespace ThrowingWorld.Unity
         public string GetSkillId(int slotId) =>
             skillIds != null && slotId >= 1 && slotId <= skillIds.Length ? skillIds[slotId - 1] : null;
 
-        public string GetSlotError(int slotId, out SkillDefinition definition)
+        public string GetSlotError(int slotId, out SkillDefinition definition) =>
+            GetSlotError(slotId, out definition, validateLane: true);
+
+        private string GetSlotError(int slotId, out SkillDefinition definition, bool validateLane)
         {
             definition = null;
             var id = GetSkillId(slotId);
@@ -39,7 +42,8 @@ namespace ThrowingWorld.Unity
                 return $"{label}: skill was not found in '{catalog.name}'.";
             if (!(definition.MaxCooldownSec >= 0f && definition.MaxCooldownSec < float.PositiveInfinity) ||
                 !(definition.StaminaCost >= 0f && definition.StaminaCost < float.PositiveInfinity) ||
-                definition.LaneId < 1 || definition.LaneId > 3 || string.IsNullOrWhiteSpace(definition.DisplayName))
+                (validateLane && (definition.LaneId < 1 || definition.LaneId > 3)) ||
+                string.IsNullOrWhiteSpace(definition.DisplayName))
                 return $"{label}: invalid display name, lane, cooldown or stamina cost.";
 
             return null;
@@ -54,7 +58,7 @@ namespace ThrowingWorld.Unity
             var errors = new List<string>();
             for (var i = 0; i < definitions.Length; i++)
             {
-                var error = GetSlotError(i + 1, out definitions[i]);
+                var error = GetSlotError(i + 1, out definitions[i], validateLane: false);
                 if (error != null) errors.Add(error);
             }
 

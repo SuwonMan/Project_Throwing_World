@@ -1,0 +1,7 @@
+pool_id,pool_name,required_rarity,is_unique
+POOL_F1_BASE,1층 기본 드랍,1,False
+POOL_F1_BOSS,1층 보스 고유 드랍,1,True
+POOL_F2_BASE,2층 기본 드랍,2,False
+POOL_F2_BOSS,2층 보스 고유 드랍,2,True
+POOL_F3_BASE,3층 기본 드랍,3,False
+POOL_OTHER_UNIQUE,그 외 고유 드랍,0,True

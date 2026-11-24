@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Security.Cryptography;
-using System.Text;
 using ThrowingWorld.StageMap;
+using ThrowingWorld.Unity;
 using UnityEngine;
 
 /// <summary>Stage-only checkpoint. Keeps the previous verified checkpoint for interrupted writes.</summary>
@@ -22,7 +21,6 @@ public sealed class StageSaveSession
             return Path.Combine(Application.persistentDataPath, "StageProgress");
         }
     }
-    [Serializable] private sealed class Envelope { public string payload; public string sha256; }
     public string FilePath { get; }
     public StageSaveData Data { get; private set; }
 
@@ -33,39 +31,27 @@ public sealed class StageSaveSession
     public bool RecoveredBackup { get; private set; }
     public StageSaveData CopyData() => JsonUtility.FromJson<StageSaveData>(JsonUtility.ToJson(Data));
 
-    private StageSaveData Read(string path)
+    private AtomicCheckpoint<StageSaveData> FileStore => new(FilePath, Validate);
+
+    private void Validate(StageSaveData data)
     {
-        var envelope = JsonUtility.FromJson<Envelope>(File.ReadAllText(path, Encoding.UTF8));
-        if (envelope == null || string.IsNullOrEmpty(envelope.payload) || envelope.sha256 != Hash(envelope.payload))
-            throw new InvalidDataException("Stage save checksum mismatch.");
-        var data = JsonUtility.FromJson<StageSaveData>(envelope.payload);
         if (data == null || data.version != 1 || string.IsNullOrEmpty(data.stageId))
             throw new InvalidDataException("Unsupported or incomplete stage save.");
         StageResumeRules.Validate(data);
         StageRunProgress.Validate(data);
         ValidateSnapshot?.Invoke(data);
-        return data;
     }
 
     public StageSaveData Load()
     {
         Data = null; LoadedExisting = false; RecoveredBackup = false;
-        Exception primaryError = null;
-        if (File.Exists(FilePath))
-        {
-            try { Data = Read(FilePath); }
-            catch (Exception error) { primaryError = error; }
-        }
-        if (Data == null && File.Exists(FilePath + ".bak"))
-        {
-            Data = Read(FilePath + ".bak");
-            RecoveredBackup = true;
+        Data = FileStore.Load(out bool recovered);
+        RecoveredBackup = recovered;
+        if (RecoveredBackup)
             Debug.LogWarning("스테이지 저장 복구: 직전 정상 저장을 사용합니다. " + FilePath);
-        }
         if (Data == null)
         {
-            if (primaryError != null) throw primaryError;
-            if (File.Exists(FilePath + ".tmp") || File.Exists(FilePath + ".abandoned"))
+            if (File.Exists(FilePath + ".abandoned"))
                 throw new IOException("No verified stage checkpoint is available.");
             return null;
         }
@@ -84,33 +70,7 @@ public sealed class StageSaveSession
 
     public void Save(StageSaveData candidate)
     {
-        string payload = JsonUtility.ToJson(candidate);
-        string json = JsonUtility.ToJson(new Envelope { payload = payload, sha256 = Hash(payload) });
-        Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
-        byte[] bytes = Encoding.UTF8.GetBytes(json);
-        string temporary = FilePath + ".tmp";
-        using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
-        {
-            stream.Write(bytes, 0, bytes.Length);
-            stream.Flush(true);
-        }
-        try
-        {
-            if (File.Exists(FilePath))
-            {
-                bool validPrimary = false;
-                try { Read(FilePath); validPrimary = true; } catch (InvalidDataException) { } catch (ArgumentException) { }
-                File.Replace(temporary, FilePath, validPrimary ? FilePath + ".bak" : null);
-            }
-            else File.Move(temporary, FilePath);
-        }
-        catch (IOException)
-        {
-            // A platform may report an error after replacement. Accept only the exact committed payload.
-            bool committed = false;
-            try { committed = JsonUtility.ToJson(Read(FilePath)) == payload; } catch (Exception) { }
-            if (!committed) throw;
-        }
+        FileStore.Save(candidate);
         Data = candidate;
     }
 
@@ -134,9 +94,4 @@ public sealed class StageSaveSession
         Save(candidate);
     }
 
-    private static string Hash(string payload)
-    {
-        using (var hash = SHA256.Create())
-            return Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(payload)));
-    }
 }
