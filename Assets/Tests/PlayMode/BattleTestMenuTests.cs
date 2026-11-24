@@ -19,7 +19,7 @@ namespace ThrowingWorld.Tests
             var source = UnityEditor.AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>(
                 "Assets/Data/Generated/SampleCharacterSkillLoadout.asset");
             var original = UnityEditor.EditorJsonUtility.ToJson(source);
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/BattleTest.unity",
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Tests/BattleTest.unity",
                 new LoadSceneParameters(LoadSceneMode.Single));
             var menu = Object.FindFirstObjectByType<BattleTestMenu>();
             var fields = menu.GetComponentsInChildren<Dropdown>(true).ToDictionary(d => d.name);
@@ -58,9 +58,9 @@ namespace ThrowingWorld.Tests
         [UnityTest]
         public IEnumerator ChangingDropdownsReplacesCombatantsAndRebindsSkillUI()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/BattleTest.unity",
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Tests/BattleTest.unity",
                 new LoadSceneParameters(LoadSceneMode.Single));
-            var overlay = SceneManager.GetSceneByPath("Assets/Scenes/BattleTest.unity");
+            var overlay = SceneManager.GetSceneByPath("Assets/Scenes/Tests/BattleTest.unity");
             Assert.That(overlay.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<BattleSessionInitializer>(true)), Is.Empty);
             var timeout = Time.realtimeSinceStartup + 10f;
             var menu = Object.FindFirstObjectByType<BattleTestMenu>();

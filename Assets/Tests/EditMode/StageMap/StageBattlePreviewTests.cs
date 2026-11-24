@@ -28,7 +28,7 @@ public class StageBattlePreviewTests
 
     private void OpenMap()
     {
-        var scene = EditorSceneManager.OpenScene("Assets/01.Scenes/StageSystem_Test.unity", OpenSceneMode.Single);
+        var scene = EditorSceneManager.OpenScene("Assets/Scenes/Tests/StageSystem_Test.unity", OpenSceneMode.Single);
         var type = Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);
         var generator = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren(type)).Single();
         type.GetField("_saveProgress", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(generator, false);
@@ -45,9 +45,13 @@ public class StageBattlePreviewTests
         var preview = (Component)UnityEngine.Object.FindFirstObjectByType(PreviewType);
         var view = preview.GetComponent(ViewType);
         var mapCanvas = view.GetComponentInParent<Canvas>();
+        var scroll = view.GetComponentInParent<ScrollRect>();
+        scroll.verticalNormalizedPosition = .14f;
+        float entryScroll = scroll.verticalNormalizedPosition;
         var nodeNames = view.GetComponentsInChildren<Button>().Select(button => button.name).OrderBy(name => name).ToArray();
         ViewType.GetMethod("SelectNode").Invoke(view, new object[] { 1, 4 });
         ViewType.GetMethod("RequestConfirmation").Invoke(view, null);
+        scroll.velocity = new Vector2(0f, 1000f);
         Assert.That(Call(preview, "SimulateEntrySaved"), Is.True);
         Assert.That(Call(preview, "SimulateEntrySaved"), Is.False);
         yield return WaitFor(() => Read(preview, "BattleReady"));
@@ -87,6 +91,7 @@ public class StageBattlePreviewTests
         move.onClick.Invoke();
         yield return WaitFor(() => !Read(preview, "IsBusy"));
         Assert.That(mapCanvas.enabled, Is.True);
+        Assert.That(scroll.verticalNormalizedPosition, Is.EqualTo(entryScroll).Within(.001f));
         Assert.That(SceneManager.GetSceneByPath("Assets/Scenes/Battle.unity").isLoaded, Is.False);
         CollectionAssert.AreEqual(nodeNames, view.GetComponentsInChildren<Button>().Select(button => button.name).OrderBy(name => name).ToArray());
         Assert.That(view.GetComponentsInChildren<Image>().Count(image => image.name == "CompletedCircle"), Is.EqualTo(1));

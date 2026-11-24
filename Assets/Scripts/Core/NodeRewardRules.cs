@@ -56,6 +56,17 @@ namespace ThrowingWorld.Core
         public int floor, nodeType, gold, nextGroup;
         public float hp;
         public List<RewardGroup> groups = new List<RewardGroup>();
+
+        // 팝업에서 고른 값이 저장 성공 전에 원래 체크포인트를 바꾸지 않도록 복사합니다.
+        public NodeReward Copy()
+        {
+            var copy = (NodeReward)MemberwiseClone();
+            copy.groups = groups.ConvertAll(group => new RewardGroup {
+                rule = group.rule, fallback = group.fallback, choices = new List<string>(group.choices),
+                selected = group.selected, replaceSlot = group.replaceSlot
+            });
+            return copy;
+        }
     }
 
     // 게임을 시작해서 끝낼 때까지 한 차례의 플레이를 ‘런’이라고 합니다. 이 객체에 한 런의 보상 진행 상황을 모읍니다.

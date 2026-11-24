@@ -15,7 +15,7 @@ namespace ThrowingWorld.Editor
 {
     public static class RewardTestSceneSetup
     {
-        private const string Path = "Assets/Scenes/RewardTestRoom.unity";
+        private const string Path = RunTestSceneSetup.TestFolder + "RewardTestRoom.unity";
 
         [InitializeOnLoadMethod]
         private static void RegisterBattleLauncher()
@@ -102,12 +102,7 @@ namespace ThrowingWorld.Editor
             RewardCatalogImporter.Import();
             var catalog = AssetDatabase.LoadAssetAtPath<RewardCatalog>("Assets/Data/RewardCatalog.asset");
             ImportArtwork(catalog);
-            catalog.startingLoadout = AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>("Assets/Data/Generated/SampleCharacterSkillLoadout.asset");
-            catalog.projectiles = AssetDatabase.LoadAssetAtPath<ProjectileCatalog>("Assets/Data/Generated/ProjectileCatalog.asset");
-            if (catalog.startingLoadout == null || catalog.projectiles == null)
-                throw new InvalidOperationException("Missing starting skill loadout or projectile catalog.");
-            EditorUtility.SetDirty(catalog);
-            AssetDatabase.SaveAssets();
+            RunTestSceneSetup.EnsureTestFolder();
             if (!File.Exists(Path))
             {
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -127,7 +122,18 @@ namespace ThrowingWorld.Editor
                     AssetDatabase.LoadAssetAtPath<RewardCatalog>("Assets/Data/RewardCatalog.asset");
                 if (!EditorSceneManager.SaveScene(scene, Path)) throw new IOException("테스트 씬을 저장하지 못했습니다.");
             }
-            else EditorSceneManager.OpenScene(Path);
+            else
+            {
+                var scene = EditorSceneManager.OpenScene(Path);
+                var room = scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<RewardTestRoom>(true))
+                    .FirstOrDefault(component => component != null);
+                if (room != null && room.catalog != catalog)
+                {
+                    room.catalog = catalog;
+                    EditorSceneManager.MarkSceneDirty(scene);
+                    if (!EditorSceneManager.SaveScene(scene)) throw new IOException("테스트 씬을 저장하지 못했습니다.");
+                }
+            }
             EditorApplication.isPlaying = true;
         }
     }

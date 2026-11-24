@@ -26,7 +26,7 @@ namespace ThrowingWorld.Core
             remaining = nextInterval();
         }
 
-        public void Tick(double seconds, Combatant owner, CharacterSkillManager skills, Func<int, bool> tryUse)
+        public void Tick(double seconds, Combatant owner, SkillManager skills, Func<int, bool> tryUse)
         {
             var ratio = owner.CurrentStamina / owner.MaxStamina;
             if (Recovering)
@@ -67,7 +67,7 @@ namespace ThrowingWorld.Core
             if (!Recovering) remaining = nextInterval();
         }
 
-        private double Weight(int index, CharacterSkillManager skills) =>
+        private double Weight(int index, SkillManager skills) =>
             skills.IsInputReady(index + 1) ? Math.Max(0f, LastSuccess < 0 ? initial[index] : transitions[LastSuccess, index]) : 0d;
     }
 }

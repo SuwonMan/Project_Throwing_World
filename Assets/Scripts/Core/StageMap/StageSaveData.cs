@@ -20,6 +20,8 @@ namespace ThrowingWorld.StageMap
     {
         public int version = 1;
         public string stageId;
+        // Normalized vertical map position at the last content entry. Zero is the map's initial bottom position.
+        public float mapScrollPosition;
         // The current test generator does not select a theme or layer yet. Do not invent them.
         public string themeId;
         public int layer;
@@ -36,5 +38,12 @@ namespace ThrowingWorld.StageMap
         public bool followUpComplete;
         public bool resultPending;
         public bool abandoned;
+
+        public StageSaveData CopyForProgress()
+        {
+            var copy = (StageSaveData)MemberwiseClone();
+            copy.completed = new List<StageSavedCoordinate>(completed);
+            return copy;
+        }
     }
 }

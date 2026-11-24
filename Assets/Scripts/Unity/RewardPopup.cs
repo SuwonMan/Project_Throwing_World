@@ -41,6 +41,7 @@ namespace ThrowingWorld.Unity
         // 저장 성공 후에만 다음 화면을 그립니다. 실패하면 같은 결과로 다시 시도할 수 있습니다.
         private void Apply(Action change)
         {
+            if (!gameObject.activeInHierarchy) return;
             try { change(); }
             catch (System.IO.IOException e) { Debug.LogException(e); }
             catch (UnauthorizedAccessException e) { Debug.LogException(e); }

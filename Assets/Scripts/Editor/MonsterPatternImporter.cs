@@ -128,8 +128,8 @@ namespace ThrowingWorld.Editor
                     var skill = Cell(fields, 3);
                     var context = $"{path}:{line} slot [{id}/{slot}/{skill}]";
                     if (!patterns.TryGetValue(id, out var data)) throw new FormatException($"{context}: unknown pattern.");
-                    if (slot == "" || data.Slots.Any(s => s.SlotId == slot || s.SkillId == skill))
-                        throw new FormatException($"{context}: empty slot or duplicate slot_id/skill_id.");
+                    if (slot == "" || data.Slots.Any(s => s.SlotId == slot))
+                        throw new FormatException($"{context}: empty slot or duplicate slot_id.");
                     if (!skills.TryGetSkill(skill, out var definition))
                         throw new FormatException($"{context}: missing skill definition.");
                     if (!projectiles.TryGetProjectile(definition.ProjectileId, out _))

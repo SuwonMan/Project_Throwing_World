@@ -10,11 +10,11 @@ namespace ThrowingWorld.Unity
         [SerializeField] private SkillResourceCatalog skillResourceCatalog;
 
         private RectTransform group;
-        private CharacterSkillManager skills;
+        private SkillManager skills;
         private BattleSkillButton[] buttons;
         private Func<int, SkillUseResult> requestSkill;
 
-        internal void Bind(CharacterSkillManager manager, SkillDefinition[] definitions,
+        internal void Bind(SkillManager manager, SkillDefinition[] definitions,
             Func<int, SkillUseResult> request)
         {
             group = (RectTransform)transform;

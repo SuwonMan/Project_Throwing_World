@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using ThrowingWorld.Core;
+using ThrowingWorld.StageMap;
+using UnityEngine;
+
+namespace ThrowingWorld.Unity
+{
+    public sealed class RunSaveStore
+    {
+#if UNITY_EDITOR
+        public static string TestDirectoryOverride;
+#endif
+        private readonly string directory;
+        private readonly Func<StageSaveData, StageStartSelection> restoreStage;
+
+        public RunSaveStore(Func<StageSaveData, StageStartSelection> restoreStage)
+        {
+            this.restoreStage = restoreStage;
+            directory = Path.Combine(Application.persistentDataPath, "RunProgress");
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(TestDirectoryOverride)) directory = TestDirectoryOverride;
+#endif
+        }
+
+        public void Save(RunCheckpoint checkpoint) => ForRun(checkpoint.runId).Save(checkpoint);
+
+        public RunCheckpoint Load(string runId)
+        {
+            var checkpoint = ForRun(runId).Load(out bool recovered);
+            if (recovered) Debug.LogWarning($"런 저장 복구: {runId}의 직전 정상 체크포인트를 사용합니다.");
+            return checkpoint;
+        }
+
+        public RunCheckpoint LoadLatest() => LoadLatest(out _);
+
+        public RunCheckpoint LoadLatest(out bool quarantined)
+        {
+            quarantined = false;
+            string[] paths;
+            try { paths = Directory.GetFiles(directory, "*.json*"); }
+            catch (DirectoryNotFoundException) { return null; }
+
+            // RunTest has one resumable slot. The checkpoint files themselves are the index,
+            // so a crash between initial save and opening the map cannot orphan a run.
+            var files = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+            foreach (string file in paths)
+            {
+                string name = Path.GetFileName(file);
+                int suffix = name.IndexOf(".json", StringComparison.Ordinal);
+                if (suffix < 0 || !Guid.TryParseExact(name.Substring(0, suffix), "N", out _) ||
+                    (name.Substring(suffix) is not (".json" or ".json.bak"))) continue;
+                string runId = name.Substring(0, suffix);
+                var stamp = File.GetLastWriteTimeUtc(file);
+                if (!files.TryGetValue(runId, out var previous) || stamp > previous)
+                    files[runId] = stamp;
+            }
+
+            foreach (var candidate in files.OrderByDescending(file => file.Value)
+                         .ThenByDescending(file => file.Key, StringComparer.Ordinal))
+            {
+                RunCheckpoint checkpoint;
+                try { checkpoint = Load(candidate.Key); }
+                catch (Exception error) when (AtomicCheckpoint<RunCheckpoint>.IsInvalid(error))
+                {
+                    Quarantine(candidate.Key);
+                    quarantined = true;
+                    Debug.LogWarning($"손상된 런 저장을 격리했습니다: {candidate.Key}");
+                    continue;
+                }
+                if (checkpoint != null) return checkpoint;
+            }
+
+            return null;
+        }
+
+        private void Quarantine(string runId)
+        {
+            string destination = Path.Combine(directory, "Corrupt", runId + "_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(destination);
+            foreach (string suffix in new[] { ".json", ".json.bak", ".json.tmp" })
+            {
+                string file = runId + suffix;
+                try { File.Move(Path.Combine(directory, file), Path.Combine(destination, file)); }
+                catch (FileNotFoundException) { }
+            }
+        }
+
+        private AtomicCheckpoint<RunCheckpoint> ForRun(string runId)
+        {
+            if (!Guid.TryParseExact(runId, "N", out _)) throw new ArgumentException("Invalid run ID.", nameof(runId));
+            return new AtomicCheckpoint<RunCheckpoint>(Path.Combine(directory, runId + ".json"), candidate =>
+            {
+                RunProgress.Validate(candidate, restoreStage);
+                if (candidate.runId != runId) throw new InvalidDataException("Checkpoint belongs to a different run.");
+            });
+        }
+    }
+}

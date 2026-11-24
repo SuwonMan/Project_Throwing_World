@@ -28,7 +28,7 @@ namespace ThrowingWorld.Tests
             var random = new FixedRandom { Roll = first };
             var rules = pattern.CreateDecisions(random);
             var owner = new Combatant("test", 1, 1, 10, 0);
-            var skills = new CharacterSkillManager(owner, pattern.Slots.Select(s => new SkillSlotSettings(0, 0)).ToArray());
+            var skills = new SkillManager(owner, pattern.Slots.Select(s => new SkillSlotSettings(0, 0)).ToArray());
             skills.StartBattle(0);
             var interval = pattern.MinSelectionIntervalFrames / 30d;
             rules.Tick(interval / 2, owner, skills, _ => throw new AssertionException("Early selection"));
@@ -47,7 +47,7 @@ namespace ThrowingWorld.Tests
                 .Patterns.Single(p => p.Id == "pat_gob_a");
             var rules = pattern.CreateDecisions(new FixedRandom { ChooseMaximum = maximum });
             var owner = new Combatant("test", 1, 1, 10, 1);
-            var skills = new CharacterSkillManager(owner, new[] { new SkillSlotSettings(0, 0) });
+            var skills = new SkillManager(owner, new[] { new SkillSlotSettings(0, 0) });
             skills.StartBattle(0);
             bool Unexpected(int _) => throw new AssertionException("Early selection");
             rules.Tick((frames - 1) / 30d, owner, skills, Unexpected);
@@ -66,7 +66,7 @@ namespace ThrowingWorld.Tests
         public void FailedSelectionWaitsAndRecoveryExitStartsAFullInterval()
         {
             var owner = new Combatant("test", 1, 1, 10, 1);
-            var skills = new CharacterSkillManager(owner, new[] { new SkillSlotSettings(8, 1), new SkillSlotSettings(11, 1) });
+            var skills = new SkillManager(owner, new[] { new SkillSlotSettings(8, 1), new SkillSlotSettings(11, 1) });
             skills.StartBattle(0);
             var rules = new MonsterSkillPattern(new[] { 1f, 1f }, new float[,] { { 0, 1 }, { 1, 0 } },
                 0.2f, 0.4f, () => 1, () => 0);

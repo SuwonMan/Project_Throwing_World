@@ -23,7 +23,7 @@ namespace ThrowingWorld.Unity
             bar.rectTransform.localScale = new Vector3(fraction, 1, 1);
         }
 
-        internal void ShowDamage(float amount, BattleSessionInitializer session)
+        internal void ShowDamage(float amount, BattleManager session)
         {
             int count = 0;
             foreach (Transform child in transform.parent)
@@ -35,7 +35,7 @@ namespace ThrowingWorld.Unity
             StartCoroutine(Animate(session, 2.3f + count * heightSpacing));
         }
 
-        private IEnumerator Animate(BattleSessionInitializer session, float height)
+        private IEnumerator Animate(BattleManager session, float height)
         {
             float elapsed = 0f;
             while (elapsed < duration)

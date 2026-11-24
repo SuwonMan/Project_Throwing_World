@@ -80,6 +80,9 @@ namespace ThrowingWorld.Editor
             // 처음에는 설정 파일을 만들고, 다음부터는 같은 파일의 내용만 갱신해 다른 곳에서 연결한 참조를 유지합니다.
             bool create = catalog == null;
             if (create) catalog = ScriptableObject.CreateInstance<RewardCatalog>();
+            catalog.startingLoadout = AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>("Assets/Data/Generated/SampleCharacterSkillLoadout.asset");
+            catalog.projectiles = AssetDatabase.LoadAssetAtPath<ProjectileCatalog>("Assets/Data/Generated/ProjectileCatalog.asset");
+            catalog.skillArt = AssetDatabase.LoadAssetAtPath<SkillResourceCatalog>("Assets/Data/Generated/SkillResourceCatalog.asset");
             catalog.gold = gold;
             catalog.weapons = rules;
             catalog.entries = entries;

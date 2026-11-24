@@ -1,1 +1,1 @@
-{"name":"ThrowingWorld.Core","noEngineReferences":true}
+{"name":"ThrowingWorld.Core","references":["ThrowingWorld.StageMap.Core"],"noEngineReferences":true}

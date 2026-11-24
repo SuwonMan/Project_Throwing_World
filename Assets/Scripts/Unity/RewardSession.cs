@@ -10,6 +10,15 @@ namespace ThrowingWorld.Unity
     public sealed class RewardSession
     {
         private readonly string path;
+        private readonly Func<RewardRun, bool> saveCheckpoint;
+
+        // 통합 런에서는 별도의 보상 파일 대신 현재 노드의 체크포인트에 씁니다.
+        internal RewardSession(RewardCatalog catalog, RewardRun snapshot, Func<RewardRun, bool> saveCheckpoint)
+        {
+            this.catalog = catalog;
+            this.saveCheckpoint = saveCheckpoint;
+            saved = snapshot;
+        }
         private readonly RewardCatalog catalog;
         private readonly System.Random random = new System.Random();
         private RewardRun saved;
@@ -146,6 +155,13 @@ namespace ThrowingWorld.Unity
         // 새 상태를 임시 파일에 끝까지 쓴 다음 세션 파일로 교체합니다. 쓰기에 성공한 뒤에 메모리의 저장 상태(saved)도 갱신합니다.
         private void Persist(RewardRun next)
         {
+            if (saveCheckpoint != null)
+            {
+                retry = next;
+                if (saveCheckpoint(next)) saved = next;
+                retry = null;
+                return;
+            }
             retry = next;
             string temp = path + ".tmp";
             byte[] bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(next));

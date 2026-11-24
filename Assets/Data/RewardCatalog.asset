@@ -1,0 +1,287 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df6ab966f249a5143bb6f9caddd1b98b, type: 3}
+  m_Name: RewardCatalog
+  m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.RewardCatalog
+  skillArt: {fileID: 11400000, guid: 013eac8e3f8c19941ad5bcdaceb6d4bf, type: 2}
+  startingLoadout: {fileID: 11400000, guid: 486cc5b005dbe1845a60084020286339, type: 2}
+  projectiles: {fileID: 11400000, guid: b6b7a61cdb6865b4184007512cde956b, type: 2}
+  gold:
+  - id: GD_F1_NORMAL
+    sequenceType: battle_normal
+    floor: 1
+    amount: 10
+    variance: 5
+  - id: GD_F1_EVENT_EARN
+    sequenceType: event
+    floor: 1
+    amount: 20
+    variance: 5
+  - id: GD_F1_EVENT_SPENT
+    sequenceType: event
+    floor: 1
+    amount: -10
+    variance: 5
+  - id: GD_F1_EVENT_ELITE
+    sequenceType: battle_event
+    floor: 1
+    amount: 20
+    variance: 10
+  - id: GD_F1_BOSS
+    sequenceType: battle_boss
+    floor: 1
+    amount: 30
+    variance: 15
+  - id: GD_F2_NORMAL
+    sequenceType: battle_normal
+    floor: 2
+    amount: 15
+    variance: 8
+  - id: GD_F2_EVENT_EARN
+    sequenceType: event
+    floor: 2
+    amount: 30
+    variance: 7
+  - id: GD_F2_EVENT_SPENT
+    sequenceType: event
+    floor: 2
+    amount: -15
+    variance: 8
+  - id: GD_F2_EVENT_ELITE
+    sequenceType: battle_event
+    floor: 2
+    amount: 30
+    variance: 15
+  - id: GD_F2_BOSS
+    sequenceType: battle_boss
+    floor: 2
+    amount: 45
+    variance: 23
+  - id: GD_F3_NORMAL
+    sequenceType: battle_normal
+    floor: 3
+    amount: 20
+    variance: 10
+  - id: GD_F3_EVENT_EARN
+    sequenceType: event
+    floor: 3
+    amount: 40
+    variance: 10
+  - id: GD_F3_EVENT_SPENT
+    sequenceType: event
+    floor: 3
+    amount: -20
+    variance: 10
+  - id: GD_F3_EVENT_ELITE
+    sequenceType: battle_event
+    floor: 3
+    amount: 40
+    variance: 20
+  - id: GD_F3_BOSS
+    sequenceType: battle_boss
+    floor: 3
+    amount: 0
+    variance: 0
+  weapons:
+  - id: DR_F1_M1_BASE
+    pool: POOL_F1_BASE
+    fallback: SK_CARROT
+    floor: 1
+    nodeType: 1
+    order: 1
+    choices: 1
+    repeatable: 1
+  - id: DR_F1_M2_BASE
+    pool: POOL_F1_BASE
+    fallback: SK_CARROT
+    floor: 1
+    nodeType: 2
+    order: 1
+    choices: 1
+    repeatable: 1
+  - id: DR_F1_M3_BASE
+    pool: POOL_F1_BASE
+    fallback: SK_CARROT
+    floor: 1
+    nodeType: 3
+    order: 1
+    choices: 1
+    repeatable: 1
+  - id: DR_F1_M3_UNIQUE
+    pool: POOL_F1_BOSS
+    fallback: SK_CARROT
+    floor: 1
+    nodeType: 3
+    order: 2
+    choices: 1
+    repeatable: 0
+  - id: DR_F2_M1_BASE
+    pool: POOL_F2_BASE
+    fallback: SK_CARROT
+    floor: 2
+    nodeType: 1
+    order: 1
+    choices: 1
+    repeatable: 1
+  - id: DR_F2_M2_BASE
+    pool: POOL_F2_BASE
+    fallback: SK_CARROT
+    floor: 2
+    nodeType: 2
+    order: 1
+    choices: 1
+    repeatable: 1
+  - id: DR_F2_M3_BASE
+    pool: POOL_F2_BASE
+    fallback: SK_CARROT
+    floor: 2
+    nodeType: 3
+    order: 1
+    choices: 1
+    repeatable: 1
+  - id: DR_F2_M3_UNIQUE
+    pool: POOL_F2_BOSS
+    fallback: SK_CARROT
+    floor: 2
+    nodeType: 3
+    order: 2
+    choices: 1
+    repeatable: 0
+  - id: DR_F3_M1_BASE
+    pool: POOL_F3_BASE
+    fallback: SK_CARROT
+    floor: 3
+    nodeType: 1
+    order: 1
+    choices: 1
+    repeatable: 1
+  - id: DR_F3_M2_BASE
+    pool: POOL_F3_BASE
+    fallback: SK_CARROT
+    floor: 3
+    nodeType: 2
+    order: 1
+    choices: 1
+    repeatable: 1
+  entries:
+  - pool: POOL_F1_BASE
+    skill: SK_CARROT
+    displayName: 당근
+    weight: 1
+    attack: 10
+    durability: 10
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_RADISH
+    displayName: 무
+    weight: 1
+    attack: 5
+    durability: 20
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_POTATO
+    displayName: 감자
+    weight: 1
+    attack: 20
+    durability: 5
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_SWEETPOTATO
+    displayName: 고구마
+    weight: 1
+    attack: 20
+    durability: 20
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_REDCARROT
+    displayName: 빨간당근
+    weight: 1
+    attack: 5
+    durability: 5
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_FRYINGPAN
+    displayName: 후라이팬
+    weight: 1
+    attack: 10
+    durability: 10
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_COOKINGPOT
+    displayName: 냄비
+    weight: 1
+    attack: 5
+    durability: 20
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_CASTIRONPAN
+    displayName: 무쇠팬
+    weight: 1
+    attack: 20
+    durability: 5
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_STOCKPOT
+    displayName: 대형솥
+    weight: 1
+    attack: 20
+    durability: 20
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_POTLID
+    displayName: 냄비뚜껑
+    weight: 1
+    attack: 5
+    durability: 5
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_WOODLOG
+    displayName: 통나무
+    weight: 1
+    attack: 10
+    durability: 10
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_SHRUB
+    displayName: 관목
+    weight: 1
+    attack: 5
+    durability: 20
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_SPIKEDLOG
+    displayName: 가시박힌 통나무
+    weight: 1
+    attack: 20
+    durability: 5
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_TREE
+    displayName: 나무
+    weight: 1
+    attack: 20
+    durability: 20
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_BRANCH
+    displayName: 나뭇가지
+    weight: 1
+    attack: 5
+    durability: 5
+    needsUnlock: 0
+  - pool: POOL_F1_BASE
+    skill: SK_HOLYRADISH
+    displayName: 성스러운 순무
+    weight: 1
+    attack: 22
+    durability: 22
+    needsUnlock: 1
