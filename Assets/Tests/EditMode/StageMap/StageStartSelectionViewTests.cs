@@ -12,7 +12,7 @@ public class StageStartSelectionViewTests
     [Test]
     public void ActualD2SceneCreatesSelectionControlsAndDispatchesOnlyOneRequest()
     {
-        var scene = EditorSceneManager.OpenScene("Assets/01.Scenes/StageSystem_Test.unity", OpenSceneMode.Additive);
+        var scene = EditorSceneManager.OpenScene("Assets/Scenes/Tests/StageSystem_Test.unity", OpenSceneMode.Additive);
         try
         {
             var generatorType = Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -28,7 +28,8 @@ namespace ThrowingWorld.Unity
         internal float Remaining => ArrivalTime - ElapsedTime;
         private SpriteRenderer visual;
 
-        public BattleSessionInitializer Session { get; private set; }
+        public BattleSessionInitializer Session => manager?.Initializer;
+        private BattleManager manager;
         public CombatantView Owner { get; private set; }
         public CombatantView Target { get; private set; }
         public SkillDefinition Skill { get; private set; }
@@ -44,20 +45,20 @@ namespace ThrowingWorld.Unity
         public Vector2 EndPoint { get; private set; }
         public bool HasHit { get; private set; }
 
-        internal static BattleProjectile Prepare(BattleSessionInitializer session, CombatantView owner,
+        internal static BattleProjectile Prepare(BattleManager session, CombatantView owner,
             CombatantView target, BoxCollider2D targetHitbox, SkillDefinition skill, ProjectileDefinition definition,
             Sprite sprite, float size, Vector2 start, Vector2 end, float height)
         {
-            var projectile = Instantiate(session.ProjectilePrefab);
+            var projectile = Instantiate(session.Initializer.ProjectilePrefab);
             var root = projectile.gameObject;
             root.SetActive(false);
-            SceneManager.MoveGameObjectToScene(root, session.gameObject.scene);
+            SceneManager.MoveGameObjectToScene(root, session.Initializer.gameObject.scene);
 
             var circle = root.GetComponent<CircleCollider2D>();
             circle.radius = Radius;
             circle.isTrigger = true;
             projectile.Sequence = session.NextSequence();
-            projectile.Session = session;
+            projectile.manager = session;
             projectile.Owner = owner;
             projectile.Target = target;
             projectile.Skill = skill;
@@ -144,7 +145,7 @@ namespace ThrowingWorld.Unity
             while (elapsed < destroyTime)
             {
                 yield return null;
-                if (Session.EffectsPaused) continue;
+                if (manager.EffectsPaused) continue;
                 elapsed += Time.deltaTime;
                 var color = visual.color;
                 color.a = Mathf.Clamp01(1f - elapsed / destroyTime);
@@ -204,7 +205,7 @@ namespace ThrowingWorld.Unity
         {
             inFlight = false;
             gameObject.SetActive(false);
-            Session.FinishProjectile(this, contact);
+            manager.FinishProjectile(this, contact);
         }
     }
 }

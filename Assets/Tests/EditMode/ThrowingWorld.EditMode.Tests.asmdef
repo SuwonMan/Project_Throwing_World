@@ -1,1 +1,1 @@
-{"name":"ThrowingWorld.EditMode.Tests","references":["ThrowingWorld.Core","ThrowingWorld.Unity","ThrowingWorld.Editor","Unity.2D.Sprite.Editor"],"includePlatforms":["Editor"],"optionalUnityReferences":["TestAssemblies"]}
+{"name":"ThrowingWorld.EditMode.Tests","references":["ThrowingWorld.Core","ThrowingWorld.StageMap.Core","ThrowingWorld.Unity","ThrowingWorld.Editor","Unity.2D.Sprite.Editor"],"includePlatforms":["Editor"],"optionalUnityReferences":["TestAssemblies"]}
