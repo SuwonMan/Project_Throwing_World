@@ -65,8 +65,7 @@ namespace ThrowingWorld.Editor
             view.ResultDisplayed+=Display; view.InteractionRequested+=Interact;
             if(view.CurrentEventId!=null && view.CurrentResultId==null) DisplayChoiceCosts(view.CurrentEventId);
         }
-        private static bool IsWeapon(EventResultPresentation r) => r.sequenceType.Replace(" ","")=="무기획득";
-        private static string GoldKind(EventResultPresentation r) => outcomes[r.scriptId][4].Trim();
+        private static string GoldKind(EventResult r) => outcomes[r.scriptId][4].Trim();
         private static GoldRule Rule(string kind) =>
             string.IsNullOrEmpty(kind) ? null : catalog.Find(Floor,EventRewardRules.EventNodeType,EventRewardRules.GoldRuleId(Floor,kind));
         private static void DisplayChoiceCosts(string id)
@@ -107,7 +106,7 @@ namespace ThrowingWorld.Editor
             for(int i=0;i<choiceCosts.Length;i++)
                 view.SetChoiceAvailable(i,choiceCosts[i]==null || (long)Gold+choiceCosts[i].Value>=0);
         }
-        private static GoldRule ResultRule(EventResultPresentation r,string kind)
+        private static GoldRule ResultRule(EventResult r,string kind)
         {
             var rule=Rule(kind);
             return rule!=null && rolledFloor==Floor && rolledCosts.TryGetValue(r.scriptId,out int amount) ? EventRewardRules.Fixed(rule,amount) : rule;
@@ -119,7 +118,7 @@ namespace ThrowingWorld.Editor
             session=new RewardSession(guid,catalog,()=>run);
         }
         private static RewardRun NewRun() => new RewardRun { capacity=25,gold=Gold,hp=100,weapons=new List<string> { "SK_CARROT" } };
-        private static void Display(string id,EventResultPresentation result)
+        private static void Display(string id,EventResult result)
         {
             if(overlay!=null) overlay.SetActive(false);
             DeleteOwnedReward();
@@ -131,16 +130,16 @@ namespace ThrowingWorld.Editor
             {
                 var parts=new List<string>();
                 // 전투 결과의 골드(ELITE)는 전투 승리 후 지급이므로 여기서 뽑지 않습니다.
-                string kind=result.sequenceType=="전투" ? null : GoldKind(result);
-                if(!string.IsNullOrEmpty(kind) || IsWeapon(result))
+                string kind=result.IsBattle ? null : GoldKind(result);
+                if(!string.IsNullOrEmpty(kind) || result.IsWeapon)
                 {
                     var run=NewRun();
                     try
                     {
-                        var reward=EventRewardRules.Roll(run,"event-preview",Floor,ResultRule(result,kind),IsWeapon(result),catalog.weapons,catalog.entries,random);
+                        var reward=EventRewardRules.Roll(run,"event-preview",Floor,ResultRule(result,kind),result.IsWeapon,catalog.weapons,catalog.entries,random);
                         StartSession(run);
                         if(reward.gold!=0) parts.Add($"골드 {reward.gold:+#;-#;0}");
-                        if(IsWeapon(result)) weaponId=reward.groups[0].choices[0];
+                        if(result.IsWeapon) weaponId=reward.groups[0].choices[0];
                     }
                     catch(InvalidOperationException e) { LastAction="보상 표 적용 불가: "+e.Message; }
                 }
@@ -150,7 +149,7 @@ namespace ThrowingWorld.Editor
             else
             {
                 changeText=ChangeText;
-                if(IsWeapon(result))
+                if(result.IsWeapon)
                 {
                     weaponId=WeaponId;
                     var run=NewRun();
@@ -169,9 +168,9 @@ namespace ThrowingWorld.Editor
             var result=source.Find(view.CurrentEventId).data.choices.SelectMany(c=>c.results).Single(r=>r.scriptId==view.CurrentResultId);
             Display(view.CurrentEventId,result);
         }
-        private static void Interact(string id,EventResultPresentation result)
+        private static void Interact(string id,EventResult result)
         {
-            if(result.sequenceType=="전투")
+            if(result.IsBattle)
             {
                 if(battle.IsValid() && battle.isLoaded) return;
                 LastAction="일반 Battle 씬 전환 확인 중 (행상인 전투·승패 연동 아님)";
@@ -190,7 +189,7 @@ namespace ThrowingWorld.Editor
                 };
                 return;
             }
-            if(IsWeapon(result))
+            if(result.IsWeapon)
             {
                 if(overlay==null)
                 {

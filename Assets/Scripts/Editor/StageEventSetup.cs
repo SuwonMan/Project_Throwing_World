@@ -35,21 +35,21 @@ namespace ThrowingWorld.Editor
             {
                 var f = row.Fields;
                 if (f.Count != 4 || !eventIds.Add(f[0])) throw new InvalidDataException("Duplicate or malformed event.");
-                var choices = new List<EventChoicePresentation>();
+                var choices = new List<EventChoice>();
                 foreach (var group in resultRows.Skip(1).Where(r => r.Fields[0] == f[0]).GroupBy(r => r.Fields[1]).OrderBy(g => int.Parse(g.Key)))
                 {
                     var first = group.First().Fields;
-                    var results = new List<EventResultPresentation>();
+                    var results = new List<EventResult>();
                     foreach (var item in group)
                     {
                         var r = item.Fields;
                         if (r.Count != 8 || !usedResults.Add(r[3]) || r[2] != first[2]) throw new InvalidDataException("Invalid result or inconsistent choice text.");
-                        results.Add(new EventResultPresentation { scriptId=r[3], probability=double.Parse(r[4],CultureInfo.InvariantCulture),
+                        results.Add(new EventResult { scriptId=r[3], probability=double.Parse(r[4],CultureInfo.InvariantCulture),
                             sequenceType=r[5], text=r[6], portrait=r[7] });
                     }
-                    choices.Add(new EventChoicePresentation { number=int.Parse(group.Key), text=first[2], results=results.ToArray() });
+                    choices.Add(new EventChoice { number=int.Parse(group.Key), text=first[2], results=results.ToArray() });
                 }
-                var data = new EventPresentationData { eventId=f[0], savedEventId=f[1], title=f[2], introduction=f[3], choices=choices.ToArray() };
+                var data = new EventData { eventId=f[0], savedEventId=f[1], title=f[2], introduction=f[3], choices=choices.ToArray() };
                 data.Validate();
                 string name = f[0] == "M_EV_01" ? "이벤트 상인 " : f[0] == "M_EV_02" ? "이벤트 도박꾼 " : null;
                 var entry = new StageEventCatalog.Entry { data=data, normal=LoadSprite(name == null ? "이벤트 유물.png" : name+"기본값.png") };
@@ -166,7 +166,7 @@ namespace ThrowingWorld.Editor
                     view.ShowResult(r.scriptId);
                     // 골드는 보상 표(GoldDrop)에서 뽑으므로 캡처에는 고정 금액을 넣지 않습니다.
                     string changes=r.scriptId=="M_EV_S_08" || r.scriptId=="M_EV_S_12" ? "현재 체력 -10" : r.scriptId=="M_EV_S_10" ? "최대 체력 +10" : "";
-                    view.SetOutcomeDetails(r.scriptId,changes,r.sequenceType.Replace(" ","")=="무기획득" ? "SK_CARROT" : null);
+                    view.SetOutcomeDetails(r.scriptId,changes,r.IsWeapon ? "SK_CARROT" : null);
                     Render(r.scriptId,camera,rt);
                 }
             }

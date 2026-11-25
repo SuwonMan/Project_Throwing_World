@@ -22,17 +22,17 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Button interactionButton;
         [SerializeField] private SkillCatalog skills;
         [SerializeField] private SkillResourceCatalog skillResources;
-        private EventResultPresentation displayedResult;
+        private EventResult displayedResult;
         private bool interactionSent;
-        private Action<string, EventResultPresentation> interactionRequested;
+        private Action<string, EventResult> interactionRequested;
         private StageEventCatalog.Entry current;
         private Rect lastArea;
         private Vector2Int lastSize;
         public string CurrentEventId => current?.data.eventId;
         public string CurrentResultId { get; private set; }
-        public event Action<string, EventResultPresentation> ResultDisplayed;
+        public event Action<string, EventResult> ResultDisplayed;
         public event Action<string> EventDisplayed;
-        public event Action<string, EventResultPresentation> InteractionRequested
+        public event Action<string, EventResult> InteractionRequested
         {
             add { interactionRequested += value; RefreshInteraction(); }
             remove { interactionRequested -= value; RefreshInteraction(); }
@@ -134,8 +134,8 @@ namespace ThrowingWorld.Unity
                         {
                             interactionButton.gameObject.SetActive(true);
                             interactionButton.GetComponentInChildren<Text>().text =
-                                result.sequenceType == "전투" ? "전투 시작" :
-                                result.sequenceType.Replace(" ", "") == "무기획득" ? "장착" : "이동";
+                                result.IsBattle ? "전투 시작" :
+                                result.IsWeapon ? "장착" : "이동";
                             interactionButton.onClick.RemoveAllListeners();
                             interactionButton.onClick.AddListener(Interact);
                         }
@@ -167,7 +167,7 @@ namespace ThrowingWorld.Unity
         public void Interact()
         {
             if (displayedResult == null || interactionSent || interactionRequested == null ||
-                (displayedResult.sequenceType.Replace(" ", "") == "무기획득" && string.IsNullOrEmpty(DisplayedWeaponId))) return;
+                (displayedResult.IsWeapon && string.IsNullOrEmpty(DisplayedWeaponId))) return;
             interactionSent = true; RefreshInteraction();
             try { interactionRequested(CurrentEventId, displayedResult); }
             catch { interactionSent = false; RefreshInteraction(); throw; }
@@ -177,7 +177,7 @@ namespace ThrowingWorld.Unity
         private void RefreshInteraction()
         {
             if (interactionButton != null) interactionButton.interactable = displayedResult != null && !interactionSent &&
-                interactionRequested != null && (displayedResult.sequenceType.Replace(" ", "") != "무기획득" || !string.IsNullOrEmpty(DisplayedWeaponId));
+                interactionRequested != null && (!displayedResult.IsWeapon || !string.IsNullOrEmpty(DisplayedWeaponId));
         }
         private void ResetScroll()
         {

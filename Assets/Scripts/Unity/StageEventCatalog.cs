@@ -8,7 +8,7 @@ namespace ThrowingWorld.Unity
     {
         [Serializable] public sealed class Entry
         {
-            public EventPresentationData data;
+            public EventData data;
             public Sprite normal, happy, surprised, hostile;
             public Sprite Portrait(string key)
             {

@@ -21,6 +21,17 @@ public sealed class EventRewardRulesTests
     private static RewardRun Run(int gold) => new RewardRun { gold = gold, hp = 100, capacity = 25, weapons = new List<string> { "SK_CARROT" } };
 
     [Test]
+    public void ResultSequenceTypeIsJudgedInOnePlace()
+    {
+        Assert.That(new EventResult { sequenceType = "무기획득" }.IsWeapon, Is.True);
+        Assert.That(new EventResult { sequenceType = "무기 획득" }.IsWeapon, Is.True);
+        Assert.That(new EventResult { sequenceType = "전투" }.IsBattle, Is.True);
+        Assert.That(new EventResult { sequenceType = "전투" }.IsWeapon, Is.False);
+        Assert.That(new EventResult { sequenceType = "골드획득" }.IsBattle, Is.False);
+        Assert.That(new EventResult { sequenceType = null }.IsWeapon, Is.False);
+    }
+
+    [Test]
     public void GoldRuleIdFollowsRewardTableNaming()
     {
         Assert.That(EventRewardRules.GoldRuleId(2, "SPENT"), Is.EqualTo("GD_F2_EVENT_SPENT"));

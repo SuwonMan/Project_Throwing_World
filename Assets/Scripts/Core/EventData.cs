@@ -3,10 +3,10 @@ using System;
 namespace ThrowingWorld.Core
 {
     [Serializable]
-    public sealed class EventPresentationData
+    public sealed class EventData
     {
         public string eventId, savedEventId, title, introduction;
-        public EventChoicePresentation[] choices;
+        public EventChoice[] choices;
 
         public void Validate()
         {
@@ -33,14 +33,14 @@ namespace ThrowingWorld.Core
         }
     }
 
-    [Serializable] public sealed class EventChoicePresentation
+    [Serializable] public sealed class EventChoice
     {
         public int number;
         public string text;
-        public EventResultPresentation[] results;
+        public EventResult[] results;
 
         // Selection only: this never spends resources, grants rewards or starts combat.
-        public EventResultPresentation Pick(double sample)
+        public EventResult Pick(double sample)
         {
             if (double.IsNaN(sample) || sample < 0 || sample >= 1) throw new ArgumentOutOfRangeException(nameof(sample));
             double total = 0;
@@ -49,9 +49,14 @@ namespace ThrowingWorld.Core
         }
     }
 
-    [Serializable] public sealed class EventResultPresentation
+    [Serializable] public sealed class EventResult
     {
         public string scriptId, text, portrait, sequenceType;
         public double probability;
+
+        // Results.csv sequence_type 판정은 여기 한 곳에서만 합니다. (CSV에 "무기 획득"처럼 공백이 섞일 수 있음)
+        public bool IsBattle => Normalized == "전투";
+        public bool IsWeapon => Normalized == "무기획득";
+        private string Normalized => sequenceType?.Replace(" ", "") ?? "";
     }
 }
