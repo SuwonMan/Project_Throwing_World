@@ -15,10 +15,13 @@ namespace ThrowingWorld.Unity
 #endif
         private readonly string directory;
         private readonly Func<StageSaveData, StageStartSelection> restoreStage;
+        private readonly Func<string, CharacterStatLevels, CharacterData> loadCharacter;
 
-        public RunSaveStore(Func<StageSaveData, StageStartSelection> restoreStage)
+        public RunSaveStore(Func<StageSaveData, StageStartSelection> restoreStage,
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter)
         {
             this.restoreStage = restoreStage;
+            this.loadCharacter = loadCharacter;
             directory = Path.Combine(Application.persistentDataPath, "RunProgress");
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(TestDirectoryOverride)) directory = TestDirectoryOverride;
@@ -93,8 +96,9 @@ namespace ThrowingWorld.Unity
             if (!Guid.TryParseExact(runId, "N", out _)) throw new ArgumentException("Invalid run ID.", nameof(runId));
             return new AtomicCheckpoint<RunCheckpoint>(Path.Combine(directory, runId + ".json"), candidate =>
             {
-                RunProgress.Validate(candidate, restoreStage);
-                if (candidate.runId != runId) throw new InvalidDataException("Checkpoint belongs to a different run.");
+                if (candidate == null || candidate.runId != runId)
+                    throw new InvalidDataException("Checkpoint belongs to a different run.");
+                RunProgress.Validate(candidate, restoreStage, loadCharacter);
             });
         }
     }

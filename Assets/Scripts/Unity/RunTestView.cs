@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using ThrowingWorld.Core;
 using ThrowingWorld.StageMap;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,6 +19,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Button resumeRun;
         [SerializeField] private Button abandonRun;
         [SerializeField] private RunPrototypePanel prototypePanel;
+        [SerializeField] private bool useTestContentScenes = true;
         private Func<StageSaveData> prepareMap;
         private Func<StageSaveData, StageStartSelection> restoreMap;
         private GameManager manager;
@@ -42,7 +44,7 @@ namespace ThrowingWorld.Unity
                 resumeRun.onClick.AddListener(() => { manager.ResumeFullRun(); Refresh(); });
                 abandonRun.onClick.AddListener(manager.AskToAbandon);
                 manager.LobbyChanged += Refresh;
-                manager.ConfigureRun(prepareMap, restoreMap, prototypePanel);
+                manager.ConfigureRun(catalog, prepareMap, restoreMap, prototypePanel, useTestContentScenes);
             }
             Refresh();
         }
@@ -67,7 +69,7 @@ namespace ThrowingWorld.Unity
         private void StartFullRun()
         {
             if (manager.CanRetryRunLoad) manager.RetryRunLoad();
-            else manager.StartFullRun(catalog, loadout);
+            else manager.StartFullRun(hero, loadout);
             Refresh();
         }
 
@@ -85,17 +87,23 @@ namespace ThrowingWorld.Unity
             var text = new StringBuilder();
             if (!string.IsNullOrEmpty(manager.RunLoadMessage)) text.AppendLine(manager.RunLoadMessage);
             var run = manager.CurrentRun;
-            if (run == null || run.RunId != null)
+            if (run == null)
             {
                 text.Append("Run Start에서 전체 런을 시작하세요.\nBattle Test Start는 독립 전투 반복 검증입니다.");
                 status.text = text.ToString();
                 return;
             }
             var heroStats = run.Character;
-            text.AppendLine($"{heroStats.CharacterId}    Lv. {run.Level}");
-            text.AppendLine($"HP  {heroStats.CurrentHp} / {heroStats.MaxHp}     Max stamina  {heroStats.MaxStamina}     Regen  {heroStats.StaminaRegenPerSec}/s");
+            var caps = catalog.GetMaxCharacterStatLevels();
+            text.AppendLine($"{heroStats.CharacterId}    Phase: {(run.RunId == null ? "Battle Test" : run.Phase.ToString())}");
+            text.AppendLine($"HP  {heroStats.CurrentHp} / {heroStats.MaxHp}");
+            text.AppendLine(RunStatTestPanel.DescribeStat(run, CharacterStat.MaxHp, caps));
+            text.AppendLine(RunStatTestPanel.DescribeStat(run, CharacterStat.MaxStamina, caps));
+            text.AppendLine(RunStatTestPanel.DescribeStat(run, CharacterStat.StaminaRegen, caps));
             text.AppendLine($"Gold  {run.Gold}     Slots  {run.Slots.Count}");
             text.AppendLine($"Last battle  {(run.LastVictory.HasValue ? (run.LastVictory.Value ? "Victory" : "Defeat") : "None")}");
+            if (manager.LastStatLevelChange is { } change)
+                text.AppendLine(RunStatTestPanel.DescribeResult(change));
             text.AppendLine();
             for (int i = 0; i < run.Slots.Count; i++)
             {

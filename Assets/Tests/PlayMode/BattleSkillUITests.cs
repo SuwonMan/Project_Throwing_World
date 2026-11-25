@@ -50,7 +50,7 @@ namespace ThrowingWorld.Tests
                     SetCount(loadout, count);
                     Assert.That(Enumerable.Range(1, 5).Select(loadout.GetSkillId), Is.EqualTo(expected));
                     session.SetSkillLoadout(loadout);
-                    session.Initialize("pc_hero", 1, 23, "mon_orc_001", 1);
+                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_orc_001", 1);
                     yield return null;
                     AssertRow(ui, loadout, count);
                 }
@@ -408,7 +408,7 @@ namespace ThrowingWorld.Tests
                 session.Events.EndBattle();
                 session.SetSkillLoadout(loadout);
                 var error = Assert.Throws<InvalidOperationException>(() =>
-                    session.Initialize("pc_hero", 1, 23, "mon_orc_001", 1));
+                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_orc_001", 1));
                 Assert.That(error.Message, Does.Contain("Slot 1 (skill_id '')"));
                 Assert.That(error.Message, Does.Contain("Slot 2 (skill_id 'unknown-skill')"));
                 Assert.That(GetButtons(ui), Is.Empty);
@@ -529,7 +529,7 @@ namespace ThrowingWorld.Tests
         {
             session.Events.EndBattle();
             session.SetSkillLoadout(loadout);
-            session.Initialize("pc_hero", 1, 23, "mon_orc_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_orc_001", 1);
             Canvas.ForceUpdateCanvases();
         }
 

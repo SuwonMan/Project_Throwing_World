@@ -1,7 +1,9 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine.SceneManagement;
 using System.Linq;
+using ThrowingWorld.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,19 +17,21 @@ namespace ThrowingWorld.Unity
         private CombatantCatalog catalog => session.Catalog;
         private Scene ownedScene;
         [SerializeField] private Dropdown character;
-        [SerializeField] private Dropdown characterLevel;
+        [SerializeField] private Dropdown maxHpLevel;
+        [SerializeField] private Dropdown maxStaminaLevel;
+        [SerializeField] private Dropdown staminaRegenLevel;
         [SerializeField] private Dropdown monster;
         [SerializeField] private Dropdown monsterLevel;
 
         [SerializeField] private Dropdown slotCount;
         [SerializeField] private Dropdown[] slotSkills;
+        [SerializeField] private Text inputError;
 
         private SkillDefinition[] availableSkills;
         private const int MinimumSlots = 3;
 
         private CombatantDefinition[] characters;
         private CombatantDefinition[] monsters;
-        private CombatantLevel[] heroLevels;
         private CombatantLevel[] enemyLevels;
 
         private IEnumerator Start()
@@ -56,20 +60,27 @@ namespace ThrowingWorld.Unity
             }
             // Let the original scene start its configured preview before reading its combatants.
             yield return null;
+            canvas.enabled = true;
             if (session == null || session.Character == null || session.Monster == null)
             {
-                Debug.LogError("BattleTest requires an initialized session in " + BattleScenePath, this);
+                inputError.text = "BattleTest requires an initialized Battle scene.";
                 yield break;
             }
-            canvas.enabled = true;
+            if (GameManager.Instance?.IsRunArena(battle) == true)
+            {
+                inputError.text = "BattleTest controls require a standalone battle.";
+                yield break;
+            }
             characters = PopulateUnits(character, catalog.Characters, catalog.CharacterLevels, session.Character.UnitId);
             monsters = PopulateUnits(monster, catalog.Monsters, catalog.MonsterLevels, session.Monster.UnitId);
-            heroLevels = PopulateLevels(characterLevel, catalog.CharacterLevels, characters[character.value].Id, 1);
+            PopulateCharacterLevels();
             enemyLevels = PopulateLevels(monsterLevel, catalog.MonsterLevels, monsters[monster.value].Id, 1);
             BindLoadout(session.DefaultSkillLoadout);
             character.onValueChanged.AddListener(ChangeCharacter);
             monster.onValueChanged.AddListener(ChangeMonster);
-            characterLevel.onValueChanged.AddListener(Restart);
+            maxHpLevel.onValueChanged.AddListener(Restart);
+            maxStaminaLevel.onValueChanged.AddListener(Restart);
+            staminaRegenLevel.onValueChanged.AddListener(Restart);
             monsterLevel.onValueChanged.AddListener(Restart);
         }
 
@@ -134,8 +145,24 @@ namespace ThrowingWorld.Unity
 
         private void ChangeCharacter(int index)
         {
-            heroLevels = PopulateLevels(characterLevel, catalog.CharacterLevels, characters[index].Id, heroLevels[characterLevel.value].Level);
+            PopulateCharacterLevels();
             Restart(0);
+        }
+
+        private void PopulateCharacterLevels()
+        {
+            var initial = catalog.GetInitialCharacterStatLevels(characters[character.value].Id);
+            var caps = catalog.GetMaxCharacterStatLevels();
+            PopulateLevels(maxHpLevel, initial.MaxHpLevel, caps.MaxHpLevel);
+            PopulateLevels(maxStaminaLevel, initial.MaxStaminaLevel, caps.MaxStaminaLevel);
+            PopulateLevels(staminaRegenLevel, initial.StaminaRegenLevel, caps.StaminaRegenLevel);
+        }
+
+        private static void PopulateLevels(Dropdown field, int initial, int cap)
+        {
+            field.ClearOptions();
+            field.AddOptions(Enumerable.Range(1, cap).Select(level => level.ToString()).ToList());
+            field.SetValueWithoutNotify(initial - 1);
         }
 
         private void ChangeMonster(int index)
@@ -144,15 +171,30 @@ namespace ThrowingWorld.Unity
             Restart(0);
         }
 
-        private void Restart(int _)
+        private void Restart(int _) =>
+            TryRestart(new CharacterStatLevels(maxHpLevel.value + 1, maxStaminaLevel.value + 1, staminaRegenLevel.value + 1));
+
+        public bool TryRestart(CharacterStatLevels levels)
         {
-            var hero = heroLevels[characterLevel.value];
-            var enemy = enemyLevels[monsterLevel.value];
-            var loadout = new SkillDefinition[MinimumSlots + slotCount.value];
-            for (int i = 0; i < loadout.Length; i++)
-                loadout[i] = availableSkills[slotSkills[i].value];
-            session.Events.EndBattle();
-            session.InitializeTestBattle(hero, enemy, loadout);
+            try
+            {
+                if (session == null || characters == null || GameManager.Instance?.IsRunArena(session.gameObject.scene) == true)
+                    throw new InvalidOperationException("BattleTest controls require a standalone battle.");
+                var hero = catalog.LoadCharacter(characters[character.value].Id, levels);
+                var enemy = enemyLevels[monsterLevel.value];
+                var loadout = new SkillDefinition[MinimumSlots + slotCount.value];
+                for (int i = 0; i < loadout.Length; i++)
+                    loadout[i] = availableSkills[slotSkills[i].value];
+                session.Events.EndBattle();
+                session.InitializeTestBattle(hero, enemy, loadout);
+                inputError.text = "";
+                return true;
+            }
+            catch (Exception error) when (error is ArgumentException or KeyNotFoundException or InvalidOperationException)
+            {
+                inputError.text = error.Message;
+                return false;
+            }
         }
     }
 }

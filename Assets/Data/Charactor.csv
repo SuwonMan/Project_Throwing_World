@@ -1,5 +1,5 @@
 character,,,,,,,character_status_by_level,,,,,,status_config,,
-character_id,name,intial_level_max_hp,intial_level_max_st,intial_level_recovery_st,,,character_id,level,max_hp,max_stamina,stamina_recovery_per_sec,,max_level_max_hp,max_level_max_st,max_level_recovery_st
+character_id,name,initial_level_max_hp,initial_level_max_st,initial_level_recovery_st,,,character_id,level,max_hp,max_stamina,stamina_recovery_per_sec,,max_level_max_hp,max_level_max_st,max_level_recovery_st
 string,string,int,int,int,,,string,int,int,int,float,,int,int,int
 pc_hero,주인공,1,1,1,,,pc_hero,1,50,50,10,,5,5,5
 pc_hidden,히든,1,1,1,,,pc_hero,2,75,60,12,,,,

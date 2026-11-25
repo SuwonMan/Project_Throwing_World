@@ -11,6 +11,8 @@ namespace ThrowingWorld.Core
         private readonly Action<RunCheckpoint> write;
         private readonly Func<StageSaveData, StageStartSelection> restoreStage;
         private readonly Func<int, int> next;
+        private readonly Func<CharacterStatLevels> statCaps;
+        private readonly Func<string, CharacterStatLevels, CharacterData> loadCharacter;
         private RunCheckpoint pendingWrite;
         private bool writing;
         public RunCheckpoint Saved { get; private set; }
@@ -18,23 +20,30 @@ namespace ThrowingWorld.Core
         public bool NeedsSave => pendingWrite != null;
 
         public RunProgress(Action<RunCheckpoint> write, Func<StageSaveData, StageStartSelection> restoreStage,
-            Func<int, int> next)
+            Func<int, int> next, Func<CharacterStatLevels> statCaps,
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter)
         {
             this.write = write;
             this.restoreStage = restoreStage;
             this.next = next;
+            this.statCaps = statCaps;
+            this.loadCharacter = loadCharacter;
         }
 
-        public bool Start(CharacterData hero, int level, IReadOnlyList<string> skillIds, StageSaveData first,
-            string theme, string[] regions)
+        public bool Start(string characterId, CharacterStatLevels levels, IReadOnlyList<string> skillIds,
+            Func<StageSaveData> prepare, string theme, string[] regions)
         {
             if (NeedsSave || Current?.IsActive == true) return false;
+            var hero = loadCharacter(characterId, levels);
+            var first = prepare();
             var candidate = new RunCheckpoint
             {
                 runId = Guid.NewGuid().ToString("N"),
                 characterId = hero.CharacterId,
-                level = level,
-                hp = hero.CurrentHp,
+                maxHpLevel = levels.MaxHpLevel,
+                maxStaminaLevel = levels.MaxStaminaLevel,
+                staminaRegenLevel = levels.StaminaRegenLevel,
+                hp = hero.MaxHp,
                 maxHp = hero.MaxHp,
                 maxStamina = hero.MaxStamina,
                 staminaRegen = hero.StaminaRegenPerSec,
@@ -52,8 +61,74 @@ namespace ThrowingWorld.Core
         public void Restore(RunCheckpoint checkpoint)
         {
             if (NeedsSave) throw new InvalidOperationException("Retry the outstanding save first.");
-            Validate(checkpoint, restoreStage);
+            Validate(checkpoint, restoreStage, loadCharacter);
             Publish(checkpoint);
+        }
+
+        public StatLevelChangeResult ChangeStatLevel(CharacterStat stat, int delta)
+        {
+            var levels = Current?.StatLevels ?? default;
+            var previous = Current?.StatLevels.GetLevel(stat);
+            if (NeedsSave || writing) return Unchanged(StatLevelChangeStatus.SavePending);
+            if (Current?.IsActive != true) return Unchanged(StatLevelChangeStatus.NoActiveRun);
+            if (Current.Phase is not (RunPhase.Shop or RunPhase.Event)) return Unchanged(StatLevelChangeStatus.InvalidPhase);
+            if (!previous.HasValue) return Unchanged(StatLevelChangeStatus.InvalidStat);
+            if (delta == 0) return Unchanged(StatLevelChangeStatus.ZeroDelta);
+
+            int updated;
+            CharacterData stats;
+            try
+            {
+                var cap = statCaps().GetLevel(stat).Value;
+                updated = (int)Math.Clamp((long)previous.Value + delta, 1L, cap);
+                if (updated == previous)
+                    return Unchanged(delta > 0 ? StatLevelChangeStatus.AtMaximum : StatLevelChangeStatus.AtMinimum);
+
+                var requested = new CharacterStatLevels(
+                    stat == CharacterStat.MaxHp ? updated : levels.MaxHpLevel,
+                    stat == CharacterStat.MaxStamina ? updated : levels.MaxStaminaLevel,
+                    stat == CharacterStat.StaminaRegen ? updated : levels.StaminaRegenLevel);
+                stats = loadCharacter(Saved.characterId, requested);
+            }
+            catch (Exception error)
+            {
+                return Unchanged(StatLevelChangeStatus.LookupFailed, error);
+            }
+
+            // Only replace the selected stat. The other values may come from a saved balance snapshot.
+            var candidate = Copy();
+            switch (stat)
+            {
+                case CharacterStat.MaxHp:
+                    var purchasedHp = Current.Phase == RunPhase.Shop && updated > previous
+                        ? Math.Max(0f, stats.MaxHp - candidate.maxHp) : 0f;
+                    candidate.maxHpLevel = updated;
+                    candidate.maxHp = stats.MaxHp;
+                    candidate.hp = Math.Min(candidate.hp + purchasedHp, candidate.maxHp);
+                    break;
+                case CharacterStat.MaxStamina:
+                    candidate.maxStaminaLevel = updated;
+                    candidate.maxStamina = stats.MaxStamina;
+                    break;
+                case CharacterStat.StaminaRegen:
+                    candidate.staminaRegenLevel = updated;
+                    candidate.staminaRegen = stats.StaminaRegenPerSec;
+                    break;
+            }
+
+            try
+            {
+                return Commit(candidate)
+                    ? new StatLevelChangeResult(stat, delta, StatLevelChangeStatus.Applied, previous, updated)
+                    : Unchanged(StatLevelChangeStatus.SavePending);
+            }
+            catch (Exception error) when (NeedsSave)
+            {
+                return Unchanged(StatLevelChangeStatus.SaveFailed, error);
+            }
+
+            StatLevelChangeResult Unchanged(StatLevelChangeStatus status, Exception error = null) =>
+                new(stat, delta, status, previous, error: error);
         }
 
         public bool Enter(string stageId, int row, int col, float mapScrollPosition = 0f)
@@ -91,7 +166,7 @@ namespace ThrowingWorld.Core
         {
             if (Saved?.phase != RunPhase.Battle) return null;
             return new BattleStartData(Saved.Ticket, Saved.monsterId, Saved.monsterLevel,
-                Saved.Character(Saved.entryHp), Current.Level, Current.Slots);
+                Saved.Character(Saved.entryHp), Current.Slots);
         }
 
         public bool ApplyBattleResult(BattleResult result)
@@ -196,7 +271,7 @@ namespace ThrowingWorld.Core
 
         private bool Commit(RunCheckpoint candidate)
         {
-            Validate(candidate, restoreStage);
+            ValidateState(candidate, restoreStage);
             pendingWrite = candidate;
             return Retry();
         }
@@ -221,10 +296,29 @@ namespace ThrowingWorld.Core
             Saved = checkpoint;
         }
 
-        public static void Validate(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage)
+        public static void Validate(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage,
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter)
         {
-            if (data == null || data.version != 1 || !Guid.TryParseExact(data.runId, "N", out _) ||
-                data.level < 1 || data.gold < 0 || data.slots == null || data.slots.Count == 0 ||
+            ValidateState(data, restoreStage);
+            try
+            {
+                var character = loadCharacter(data.characterId, data.StatLevels);
+                if (character.CharacterId != data.characterId)
+                    throw new InvalidDataException($"Saved character ID '{data.characterId}' resolved to '{character.CharacterId}'.");
+            }
+            catch (Exception error) when (error is ArgumentException or KeyNotFoundException)
+            {
+                throw new InvalidDataException($"Invalid stat levels for saved character '{data.characterId}': {error.Message}", error);
+            }
+        }
+
+        private static void ValidateState(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage)
+        {
+            if (data != null && data.version > 0 && data.version != RunCheckpoint.CurrentVersion)
+                throw new UnsupportedRunSaveVersionException(data.version);
+            if (data == null || data.version != RunCheckpoint.CurrentVersion || !Guid.TryParseExact(data.runId, "N", out _) ||
+                data.maxHpLevel < 1 || data.maxStaminaLevel < 1 || data.staminaRegenLevel < 1 ||
+                data.gold < 0 || data.slots == null || data.slots.Count == 0 ||
                 !RunStageRules.IsValidRoute(data.themeId, data.regionIds) ||
                 data.stages == null || data.Floor < 1 || data.Floor > RunStageRules.FloorCount ||
                 !Enum.IsDefined(typeof(RunPhase), data.phase) || !Enum.IsDefined(typeof(RunOutcome), data.outcome))

@@ -7,10 +7,13 @@ namespace ThrowingWorld.Core
     [Serializable]
     public sealed class RunCheckpoint
     {
-        public int version = 1;
+        public const int CurrentVersion = 2;
+        public int version = CurrentVersion;
         public string runId;
         public string characterId;
-        public int level;
+        public int maxHpLevel;
+        public int maxStaminaLevel;
+        public int staminaRegenLevel;
         public float hp;
         public float maxHp;
         public float maxStamina;
@@ -30,6 +33,7 @@ namespace ThrowingWorld.Core
         public string lastBattle;
 
         public int Floor => stages.Count;
+        public CharacterStatLevels StatLevels => new(maxHpLevel, maxStaminaLevel, staminaRegenLevel);
         public StageSaveData Stage => stages[Floor - 1];
         public string RegionId => regionIds[Floor - 1];
         public RunContentTicket Ticket => new(runId, contentSessionId,
@@ -44,6 +48,17 @@ namespace ThrowingWorld.Core
 
         public static string NodeId(string stageId, int row, int col) => FormattableString.Invariant($"{stageId}:{row},{col}");
         public CharacterData Character(float currentHp) => new(characterId, maxHp, currentHp, maxStamina, staminaRegen);
+    }
+
+    public sealed class UnsupportedRunSaveVersionException : NotSupportedException
+    {
+        public int Version { get; }
+
+        public UnsupportedRunSaveVersionException(int version)
+            : base($"Run checkpoint version {version} is unsupported. Expected {RunCheckpoint.CurrentVersion}.")
+        {
+            Version = version;
+        }
     }
 
     [Serializable]

@@ -1,6 +1,12 @@
 # 런·전투 구조와 상점·이벤트·보상 연결 지침
 
-`codex/run-battle-integration`의 `b24f2f44` 기준. Unity에서 전체 흐름을 확인할 때는 `Assets/Scenes/Tests/RunTest.unity`의 **Run Start** 또는 **Resume Run**을 사용한다. 같은 화면의 **Battle Test Start**는 별도 체크포인트 없이 전투만 반복하는 검증 경로다.
+Unity에서 전체 흐름을 확인할 때는 `Assets/Scenes/Tests/RunTest.unity`의 **Run Start** 또는 **Resume Run**을 사용한다. 같은 화면의 **Battle Test Start**는 별도 체크포인트 없이 전투만 반복하는 검증 경로다.
+
+**Run Start**에서 시작한 뒤 상점 또는 이벤트 노드로 진입하면 `RunShopTest`와 `RunEventTest`에서 **Stat growth test**를 사용할 수 있다. 패널은 현재 단계, 현재 HP, 각 레벨과 상한, 실제 능력치 및 마지막 요청 결과를 보여 준다. 최소·최대 레벨과 저장 대기 상태에서는 해당 버튼이 비활성화된다. 변경 결과는 저장 성공 후 반영되고 골드는 유지된다.
+
+실제 상점·이벤트 UI는 `Assets/Scenes/RunShop.unity`와 `Assets/Scenes/RunEvent.unity`의 Canvas에 연결한다. 두 씬은 Build Settings에 등록돼 있다. RunTest의 `RunTestView`에서 **Use Test Content Scenes**를 끄거나, 새 런 진입점에서 `GameManager.ConfigureRun`의 기본값을 사용하면 이 씬으로 이동한다.
+
+독립 `Battle` 미리보기는 카탈로그의 초기 세 레벨과 최대 HP로 시작한다. `Assets/Scenes/Tests/BattleTest.unity`에서는 **HP level**, **Stamina level**, **Regen level**을 각각 선택할 수 있으며, 카탈로그 검증 오류는 전투 테스트 메뉴에 표시된다.
 
 ## 현재 클래스 구조
 
@@ -44,7 +50,7 @@ flowchart TD
 
 - `GameManager`는 씬 간에 유지된다. 맵에서 `EnterNode(stageId, row, col, mapScrollPosition)`을 받으면 `RunProgress`에 위임하고, 저장된 `RunPhase`에 따라 화면을 연다. `GameManager.CurrentRun`은 저장 성공 때마다 새 `RunData`를 반환하므로 화면 갱신 시 다시 읽는다. [GameManager](../Assets/Scripts/Unity/GameManager.cs) · [NodeMapStartGenerator](../Assets/02.Scripts/NodeMapStartGenerator.cs) · [RunData](../Assets/Scripts/Core/RunData.cs)
 - `RunProgress`는 `RunCheckpoint`에 HP·골드·장착 슬롯·맵 진행을 함께 저장한다. 콘텐츠 요청의 식별자는 `RunContentTicket`의 `RunId`, `SessionId`, `NodeId`, `NodeType` 네 값이다. `NodeId`는 `stageId:row,col` 형태다. 저장 실패 시 `Retry()`가 같은 후보를 다시 쓰고, 씬 로드 실패 시 이미 저장된 상태로 씬만 다시 연다. [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [RunCheckpoint](../Assets/Scripts/Core/RunCheckpoint.cs) · [RunBattleContracts](../Assets/Scripts/Core/RunBattleContracts.cs) · [RunSaveStore](../Assets/Scripts/Unity/RunSaveStore.cs)
-- `BattleSessionInitializer`는 `BattleStartData`의 입장 HP·몬스터·장착 스킬을 사용해 전투원, AI, 전투 UI를 묶는다. `BattleManager`는 세션마다 생성되어 스킬 사용과 투사체 처리를 조율한다. `Combatant`가 자원과 피해를, `SkillManager`가 슬롯별 사용 조건과 쿨타임을 처리한다. [BattleSessionInitializer](../Assets/Scripts/Unity/BattleSessionInitializer.cs) · [BattleManager](../Assets/Scripts/Unity/BattleManager.cs) · [SkillManager](../Assets/Scripts/Core/SkillManager.cs)
+- `BattleSessionInitializer`는 `BattleStartData`의 계산된 `CharacterData`와 몬스터·장착 스킬을 사용한다. 입장 시 런의 최대 HP, 현재 HP, 최대 스태미나, 재생량이 전투원에 전달된다. `BattleManager`는 세션마다 생성되어 스킬 사용과 투사체 처리를 조율한다. `Combatant`가 자원과 피해를, `SkillManager`가 슬롯별 사용 조건과 쿨타임을 처리한다. [BattleSessionInitializer](../Assets/Scripts/Unity/BattleSessionInitializer.cs) · [BattleManager](../Assets/Scripts/Unity/BattleManager.cs) · [SkillManager](../Assets/Scripts/Core/SkillManager.cs)
 
 ## 현재 진행 순서
 
@@ -53,10 +59,10 @@ flowchart TD
     L[RunTest · 시작 또는 재개] -->|새 런 저장| M[Map · RunMap]
     L -->|재개| Restore[저장된 단계로 이동]
     M --> E[노드 확정 · 좌표와 스크롤 위치, 티켓 저장]
-    E -->|일반 / 보스| B[Battle · RunTestBattle]
-    E -->|상점| S[Shop · RunShopTest]
-    E -->|이벤트| V[Event · RunEventTest]
-    B -->|승리와 생존 HP 저장| R[Reward · RunTestBattle 오버레이]
+    E -->|일반 / 보스| B[Battle]
+    E -->|상점| S[Shop · RunShop / RunShopTest]
+    E -->|이벤트| V[Event · RunEvent / RunEventTest]
+    B -->|승리와 생존 HP 저장| R[Reward · Battle 오버레이]
     B -->|패배와 HP 0 저장| O[Ended · RunIntermission]
     S -->|다음| C[현재 노드 완료 저장]
     V -->|CompleteEvent 또는 다음| C
@@ -103,26 +109,26 @@ sequenceDiagram
 
 | 담당 | 현재 진입점 | 구현할 연결 |
 | --- | --- | --- |
-| 상점 | `RunShopTest`에서 `GameManager.ShowRunScreen()`의 `Shop` 분기가 임시 `ShowNext`를 연다 | 이 분기에서 씬의 상점 화면에 현재 티켓과 스냅샷을 넘긴다. 구매 저장과 상점 나가기를 구분한다. |
-| 이벤트 | `RunEventTest`에서 `EventEntryRequested(ticket)`를 발행한다. 구독자가 없으면 임시 `다음`으로 완료한다 | 씬이 활성화될 때 구독하고, 현재 티켓에서 선택지를 표시한다. 효과와 완료를 함께 저장하도록 관리자를 확장한다. |
-| 보상 | `RunTestBattle`의 `Reward` 분기가 임시 오버레이를 연다. `RunRewardTest`는 독립 `다음` 버튼 검증 씬이다 | `Reward` 분기에 보상 UI를 연결한다. 추첨·선택·수령을 통합 체크포인트에 기록하고 최종 수령 또는 스킵에서 노드를 완료한다. |
+| 상점 | `RunShop` 진입 시 `ShopEntryRequested(ticket)`을 발행한다. `RunShopTest`에서는 구독자가 없을 때 임시 `다음`과 성장 패널을 연다. | 상점 UI에서 티켓과 `CurrentRun`으로 상품을 표시한다. 나가기는 `CompleteShop(ticket)`을 호출한다. |
+| 이벤트 | `RunEvent` 진입 시 `EventEntryRequested(ticket)`을 발행한다. `RunEventTest`에서는 구독자가 없을 때 임시 `다음`과 성장 패널을 연다. | 이벤트 UI에서 티켓과 `CurrentRun`으로 선택지를 표시한다. 완료는 `CompleteEvent(ticket)`을 호출한다. |
+| 보상 | `Battle`의 `Reward` 분기가 임시 오버레이를 연다. `RunRewardTest`는 독립 `다음` 버튼 검증 씬이다 | `Reward` 분기에 보상 UI를 연결한다. 추첨·선택·수령을 통합 체크포인트에 기록하고 최종 수령 또는 스킵에서 노드를 완료한다. |
 
 ### 공통으로 먼저 합의할 저장 계약
 
 1. 화면은 티켓과 저장된 스냅샷으로 초기화한다. 화면에서 선택한 항목 ID나 슬롯 번호를 `GameManager`에 전달한다. `RunProgress`는 현재 단계, 전체 티켓, 입력 유효성 및 잔액을 확인하고 변경 후보를 작성한다. 숫자 계산과 선택 규칙은 Core에서, uGUI·씬·SO 연결은 Unity에서 처리한다.
-2. **씬 안에서 이어지는 조작**과 **노드 완료**를 구분한다. 구매·추첨·보상 선택처럼 단계가 유지되는 조작은 저장 성공 후 현재 화면만 갱신한다. 현재 `GameManager.Change()`와 저장 실패를 복구하는 `GameManager.Retry()`는 성공 후 `RouteCurrent()`를 호출한다. 새 조작에서는 첫 저장과 재시도 모두 같은 화면 갱신 경로를 타게 한다. 노드 완료는 기존 `RunProgress.Complete`의 노드 완료·다음 단계 결정 로직을 재사용하고 저장 성공 후 라우팅한다.
+2. **씬 안에서 이어지는 조작**은 저장 성공 후 현재 화면을 갱신한다. `GameManager.ChangeStatLevel(CharacterStat, int)`은 확정된 성장량만 처리하며 첫 저장과 재시도 모두 `RunStatsChanged`를 발행한다. 가격이 있는 구매에는 골드 차감과 성장 적용을 하나의 저장 후보로 묶는다. 노드 완료는 `RunProgress.Complete`를 재사용하고 저장 성공 후 라우팅한다.
 3. 골드·HP·장비 변경과 해당 조작의 처리 기록을 한 `RunCheckpoint` 후보에 넣는다. 최종 확정에서는 같은 후보에 노드 완료도 함께 넣는다. `CopyForChange()`는 현재 `stages` 목록만 별도로 복사하므로, 새 조작에서 수정할 `RunSavedSlot`, 슬롯 목록, 콘텐츠별 목록·객체는 함께 복사한다. `Saved`, 원본 SO 및 이전 스냅샷에서 읽은 항목은 읽기 전용으로 취급한다.
 4. 단계 변경 후에는 이전 티켓을 거부한다. 같은 단계에서 반복 가능한 구매나 수령은 티켓과 함께 상품 ID 및 거래 ID 또는 저장된 수령 상태를 검사한다. 저장 실패 시 새로 계산하거나 추첨하지 않고 `pendingWrite`의 동일 후보를 재시도한다. 씬을 떠나면 구독을 해제하고, 같은 티켓으로 재개될 때 이전 씬의 비동기 콜백도 취소한다.
-5. 새 저장 필드의 초기값과 복원 규칙을 정의한다. 기존 버전 1 체크포인트에는 콘텐츠별 상태가 없으므로 필드가 비어 있을 때의 경로와 새 런 초기 상태를 함께 처리한다. 기존 `Reward` 체크포인트에서도 최초 한 번 보상 후보를 만들어 저장할 수 있어야 한다. [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [RunCheckpoint](../Assets/Scripts/Core/RunCheckpoint.cs) · [GameManager](../Assets/Scripts/Unity/GameManager.cs)
+5. 새 저장 필드의 초기값과 복원 규칙을 정의한다. 현재 버전 2는 세 능력치 레벨과 계산된 수치를 보존한다. 버전 1은 파일을 보존한 채 새 런 시작을 안내한다. 기존 버전 2의 `Reward` 체크포인트에서도 최초 한 번 보상 후보를 만들어 저장할 수 있어야 한다. [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [RunCheckpoint](../Assets/Scripts/Core/RunCheckpoint.cs) · [GameManager](../Assets/Scripts/Unity/GameManager.cs)
 
 ### 상점 담당자
 
-- `Shop` 분기에서 임시 패널을 교체한다. 첫 진입 때 상품이 랜덤이면 상품·가격·재고를 티켓에 묶어 저장한 뒤 표시한다. 다시 열 때 저장된 목록을 복원한다. 정적 상품과 가격은 승인된 데이터가 마련되면 `CSV → Editor 변환 → ScriptableObject` 경로로 연결한다.
-- 구매 요청에서 잔액·가격·재고·장비 수용 여부를 다시 확인한다. 성공 시 골드 차감과 재고 변화, 지급을 함께 저장하고 구매 화면을 갱신한다. 구매 없이 나가기와 여러 번 구매한 뒤 나가기 모두 같은 노드 완료 경로를 사용한다. 현재 `Complete(RunPhase.Shop, ticket)` 호출은 `GameManager` 내부에 있으므로 화면에는 관리자가 전달하는 나가기 콜백을 사용한다. [GameManager](../Assets/Scripts/Unity/GameManager.cs) · [RunProgress](../Assets/Scripts/Core/RunProgress.cs)
+- `RunShop`에서 `Awake` 또는 `OnEnable`에 `GameManager.ShopEntryRequested`를 구독하고 `OnDisable`에서 해제한다. 첫 진입 때 상품이 랜덤이면 상품·가격·재고를 티켓에 묶어 저장한 뒤 표시한다. 다시 열 때 저장된 목록을 복원한다. 정적 상품과 가격은 승인된 데이터가 마련되면 `CSV → Editor 변환 → ScriptableObject` 경로로 연결한다.
+- 구매 요청에서 잔액·가격·재고·장비 수용 여부를 확인한다. 성공 시 골드 차감과 재고 변화, 지급을 함께 저장하고 구매 화면을 갱신한다. 최대 체력 레벨을 구매하면 최대 체력이 실제로 증가한 만큼 현재 체력도 증가한다. 현재 체력 35, 최대 체력 50에서 최대 체력이 75가 되면 현재 체력은 60이 된다. 레벨 상한으로 최대 체력이 그대로면 현재 체력도 그대로다. 구매 없이 나가기와 구매 후 나가기 모두 `CompleteShop(ticket)`을 사용한다. [GameManager](../Assets/Scripts/Unity/GameManager.cs) · [RunProgress](../Assets/Scripts/Core/RunProgress.cs)
 
 ### 이벤트 담당자
 
-- `RunEventTest`에서 `Awake` 또는 `OnEnable`에 `GameManager.EventEntryRequested`를 구독한다. 진입 이벤트는 `sceneLoaded`에서 발행되므로 `Start`에서 연결하면 늦을 수 있다. `OnDisable`에서 해제한다. 현재 이벤트 분기는 구독 여부와 관계없이 `ScenePanel(scene)`을 조회하므로, 씬의 임시 패널을 제거할 때는 이 조회도 함께 변경한다.
+- `RunEvent`에서 `Awake` 또는 `OnEnable`에 `GameManager.EventEntryRequested`를 구독한다. 진입 이벤트는 `sceneLoaded`에서 발행된다. `OnDisable`에서 해제한다. 이벤트로 최대 체력이 증가하더라도 현재 체력을 유지한다. 최대 체력이 줄어들면 현재 체력을 새 최대 체력 이하로 보정한다.
 - `CompleteEvent(ticket)`은 현재 선택 효과 없이 해당 노드를 완료하는 호출이다. 선택 즉시 이벤트가 끝난다면 골드·HP·장비 효과와 노드 완료를 함께 저장한다. 결과 화면을 거친다면 선택과 화면 단계를 저장해 재개 시 같은 결과를 표시하고, 이미 적용한 효과는 완료 시 재처리하지 않는다. `GoldRule.CanAfford`는 변동폭을 포함한 최대 지출 기준을 검사한다. 예를 들어 1층 `GD_F1_EVENT_SPENT`는 15골드부터 선택할 수 있다.
 - 이벤트 전투가 기획에 포함되면 별도 전이가 필요하다. 현재 검증은 `Battle`·`Reward` 단계에서 `Battle` 또는 `Boss` 노드만 허용한다. 이벤트 노드의 원래 정체성을 보존한 채 전투 입장, 승패 후속 처리와 재개 경로를 정의한다. [GameManager](../Assets/Scripts/Unity/GameManager.cs) · [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [GoldDrop.csv](../Assets/Data/GoldDrop.csv)
 

@@ -35,6 +35,8 @@ namespace ThrowingWorld.Unity
             recovered = false;
             var primary = ReadIfPresent(path, out var primaryError);
             if (primary != null) return primary;
+            // An intact checkpoint from an unsupported version takes priority over its older backup.
+            if (primaryError is NotSupportedException) throw primaryError;
 
             var backup = ReadIfPresent(path + ".bak", out var backupError);
             if (backup != null)
@@ -58,7 +60,7 @@ namespace ThrowingWorld.Unity
             try { return Read(file); }
             catch (FileNotFoundException) { return null; }
             catch (DirectoryNotFoundException) { return null; }
-            catch (Exception error) when (IsInvalidOrUnreadable(error))
+            catch (Exception error) when (IsInvalidOrUnreadable(error) || error is NotSupportedException)
             {
                 failure = error;
                 return null;

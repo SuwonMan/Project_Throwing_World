@@ -19,12 +19,18 @@ MonoBehaviour:
     appearanceData: {fileID: 11400000, guid: 1fdb99b2e2a66c7429d0ae41ce7612e8, type: 2}
     battleViewPrefab: {fileID: 6965406119160269832, guid: aaab4baec88dfe043b57abf3b9188b0e, type: 3}
     battleKey: Hero_1
+    initialMaxHpLevel: 1
+    initialMaxStaminaLevel: 1
+    initialStaminaRegenLevel: 1
   - id: pc_hidden
     displayName: "\uD788\uB4E0"
     patternId: 
     appearanceData: {fileID: 0}
     battleViewPrefab: {fileID: 0}
     battleKey: 
+    initialMaxHpLevel: 1
+    initialMaxStaminaLevel: 1
+    initialStaminaRegenLevel: 1
   monsters:
   - id: mon_gob_001
     displayName: "\uD3C9\uC6D0 \uACE0\uBE14\uB9B0"
@@ -32,12 +38,18 @@ MonoBehaviour:
     appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
     battleViewPrefab: {fileID: 7937408261560475755, guid: a03364fd28949fb4fa02c17dc115d41a, type: 3}
     battleKey: Goblin_1
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
   - id: mon_orc_001
     displayName: "\uD3C9\uC6D0 \uC624\uD06C"
     patternId: pat_orc_a
     appearanceData: {fileID: 11400000, guid: 376b07bce0495f643a43997beac3cedd, type: 2}
     battleViewPrefab: {fileID: 5277416863809711376, guid: 39909f580f8ab394fb2dcfcc6b5d46a0, type: 3}
     battleKey: Orc_1
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
   characterLevels:
   - id: pc_hero
     level: 1
@@ -95,4 +107,7 @@ MonoBehaviour:
     maxHp: 120
     maxStamina: 70
     staminaRegenPerSec: 14
+  maxHpLevel: 5
+  maxStaminaLevel: 5
+  maxStaminaRegenLevel: 5
   <MonsterPatterns>k__BackingField: {fileID: 11400000, guid: 84849af6ccf89354d95392ca351d7773, type: 2}
