@@ -41,10 +41,16 @@ namespace ThrowingWorld.Unity
             Refresh(manager.CurrentRun);
         }
 
-        private void OnEnable() => manager.RunStatsChanged += Refresh;
+        private void OnEnable()
+        {
+            manager.RunStatsChanged += Refresh;
+            manager.RunGoldChanged += Refresh;
+        }
         private void OnDisable()
         {
-            if (manager != null) manager.RunStatsChanged -= Refresh;
+            if (manager == null) return;
+            manager.RunStatsChanged -= Refresh;
+            manager.RunGoldChanged -= Refresh;
         }
 
         private void LateUpdate()

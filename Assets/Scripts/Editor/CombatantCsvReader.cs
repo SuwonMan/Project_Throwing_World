@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using ThrowingWorld.Core;
 using ThrowingWorld.Unity;
+using static ThrowingWorld.Editor.CsvTableLayout;
 
 namespace ThrowingWorld.Editor
 {
@@ -18,15 +19,15 @@ namespace ThrowingWorld.Editor
     {
         private const string ConfigTable = "status_config";
         private static readonly string[] CharacterColumns =
-            { "character_id", "name", "initial_level_max_hp", "initial_level_max_st", "initial_level_recovery_st" };
+            { "character_id", "name", "initial_level_max_hp", "initial_level_max_st", "initial_level_recovery_st", "initial_gold" };
         private static readonly string[] MonsterColumns = { "monster_id", "name", "pattern_id" };
         private static readonly string[] ConfigColumns = { "max_level_max_hp", "max_level_max_st", "max_level_recovery_st" };
 
-        public static CombatantTable ReadFile(string path, bool monster)
+        public static CombatantTable ReadFile(string path, bool monster, int? maxGold = null)
         {
             try
             {
-                return Parse(CsvFileReader.ReadText(path), monster);
+                return Parse(CsvFileReader.ReadText(path), monster, maxGold);
             }
             catch (FormatException ex)
             {
@@ -34,37 +35,33 @@ namespace ThrowingWorld.Editor
             }
         }
 
-        public static CombatantTable Parse(string text, bool monster)
+        public static CombatantTable Parse(string text, bool monster, int? maxGold = null)
         {
             var rows = CsvFileReader.ReadRows(text);
             var kind = monster ? "monster" : "character";
             var statsTable = kind + "_status_by_level";
-            if (rows.Count < 3) throw new FormatException($"{kind}: missing CSV table headers or types.");
-
-            var titles = rows[0].Fields;
-            var headers = rows[1].Fields;
-            var types = rows[2].Fields;
-            var definitionsStart = FindTable(titles, kind);
-            var statsStart = FindTable(titles, statsTable);
+            if (!monster && (!maxGold.HasValue || maxGold < 0))
+                throw new ArgumentOutOfRangeException(nameof(maxGold), "Character CSV requires a valid max_gold.");
+            var layout = new CsvTableLayout(rows, kind);
+            var definitionsStart = layout.FindTable(kind);
+            var statsStart = layout.FindTable(statsTable);
             // Monster exports may include a status_config block. Monster lookup only uses single level rows.
-            var configStart = monster ? titles.IndexOf(ConfigTable) : FindTable(titles, ConfigTable);
+            var configStart = monster ? layout.FindOptionalTable(ConfigTable) : layout.FindTable(ConfigTable);
 
             var definitionColumns = monster ? MonsterColumns : CharacterColumns;
             var statsColumns = new[] { kind + "_id", "level", "max_hp", "max_stamina", "stamina_recovery_per_sec" };
-            var tableColumns = new HashSet<int>();
-            ValidateTable(kind, definitionsStart, definitionColumns,
-                monster ? new[] { "string", "string", "string" } : new[] { "string", "string", "int", "int", "int" });
-            ValidateTable(statsTable, statsStart, statsColumns, new[] { "string", "int", "int", "int", "float" });
+            layout.ValidateTable(kind, definitionsStart, definitionColumns,
+                monster ? new[] { "string", "string", "string" } : new[] { "string", "string", "int", "int", "int", "int" });
+            layout.ValidateTable(statsTable, statsStart, statsColumns, new[] { "string", "int", "int", "int", "float" });
             if (configStart >= 0)
             {
                 if (monster)
                 {
-                    for (var i = 0; i < ConfigColumns.Length; i++)
-                        tableColumns.Add(configStart + i);
+                    layout.IgnoreTable(configStart, ConfigColumns.Length);
                 }
                 else
                 {
-                    ValidateTable(ConfigTable, configStart, ConfigColumns, new[] { "int", "int", "int" });
+                    layout.ValidateTable(ConfigTable, configStart, ConfigColumns, new[] { "int", "int", "int" });
                 }
             }
 
@@ -74,11 +71,7 @@ namespace ThrowingWorld.Editor
             var hasConfig = false;
             foreach (var (line, fields) in rows)
             {
-                for (var column = 0; column < fields.Count; column++)
-                {
-                    if (!tableColumns.Contains(column) && !string.IsNullOrWhiteSpace(fields[column]))
-                        throw new FormatException($"{kind} row {line}: unexpected content outside a table at column {column + 1}.");
-                }
+                layout.ValidateRow(fields, line, kind);
 
                 if (line <= rows[2].Line) continue;
 
@@ -92,7 +85,8 @@ namespace ThrowingWorld.Editor
                     if (string.IsNullOrWhiteSpace(name)) throw new FormatException($"{context}: missing display name.");
                     var initialLevels = monster ? default : ReadStatLevels(fields, definitionsStart + 2, CharacterColumns, 2, context);
                     var pattern = monster ? Cell(fields, definitionsStart + 2) : "";
-                    result.Definitions.Add(new CombatantDefinition(id, name, pattern, initialLevels));
+                    int? initialGold = monster ? null : ReadInitialGold(fields, definitionsStart + 5, maxGold.Value, context);
+                    result.Definitions.Add(new CombatantDefinition(id, name, pattern, initialLevels, initialGold));
                 }
 
                 if (HasRecord(fields, statsStart, statsColumns.Length))
@@ -162,35 +156,15 @@ namespace ThrowingWorld.Editor
             }
 
             return result;
-
-            void ValidateTable(string table, int start, string[] columns, string[] expectedTypes)
-            {
-                for (var i = 0; i < columns.Length; i++)
-                {
-                    var column = start + i;
-                    if (!tableColumns.Add(column) || (i > 0 && Cell(titles, column) != ""))
-                        throw new FormatException($"{table}: overlapping tables at column {column + 1}.");
-                    if (Cell(headers, column) != columns[i] || Cell(types, column) != expectedTypes[i])
-                        throw new FormatException($"{table}: expected '{columns[i]}' of type '{expectedTypes[i]}' at column {column + 1}.");
-                }
-            }
         }
 
-        private static int FindTable(List<string> titles, string name)
+        private static int ReadInitialGold(List<string> row, int column, int maxGold, string context)
         {
-            var start = titles.IndexOf(name);
-            if (start < 0) throw new FormatException($"{name}: missing table.");
-            if (start != titles.LastIndexOf(name)) throw new FormatException($"{name}: duplicate table.");
-            return start;
-        }
-
-        private static string Cell(List<string> row, int column) => column < row.Count ? row[column] : "";
-
-        private static bool HasRecord(List<string> row, int start, int width)
-        {
-            for (var i = 0; i < width; i++)
-                if (!string.IsNullOrWhiteSpace(Cell(row, start + i))) return true;
-            return false;
+            var value = Cell(row, column);
+            if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ||
+                number < 0 || number > maxGold)
+                throw new FormatException($"{context}: initial_gold '{value}' must be an integer between 0 and {maxGold}.");
+            return number;
         }
 
         private static int ReadPositiveInt(List<string> row, int column, string field, string context)

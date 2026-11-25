@@ -35,7 +35,7 @@ namespace ThrowingWorld.Unity
             recovered = false;
             var primary = ReadIfPresent(path, out var primaryError);
             if (primary != null) return primary;
-            // An intact checkpoint from an unsupported version takes priority over its older backup.
+            // Keep an intact checkpoint blocked by its version or current game configuration.
             if (primaryError is NotSupportedException) throw primaryError;
 
             var backup = ReadIfPresent(path + ".bak", out var backupError);

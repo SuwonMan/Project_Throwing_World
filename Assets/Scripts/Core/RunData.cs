@@ -25,6 +25,7 @@ namespace ThrowingWorld.Core
         public CharacterData Character { get; private set; }
         public CharacterStatLevels StatLevels { get; }
         public int Gold { get; }
+        public BattleGoldReward? GoldReward { get; }
         public string ThemeId { get; }
         public string RegionId { get; }
         public string StageId { get; }
@@ -38,12 +39,14 @@ namespace ThrowingWorld.Core
         public bool? LastVictory { get; private set; }
         public bool IsActive => RunId == null ? LastVictory != false : Outcome == RunOutcome.None;
 
-        public RunData(CharacterData character, CharacterStatLevels statLevels, IReadOnlyList<string> skillIds)
+        public RunData(CharacterData character, CharacterStatLevels statLevels, IReadOnlyList<string> skillIds, int initialGold)
         {
             Character = character ?? throw new ArgumentNullException(nameof(character));
             if (statLevels.MaxHpLevel < 1 || statLevels.MaxStaminaLevel < 1 || statLevels.StaminaRegenLevel < 1)
                 throw new ArgumentOutOfRangeException(nameof(statLevels));
+            if (initialGold < 0) throw new ArgumentOutOfRangeException(nameof(initialGold));
             StatLevels = statLevels;
+            Gold = initialGold;
             var slots = new SkillInstanceData[skillIds.Count];
             for (int i = 0; i < slots.Length; i++)
                 slots[i] = new SkillInstanceData(skillIds[i], i + 1);
@@ -56,6 +59,8 @@ namespace ThrowingWorld.Core
             Character = saved.Character(saved.hp);
             StatLevels = saved.StatLevels;
             Gold = saved.gold;
+            if (!string.IsNullOrEmpty(saved.rewardGoldRuleId))
+                GoldReward = new BattleGoldReward(saved.rewardGoldRuleId, saved.rewardGold, saved.rewardGoldTaken);
             ThemeId = saved.themeId;
             Floor = saved.Floor;
             RegionId = saved.RegionId;

@@ -30,6 +30,20 @@ namespace ThrowingWorld.Core
         public override int GetHashCode() => HashCode.Combine(RunId, SessionId, NodeId, NodeType);
     }
 
+    public readonly struct BattleGoldReward
+    {
+        public string RuleId { get; }
+        public int Amount { get; }
+        public bool Taken { get; }
+
+        internal BattleGoldReward(string ruleId, int amount, bool taken)
+        {
+            RuleId = ruleId;
+            Amount = amount;
+            Taken = taken;
+        }
+    }
+
     public sealed class BattleStartData
     {
         public RunContentTicket Ticket { get; }

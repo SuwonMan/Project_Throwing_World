@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using ThrowingWorld.Unity;
 using UnityEngine;
@@ -49,7 +50,12 @@ public class RunTestFlowTests
         StringAssert.Contains("Max HP  Lv. 1 / 5    50", Status);
         StringAssert.Contains("Max stamina  Lv. 1 / 5    50", Status);
         StringAssert.Contains("Stamina regen  Lv. 1 / 5    10/s", Status);
-        StringAssert.Contains("Gold  0     Slots  5", Status);
+        var view = Object.FindAnyObjectByType<RunTestView>();
+        var catalog = (CombatantCatalog)typeof(RunTestView)
+            .GetField("catalog", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view);
+        int initialGold = catalog.GetInitialCharacterGold(run.Character.CharacterId);
+        Assert.That(run.Gold, Is.EqualTo(initialGold));
+        StringAssert.Contains($"Gold  {initialGold}     Slots  5", Status);
         for (int i = 0; i < run.Slots.Count; i++)
         {
             var slot = run.Slots[i];

@@ -37,7 +37,7 @@ namespace ThrowingWorld.Editor
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
                 root.AddComponent<RewardTestRoom>().catalog =
-                    AssetDatabase.LoadAssetAtPath<RewardCatalog>("Assets/Data/RewardCatalog.asset");
+                    AssetDatabase.LoadAssetAtPath<RewardCatalog>(RewardCatalogImporter.AssetPath);
                 if (!EditorSceneManager.SaveScene(scene, Path)) throw new IOException("테스트 씬을 저장하지 못했습니다.");
             }
             else EditorSceneManager.OpenScene(Path);

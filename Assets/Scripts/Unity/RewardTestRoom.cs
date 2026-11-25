@@ -19,6 +19,12 @@ namespace ThrowingWorld.Unity
 
         private void Start()
         {
+            var goldCatalog = GoldCatalog.Load();
+            if (goldCatalog == null)
+            {
+                ShowSessionError(GoldCatalog.MissingDataMessage);
+                return;
+            }
             string key = PlayerPrefs.GetString(SessionKey);
             if (!Guid.TryParse(key, out var id))
             {
@@ -26,8 +32,17 @@ namespace ThrowingWorld.Unity
                 PlayerPrefs.SetString(SessionKey, id.ToString());
                 PlayerPrefs.Save();
             }
-            session = new RewardSession(id, catalog, () => new RewardRun {
-                gold = 50, hp = 100, capacity = 25, weapons = new List<string>(new string[25]) });
+            try
+            {
+                session = new RewardSession(id, catalog, goldCatalog, () => new RewardRun {
+                    gold = GoldRules.Calculate(0, 50, goldCatalog.MaxGold).After,
+                    hp = 100, capacity = 25, weapons = new List<string>(new string[25]) });
+            }
+            catch (RunGoldLimitException error)
+            {
+                ShowSessionError(error.Message);
+                return;
+            }
             controls = Box(transform, "Test controls", 0, 0, 1300, 670, Navy);
             balance = Label(Box(transform, "Gold balance", -680, 438, 400, 90, Navy), "", 24);
             var layer = Box(transform, "Reward overlay", 0, 0, 1920, 1080, new Color(0,0,0,0.65f));
@@ -51,6 +66,9 @@ namespace ThrowingWorld.Unity
             if (session.Snapshot.pending != null) ShowRewards();
             else UpdateStatus();
         }
+
+        private void ShowSessionError(string message) =>
+            Label(Box(transform, "Reward session error", 0, 0, 1000, 100, Navy), message, 24);
 
         // 버튼마다 고유 노드 ID를 만들어 같은 테스트를 여러 번 눌러도 다른 전투로 처리합니다.
         private void Trigger(int type, string outcome = null, bool goldOnly = false)

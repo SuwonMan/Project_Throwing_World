@@ -14,12 +14,13 @@ namespace ThrowingWorld.Editor
         public const string MonsterCsvPath = "Assets/Data/Monster.csv";
 
         [MenuItem("Tools/Throwing World/Import Combatant CSV")]
-        public static void Import() => ImportFiles(CharacterCsvPath, MonsterCsvPath, AssetPath);
+        public static void Import() => ImportFiles(CharacterCsvPath, MonsterCsvPath, AssetPath,
+            GoldCsvReader.ReadFile(GoldDataImporter.CsvPath).MaxGold);
 
-        public static void ImportFiles(string characterCsvPath, string monsterCsvPath, string assetPath)
+        public static void ImportFiles(string characterCsvPath, string monsterCsvPath, string assetPath, int maxGold)
         {
             // Validate both source files completely before touching any existing asset.
-            var characters = CombatantCsvReader.ReadFile(characterCsvPath, false);
+            var characters = CombatantCsvReader.ReadFile(characterCsvPath, false, maxGold);
             var monsters = CombatantCsvReader.ReadFile(monsterCsvPath, true);
             var existing = AssetDatabase.LoadMainAssetAtPath(assetPath);
             if (existing != null && !(existing is CombatantCatalog)) throw new InvalidOperationException("Unexpected asset type at " + assetPath);

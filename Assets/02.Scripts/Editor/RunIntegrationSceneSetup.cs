@@ -25,9 +25,9 @@ public static class RunIntegrationSceneSetup
         MoveTestScenes();
         RunTestSceneSetup.Create();
         var panel = MakePanel();
+        ConfigureRewardPanelFont();
         EditScene(GameManager.Lobby, () => ConfigureLobby(panel));
-        if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(RunTestSceneSetup.StageTestScenePath))
-            throw new InvalidOperationException("Missing shared stage map scene: " + RunTestSceneSetup.StageTestScenePath);
+        MapGoldSetup.Install();
         EditScene(GameManager.ShopScene, () => ConfigureScreen(panel, standalone: true));
         EditScene(GameManager.EventScene, () => ConfigureScreen(panel, standalone: true));
         EditScene(GameManager.RewardScene, () => ConfigureScreen(panel, standalone: true));
@@ -128,6 +128,27 @@ public static class RunIntegrationSceneSetup
             return PrefabUtility.SaveAsPrefabAsset(root, PanelPath).GetComponent<RunPrototypePanel>();
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
+    }
+
+    public static void ConfigureRewardPanelFont()
+    {
+        var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/NotoSansKR-Battle.ttf");
+        if (font == null || !font.HasCharacter('골'))
+            throw new InvalidOperationException("The reward panel needs the project's Korean font.");
+        var root = PrefabUtility.LoadPrefabContents(PanelPath);
+        try
+        {
+            bool changed = false;
+            foreach (var label in root.GetComponentsInChildren<Text>(true))
+            {
+                if (label.font == font) continue;
+                label.font = font;
+                changed = true;
+            }
+            if (changed && !PrefabUtility.SaveAsPrefabAsset(root, PanelPath))
+                throw new InvalidOperationException("Could not save the reward panel font.");
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
     }
 
     private static void ConfigureLobby(RunPrototypePanel panel)

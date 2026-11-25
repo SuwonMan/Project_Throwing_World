@@ -19,6 +19,9 @@ namespace ThrowingWorld.Unity
         [SerializeField] private int initialMaxHpLevel;
         [SerializeField] private int initialMaxStaminaLevel;
         [SerializeField] private int initialStaminaRegenLevel;
+        [SerializeField] private int initialGold;
+        [SerializeField] private bool hasInitialGold;
+        public int? InitialGold => hasInitialGold ? initialGold : null;
         public string Id => id;
         public string DisplayName => displayName;
         public string PatternId => patternId;
@@ -28,7 +31,8 @@ namespace ThrowingWorld.Unity
         public CharacterStatLevels InitialStatLevels =>
             new CharacterStatLevels(initialMaxHpLevel, initialMaxStaminaLevel, initialStaminaRegenLevel);
 
-        public CombatantDefinition(string id, string displayName, string patternId, CharacterStatLevels initialStatLevels = default)
+        public CombatantDefinition(string id, string displayName, string patternId, CharacterStatLevels initialStatLevels = default,
+            int? initialGold = null)
         {
             this.id = id;
             this.displayName = displayName;
@@ -36,6 +40,8 @@ namespace ThrowingWorld.Unity
             initialMaxHpLevel = initialStatLevels.MaxHpLevel;
             initialMaxStaminaLevel = initialStatLevels.MaxStaminaLevel;
             initialStaminaRegenLevel = initialStatLevels.StaminaRegenLevel;
+            this.initialGold = initialGold.GetValueOrDefault();
+            hasInitialGold = initialGold.HasValue;
         }
 
 #if UNITY_EDITOR
@@ -43,7 +49,7 @@ namespace ThrowingWorld.Unity
 
         internal CombatantDefinition WithBattlePresentationFrom(CombatantDefinition previous)
         {
-            return new CombatantDefinition(id, displayName, patternId, InitialStatLevels)
+            return new CombatantDefinition(id, displayName, patternId, InitialStatLevels, InitialGold)
             {
                 appearanceData = previous.appearanceData,
                 battleViewPrefab = previous.battleViewPrefab,
@@ -96,6 +102,13 @@ namespace ThrowingWorld.Unity
         public IReadOnlyList<CombatantDefinition> Monsters => Array.AsReadOnly(monsters);
         public IReadOnlyList<CombatantLevel> CharacterLevels => Array.AsReadOnly(characterLevels);
         public IReadOnlyList<CombatantLevel> MonsterLevels => Array.AsReadOnly(monsterLevels);
+
+        public int GetInitialCharacterGold(string id)
+        {
+            var definition = FindCharacter(id);
+            return definition.InitialGold ?? throw new InvalidOperationException(
+                $"{Describe(CharactorsList, definition.Id)}: missing initial_gold. Import Charactor.csv.");
+        }
 
         public CharacterStatLevels GetInitialCharacterStatLevels(string id)
         {

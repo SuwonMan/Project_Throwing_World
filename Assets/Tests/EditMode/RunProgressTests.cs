@@ -10,6 +10,9 @@ using UnityEditor;
 public sealed class RunProgressTests
 {
     private CombatantCatalog catalog;
+    private const int MaxGold = 100;
+    private const int InitialGold = 23;
+    private const int BattleRewardAmount = 12;
     private static readonly CharacterStatLevels StartingLevels = new(1, 1, 1);
 
     [SetUp]
@@ -55,12 +58,17 @@ public sealed class RunProgressTests
     {
         bool fail = false;
         int draws = 0;
+        int rolls = 0;
         RunCheckpoint written = null;
         var progress = CreateProgress(candidate =>
         {
             written = candidate;
             if (fail) throw new IOException("Injected write error");
-        }, _ => draws++);
+        }, _ => draws++, roll: (floor, node) =>
+        {
+            rolls++;
+            return FixtureBattleGold(floor, node);
+        });
         Start(progress);
         string stage = progress.Current.StageId;
         var original = progress.Current;
@@ -96,6 +104,8 @@ public sealed class RunProgressTests
         fail = false;
         Assert.That(progress.Retry(), Is.True);
         Assert.That(written, Is.SameAs(failedResult));
+        Assert.That(rolls, Is.EqualTo(1));
+        Assert.That(progress.Current.GoldReward.Value.Amount, Is.EqualTo(BattleRewardAmount));
         Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Reward));
         Assert.That(progress.Current.Character.CurrentHp, Is.EqualTo(33));
         Assert.That(progress.ApplyBattleResult(result), Is.False);
@@ -110,6 +120,97 @@ public sealed class RunProgressTests
         Assert.That(progress.ApplyBattleResult(result), Is.False);
     }
 
+    [TestCase(InitialGold)]
+    [TestCase(MaxGold)]
+    public void BattleGoldClaimPublishesBalanceAndTakenTogetherAndCannotBeRepeated(int initialGold)
+    {
+        InTestStore((_, store) =>
+        {
+            bool fail = false;
+            RunCheckpoint attempted = null;
+            var progress = CreateProgress(candidate =>
+            {
+                if (fail)
+                {
+                    attempted = candidate;
+                    throw new IOException("Could not write the reward.");
+                }
+                if (attempted != null)
+                {
+                    Assert.That(candidate, Is.SameAs(attempted));
+                    attempted = null;
+                }
+                store.Save(candidate);
+            });
+            Start(progress, initialGold: initialGold);
+            Assert.That(progress.Enter(progress.Current.StageId, 1, 1), Is.True);
+            var ticket = progress.Current.Content;
+            Assert.That(progress.ApplyBattleResult(new BattleResult(ticket, true, 33)), Is.True);
+            var before = progress.Current;
+            int expected = Math.Min(initialGold + BattleRewardAmount, MaxGold);
+            fail = true;
+
+            Assert.That(progress.TakeBattleGold(ticket).Status, Is.EqualTo(RunGoldChangeStatus.SaveFailed));
+            Assert.That(progress.TakeBattleGold(ticket).Status, Is.EqualTo(RunGoldChangeStatus.SavePending));
+            Assert.That(progress.Complete(RunPhase.Reward, ticket), Is.False);
+            Assert.That(attempted.gold, Is.EqualTo(expected));
+            Assert.That(attempted.rewardGoldTaken, Is.True);
+            Assert.That(progress.Current, Is.SameAs(before));
+            Assert.That(store.Load(ticket.RunId).rewardGoldTaken, Is.False);
+            Assert.That(store.Load(ticket.RunId).gold, Is.EqualTo(initialGold));
+
+            fail = false;
+            Assert.That(progress.Retry(), Is.True);
+            var restored = CreateProgress(store.Save);
+            restored.Restore(store.Load(ticket.RunId));
+            Assert.That(restored.Current.Gold, Is.EqualTo(expected));
+            Assert.That(restored.Current.GoldReward.Value.Taken, Is.True);
+            Assert.That(restored.ChangeGold(ticket, -3).Status, Is.EqualTo(RunGoldChangeStatus.Applied));
+            Assert.That(restored.TakeBattleGold(ticket).Status, Is.EqualTo(RunGoldChangeStatus.RewardAlreadyTaken));
+            Assert.That(restored.Complete(RunPhase.Reward, ticket), Is.True);
+            Assert.That(restored.Current.Gold, Is.EqualTo(expected - 3));
+            Assert.That(restored.Current.GoldReward, Is.Null);
+            Assert.That(restored.Current.CompletedNodeIds, Contains.Item(ticket.NodeId));
+        });
+    }
+
+    [Test]
+    public void EarlierVersionTwoRewardIsPreparedOnceAndNeverRerolledOnRetryOrRestore()
+    {
+        var original = CreateProgress(_ => { });
+        Start(original);
+        Assert.That(original.Enter(original.Current.StageId, 1, 1), Is.True);
+        var ticket = original.Current.Content;
+        Assert.That(original.ApplyBattleResult(new BattleResult(ticket, true, 31)), Is.True);
+        var json = UnityEngine.JsonUtility.ToJson(original.Saved);
+        json = json.Replace(",\"rewardGoldRuleId\":\"fixture-1-Battle\",\"rewardGold\":12,\"rewardGoldTaken\":false", "");
+        Assert.That(json, Does.Not.Contain("rewardGold"));
+        var old = UnityEngine.JsonUtility.FromJson<RunCheckpoint>(json);
+
+        int rolls = 0;
+        bool fail = true;
+        var restored = CreateProgress(_ =>
+        {
+            if (fail) throw new IOException("Injected prepare write error.");
+        }, roll: (_, _) => ("saved-roll", ++rolls * 7));
+        restored.Restore(old);
+        Assert.That(restored.Current.GoldReward, Is.Null);
+        Assert.That(restored.TakeBattleGold(ticket).Status, Is.EqualTo(RunGoldChangeStatus.RewardUnavailable));
+        Assert.Throws<IOException>(() => restored.PrepareBattleGoldReward(ticket));
+        Assert.That(restored.Current.GoldReward, Is.Null);
+        fail = false;
+        Assert.That(restored.Retry(), Is.True);
+        Assert.That(restored.Current.GoldReward.Value.Amount, Is.EqualTo(7));
+        Assert.That(restored.Current.Gold, Is.EqualTo(InitialGold));
+        Assert.That(restored.Current.Character.CurrentHp, Is.EqualTo(31));
+        Assert.That(restored.PrepareBattleGoldReward(ticket), Is.False);
+
+        restored.Restore(restored.Saved);
+        Assert.That(restored.PrepareBattleGoldReward(ticket), Is.False);
+        Assert.That(restored.Current.GoldReward.Value.RuleId, Is.EqualTo("saved-roll"));
+        Assert.That(rolls, Is.EqualTo(1));
+    }
+
     [Test]
     public void RunCheckpointRecoversVerifiedBackup()
     {
@@ -117,7 +218,7 @@ public sealed class RunProgressTests
         RunSaveStore.TestDirectoryOverride = directory;
         try
         {
-            var store = new RunSaveStore(RestoreStage, LoadCharacter);
+            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold);
             var progress = CreateProgress(store.Save, _ => 1);
             Start(progress);
             var stage = progress.Current.StageId;
@@ -145,7 +246,7 @@ public sealed class RunProgressTests
         RunSaveStore.TestDirectoryOverride = directory;
         try
         {
-            var store = new RunSaveStore(RestoreStage, LoadCharacter);
+            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold);
             var progress = CreateProgress(store.Save);
             Start(progress);
             string path = Path.Combine(directory, progress.Current.RunId + ".json");
@@ -274,7 +375,7 @@ public sealed class RunProgressTests
     public void ClampUsesTheSelectedCapAndExtremeDeltasAndSkipsNoOpWrites()
     {
         int writes = 0;
-        var progress = new RunProgress(_ => writes++, RestoreStage, _ => 0, () => new CharacterStatLevels(3, 4, 5), LoadCharacter);
+        var progress = new RunProgress(_ => writes++, RestoreStage, _ => 0, () => new CharacterStatLevels(3, 4, 5), LoadCharacter, MaxGold, FixtureBattleGold);
         EnterGrowthContent(progress, new CharacterStatLevels(2, 2, 3), StageContent.Event, 40f);
         int before = writes;
 
@@ -369,6 +470,82 @@ public sealed class RunProgressTests
         Assert.That(Stats(progress.Current), Is.EqualTo((45f, 75f, 50f, 10f)));
         Assert.That(progress.Retry(), Is.False);
         Assert.That(writes, Is.EqualTo(beforeWrites + 2));
+    }
+
+    [TestCase(10, InitialGold + 10)]
+    [TestCase(0, InitialGold)]
+    public void GoldSaveRetriesTheSameCandidateAndKeepsPublicStateUntilCommit(int delta, int expected)
+    {
+        bool fail = false;
+        RunCheckpoint failedCandidate = null;
+        var progress = CreateProgress(candidate =>
+        {
+            if (fail)
+            {
+                failedCandidate = candidate;
+                throw new IOException("Injected gold save failure.");
+            }
+            if (failedCandidate != null) Assert.That(candidate, Is.SameAs(failedCandidate));
+        });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var before = progress.Current;
+        var saved = progress.Saved;
+        Assert.That(before.Gold, Is.EqualTo(InitialGold));
+        fail = true;
+
+        var result = progress.ChangeGold(before.Content, delta);
+        Assert.That(result.Status, Is.EqualTo(RunGoldChangeStatus.SaveFailed));
+        Assert.That(result.Change, Is.Null);
+        Assert.That(progress.HasPendingGoldChange, Is.True);
+        Assert.That(progress.Current, Is.SameAs(before));
+        Assert.That(progress.Saved, Is.SameAs(saved));
+        Assert.That(progress.ChangeGold(before.Content, delta).Status, Is.EqualTo(RunGoldChangeStatus.SavePending));
+
+        fail = false;
+        Assert.That(progress.Retry(), Is.True);
+        Assert.That(progress.Retry(), Is.False);
+        Assert.That(progress.HasPendingGoldChange, Is.False);
+        Assert.That(progress.Current.Gold, Is.EqualTo(expected));
+        Assert.That(progress.Current.Content, Is.EqualTo(before.Content));
+        Assert.That(progress.Current.StatLevels, Is.EqualTo(before.StatLevels));
+        Assert.That(Stats(progress.Current), Is.EqualTo(Stats(before)));
+
+        var restored = CreateProgress(_ => { });
+        restored.Restore(progress.Saved);
+        Assert.That(restored.Current.Gold, Is.EqualTo(expected));
+    }
+
+    [TestCase(-1)]
+    [TestCase(MaxGold + 1)]
+    public void InvalidInitialGoldFailsBeforeMapPreparation(int initialGold)
+    {
+        var progress = CreateProgress(_ => Assert.Fail("Invalid gold reached the save."));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            progress.Start("pc_hero", StartingLevels, initialGold, new[] { "A" },
+                () => throw new AssertionException("Invalid gold reached map generation."), null, null));
+        Assert.That(progress.Current, Is.Null);
+    }
+
+    [Test]
+    public void LoweredGoldCapBlocksPrimaryAndKeepsBothFiles()
+    {
+        InTestStore((directory, store) =>
+        {
+            var progress = CreateProgress(store.Save);
+            EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+            var run = progress.Current;
+            Assert.That(progress.ChangeGold(run.Content, MaxGold).Status, Is.EqualTo(RunGoldChangeStatus.Applied));
+            string path = Path.Combine(directory, run.RunId + ".json");
+            string primary = File.ReadAllText(path);
+            string backup = File.ReadAllText(path + ".bak");
+            var lowered = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold - 1);
+
+            Assert.Throws<RunGoldLimitException>(() => lowered.LoadLatest());
+            Assert.That(File.ReadAllText(path), Is.EqualTo(primary));
+            Assert.That(File.ReadAllText(path + ".bak"), Is.EqualTo(backup));
+            Assert.That(Directory.Exists(Path.Combine(directory, "Corrupt")), Is.False);
+            Assert.That(store.LoadLatest().gold, Is.EqualTo(MaxGold));
+        });
     }
 
     [Test]
@@ -533,7 +710,7 @@ public sealed class RunProgressTests
     {
         string directory = Path.Combine(Path.GetTempPath(), "RunStore_" + Guid.NewGuid().ToString("N"));
         RunSaveStore.TestDirectoryOverride = directory;
-        try { test(directory, new RunSaveStore(RestoreStage, LoadCharacter)); }
+        try { test(directory, new RunSaveStore(RestoreStage, LoadCharacter, MaxGold)); }
         finally
         {
             RunSaveStore.TestDirectoryOverride = null;
@@ -558,10 +735,16 @@ public sealed class RunProgressTests
     private CharacterData LoadCharacter(string id, CharacterStatLevels levels) => catalog.LoadRunCharacter(id, levels);
 
     private RunProgress CreateProgress(Action<RunCheckpoint> write, Func<int, int> next = null,
-        Func<string, CharacterStatLevels, CharacterData> load = null) =>
-        new(write, RestoreStage, next ?? (_ => 0), catalog.GetMaxCharacterStatLevels, load ?? LoadCharacter);
+        Func<string, CharacterStatLevels, CharacterData> load = null,
+        Func<int, StageContent, (string RuleId, int Amount)> roll = null) =>
+        new(write, RestoreStage, next ?? (_ => 0), catalog.GetMaxCharacterStatLevels, load ?? LoadCharacter,
+            MaxGold, roll ?? FixtureBattleGold);
 
-    private static void Start(RunProgress progress, CharacterStatLevels? levels = null, StageContent destination = StageContent.Battle)
+    private static (string RuleId, int Amount) FixtureBattleGold(int floor, StageContent node) =>
+        ($"fixture-{floor}-{node}", BattleRewardAmount);
+
+    private static void Start(RunProgress progress, CharacterStatLevels? levels = null,
+        StageContent destination = StageContent.Battle, int initialGold = InitialGold)
     {
         var stage = new StageSaveData { stageId = Guid.NewGuid().ToString("N") };
         foreach (var point in Graph.Keys)
@@ -572,7 +755,7 @@ public sealed class RunProgressTests
                 type = point.row == 2 ? destination : StageContent.Battle
             });
         var (theme, regions) = RunStageRules.ChooseTheme(_ => 0);
-        Assert.That(progress.Start("pc_hero", levels ?? StartingLevels, new[] { "A", "A" },
+        Assert.That(progress.Start("pc_hero", levels ?? StartingLevels, initialGold, new[] { "A", "A" },
             () => stage, theme, regions), Is.True);
     }
 
