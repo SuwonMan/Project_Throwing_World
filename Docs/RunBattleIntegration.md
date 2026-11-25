@@ -113,7 +113,7 @@ sequenceDiagram
 | --- | --- | --- |
 | 상점 | `RunShop` 진입 시 `ShopEntryRequested(ticket)`을 발행한다. `RunShopTest`에서는 구독자가 없을 때 임시 `다음`과 성장 패널을 연다. | 상점 UI에서 티켓과 `CurrentRun`으로 상품을 표시한다. 나가기는 `CompleteShop(ticket)`을 호출한다. |
 | 이벤트 | `RunEvent` 진입 시 `EventEntryRequested(ticket)`을 발행한다. `RunEventTest`에서는 구독자가 없을 때 임시 `다음`과 성장 패널을 연다. | 이벤트 UI에서 티켓과 `CurrentRun`으로 선택지를 표시한다. 완료는 `CompleteEvent(ticket)`을 호출한다. |
-| 보상 | `Battle`의 `Reward` 분기가 임시 오버레이를 연다. `RunRewardTest`는 독립 `다음` 버튼 검증 씬이다 | `Reward` 분기에 보상 UI를 연결한다. 추첨·선택·수령을 통합 체크포인트에 기록하고 최종 수령 또는 스킵에서 노드를 완료한다. |
+| 보상 | `Battle`의 `Reward` 분기에서 골드 보상을 수령하거나 건너뛴다. 수령은 잔액과 수령 여부를 함께 저장하고, 화면을 마칠 때 노드를 완료한다. `RunRewardTest`는 독립 `다음` 버튼 검증 씬이다. | 장비 보상의 추첨, 선택, 교체를 기존 장착 슬롯 규칙과 연결한다. |
 
 ### 공통으로 먼저 합의할 저장 계약
 
@@ -121,7 +121,7 @@ sequenceDiagram
 2. **씬 안에서 이어지는 조작**은 저장 성공 후 현재 화면을 갱신한다. `GameManager.ChangeStatLevel(ticket, sourceScene, stat, delta)`에는 진입 이벤트의 티켓과 요청을 만든 컨트롤러의 씬을 전달한다. 지연 콜백은 요청을 시작할 때 두 값을 캡처한다. 첫 저장과 재시도 모두 저장 성공 후 `RunStatsChanged`를 발행한다. 가격이 있는 구매에는 골드 차감과 성장 적용을 하나의 저장 후보로 묶는다. 노드 완료는 `RunProgress.Complete`를 재사용하고 저장 성공 후 라우팅한다.
 3. 골드·HP·장비 변경과 해당 조작의 처리 기록을 한 `RunCheckpoint` 후보에 넣는다. 최종 확정에서는 같은 후보에 노드 완료도 함께 넣는다. `CopyForChange()`는 현재 `stages` 목록만 별도로 복사하므로, 새 조작에서 수정할 `RunSavedSlot`, 슬롯 목록, 콘텐츠별 목록·객체는 함께 복사한다. `Saved`, 원본 SO 및 이전 스냅샷에서 읽은 항목은 읽기 전용으로 취급한다.
 4. 단계 변경 후에는 이전 티켓을 거부한다. 같은 단계에서 반복 가능한 구매나 수령은 티켓과 함께 상품 ID 및 거래 ID 또는 저장된 수령 상태를 검사한다. 저장 실패 시 새로 계산하거나 추첨하지 않고 `pendingWrite`의 동일 후보를 재시도한다. 씬을 떠나면 구독을 해제하고, 같은 티켓으로 재개될 때 이전 씬의 비동기 콜백도 취소한다.
-5. 새 저장 필드의 초기값과 복원 규칙을 정의한다. 현재 버전 2는 세 능력치 레벨과 계산된 수치를 보존한다. 버전 1은 파일을 보존한 채 새 런 시작을 안내한다. 기존 버전 2의 `Reward` 체크포인트에서도 최초 한 번 보상 후보를 만들어 저장할 수 있어야 한다. [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [RunCheckpoint](../Assets/Scripts/Core/RunCheckpoint.cs) · [GameManager](../Assets/Scripts/Unity/GameManager.cs)
+5. 새 저장 필드의 초기값과 복원 규칙을 정의한다. 현재 버전 2는 세 능력치 레벨과 계산된 수치를 보존한다. 버전 1은 파일을 보존한 채 새 런 시작을 안내한다. 골드 보상 필드가 없는 기존 버전 2의 `Reward` 체크포인트는 처음 보상 화면을 열 때 추첨 결과를 저장한다. [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [RunCheckpoint](../Assets/Scripts/Core/RunCheckpoint.cs) · [GameManager](../Assets/Scripts/Unity/GameManager.cs)
 
 ### 상점 담당자
 
@@ -136,9 +136,9 @@ sequenceDiagram
 
 ### 보상 담당자
 
-- `GameManager.ShowRunScreen()`의 `Reward` 분기에서 보상 화면을 연다. 이 경로는 전투 직후와 재개에서 모두 호출된다. 보상 입력은 티켓·현재 층·승리 저장 후 HP와 골드다. 현재 보상 데이터에서 일반은 `1`, 이벤트는 `2`, 보스는 `3`이다. `StageContent`는 `Battle=0`, `Event=1`, `Shop=2`, `Boss=3` 순서이므로 명시적으로 매핑한다. 이벤트 유형은 골드 규칙 ID도 필요하다. [StageContent](../Assets/Scripts/Core/StageMap/StageContentRules.cs) · [RewardCatalog](../Assets/Scripts/Unity/RewardCatalog.cs)
-- `RewardCatalog`와 `NodeRewardRules.Roll/Select/Complete`의 규칙을 재사용한다. `RewardPopup`의 UI를 쓰려면 `RewardSession`을 직접 호출하는 부분을 통합 런의 읽기·선택·수령 콜백에 연결한다. 현재 `RewardSession`은 `rewards-<id>.json`에 별도 골드·무기·완료 상태를 저장하므로 파일을 통합 런의 지급 경로에 사용하면 상태가 두 곳에 나뉜다. 추첨 후보, 현재 묶음, 선택·교체, 골드 수령 상태를 통합 체크포인트에 담는다. 골드 카드를 이미 수령했다면 최종 확정에서 기록된 잔액을 사용한다. 스킵은 기존 규칙에 따라 선택한 장비와 필수 지출을 보존한다. [NodeRewardRules](../Assets/Scripts/Core/NodeRewardRules.cs) · [RewardSession](../Assets/Scripts/Unity/RewardSession.cs) · [RewardPopup](../Assets/Scripts/Unity/RewardPopup.cs)
-- 보상 CSV는 `Tools > Throwing World > Import Reward Tables`로 `Assets/Data/RewardCatalog.asset`을 생성·갱신한다. 현재 후보와 대체 보상의 고유 ID 16개는 `Skill_Master.csv`와 `Skill_Status.csv`에 모두 있다. 지급 전에 씬에서 사용하는 `SkillCatalog`와 투사체 설정에서도 해석되는지 확인한다. `ResolveSlots()`는 미등록 ID에서 예외를 낸다. [RewardCatalogImporter](../Assets/Scripts/Editor/RewardCatalogImporter.cs) · [BattleSessionInitializer](../Assets/Scripts/Unity/BattleSessionInitializer.cs)
+- 승리 체크포인트에 계층과 노드 종류에 맞는 골드 규칙 ID와 추첨액을 저장한다. `RewardCatalog.FindBattleGold()`는 `Battle`을 일반 보상 `1`로, `Boss`를 보스 보상 `3`으로 매핑한다. 재개 시 같은 추첨액을 표시한다. [RewardCatalog](../Assets/Scripts/Unity/RewardCatalog.cs) · [RunProgress](../Assets/Scripts/Core/RunProgress.cs)
+- 골드를 받으면 `RunCheckpoint.gold`와 `rewardGoldTaken`을 같은 후보에 담는다. 상한에서 잔액이 그대로여도 수령 완료를 기록한다. 건너뛰기나 수령 후 다음 단계는 노드만 완료하며, 완료한 노드의 보상은 다시 열리지 않는다. 통합 런의 골드 지급은 런 체크포인트 한 파일에서 처리하고, 독립 테스트의 `RewardSession`은 기존 테스트 파일을 사용한다. [GameManager](../Assets/Scripts/Unity/GameManager.cs) · [RunCheckpoint](../Assets/Scripts/Core/RunCheckpoint.cs) · [RewardSession](../Assets/Scripts/Unity/RewardSession.cs)
+- 보상 CSV는 `Tools > Throwing World > Import Reward Tables`로 `Assets/Resources/RewardCatalog.asset`을 생성·갱신한다. 장비 보상을 연결할 때는 `NodeRewardRules.Roll/Select/Complete`의 추첨·선택과 스킵 규칙을 재사용한다. 현재 후보와 대체 보상의 고유 ID 16개는 `Skill_Master.csv`와 `Skill_Status.csv`에 모두 있다. 지급 전에 씬에서 사용하는 `SkillCatalog`와 투사체 설정에서도 해석되는지 확인한다. `ResolveSlots()`는 미등록 ID에서 예외를 낸다. [RewardCatalogImporter](../Assets/Scripts/Editor/RewardCatalogImporter.cs) · [BattleSessionInitializer](../Assets/Scripts/Unity/BattleSessionInitializer.cs)
 - 보상 테스트 화면의 보관칸 25개와 전투 시작 장착 3~5칸의 관계는 합의가 필요하다. 보관 인벤토리가 필요하면 통합 런에 보관 목록을 추가하고 전투 장착 슬롯은 기존 `RunSavedSlot`으로 전달한다. 슬롯 배열 위치 `index + 1`이 전투 `slotId`이고 `instanceId`는 장비 인스턴스 식별자다. 같은 `skillId`가 여러 칸에 있어도 인스턴스 ID는 구별한다. 보상 UI의 교체 번호는 0부터 시작한다. 현재 전투는 `SkillId`로 스킬을 해석하며 `EnhancementLevel`, `CombinationId`의 전투 효과는 연결돼 있지 않다. [RewardTestRoom](../Assets/Scripts/Unity/RewardTestRoom.cs) · [CharacterSkillLoadout](../Assets/Scripts/Unity/CharacterSkillLoadout.cs) · [RunData](../Assets/Scripts/Core/RunData.cs) · [BattleSessionInitializer](../Assets/Scripts/Unity/BattleSessionInitializer.cs)
 
 ## 통합 순서와 검증 기준
@@ -149,8 +149,8 @@ sequenceDiagram
 | --- | --- |
 | 상점 구매·잔액 부족·구매 없이 나가기 | 성공 건만 골드 및 장비와 재고에 한 번 반영되고, 나가기를 저장한 뒤 맵으로 돌아간다. |
 | 이벤트 선택 후 재개·이전 씬 콜백 | 같은 이벤트와 선택 결과를 복원한다. 오래된 요청과 중복 완료는 두 번째 효과를 만들지 않는다. |
-| 승리 직후 또는 보상 선택 도중 재개 | 저장된 HP와 보상 후보·선택 내용이 유지된다. 수령 후 다음 전투에서 장착한 스킬을 쓸 수 있다. |
+| 승리 직후 또는 골드 수령 후 재개 | 저장된 HP, 추첨액, 잔액, 수령 여부가 유지된다. 이어하기에서 골드를 다시 지급하지 않는다. |
 | 보상 수령·스킵과 종료 | 일반 노드는 맵으로, 1·2층 보스는 다음 층 확인으로, 3층 보스는 성공 화면으로 연결된다. 패배 시 보상 화면을 열지 않는다. |
 | 저장 실패와 씬 로드 실패 | 저장 실패 시 다음 화면으로 넘어가지 않으며 같은 후보를 재시도한다. 저장 성공 후 씬만 실패하면 지급을 다시 하지 않고 화면만 다시 연다. |
 
-기존 테스트의 기준은 [RunProgressTests](../Assets/Tests/EditMode/RunProgressTests.cs)와 [RunIntegrationPlayTests](../Assets/Tests/PlayMode/RunIntegrationPlayTests.cs)에 있다. 현재 통합 테스트는 노드 진입·재개·완료, HP 인계, 실패 복구, 층 전환을 다룬다. 상점 거래와 실제 보상 지급은 각 기능 연결 후 검증할 항목이다.
+기존 테스트의 기준은 [RunProgressTests](../Assets/Tests/EditMode/RunProgressTests.cs)와 [RunIntegrationPlayTests](../Assets/Tests/PlayMode/RunIntegrationPlayTests.cs)에 있다. 현재 통합 테스트는 노드 진입·재개·완료, HP 인계, 골드 수령, 실패 복구, 층 전환을 다룬다. 상점 거래와 장비 보상은 각 기능 연결 후 검증할 항목이다.

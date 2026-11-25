@@ -31,6 +31,10 @@ namespace ThrowingWorld.Core
         public int monsterLevel;
         public float entryHp;
         public string lastBattle;
+        // Earlier v2 saves omit these fields. A pending Reward with no rule is prepared on resume.
+        public string rewardGoldRuleId;
+        public int rewardGold;
+        public bool rewardGoldTaken;
 
         public int Floor => stages.Count;
         public CharacterStatLevels StatLevels => new(maxHpLevel, maxStaminaLevel, staminaRegenLevel);

@@ -11,6 +11,9 @@ namespace ThrowingWorld.Core
         public int floor, nodeType, amount, variance;
         // 예를 들어 기준이 -10이고 변동폭이 5이면 최대 15골드를 씁니다. 입장할 때 15골드가 있어야 선택할 수 있습니다.
         public bool CanAfford(int entryGold) => (long)entryGold + amount - variance >= 0;
+
+        // The upper argument is exclusive, so include both endpoints of the variance.
+        public int RollAmount(Func<int, int, int> next) => checked(amount + next(-variance, checked(variance + 1)));
     }
 
     // 무기를 언제, 어느 후보 목록(pool)에서, 몇 가지 보여 줄지 정하는 규칙입니다.
@@ -80,9 +83,8 @@ namespace ThrowingWorld.Core
                 throw new InvalidOperationException("Another reward is pending.");
             }
             if (!gold.CanAfford(run.gold)) throw new InvalidOperationException("Insufficient gold.");
-            // Random.Next는 끝 숫자를 제외하므로 +1을 해야 변동폭의 양 끝값이 모두 나옵니다.
             var reward = new NodeReward { node = node, floor = gold.floor, nodeType = gold.nodeType,
-                goldRule = gold.id, hp = hp, gold = checked(gold.amount + random.Next(-gold.variance, gold.variance + 1)) };
+                goldRule = gold.id, hp = hp, gold = gold.RollAmount(random.Next) };
             // 현재 층과 노드 종류에 맞는 규칙만 보상 순서대로 실행합니다. 3층 보스에는 무기 규칙이 없어 골드 계산만 거칩니다.
             foreach (var rule in rules.Where(r => r.floor == gold.floor && r.nodeType == gold.nodeType).OrderBy(r => r.order))
             {
@@ -123,12 +125,22 @@ namespace ThrowingWorld.Core
             reward.nextGroup++;
         }
 
+        // 잔액이 그대로여도 수령 완료를 기록합니다.
+        public static bool TakeGold(RewardRun run, int maxGold)
+        {
+            var reward = run.pending ?? throw new InvalidOperationException("No reward.");
+            if (reward.goldTaken) return false;
+            run.gold = GoldRules.Calculate(run.gold, reward.gold, maxGold).After;
+            reward.goldTaken = true;
+            return true;
+        }
+
         // 모든 묶음을 선택했을 때만 무기·골드·HP를 반영하고 노드를 완료합니다.
-        public static void Complete(RewardRun run)
+        public static void Complete(RewardRun run, int maxGold)
         {
             var reward = run.pending ?? throw new InvalidOperationException("No reward.");
             if (reward.nextGroup != reward.groups.Count) throw new InvalidOperationException("Select all rewards.");
-            int balance = reward.goldTaken ? run.gold : checked(run.gold + reward.gold);
+            TakeGold(run, maxGold);
             foreach (var group in reward.groups)
             {
                 if (group.replaceSlot < 0) run.weapons.Add(group.selected);
@@ -142,7 +154,6 @@ namespace ThrowingWorld.Core
                 if (!group.fallback && !run.acquired.Contains(group.selected)) run.acquired.Add(group.selected);
             }
             run.hp = reward.hp;
-            run.gold = balance;
             run.completed.Add(reward.node);
             run.pending = null;
         }

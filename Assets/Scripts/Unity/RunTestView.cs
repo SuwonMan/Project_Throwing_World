@@ -10,6 +10,7 @@ namespace ThrowingWorld.Unity
     public sealed class RunTestView : MonoBehaviour
     {
         [SerializeField] private CombatantCatalog catalog;
+        [SerializeField] private GoldCatalog goldCatalog;
         [SerializeField] private BattleCharacterData hero;
         [SerializeField] private CharacterSkillLoadout loadout;
         [SerializeField] private Button startRun;
@@ -35,6 +36,7 @@ namespace ThrowingWorld.Unity
         {
             manager = GameManager.Instance;
             if (manager == null) manager = new GameObject("GameManager").AddComponent<GameManager>();
+            if (goldCatalog == null) goldCatalog = GoldCatalog.Load();
             startRun.onClick.AddListener(StartRun);
             enterBattle.onClick.AddListener(EnterBattle);
             if (fullStart != null)
@@ -44,7 +46,7 @@ namespace ThrowingWorld.Unity
                 resumeRun.onClick.AddListener(() => { manager.ResumeFullRun(); Refresh(); });
                 abandonRun.onClick.AddListener(manager.AskToAbandon);
                 manager.LobbyChanged += Refresh;
-                manager.ConfigureRun(catalog, prepareMap, restoreMap, prototypePanel, useTestContentScenes);
+                manager.ConfigureRun(catalog, goldCatalog, prepareMap, restoreMap, prototypePanel, useTestContentScenes);
             }
             Refresh();
         }
@@ -56,7 +58,7 @@ namespace ThrowingWorld.Unity
 
         private void StartRun()
         {
-            manager.StartRun(catalog, hero, loadout);
+            manager.StartRun(catalog, goldCatalog, hero, loadout);
             Refresh();
         }
 
@@ -75,7 +77,7 @@ namespace ThrowingWorld.Unity
 
         private void Refresh()
         {
-            startRun.interactable = manager.CanStart;
+            startRun.interactable = manager.CanStart && goldCatalog != null;
             enterBattle.interactable = manager.CanEnter;
             if (fullStart != null)
             {

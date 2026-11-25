@@ -14,12 +14,15 @@ namespace ThrowingWorld.Unity
         public static string TestDirectoryOverride;
 #endif
         private readonly string directory;
+        private readonly int maxGold;
         private readonly Func<StageSaveData, StageStartSelection> restoreStage;
         private readonly Func<string, CharacterStatLevels, CharacterData> loadCharacter;
 
         public RunSaveStore(Func<StageSaveData, StageStartSelection> restoreStage,
-            Func<string, CharacterStatLevels, CharacterData> loadCharacter)
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold)
         {
+            if (maxGold < 0) throw new ArgumentOutOfRangeException(nameof(maxGold));
+            this.maxGold = maxGold;
             this.restoreStage = restoreStage;
             this.loadCharacter = loadCharacter;
             directory = Path.Combine(Application.persistentDataPath, "RunProgress");
@@ -98,7 +101,7 @@ namespace ThrowingWorld.Unity
             {
                 if (candidate == null || candidate.runId != runId)
                     throw new InvalidDataException("Checkpoint belongs to a different run.");
-                RunProgress.Validate(candidate, restoreStage, loadCharacter);
+                RunProgress.Validate(candidate, restoreStage, loadCharacter, maxGold);
             });
         }
     }

@@ -22,6 +22,8 @@ MonoBehaviour:
     initialMaxHpLevel: 1
     initialMaxStaminaLevel: 1
     initialStaminaRegenLevel: 1
+    initialGold: 50
+    hasInitialGold: 1
   - id: pc_hidden
     displayName: "\uD788\uB4E0"
     patternId: 
@@ -31,6 +33,8 @@ MonoBehaviour:
     initialMaxHpLevel: 1
     initialMaxStaminaLevel: 1
     initialStaminaRegenLevel: 1
+    initialGold: 100
+    hasInitialGold: 1
   monsters:
   - id: mon_gob_001
     displayName: "\uD3C9\uC6D0 \uACE0\uBE14\uB9B0"
@@ -41,6 +45,8 @@ MonoBehaviour:
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0
     initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
   - id: mon_orc_001
     displayName: "\uD3C9\uC6D0 \uC624\uD06C"
     patternId: pat_orc_a
@@ -50,6 +56,8 @@ MonoBehaviour:
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0
     initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
   characterLevels:
   - id: pc_hero
     level: 1

@@ -13,16 +13,23 @@ namespace ThrowingWorld.Core
         private readonly Func<int, int> next;
         private readonly Func<CharacterStatLevels> statCaps;
         private readonly Func<string, CharacterStatLevels, CharacterData> loadCharacter;
+        private readonly int maxGold;
+        private readonly Func<int, StageContent, (string RuleId, int Amount)> rollBattleGold;
         private RunCheckpoint pendingWrite;
         private bool writing;
         public RunCheckpoint Saved { get; private set; }
         public RunData Current { get; private set; }
         public bool NeedsSave => pendingWrite != null;
+        public bool HasPendingGoldChange { get; private set; }
 
         public RunProgress(Action<RunCheckpoint> write, Func<StageSaveData, StageStartSelection> restoreStage,
             Func<int, int> next, Func<CharacterStatLevels> statCaps,
-            Func<string, CharacterStatLevels, CharacterData> loadCharacter)
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold,
+            Func<int, StageContent, (string RuleId, int Amount)> rollBattleGold)
         {
+            this.rollBattleGold = rollBattleGold ?? throw new ArgumentNullException(nameof(rollBattleGold));
+            if (maxGold < 0) throw new ArgumentOutOfRangeException(nameof(maxGold));
+            this.maxGold = maxGold;
             this.write = write;
             this.restoreStage = restoreStage;
             this.next = next;
@@ -30,10 +37,12 @@ namespace ThrowingWorld.Core
             this.loadCharacter = loadCharacter;
         }
 
-        public bool Start(string characterId, CharacterStatLevels levels, IReadOnlyList<string> skillIds,
+        public bool Start(string characterId, CharacterStatLevels levels, int initialGold, IReadOnlyList<string> skillIds,
             Func<StageSaveData> prepare, string theme, string[] regions)
         {
             if (NeedsSave || Current?.IsActive == true) return false;
+            if (initialGold < 0 || initialGold > maxGold)
+                throw new ArgumentOutOfRangeException(nameof(initialGold), $"Initial gold must be between 0 and {maxGold}.");
             var caps = statCaps();
             if (levels.MaxHpLevel < 1 || levels.MaxHpLevel > caps.MaxHpLevel ||
                 levels.MaxStaminaLevel < 1 || levels.MaxStaminaLevel > caps.MaxStaminaLevel ||
@@ -48,6 +57,7 @@ namespace ThrowingWorld.Core
                 maxHpLevel = levels.MaxHpLevel,
                 maxStaminaLevel = levels.MaxStaminaLevel,
                 staminaRegenLevel = levels.StaminaRegenLevel,
+                gold = initialGold,
                 hp = hero.MaxHp,
                 maxHp = hero.MaxHp,
                 maxStamina = hero.MaxStamina,
@@ -66,8 +76,52 @@ namespace ThrowingWorld.Core
         public void Restore(RunCheckpoint checkpoint)
         {
             if (NeedsSave) throw new InvalidOperationException("Retry the outstanding save first.");
-            Validate(checkpoint, restoreStage, loadCharacter);
+            Validate(checkpoint, restoreStage, loadCharacter, maxGold);
             Publish(checkpoint);
+        }
+
+        public RunGoldChangeResult ChangeGold(RunContentTicket ticket, int delta)
+        {
+            var status = CheckGoldRequest(ticket);
+            return status == RunGoldChangeStatus.Applied ? SaveGoldChange(delta) : new RunGoldChangeResult(status);
+        }
+
+        public RunGoldChangeResult TakeBattleGold(RunContentTicket ticket)
+        {
+            var status = CheckGoldRequest(ticket);
+            if (status != RunGoldChangeStatus.Applied) return new RunGoldChangeResult(status);
+            if (Current.Phase != RunPhase.Reward) return new RunGoldChangeResult(RunGoldChangeStatus.InvalidPhase);
+            if (Current.GoldReward is not { } reward) return new RunGoldChangeResult(RunGoldChangeStatus.RewardUnavailable);
+            if (reward.Taken) return new RunGoldChangeResult(RunGoldChangeStatus.RewardAlreadyTaken);
+
+            return SaveGoldChange(reward.Amount, takeBattleGold: true);
+        }
+
+        private RunGoldChangeStatus CheckGoldRequest(RunContentTicket ticket)
+        {
+            if (NeedsSave || writing) return RunGoldChangeStatus.SavePending;
+            if (Current?.IsActive != true) return RunGoldChangeStatus.NoActiveRun;
+            if (Current.Phase is not (RunPhase.Reward or RunPhase.Shop or RunPhase.Event))
+                return RunGoldChangeStatus.InvalidPhase;
+            return Saved.Ticket.Equals(ticket) ? RunGoldChangeStatus.Applied : RunGoldChangeStatus.InvalidContent;
+        }
+
+        private RunGoldChangeResult SaveGoldChange(int delta, bool takeBattleGold = false)
+        {
+            var change = GoldRules.Calculate(Current.Gold, delta, maxGold);
+            var candidate = Copy();
+            candidate.gold = change.After;
+            if (takeBattleGold) candidate.rewardGoldTaken = true;
+            try
+            {
+                return Commit(candidate, goldChange: true)
+                    ? new RunGoldChangeResult(RunGoldChangeStatus.Applied, change)
+                    : new RunGoldChangeResult(RunGoldChangeStatus.SavePending);
+            }
+            catch (Exception error) when (NeedsSave)
+            {
+                return new RunGoldChangeResult(RunGoldChangeStatus.SaveFailed, error: error);
+            }
         }
 
         public StatLevelChangeResult ChangeStatLevel(CharacterStat stat, int delta)
@@ -191,14 +245,36 @@ namespace ThrowingWorld.Core
             candidate.hp = result.RemainingHp;
             candidate.lastBattle = result.Victory ? "victory" : "defeat";
             candidate.phase = result.Victory ? RunPhase.Reward : RunPhase.Ended;
-            if (!result.Victory) candidate.outcome = RunOutcome.Defeat;
+            if (result.Victory) SetBattleGoldReward(candidate);
+            else candidate.outcome = RunOutcome.Defeat;
             return Commit(candidate);
+        }
+
+        // Migrate a pending Reward from an earlier v2 save at its first successful write.
+        public bool PrepareBattleGoldReward(RunContentTicket ticket)
+        {
+            if (NeedsSave || Saved?.phase != RunPhase.Reward || !Saved.Ticket.Equals(ticket) ||
+                Current.GoldReward.HasValue) return false;
+
+            var candidate = Copy();
+            SetBattleGoldReward(candidate);
+            return Commit(candidate);
+        }
+
+        private void SetBattleGoldReward(RunCheckpoint candidate)
+        {
+            var (ruleId, amount) = rollBattleGold(candidate.Floor, candidate.nodeType);
+            if (string.IsNullOrWhiteSpace(ruleId) || amount < 0)
+                throw new InvalidOperationException("Invalid battle gold reward.");
+            candidate.rewardGoldRuleId = ruleId;
+            candidate.rewardGold = amount;
         }
 
         public bool Complete(RunPhase source, RunContentTicket ticket)
         {
             if (NeedsSave || Saved?.phase != source || !Saved.Ticket.Equals(ticket) ||
-                (source != RunPhase.Reward && source != RunPhase.Shop && source != RunPhase.Event))
+                (source != RunPhase.Reward && source != RunPhase.Shop && source != RunPhase.Event) ||
+                (source == RunPhase.Reward && !Current.GoldReward.HasValue))
                 return false;
 
             var selection = restoreStage(Saved.Stage);
@@ -277,13 +353,17 @@ namespace ThrowingWorld.Core
             candidate.monsterId = null;
             candidate.monsterLevel = 0;
             candidate.entryHp = 0;
+            candidate.rewardGoldRuleId = null;
+            candidate.rewardGold = 0;
+            candidate.rewardGoldTaken = false;
             candidate.nodeType = default;
         }
 
-        private bool Commit(RunCheckpoint candidate)
+        private bool Commit(RunCheckpoint candidate, bool goldChange = false)
         {
             ValidateState(candidate, restoreStage);
             pendingWrite = candidate;
+            HasPendingGoldChange = goldChange;
             return Retry();
         }
 
@@ -296,6 +376,7 @@ namespace ThrowingWorld.Core
                 write(pendingWrite);
                 Publish(pendingWrite);
                 pendingWrite = null;
+                HasPendingGoldChange = false;
                 return true;
             }
             finally { writing = false; }
@@ -308,9 +389,10 @@ namespace ThrowingWorld.Core
         }
 
         public static void Validate(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage,
-            Func<string, CharacterStatLevels, CharacterData> loadCharacter)
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold)
         {
             ValidateState(data, restoreStage);
+            if (data.gold > maxGold) throw new RunGoldLimitException(data.gold, maxGold);
             try
             {
                 var character = loadCharacter(data.characterId, data.StatLevels);
@@ -334,6 +416,12 @@ namespace ThrowingWorld.Core
                 data.stages == null || data.Floor < 1 || data.Floor > RunStageRules.FloorCount ||
                 !Enum.IsDefined(typeof(RunPhase), data.phase) || !Enum.IsDefined(typeof(RunOutcome), data.outcome))
                 throw new InvalidDataException("Invalid run checkpoint.");
+
+            bool hasGoldReward = !string.IsNullOrEmpty(data.rewardGoldRuleId);
+            if (hasGoldReward
+                    ? data.phase != RunPhase.Reward || string.IsNullOrWhiteSpace(data.rewardGoldRuleId) || data.rewardGold < 0
+                    : data.rewardGold != 0 || data.rewardGoldTaken)
+                throw new InvalidDataException("Invalid battle gold reward checkpoint.");
 
             data.Character(data.hp);
             var instances = new HashSet<int>();
