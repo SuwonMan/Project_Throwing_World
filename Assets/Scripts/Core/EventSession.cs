@@ -8,6 +8,7 @@ namespace ThrowingWorld.Core
     public sealed class EventSession
     {
         private readonly int?[] choiceCosts;
+        private readonly GoldRule[] choiceRules;
         private readonly bool[] costShownOnChoice;
         private readonly Dictionary<string, int> resultCosts = new Dictionary<string, int>();
 
@@ -26,6 +27,7 @@ namespace ThrowingWorld.Core
             Floor = floor;
             EntryGold = entryGold;
             choiceCosts = new int?[data.choices.Length];
+            choiceRules = new GoldRule[data.choices.Length];
             costShownOnChoice = new bool[data.choices.Length];
             for (int i = 0; i < data.choices.Length; i++)
             {
@@ -45,6 +47,7 @@ namespace ThrowingWorld.Core
                 // 한 선택지의 비용은 한 번만 뽑아 그 선택지의 모든 지불 결과에 같은 금액을 씁니다.
                 int amount = EventRewardRules.RollGold(rule, random);
                 choiceCosts[i] = amount;
+                choiceRules[i] = rule;
                 costShownOnChoice[i] = paying == choice.results.Length;
                 foreach (var r in choice.results)
                     if (costRule(r) != null) resultCosts[r.scriptId] = amount;
@@ -57,10 +60,12 @@ namespace ThrowingWorld.Core
         // 모든 결과가 비용을 내는 선택지만 버튼에 금액을 표시합니다. 일부 결과만 내는 경우 조건부라 표시하지 않습니다.
         public bool IsCostShownOnChoice(int index) => costShownOnChoice[Index(index)];
 
+        // 선택 가능 여부는 표시 금액이 아니라 규칙의 최대 지출(기준 - 변동폭)로 판정합니다.
+        // RunBattleIntegration.md: GoldRule.CanAfford 기준, 예) 1층 GD_F1_EVENT_SPENT는 15골드부터 선택 가능.
         public bool CanChoose(int index)
         {
-            var cost = ChoiceCost(index);
-            return Result == null && !IsCompleted && (cost == null || (long)EntryGold + cost.Value >= 0);
+            var rule = choiceRules[Index(index)];
+            return Result == null && !IsCompleted && (rule == null || rule.CanAfford(EntryGold));
         }
 
         // 확정된 결과가 낼 골드(음수) 또는 null.

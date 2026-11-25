@@ -41,15 +41,23 @@ public sealed class EventSessionTests
     }
 
     [Test]
-    public void AffordabilityUsesDrawnCostAndFollowsEntryGold()
+    public void AffordabilityUsesMaximumSpendAndFollowsEntryGold()
     {
+        // -10 ± 5 → 최대 지출 15. 표시 금액이 -5여도 14골드로는 선택할 수 없습니다.
+        for (int seed = 0; seed < 30; seed++)
+        {
+            var low = New(14, seed);
+            Assert.That(low.CanChoose(0), Is.False, "seed " + seed);
+            Assert.That(low.CanChoose(1), Is.False, "Conditional spend also needs the maximum.");
+            Assert.That(low.CanChoose(2), Is.True);
+            Assert.That(New(15, seed).CanChoose(0), Is.True, "seed " + seed);
+        }
         var s = New(0);
         int cost = s.ChoiceCost(0).Value;
         Assert.That(s.CanChoose(0), Is.False);
-        Assert.That(s.CanChoose(2), Is.True);
-        s.SetEntryGold(-cost - 1);
+        s.SetEntryGold(14);
         Assert.That(s.CanChoose(0), Is.False);
-        s.SetEntryGold(-cost);
+        s.SetEntryGold(15);
         Assert.That(s.CanChoose(0), Is.True);
         Assert.That(s.ChoiceCost(0), Is.EqualTo(cost), "Changing gold never rerolls.");
         Assert.Throws<InvalidOperationException>(() => New(0).Choose(0, 0));

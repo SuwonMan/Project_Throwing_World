@@ -264,12 +264,12 @@ public sealed class EventPresentationTests
             int amount=int.Parse(shown.Substring(3));
             Assert.That(amount,Is.InRange(-15,-5));
             Assert.That(Choice(0).interactable,Is.True);
-            // 입장 골드를 바꾸면 표시된 금액을 기준으로 즉시 다시 판정합니다.
-            ThrowingWorld.Editor.StageEventResultPreview.Gold=-amount-1;
+            // 입장 골드를 바꾸면 즉시 다시 판정합니다. 기준은 최대 지출(1층 15골드)입니다.
+            ThrowingWorld.Editor.StageEventResultPreview.Gold=14;
             ThrowingWorld.Editor.StageEventResultPreview.RefreshChoices();
             Assert.That(Choice(0).interactable,Is.False);
             Assert.That(Cost(0).text,Is.EqualTo(shown),"Gold input must not reroll the cost.");
-            ThrowingWorld.Editor.StageEventResultPreview.Gold=-amount;
+            ThrowingWorld.Editor.StageEventResultPreview.Gold=15;
             ThrowingWorld.Editor.StageEventResultPreview.RefreshChoices();
             Assert.That(Choice(0).interactable,Is.True);
             // 표시된 비용 그대로 결과와 지급에 쓰입니다.
