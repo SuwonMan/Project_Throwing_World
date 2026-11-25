@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using ThrowingWorld.Unity;
 using UnityEditor;
@@ -16,22 +15,21 @@ namespace ThrowingWorld.Editor
     {
         public const string ScenesFolder = "Assets/Scenes/";
         public const string TestFolder = ScenesFolder + "Tests/";
-        public const string StageTestScenePath = TestFolder + "StageSystem_Test.unity";
-        private const string Battle = ScenesFolder + "Battle.unity";
+        public const string StageTestScenePath = TestFolder + GameManager.MapScene + ".unity";
+        private const string Battle = ScenesFolder + GameManager.Arena + ".unity";
         private const string Lobby = TestFolder + GameManager.Lobby + ".unity";
-        private const string Arena = TestFolder + GameManager.Arena + ".unity";
 
         [MenuItem("Tools/Throwing World/Create Run Test Scenes")]
         public static void Create()
         {
             EnsureTestFolder();
-            if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(Arena) &&
-                !AssetDatabase.CopyAsset(Battle, Arena))
-                throw new InvalidOperationException("Could not duplicate Battle.");
+            if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(Battle))
+                throw new InvalidOperationException("Missing shared battle scene: " + Battle);
             if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(Lobby)) CreateLobby();
 
-            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            foreach (string path in new[] { Lobby, Arena })
+            var scenes = EditorBuildSettings.scenes.Where(scene =>
+                scene.path != ScenesFolder + "RunTestBattle.unity" && scene.path != TestFolder + "RunTestBattle.unity").ToList();
+            foreach (string path in new[] { Lobby, Battle })
             {
                 var existing = scenes.FirstOrDefault(scene => scene.path == path);
                 if (existing == null) scenes.Add(new EditorBuildSettingsScene(path, true));

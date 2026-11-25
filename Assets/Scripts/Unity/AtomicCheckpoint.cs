@@ -33,24 +33,36 @@ namespace ThrowingWorld.Unity
         public T Load(out bool recovered)
         {
             recovered = false;
-            Exception primaryError = null;
-            if (File.Exists(path))
-            {
-                try { return Read(path); }
-                catch (Exception error) when (IsInvalidOrUnreadable(error)) { primaryError = error; }
-            }
+            var primary = ReadIfPresent(path, out var primaryError);
+            if (primary != null) return primary;
 
-            if (File.Exists(path + ".bak"))
+            var backup = ReadIfPresent(path + ".bak", out var backupError);
+            if (backup != null)
             {
-                var backup = Read(path + ".bak");
                 recovered = true;
                 return backup;
             }
 
+            // Keep an unreadable copy eligible for retry, even if the other copy is invalid.
+            if (primaryError != null && !IsInvalid(primaryError)) throw primaryError;
+            if (backupError != null) throw backupError;
             if (primaryError != null) throw primaryError;
             if (File.Exists(path + ".tmp"))
                 throw new IOException("No verified checkpoint is available.");
             return null;
+        }
+
+        private T ReadIfPresent(string file, out Exception failure)
+        {
+            failure = null;
+            try { return Read(file); }
+            catch (FileNotFoundException) { return null; }
+            catch (DirectoryNotFoundException) { return null; }
+            catch (Exception error) when (IsInvalidOrUnreadable(error))
+            {
+                failure = error;
+                return null;
+            }
         }
 
         public void Save(T candidate)
@@ -72,7 +84,7 @@ namespace ThrowingWorld.Unity
                 {
                     bool validPrimary = false;
                     try { Read(path); validPrimary = true; }
-                    catch (Exception error) when (error is InvalidDataException || error is ArgumentException) { }
+                    catch (Exception error) when (IsInvalid(error)) { }
                     File.Replace(temporary, path, validPrimary ? path + ".bak" : null);
                 }
                 else
@@ -90,9 +102,10 @@ namespace ThrowingWorld.Unity
             }
         }
 
+        internal static bool IsInvalid(Exception error) => error is InvalidDataException || error is ArgumentException;
+
         private static bool IsInvalidOrUnreadable(Exception error) =>
-            error is IOException || error is InvalidDataException || error is ArgumentException ||
-            error is UnauthorizedAccessException;
+            IsInvalid(error) || error is IOException || error is UnauthorizedAccessException;
 
         private static string Hash(string payload)
         {

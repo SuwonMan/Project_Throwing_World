@@ -72,17 +72,23 @@ namespace ThrowingWorld.Core
         }
     }
 
-    /// <summary>Prototype rule. The first valid death notification wins, even in the same frame.</summary>
+    /// <summary>Zero player HP is a defeat, including when both combatants are down.</summary>
     public sealed class BattleResolution
     {
+        private bool resolving;
         public bool IsResolved { get; private set; }
 
-        public bool TryResolve(bool monsterDied, out bool victory)
+        public bool TryResolve(bool monsterDied, bool playerDepleted, Func<bool, bool> accept, out bool victory)
         {
-            victory = monsterDied;
-            if (IsResolved) return false;
-            IsResolved = true;
-            return true;
+            victory = monsterDied && !playerDepleted;
+            if (IsResolved || resolving) return false;
+            resolving = true;
+            try
+            {
+                IsResolved = accept(victory);
+                return IsResolved;
+            }
+            finally { resolving = false; }
         }
     }
 }

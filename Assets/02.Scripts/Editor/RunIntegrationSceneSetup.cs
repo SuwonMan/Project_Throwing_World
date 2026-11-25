@@ -26,16 +26,17 @@ public static class RunIntegrationSceneSetup
         RunTestSceneSetup.Create();
         var panel = MakePanel();
         EditScene(GameManager.Lobby, () => ConfigureLobby(panel));
-        string mapPath = PathFor(GameManager.MapScene);
-        if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(mapPath) && !AssetDatabase.CopyAsset(RunTestSceneSetup.StageTestScenePath, mapPath))
-            throw new InvalidOperationException("Could not duplicate the stage map scene.");
+        if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(RunTestSceneSetup.StageTestScenePath))
+            throw new InvalidOperationException("Missing shared stage map scene: " + RunTestSceneSetup.StageTestScenePath);
         EditScene(GameManager.ShopScene, () => ConfigureScreen(panel, standalone: true));
         EditScene(GameManager.EventScene, () => ConfigureScreen(panel, standalone: true));
         EditScene(GameManager.RewardScene, () => ConfigureScreen(panel, standalone: true));
         EditScene(GameManager.Intermission, () => ConfigureScreen(panel));
         EditScene(GameManager.Main, () => ConfigureScreen(panel, mainMenu: true));
 
-        var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+        var scenes = EditorBuildSettings.scenes.Where(scene =>
+            scene.path != RunTestSceneSetup.ScenesFolder + "RunMap.unity" &&
+            scene.path != PathFor("RunMap")).ToList();
         foreach (string scene in new[] { GameManager.MapScene, GameManager.ShopScene, GameManager.EventScene, GameManager.RewardScene,
                      GameManager.Intermission, GameManager.Main })
         {
@@ -56,8 +57,8 @@ public static class RunIntegrationSceneSetup
         RunTestSceneSetup.EnsureTestFolder();
         var moved = new Dictionary<string, string>(StringComparer.Ordinal);
         var settings = EditorBuildSettings.scenes;
-        foreach (string scene in new[] { "BattleTest", "RewardTestRoom", GameManager.Lobby, GameManager.Arena,
-                     GameManager.MapScene, GameManager.ShopScene, GameManager.EventScene, GameManager.RewardScene,
+        foreach (string scene in new[] { "BattleTest", "RewardTestRoom", GameManager.Lobby,
+                     GameManager.ShopScene, GameManager.EventScene, GameManager.RewardScene,
                      GameManager.Intermission, GameManager.Main })
             Move(RunTestSceneSetup.ScenesFolder + scene + ".unity", PathFor(scene));
         Move("Assets/01.Scenes/StageSystem_Test.unity", RunTestSceneSetup.StageTestScenePath);

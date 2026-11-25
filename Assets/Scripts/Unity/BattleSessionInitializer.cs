@@ -55,8 +55,8 @@ namespace ThrowingWorld.Unity
 
         private void Start()
         {
-            if ((gameObject.scene.name == GameManager.Arena && GameManager.Instance != null) ||
-                Character != null || Monster != null || (previewCharacter == null && previewMonster == null))
+            if (GameManager.Instance?.IsRunArena(gameObject.scene) == true ||
+                Manager != null || (previewCharacter == null && previewMonster == null))
                 return;
 
             // The scene preview starts at level one with full HP. Live sessions supply the run's HP.
@@ -72,13 +72,13 @@ namespace ThrowingWorld.Unity
                 catalog.FindMonster(monsterId), monsterLevel);
         }
 
-        internal void InitializeRun(BattleStartData entry, Action<BattleResult> onResult)
+        internal void InitializeRun(BattleStartData entry, Func<BattleResult, Action, bool> acceptResult)
         {
             EnsureNoSession();
             Validate();
             StartSession(catalog.FindCharacter(entry.Character.CharacterId), entry.CharacterLevel, entry.Character.CurrentHp,
                 catalog.FindMonster(entry.MonsterId), entry.MonsterLevel,
-                ResolveSlots(entry.Slots, characterSkillLoadout.Catalog), entry.Character, entry, onResult);
+                ResolveSlots(entry.Slots, characterSkillLoadout.Catalog), entry.Character, entry, acceptResult);
         }
 
         internal void InitializeRunTest(RunData run, SkillCatalog skills, Action<BattleManager, bool, float> onResult)
@@ -168,7 +168,7 @@ namespace ThrowingWorld.Unity
 
         private void StartSession(CombatantDefinition character, int characterLevel, float? currentHp,
             CombatantDefinition monster, int monsterLevel, SkillDefinition[] testLoadout = null,
-            CharacterData runCharacter = null, BattleStartData entry = null, Action<BattleResult> onResult = null,
+            CharacterData runCharacter = null, BattleStartData entry = null, Func<BattleResult, Action, bool> acceptResult = null,
             Action<BattleManager> onPrepared = null)
         {
             var heroContext = $"{catalog.Describe(CombatantCatalog.CharactorsList, character.Id)} / {HeroSlotName}";
@@ -204,7 +204,7 @@ namespace ThrowingWorld.Unity
                 var aiSlots = ResolveMonsterSlots(pattern, slots, out var settings);
                 var cooldowns = new SkillManager(enemyState, settings);
                 Manager = new BattleManager(this, hero, enemy, skills, definitions, pattern, slots,
-                    aiSlots, cooldowns, pattern.CreateDecisions(new System.Random()), entry, onResult);
+                    aiSlots, cooldowns, pattern.CreateDecisions(new System.Random()), entry, acceptResult);
                 if (skillUI != null) skillUI.Bind(heroState, enemyState, skills, definitions, this);
                 onPrepared?.Invoke(Manager);
                 Manager.Begin();

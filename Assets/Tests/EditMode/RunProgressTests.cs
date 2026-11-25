@@ -22,15 +22,22 @@ public sealed class RunProgressTests
         Assert.That(calls, Is.EqualTo(1));
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public void FirstDeathWinsEvenWhenBothAreReportedInOneFrame(bool monsterFirst)
+    [TestCase(true, false, true)]
+    [TestCase(false, true, false)]
+    [TestCase(true, true, false)]
+    public void ResolutionUsesPlayerHpAndAcceptsOnlyOneResult(bool monsterFirst, bool playerDepleted, bool expectedVictory)
     {
         var resolution = new BattleResolution();
-        Assert.That(resolution.TryResolve(monsterFirst, out bool victory), Is.True);
-        Assert.That(victory, Is.EqualTo(monsterFirst));
-        Assert.That(resolution.TryResolve(!monsterFirst, out _), Is.False);
-        Assert.That(resolution.TryResolve(monsterFirst, out _), Is.False);
+        Assert.That(resolution.TryResolve(monsterFirst, playerDepleted, _ => false, out _), Is.False);
+        Assert.That(resolution.IsResolved, Is.False);
+        Assert.That(resolution.TryResolve(monsterFirst, playerDepleted, result =>
+        {
+            Assert.That(result, Is.EqualTo(expectedVictory));
+            Assert.That(resolution.TryResolve(!monsterFirst, playerDepleted, _ => true, out _), Is.False);
+            return true;
+        }, out bool victory), Is.True);
+        Assert.That(victory, Is.EqualTo(expectedVictory));
+        Assert.That(resolution.TryResolve(!monsterFirst, playerDepleted, _ => true, out _), Is.False);
     }
 
     [Test]
@@ -112,6 +119,32 @@ public sealed class RunProgressTests
             progress.Restore(recovered);
             Assert.That(progress.Enter(stage, 1, 2), Is.True);
             Assert.That(store.Load(id).phase, Is.EqualTo(RunPhase.Battle));
+        }
+        finally
+        {
+            RunSaveStore.TestDirectoryOverride = null;
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Test]
+    public void RunCheckpointPreservesUnreadablePrimaryEvenWithDamagedBackup()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "RunStore_" + Guid.NewGuid().ToString("N"));
+        RunSaveStore.TestDirectoryOverride = directory;
+        try
+        {
+            var store = new RunSaveStore(RestoreStage);
+            var progress = new RunProgress(store.Save, RestoreStage, _ => 0);
+            Start(progress);
+            string path = Path.Combine(directory, progress.Current.RunId + ".json");
+            File.WriteAllText(path + ".bak", "damaged");
+
+            using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Assert.Throws<IOException>(() => store.LoadLatest());
+
+            Assert.That(Directory.Exists(Path.Combine(directory, "Corrupt")), Is.False);
+            Assert.That(store.LoadLatest().runId, Is.EqualTo(progress.Current.RunId));
         }
         finally
         {

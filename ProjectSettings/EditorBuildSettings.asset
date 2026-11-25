@@ -15,12 +15,6 @@ EditorBuildSettings:
     path: Assets/Scenes/Tests/RunTest.unity
     guid: 31601c29a92a8f84aa9cff0c12c9a249
   - enabled: 1
-    path: Assets/Scenes/Tests/RunTestBattle.unity
-    guid: ecc9185b6709b7c4ba5e18d6abac7e88
-  - enabled: 1
-    path: Assets/Scenes/Tests/RunMap.unity
-    guid: 3e49b119891cc8b4887d97c56ed85a38
-  - enabled: 1
     path: Assets/Scenes/Tests/RunShopTest.unity
     guid: 32165e4bc20fa2f4ca5d77d0d05c883d
   - enabled: 1
@@ -35,6 +29,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Tests/RunEventTest.unity
     guid: d93bfd32d0e670247a2c7c2704077ff0
+  - enabled: 1
+    path: Assets/Scenes/Tests/StageSystem_Test.unity
+    guid: f1120f1f3f97c534e87b7022d62e7fb1
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0
