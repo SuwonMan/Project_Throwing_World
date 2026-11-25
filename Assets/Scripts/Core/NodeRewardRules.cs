@@ -75,12 +75,28 @@ namespace ThrowingWorld.Core
         public string session;
         public int gold, capacity;
         public float hp;
-        // 이미 얻은 일반 추첨 무기를 기억합니다. 장착 중인 무기를 교체해도 이 기록은 유지됩니다.
+        // 이번 런에서 얻은 무기를 기억합니다. 장착 중인 무기를 교체해도 이 기록은 유지됩니다.
         public List<string> acquired = new List<string>();
         // 런 시작 때 해금한 무기 목록입니다. 이번 런에서 새로 해금된 무기는 다음 런부터 후보가 됩니다.
         public List<string> initialUnlocks = new List<string>();
         public List<string> completed = new List<string>();
         public NodeReward pending;
+
+        public const string RestartMessage = "삭제된 무기가 장착 또는 미수령 보상에 포함되어 있습니다. 새 런을 시작해 주세요.";
+
+        // 이미 지나간 선택지와 과거 획득 이력은 이어하기에 영향을 주지 않습니다.
+        public bool RequiresNewRun()
+        {
+            if (weapons.Exists(IsRetiredSkill)) return true;
+            if (pending?.groups == null) return false;
+            for (int i = 0; i < pending.groups.Count; i++)
+            {
+                var group = pending.groups[i];
+                if (IsRetiredSkill(group.selected) ||
+                    (i >= pending.nextGroup && group.choices.Exists(IsRetiredSkill))) return true;
+            }
+            return false;
+        }
     }
 
     // 화면이나 저장 파일 없이도 계산할 수 있는 보상 규칙입니다. 순서는 추첨(Roll), 선택(Select), 수령(Complete)입니다.
@@ -102,13 +118,16 @@ namespace ThrowingWorld.Core
             var reward = new NodeReward { node = node, floor = gold.floor, nodeType = gold.WeaponNodeType,
                 goldRule = gold.id, sequenceType = gold.sequenceType, hp = hp, gold = checked(gold.amount + random.Next(-gold.variance, gold.variance + 1)) };
             // 현재 층과 노드 종류에 맞는 규칙만 보상 순서대로 실행합니다. 3층 보스에는 무기 규칙이 없어 골드 계산만 거칩니다.
+            // 예전 저장 파일은 장착 무기의 획득 기록이 비어 있을 수 있어 두 목록을 함께 확인합니다.
+            var owned = new HashSet<string>(run.acquired);
+            owned.UnionWith(run.weapons);
             foreach (var rule in rules.Where(r => r.floor == gold.floor && r.nodeType == gold.WeaponNodeType).OrderBy(r => r.order))
             {
-                // 조합 런은 같은 스킬을 다시 뽑아 한 개씩 추가 장착할 수 있습니다.
-                var pool = entries.Where(e => e.pool == rule.pool && ((run.mainSlots > 0 && rule.repeatable) || !run.acquired.Contains(e.skill))
+                var pool = entries.Where(e => e.pool == rule.pool && !RunSkillData.IsStartingWeapon(e.skill)
+                    && !owned.Contains(e.skill)
                     && (!e.needsUnlock || run.initialUnlocks.Contains(e.skill))).ToList();
                 var group = new RewardGroup { rule = rule.id, fallback = pool.Count == 0 };
-                // 후보가 하나도 없을 때만 표에 지정된 기본 무기(당근)를 표시합니다.
+                // 후보가 비면 지급 이력과 관계없이 표에 지정된 대체 무기를 표시합니다.
                 if (group.fallback) group.choices.Add(rule.fallback);
                 while (pool.Count > 0 && group.choices.Count < rule.choices)
                 {
@@ -156,12 +175,24 @@ namespace ThrowingWorld.Core
             return loadout;
         }
 
-        // 모든 묶음을 선택했을 때만 무기·골드·HP를 반영하고 노드를 완료합니다.
+        // 남은 선택지만 건너뛰고 이미 선택한 장비와 지출은 확정합니다.
+        public static void SkipRemaining(RewardRun run)
+        {
+            var reward = run.pending ?? throw new InvalidOperationException("No reward.");
+            reward.groups.RemoveRange(reward.nextGroup, reward.groups.Count - reward.nextGroup);
+            if (!reward.goldTaken && reward.gold > 0) reward.gold = 0;
+            Complete(run);
+        }
+
+        // 모든 묶음이 처리되면 무기·골드·HP를 반영하고 노드를 완료합니다.
         public static void Complete(RewardRun run)
         {
             var reward = run.pending ?? throw new InvalidOperationException("No reward.");
             if (reward.nextGroup != reward.groups.Count) throw new InvalidOperationException("Select all rewards.");
             int balance = reward.goldTaken ? run.gold : checked(run.gold + reward.gold);
+            // 교체로 슬롯에서 사라진 무기도 다음 전투의 일반 추첨에서 계속 제외합니다.
+            foreach (var equipped in run.weapons)
+                if (!string.IsNullOrEmpty(equipped) && !run.acquired.Contains(equipped)) run.acquired.Add(equipped);
             foreach (var group in reward.groups)
             {
                 if (group.replaceSlot < 0) run.weapons.Add(group.selected);
@@ -170,8 +201,8 @@ namespace ThrowingWorld.Core
                     // 비어 있는 뒤쪽 칸을 직접 골랐다면 그 자리까지 빈 칸을 만든 뒤 장착합니다.
                     run.Equip(group.replaceSlot, group.selected);
                 }
-                // 빈 풀에서 대신 받은 무기는 획득 제외 목록에 넣지 않아 다음에도 기본 보상으로 받을 수 있습니다.
-                if (!group.fallback && !run.acquired.Contains(group.selected)) run.acquired.Add(group.selected);
+                // 대체 보상도 획득 이력에 남깁니다. 풀이 비었을 때의 직접 지급은 이 기록을 검사하지 않습니다.
+                if (!run.acquired.Contains(group.selected)) run.acquired.Add(group.selected);
             }
             run.hp = reward.hp;
             run.gold = balance;

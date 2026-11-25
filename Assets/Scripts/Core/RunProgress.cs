@@ -107,8 +107,22 @@ namespace ThrowingWorld.Core
             candidate.hp = result.RemainingHp;
             candidate.lastBattle = result.Victory ? "victory" : "defeat";
             candidate.phase = result.Victory ? RunPhase.Reward : RunPhase.Ended;
+            // 마지막 보스 승리는 HP와 노드 완료, 런 성공을 한 번에 저장합니다.
+            if (result.Victory && candidate.Floor == RunStageRules.FloorCount && candidate.nodeType == StageContent.Boss)
+                return CompleteNode(candidate, result.Ticket);
             if (!result.Victory) candidate.outcome = RunOutcome.Defeat;
             return Commit(candidate);
+        }
+
+        // 이전 버전에서 마지막 보상창을 열어 둔 저장도 선택한 장비를 보존하며 마무리합니다.
+        public bool FinishFinalBossReward()
+        {
+            if (NeedsSave || Saved?.phase != RunPhase.Reward || Saved.Floor != RunStageRules.FloorCount ||
+                Saved.nodeType != StageContent.Boss) return false;
+            var reward = Saved.RewardSnapshot();
+            if (reward.pending == null) return CompleteNode(Copy(), Saved.Ticket);
+            NodeRewardRules.SkipRemaining(reward);
+            return SaveReward(Saved.Ticket, reward);
         }
 
         public bool Complete(RunPhase source, RunContentTicket ticket)

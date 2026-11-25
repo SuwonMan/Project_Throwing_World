@@ -24,7 +24,9 @@ namespace ThrowingWorld.Unity
             float stamina = primary.StaminaCost;
             float arrival = Arrival(primary);
             int count = 1;
-            for (int sub = 0; sub < loadout.subSlots; sub++)
+            // 기본 무기로 교체하면 그 메인의 서브 수치는 적용하지 않습니다.
+            int activeSubs = RunSkillData.IsStartingWeapon(primary.Id) ? 0 : loadout.subSlots;
+            for (int sub = 0; sub < activeSubs; sub++)
             {
                 var id = IdAt(RunSkillData.SubIndex(main, sub));
                 if (string.IsNullOrEmpty(id)) continue;

@@ -1,0 +1,676 @@
+fileFormatVersion: 2
+guid: 6d541574adb55c54ab5c05dea525edd1
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2265345022228199712
+    second: SPR_RUSTYDAGGER_0
+  - first:
+      213: 4395382399632096458
+    second: SPR_RUSTYDAGGER_1
+  - first:
+      213: -7889137121317776663
+    second: SPR_RUSTYDAGGER_2
+  - first:
+      213: 8858008991831459828
+    second: SPR_RUSTYDAGGER_3
+  - first:
+      213: -2215105583560574909
+    second: SPR_RUSTYDAGGER_4
+  - first:
+      213: 8676463474783936507
+    second: SPR_RUSTYDAGGER_5
+  - first:
+      213: 1536977891030877438
+    second: SPR_RUSTYDAGGER_6
+  - first:
+      213: -3013591968434213265
+    second: SPR_RUSTYDAGGER_7
+  - first:
+      213: 3923313697446492826
+    second: SPR_RUSTYDAGGER_8
+  - first:
+      213: -2758614328808686494
+    second: SPR_RUSTYDAGGER_9
+  - first:
+      213: -4058402872535555802
+    second: SPR_RUSTYDAGGER_10
+  - first:
+      213: 331477914925409389
+    second: SPR_RUSTYDAGGER_11
+  - first:
+      213: -515236917067260903
+    second: SPR_RUSTYDAGGER_12
+  - first:
+      213: 3538035485881551738
+    second: SPR_RUSTYDAGGER_13
+  - first:
+      213: 3357324814731530970
+    second: SPR_RUSTYDAGGER_14
+  - first:
+      213: -3198067265506019270
+    second: SPR_RUSTYDAGGER_15
+  - first:
+      213: -3838919307566602018
+    second: SPR_RUSTYDAGGER_16
+  - first:
+      213: -105366061331361778
+    second: SPR_RUSTYDAGGER_17
+  - first:
+      213: 4350290231676676164
+    second: SPR_RUSTYDAGGER_18
+  - first:
+      213: -24520726491982878
+    second: SPR_RUSTYDAGGER_19
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 663
+        width: 469
+        height: 498
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0297c9f9b4f107f10800000000000000
+      internalID: 2265345022228199712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_1
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 827
+        width: 7
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: acc331631098ffc30800000000000000
+      internalID: 4395382399632096458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_2
+      rect:
+        serializedVersion: 2
+        x: 462
+        y: 825
+        width: 11
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e2918b2697248290800000000000000
+      internalID: -7889137121317776663
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_3
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 827
+        width: 15
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f7845f0f38fdea70800000000000000
+      internalID: 8858008991831459828
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_4
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 835
+        width: 61
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34833e7353d5241e0800000000000000
+      internalID: -2215105583560574909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_5
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 492
+        width: 709
+        height: 677
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bffd5297f8df86870800000000000000
+      internalID: 8676463474783936507
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_6
+      rect:
+        serializedVersion: 2
+        x: 736
+        y: 813
+        width: 37
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef44686af31745510800000000000000
+      internalID: 1536977891030877438
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_7
+      rect:
+        serializedVersion: 2
+        x: 802
+        y: 837
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6e228742129d26d0800000000000000
+      internalID: -3013591968434213265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_8
+      rect:
+        serializedVersion: 2
+        x: 804
+        y: 825
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9af8be6509627630800000000000000
+      internalID: 3923313697446492826
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_9
+      rect:
+        serializedVersion: 2
+        x: 811
+        y: 825
+        width: 20
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26c3e0b32ee67b9d0800000000000000
+      internalID: -2758614328808686494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_10
+      rect:
+        serializedVersion: 2
+        x: 334
+        y: 799
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 621e71bf618ada7c0800000000000000
+      internalID: -4058402872535555802
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_11
+      rect:
+        serializedVersion: 2
+        x: 312
+        y: 764
+        width: 25
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d64240a4865a99400800000000000000
+      internalID: 331477914925409389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_12
+      rect:
+        serializedVersion: 2
+        x: 222
+        y: 15
+        width: 1061
+        height: 707
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91cd907f0c289d8f0800000000000000
+      internalID: -515236917067260903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_13
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 667
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7b42b27780a91130800000000000000
+      internalID: 3538035485881551738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_14
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 23
+        width: 193
+        height: 520
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad25da1912d979e20800000000000000
+      internalID: 3357324814731530970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_15
+      rect:
+        serializedVersion: 2
+        x: 142
+        y: 542
+        width: 23
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3875bf14ce2e93d0800000000000000
+      internalID: -3198067265506019270
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_16
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 355
+        width: 7
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed8aa1faa3b69bac0800000000000000
+      internalID: -3838919307566602018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_17
+      rect:
+        serializedVersion: 2
+        x: 686
+        y: 358
+        width: 19
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0056fe102aa98ef0800000000000000
+      internalID: -105366061331361778
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_18
+      rect:
+        serializedVersion: 2
+        x: 848
+        y: 355
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 448a0f8bae55f5c30800000000000000
+      internalID: 4350290231676676164
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_RUSTYDAGGER_19
+      rect:
+        serializedVersion: 2
+        x: 866
+        y: 323
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e39fc77782e8aff0800000000000000
+      internalID: -24520726491982878
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      SPR_RUSTYDAGGER_0: 2265345022228199712
+      SPR_RUSTYDAGGER_1: 4395382399632096458
+      SPR_RUSTYDAGGER_10: -4058402872535555802
+      SPR_RUSTYDAGGER_11: 331477914925409389
+      SPR_RUSTYDAGGER_12: -515236917067260903
+      SPR_RUSTYDAGGER_13: 3538035485881551738
+      SPR_RUSTYDAGGER_14: 3357324814731530970
+      SPR_RUSTYDAGGER_15: -3198067265506019270
+      SPR_RUSTYDAGGER_16: -3838919307566602018
+      SPR_RUSTYDAGGER_17: -105366061331361778
+      SPR_RUSTYDAGGER_18: 4350290231676676164
+      SPR_RUSTYDAGGER_19: -24520726491982878
+      SPR_RUSTYDAGGER_2: -7889137121317776663
+      SPR_RUSTYDAGGER_3: 8858008991831459828
+      SPR_RUSTYDAGGER_4: -2215105583560574909
+      SPR_RUSTYDAGGER_5: 8676463474783936507
+      SPR_RUSTYDAGGER_6: 1536977891030877438
+      SPR_RUSTYDAGGER_7: -3013591968434213265
+      SPR_RUSTYDAGGER_8: 3923313697446492826
+      SPR_RUSTYDAGGER_9: -2758614328808686494
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

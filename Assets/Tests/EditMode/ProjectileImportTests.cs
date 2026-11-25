@@ -57,6 +57,20 @@ namespace ThrowingWorld.Tests
         [TearDown]
         public void TearDown() => AssetDatabase.DeleteAsset(folder);
 
+        [TestCase("SPR_OLDCLUB")]
+        [TestCase("SRP_OLDCLUB")]
+        public void OldClubProjectileUsesItsOwnArtwork(string sourceName)
+        {
+            string path = folder + "/" + sourceName + ".png";
+            File.Move(spritePath, path);
+            Write(resourcePath, ResourceHeader + ResourceRow.Replace("SPR_TEST", "SPR_OLDCLUB"));
+            Import();
+            var catalog = AssetDatabase.LoadAssetAtPath<ProjectileResourceCatalog>(resourceCatalogPath);
+            var expected = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            Assert.That(expected, Is.Not.Null);
+            Assert.That(catalog.GetProjectileSpriteOrDefault("PR_OTHER"), Is.SameAs(expected));
+        }
+
         [Test]
         public void ProjectCatalogsMatchSourceCsvValuesAndExistingSkillResources()
         {

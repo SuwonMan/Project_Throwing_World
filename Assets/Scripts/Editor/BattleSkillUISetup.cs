@@ -27,7 +27,7 @@ namespace ThrowingWorld.Editor
         private static readonly Vector2 BottomCenter = new(0.5f, 0f);
         private static readonly Vector2 Center = new(0.5f, 0.5f);
         private static readonly string[] SampleSkills =
-            { "SK_WOODLOG", "SK_FRYINGPAN", "SK_SWEETPOTATO", "SK_POTLID", "SK_REDCARROT" };
+            { "SK_WOODLOG", "SK_FRYINGPAN", "SK_POTATO", "SK_POTLID", "SK_CARROT" };
 
         [MenuItem("Tools/Throwing World/Configure Battle Skill UI")]
         public static void Configure()

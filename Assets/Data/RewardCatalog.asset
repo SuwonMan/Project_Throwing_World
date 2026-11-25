@@ -188,22 +188,22 @@ MonoBehaviour:
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_POTATO
-    displayName: 감자
+    skill: SK_DAGGER
+    displayName: 단검
     weight: 1
     attack: 20
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_SWEETPOTATO
-    displayName: 고구마
+    skill: SK_SHORTSWORD
+    displayName: 숏소드
     weight: 1
     attack: 20
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_REDCARROT
-    displayName: 빨간당근
+    skill: SK_POTATO
+    displayName: 감자
     weight: 1
     attack: 5
     durability: 5
@@ -223,15 +223,15 @@ MonoBehaviour:
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_CASTIRONPAN
-    displayName: 무쇠팬
+    skill: SK_SWORD
+    displayName: 직검
     weight: 1
     attack: 20
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_STOCKPOT
-    displayName: 대형솥
+    skill: SK_AXE
+    displayName: 도끼
     weight: 1
     attack: 20
     durability: 20
@@ -258,15 +258,15 @@ MonoBehaviour:
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_SPIKEDLOG
-    displayName: 가시박힌 통나무
+    skill: SK_CLUB
+    displayName: 곤봉
     weight: 1
     attack: 20
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_TREE
-    displayName: 나무
+    skill: SK_SPIKEDCLUB
+    displayName: 가시박힌 곤봉
     weight: 1
     attack: 20
     durability: 20

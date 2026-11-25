@@ -270,7 +270,7 @@ namespace ThrowingWorld.Tests
             for (var lane = 1; lane <= 3; lane++)
             {
                 Time.timeScale = 0f;
-                Restart(lane, cooldown: 3f, projectileId: "PR_SWEETPOTATO");
+                Restart(lane, cooldown: 3f, projectileId: "PR_AXE");
                 var hero = session.Character;
                 var monster = session.Monster;
                 // Deliberately move the hitbox within its view to distinguish bounds from slot or sprite coordinates.
@@ -301,7 +301,7 @@ namespace ThrowingWorld.Tests
                 Assert.That(shot.Owner, Is.SameAs(hero));
                 Assert.That(shot.Target, Is.SameAs(monster));
                 Assert.That(shot.SkillId, Is.EqualTo("TEST_SKILL"));
-                Assert.That(shot.ProjectileId, Is.EqualTo("PR_SWEETPOTATO"));
+                Assert.That(shot.ProjectileId, Is.EqualTo("PR_AXE"));
                 Assert.That(shot.LaneId, Is.EqualTo(lane));
                 Assert.That(shot.AttackPower, Is.EqualTo(19));
                 Assert.That(shot.InitialDurability, Is.EqualTo(4));

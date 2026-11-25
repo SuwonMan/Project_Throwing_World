@@ -9,7 +9,7 @@ namespace ThrowingWorld.Unity
     {
         public RewardCatalog catalog;
         [SerializeField, Range(3, 5)] private int subSlots = RunSkillData.DefaultSubSlots;
-        public static Action<RewardRun> LaunchBattle { get; set; }
+        public static Action<RewardRun, RewardCatalog> LaunchBattle { get; set; }
         private RewardSession session;
         private RewardPopup popup;
         private RectTransform controls;
@@ -20,15 +20,29 @@ namespace ThrowingWorld.Unity
 
         private void Start()
         {
+            RewardCatalog.ValidateDropSkills(catalog.startingLoadout, catalog.projectiles, catalog.entries, catalog.weapons);
             string key = PlayerPrefs.GetString(SessionKey);
-            if (!Guid.TryParse(key, out var id))
+            try
             {
-                id = Guid.NewGuid();
-                PlayerPrefs.SetString(SessionKey, id.ToString());
-                PlayerPrefs.Save();
+                OpenSession(Guid.TryParse(key, out var id) ? id : Guid.NewGuid());
             }
-            session = new RewardSession(id, catalog, () => new RewardRun {
-                gold = 50, hp = 100, capacity = RunSkillData.StorageSlots }, ConfigureSkills);
+            catch (RetiredRewardRunException)
+            {
+                var prompt = Box(transform, "Restart prompt", 0, 0, 1100, 320, Navy);
+                Label(Box(prompt, "Reason", 0, 65, 1050, 130, Navy), RewardRun.RestartMessage);
+                Tile(prompt, "새 런 시작", 0, -78, 300, 85, Blue, () => {
+                    OpenSession(Guid.NewGuid());
+                    prompt.gameObject.SetActive(false);
+                    Destroy(prompt.gameObject);
+                });
+            }
+        }
+
+        private void OpenSession(Guid id)
+        {
+            session = new RewardSession(id, catalog, CreateNewRun, ConfigureSkills);
+            PlayerPrefs.SetString(SessionKey, id.ToString());
+            PlayerPrefs.Save();
             controls = Box(transform, "Test controls", 0, 0, 1300, 670, Navy);
             balance = Label(Box(transform, "Gold balance", -680, 438, 400, 90, Navy), "");
             var layer = Box(transform, "Reward overlay", 0, 0, 1920, 1080, new Color(0,0,0,0.65f));
@@ -51,16 +65,30 @@ namespace ThrowingWorld.Unity
             });
             var launch = LaunchBattle;
             if (launch != null)
-                Tile(controls, "조합 전투 테스트", 0, -245, 360, 96, Blue, () => launch(session.Snapshot));
+                Tile(controls, "조합 전투 테스트", 0, -245, 360, 96, Blue, () => launch(session.Snapshot, catalog));
             if (session.Snapshot.pending != null) ShowRewards();
             else UpdateStatus();
         }
 
+        // 새 세션에서만 시작 장비를 직접 채웁니다. 저장을 열 때는 이미 교체한 장비를 보존합니다.
+        private RewardRun CreateNewRun()
+        {
+            var starters = catalog.NewRunWeapons();
+            var run = new RewardRun {
+                gold = 50, hp = 100, capacity = RunSkillData.StorageSlots,
+                mainSlots = starters.Length, subSlots = subSlots
+            };
+            for (int main = 0; main < run.mainSlots; main++)
+                run.Equip(main, starters[main]);
+            return run;
+        }
+
         private bool ConfigureSkills(RewardRun run)
         {
-            bool changed = run.mainSlots != catalog.startingLoadout.SlotCount || run.subSlots != subSlots ||
+            int mains = run.mainSlots > 0 ? run.mainSlots : catalog.startingLoadout.SlotCount;
+            bool changed = run.mainSlots != mains || run.subSlots != subSlots ||
                 run.capacity != RunSkillData.StorageSlots;
-            run.mainSlots = catalog.startingLoadout.SlotCount;
+            run.mainSlots = mains;
             run.subSlots = subSlots;
             run.capacity = RunSkillData.StorageSlots;
             for (int main = 0; main < run.mainSlots; main++)

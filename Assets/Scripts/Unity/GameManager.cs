@@ -43,7 +43,7 @@ namespace ThrowingWorld.Unity
         private RunPrototypePanel panelPrefab;
         private RunPrototypePanel overlay;
         private RewardCatalog rewardCatalog;
-        private RewardPopup rewardPopup;
+        private RunRewardPopup rewardPopup;
         private Action retryWork;
         private string requestedScene;
         private Scene runScene;
@@ -93,6 +93,11 @@ namespace ThrowingWorld.Unity
                 available = store.LoadLatest(out bool quarantined);
                 lobbyLoadFailed = false;
                 RunLoadMessage = quarantined ? "손상된 런 저장 파일을 격리했습니다." : null;
+                if (available != null && available.outcome == RunOutcome.None && available.RewardSnapshot().RequiresNewRun())
+                {
+                    available = null;
+                    RunLoadMessage = RewardRun.RestartMessage;
+                }
             }
             catch (Exception error)
             {
@@ -113,7 +118,8 @@ namespace ThrowingWorld.Unity
             void StartPrepared()
             {
                 var character = catalog.LoadCharacter(catalog.FindCharacter("pc_hero"), 1, null);
-                var skills = Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id);
+                RewardCatalog.ValidateDropSkills(rewardCatalog.startingLoadout, rewardCatalog.projectiles, rewardCatalog.entries, rewardCatalog.weapons);
+                var skills = rewardCatalog.NewRunWeapons();
                 var stage = prepareStage();
                 legacyRun = null;
                 progress = NewProgress();
@@ -256,6 +262,11 @@ namespace ThrowingWorld.Unity
         private void RouteCurrent()
         {
             var saved = progress.Saved;
+            if (saved.phase == RunPhase.Reward && saved.Floor == RunStageRules.FloorCount && saved.nodeType == StageContent.Boss)
+            {
+                if (!progress.FinishFinalBossReward()) return;
+                available = saved = progress.Saved;
+            }
             if (saved.phase == RunPhase.PreparingFloor)
             {
                 Execute(() =>
@@ -322,7 +333,7 @@ namespace ThrowingWorld.Unity
                 if (scene.name == Arena && legacyRun != null)
                 {
                     var initializer = FindBattle(scene);
-                    initializer.InitializeRunTest(legacyRun, legacySkillCatalog, HandleLegacyResult);
+                    initializer.InitializeRunTest(legacyRun, legacySkillCatalog, HandleLegacyResult, rewardCatalog?.projectiles);
                     legacyBattle = initializer.Manager;
                 }
                 else if (legacyRun == null && progress?.Current != null &&
@@ -345,7 +356,7 @@ namespace ThrowingWorld.Unity
             {
                 case RunPhase.Battle:
                     var attempt = battleAttempt = new object();
-                    FindBattle(scene).InitializeRun(progress.BattleStart(), (result, retry) =>
+                    FindBattle(scene).InitializeRun(progress.BattleStart(), rewardCatalog, (result, retry) =>
                         attempt == battleAttempt && HandleBattleResult(result, retry));
                     break;
                 case RunPhase.Reward:
@@ -389,6 +400,7 @@ namespace ThrowingWorld.Unity
         {
             var owner = progress;
             var lastCheckpoint = owner.Saved;
+            RewardCatalog.ValidateDropSkills(rewardCatalog.startingLoadout, rewardCatalog.projectiles, rewardCatalog.entries, rewardCatalog.weapons);
             var snapshot = lastCheckpoint.RewardSnapshot();
             var session = new RewardSession(rewardCatalog, snapshot, next =>
             {
@@ -421,7 +433,7 @@ namespace ThrowingWorld.Unity
                 rect.anchorMax = Vector2.one;
                 rect.offsetMin = rect.offsetMax = Vector2.zero;
                 backdrop.GetComponent<Image>().color = new Color(0, 0, 0, .65f);
-                rewardPopup = backdrop.AddComponent<RewardPopup>();
+                rewardPopup = backdrop.AddComponent<RunRewardPopup>();
             }
             rewardPopup.Open(session, rewardCatalog, () =>
             {
@@ -460,7 +472,9 @@ namespace ThrowingWorld.Unity
         {
             if (!CanStart) return;
             var stats = catalog.LoadCharacter(catalog.FindCharacter(hero), 1, null);
-            legacyRun = new RunData(stats, 1, Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id));
+            if (rewardCatalog != null) loadout = rewardCatalog.startingLoadout;
+            legacyRun = new RunData(stats, 1, rewardCatalog != null ? rewardCatalog.NewRunWeapons() :
+                Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id));
             progress = null;
             legacySkillCatalog = loadout.Catalog;
         }

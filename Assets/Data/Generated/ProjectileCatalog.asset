@@ -19,13 +19,13 @@ MonoBehaviour:
   - id: PR_RADISH
     projectileArrivalTime: 1
     projectileRotationSpeed: 0
-  - id: PR_POTATO
+  - id: PR_DAGGER
     projectileArrivalTime: 1
-    projectileRotationSpeed: 2
-  - id: PR_SWEETPOTATO
+    projectileRotationSpeed: 0
+  - id: PR_SHORTSWORD
     projectileArrivalTime: 2
-    projectileRotationSpeed: 2
-  - id: PR_REDCARROT
+    projectileRotationSpeed: 0
+  - id: PR_POTATO
     projectileArrivalTime: 0.5
     projectileRotationSpeed: 0
   - id: PR_FRYINGPAN
@@ -34,10 +34,10 @@ MonoBehaviour:
   - id: PR_COOKINGPOT
     projectileArrivalTime: 1
     projectileRotationSpeed: 3
-  - id: PR_CASTIRONPAN
+  - id: PR_SWORD
     projectileArrivalTime: 1
     projectileRotationSpeed: 3
-  - id: PR_STOCKPOT
+  - id: PR_AXE
     projectileArrivalTime: 2
     projectileRotationSpeed: 1
   - id: PR_POTLID
@@ -49,15 +49,24 @@ MonoBehaviour:
   - id: PR_SHRUB
     projectileArrivalTime: 1
     projectileRotationSpeed: 1
-  - id: PR_SPIKEDLOG
+  - id: PR_CLUB
     projectileArrivalTime: 1
     projectileRotationSpeed: 1
-  - id: PR_TREE
+  - id: PR_SPIKEDCLUB
     projectileArrivalTime: 2
     projectileRotationSpeed: 1
   - id: PR_BRANCH
     projectileArrivalTime: 0.5
     projectileRotationSpeed: 3
+  - id: PR_RUSTYDAGGER
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 0
+  - id: PR_RUSTYSWORD
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 1
+  - id: PR_OLDCLUB
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 2
   - id: PR_HOLYRADISH
     projectileArrivalTime: 1
     projectileRotationSpeed: 0

@@ -20,7 +20,7 @@ namespace ThrowingWorld.Editor
         [InitializeOnLoadMethod]
         private static void RegisterBattleLauncher()
         {
-            RewardTestRoom.LaunchBattle = run =>
+            RewardTestRoom.LaunchBattle = (run, catalog) =>
             {
                 const string battlePath = "Assets/Scenes/Battle.unity";
                 void InitializeBattle(Scene scene, LoadSceneMode mode)
@@ -31,7 +31,7 @@ namespace ThrowingWorld.Editor
                         .Select(root => root.GetComponentInChildren<BattleSessionInitializer>())
                         .FirstOrDefault(component => component != null);
                     if (battle == null) throw new InvalidOperationException("Battle scene is missing BattleSessionInitializer.");
-                    battle.InitializePreview(run);
+                    battle.InitializePreview(run, catalog);
                 }
                 SceneManager.sceneLoaded += InitializeBattle;
                 try

@@ -12,9 +12,11 @@ namespace ThrowingWorld.Editor
     // 엑셀에서 만든 CSV 표를 Unity가 읽을 수 있는 보상 설정 파일로 바꾸는 에디터 도구입니다.
     public static class RewardCatalogImporter
     {
-        // 첫 줄은 열 이름이므로 건너뜁니다. 각 데이터 줄을 쉼표로 나누면 r[0]은 첫 번째 칸, r[1]은 두 번째 칸입니다.
-        private static string[][] Rows(string file) => File.ReadAllLines("Assets/Data/" + file + ".csv")
-            .Skip(1).Where(line => line.Length > 0).Select(line => line.Split(',')).ToArray();
+        // 엑셀에서 저장한 한글 CSV(CP949)와 UTF-8을 같은 방식으로 읽습니다.
+        private static string[][] Rows(string file) =>
+            CsvFileReader.ReadRows(CsvFileReader.ReadText("Assets/Data/" + file + ".csv"))
+                .Skip(1).Where(row => row.Fields.Any(field => !string.IsNullOrWhiteSpace(field)))
+                .Select(row => row.Fields.ToArray()).ToArray();
 
         private static GoldRule[] ReadGold()
         {
@@ -29,6 +31,10 @@ namespace ThrowingWorld.Editor
                     amount = int.Parse(Value("gold_base")), variance = int.Parse(Value("gold_variance")),
                     sequenceType = Value("sequence_type") };
             }).ToArray();
+            // 전투 골드는 승리 보상입니다. 추첨의 최솟값이 음수면 저장하기 전에 표에서 바로 알려 줍니다.
+            foreach (var row in result)
+                if (row.sequenceType != "event" && (long)row.amount - row.variance < 0)
+                    throw new FormatException($"GoldDrop.csv [{row.id}]: minimum battle gold must be at least zero.");
             if (result.Any(r => string.IsNullOrWhiteSpace(r.id) || r.floor < 1 || r.floor > 3 ||
                 r.variance < 0 || r.variance == int.MaxValue || r.variance > Math.Abs((long)r.amount) ||
                 (long)r.amount - r.variance < int.MinValue || (long)r.amount + r.variance > int.MaxValue ||
@@ -66,7 +72,10 @@ namespace ThrowingWorld.Editor
                     repeatable=pools.TryGetValue(r[4], out bool unique) && !unique };
             }).ToArray();
             var stats = Rows("RewardSkillStats").ToDictionary(r => r[0]);
-            var entries = Rows("WeaponDropEntry").Select(r => new WeaponCandidate { pool=r[1], skill=r[2],
+            // NONE/0인 시작 무기 행은 표에만 기록되며 새 런에서 직접 지급합니다.
+            var entries = Rows("WeaponDropEntry")
+                .Where(r => !(RunSkillData.IsStartingWeapon(r[2]) && r[0] == "NONE" && r[1] == "NONE" && r[4] == "0"))
+                .Select(r => new WeaponCandidate { pool=r[1], skill=r[2],
                 displayName=r[3], attack=int.Parse(stats[r[2]][1]), durability=int.Parse(stats[r[2]][2]),
                 weight=double.Parse(r[4], CultureInfo.InvariantCulture), needsUnlock=bool.Parse(r[5]) }).ToArray();
             // 잘못된 변동폭, 존재하지 않는 풀, 중복된 규칙 등을 먼저 검사합니다. 잘못된 표로 기존 설정을 덮어쓰는 일을 막습니다.
@@ -80,8 +89,11 @@ namespace ThrowingWorld.Editor
             // 처음에는 설정 파일을 만들고, 다음부터는 같은 파일의 내용만 갱신해 다른 곳에서 연결한 참조를 유지합니다.
             bool create = catalog == null;
             if (create) catalog = ScriptableObject.CreateInstance<RewardCatalog>();
-            catalog.startingLoadout = AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>("Assets/Data/Generated/SampleCharacterSkillLoadout.asset");
-            catalog.projectiles = AssetDatabase.LoadAssetAtPath<ProjectileCatalog>("Assets/Data/Generated/ProjectileCatalog.asset");
+            var loadout = create ? AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>("Assets/Data/Generated/SampleCharacterSkillLoadout.asset") : catalog.startingLoadout;
+            var shots = create ? AssetDatabase.LoadAssetAtPath<ProjectileCatalog>("Assets/Data/Generated/ProjectileCatalog.asset") : catalog.projectiles;
+            RewardCatalog.ValidateDropSkills(loadout, shots, entries, rules);
+            catalog.startingLoadout = loadout;
+            catalog.projectiles = shots;
             catalog.skillArt = AssetDatabase.LoadAssetAtPath<SkillResourceCatalog>("Assets/Data/Generated/SkillResourceCatalog.asset");
             catalog.gold = gold;
             catalog.weapons = rules;

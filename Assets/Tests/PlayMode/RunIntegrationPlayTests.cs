@@ -74,7 +74,7 @@ public sealed class RunIntegrationPlayTests
     }
 
     [UnityTest]
-    public IEnumerator StartMapVictoryAndNextBattleCarryHpAndKeepDuplicateCooldownsIndependent()
+    public IEnumerator StartMapVictoryAndNextBattleCarryHpAndKeepSlotCooldownsIndependent()
     {
         yield return Load(GameManager.Lobby);
         Click(ButtonNamed("Run Start"));
@@ -84,7 +84,8 @@ public sealed class RunIntegrationPlayTests
         Assert.That(run.Character.CharacterId, Is.EqualTo("pc_hero"));
         Assert.That(run.Level, Is.EqualTo(1));
         Assert.That(run.Floor, Is.EqualTo(1));
-        Assert.That(run.Slots[0].SkillId, Is.EqualTo(run.Slots[2].SkillId));
+        var catalog = AssetDatabase.LoadAssetAtPath<RewardCatalog>("Assets/Data/RewardCatalog.asset");
+        CollectionAssert.AreEqual(catalog.NewRunWeapons(), run.Slots.Select(slot => slot.SkillId));
         Assert.That(run.Slots[0].InstanceId, Is.Not.EqualTo(run.Slots[2].InstanceId));
         var initial = Manager.GetStageSnapshot();
         var route = initial.routes.FirstOrDefault(item =>
@@ -99,10 +100,10 @@ public sealed class RunIntegrationPlayTests
         var first = Battle;
         var firstTicket = Manager.CurrentRun.Content;
         Assert.That(first.Character.State.CurrentStamina, Is.EqualTo(run.Character.MaxStamina));
-        Assert.That(first.CharacterSkills.GetRemainingCooldown(1),
-            Is.EqualTo(first.CharacterSkills.GetRemainingCooldown(3)).Within(.01f));
+        var firstCooldown = first.CharacterSkills.GetRemainingCooldown(1);
+        var thirdCooldown = first.CharacterSkills.GetRemainingCooldown(3);
 
-        yield return new WaitUntil(() => first.CharacterSkills.GetRemainingCooldown(1) == 0f);
+        yield return new WaitUntil(() => first.CharacterSkills.GetRemainingCooldown(1) == 0f && first.CharacterSkills.GetRemainingCooldown(3) == 0f);
         Assert.That(first.TryUseCharacterSkill(1), Is.EqualTo(SkillUseResult.Success));
         Assert.That(first.CharacterSkills.GetRemainingCooldown(1), Is.GreaterThan(0));
         Assert.That(first.CharacterSkills.GetRemainingCooldown(3), Is.Zero);
@@ -131,8 +132,8 @@ public sealed class RunIntegrationPlayTests
         yield return WaitForScene(GameManager.Arena);
         Assert.That(Battle.Character.State.CurrentHp, Is.EqualTo(29));
         Assert.That(Battle.Character.State.CurrentStamina, Is.EqualTo(run.Character.MaxStamina));
-        Assert.That(Battle.CharacterSkills.GetRemainingCooldown(1), Is.GreaterThan(1.3f));
-        Assert.That(Battle.CharacterSkills.GetRemainingCooldown(3), Is.GreaterThan(1.3f));
+        Assert.That(Battle.CharacterSkills.GetRemainingCooldown(1), Is.EqualTo(firstCooldown).Within(.15f));
+        Assert.That(Battle.CharacterSkills.GetRemainingCooldown(3), Is.EqualTo(thirdCooldown).Within(.15f));
         Assert.That(Manager.CurrentRun.Content.SessionId, Is.Not.EqualTo(firstTicket.SessionId));
         Win(Battle, 23);
         SkipReward();
@@ -295,7 +296,16 @@ public sealed class RunIntegrationPlayTests
         yield return WaitForScene(GameManager.Arena);
         Assert.That(Manager.CurrentRun.Content.NodeType, Is.EqualTo(StageContent.Boss));
         Win(Battle, 19);
-        SkipReward();
+        if (floor < RunStageRules.FloorCount)
+        {
+            Assert.That(Object.FindAnyObjectByType<RunRewardPopup>(), Is.Not.Null);
+            SkipReward();
+        }
+        else
+        {
+            Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Ended));
+            Assert.That(Object.FindAnyObjectByType<RewardSelectionView>(), Is.Null);
+        }
         yield return WaitForScene(GameManager.Intermission);
         Assert.That(Manager.GetStageSnapshot().completed.Last().row, Is.EqualTo(9));
         Assert.That(Manager.CurrentRun.Floor, Is.EqualTo(floor));

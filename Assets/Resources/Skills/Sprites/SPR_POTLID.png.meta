@@ -3,20 +3,20 @@ guid: 4dd38af92f2aaed4b893e3addcfcf061
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7523174444728040383
-    second: SK_POTID_0
+      213: 521330547573505425
+    second: SPR_POTLID_0
   - first:
-      213: 7703025852571787158
-    second: SK_POTID_1
+      213: 2850786611574483363
+    second: SPR_POTLID_1
   - first:
-      213: 4042423642785237821
-    second: SK_POTID_2
+      213: -8666943714573724565
+    second: SPR_POTLID_2
   - first:
-      213: -3909754299058204261
-    second: SK_POTID_3
+      213: 3709389530313826188
+    second: SPR_POTLID_3
   - first:
-      213: -4228330803080946078
-    second: SK_POTID_4
+      213: -2245593655091324472
+    second: SPR_POTLID_4
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -151,7 +151,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SK_POTID_0
+      name: SPR_POTLID_0
       rect:
         serializedVersion: 2
         x: 110
@@ -166,14 +166,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 14440b6b3b0589790800000000000000
-      internalID: -7523174444728040383
+      spriteID: 19dbda2fe532c3700800000000000000
+      internalID: 521330547573505425
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_POTID_1
+      name: SPR_POTLID_1
       rect:
         serializedVersion: 2
         x: 1120
@@ -188,14 +188,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 69f11365335a6ea60800000000000000
-      internalID: 7703025852571787158
+      spriteID: 3a92651b157009720800000000000000
+      internalID: 2850786611574483363
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_POTID_2
+      name: SPR_POTLID_2
       rect:
         serializedVersion: 2
         x: 80
@@ -210,14 +210,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: d3bcadba2e2991830800000000000000
-      internalID: 4042423642785237821
+      spriteID: b64578c6c94d8b780800000000000000
+      internalID: -8666943714573724565
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_POTID_3
+      name: SPR_POTLID_3
       rect:
         serializedVersion: 2
         x: 85
@@ -232,14 +232,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: b9154950e23cdb9c0800000000000000
-      internalID: -3909754299058204261
+      spriteID: c8f98e7ef166a7330800000000000000
+      internalID: 3709389530313826188
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_POTID_4
+      name: SPR_POTLID_4
       rect:
         serializedVersion: 2
         x: 614
@@ -254,8 +254,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 26e94898983f155c0800000000000000
-      internalID: -4228330803080946078
+      spriteID: 8c91966e77c06d0e0800000000000000
+      internalID: -2245593655091324472
       vertices: []
       indices: 
       edges: []
@@ -264,7 +264,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 
     internalID: 0
     vertices: []
     indices: 
@@ -274,11 +274,11 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SK_POTID_0: -7523174444728040383
-      SK_POTID_1: 7703025852571787158
-      SK_POTID_2: 4042423642785237821
-      SK_POTID_3: -3909754299058204261
-      SK_POTID_4: -4228330803080946078
+      SPR_POTLID_0: 521330547573505425
+      SPR_POTLID_1: 2850786611574483363
+      SPR_POTLID_2: -8666943714573724565
+      SPR_POTLID_3: 3709389530313826188
+      SPR_POTLID_4: -2245593655091324472
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
