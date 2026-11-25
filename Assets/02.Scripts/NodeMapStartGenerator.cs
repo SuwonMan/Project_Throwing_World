@@ -249,6 +249,10 @@ public class NodeMapStartGenerator : MonoBehaviour
         {
             selectionView = gameObject.AddComponent<StageStartSelectionView>();
             selectionView.Initialize(_nodes, graph);
+            // 노드 종류 범례: 지도와 같은 아이콘을 왼쪽 패널에 표시합니다.
+            var legend = GetComponent<StageMapLegendView>();
+            if (legend == null) legend = gameObject.AddComponent<StageMapLegendView>();
+            legend.Show(_battleIcon, _eventIcon, _shopIcon, _bossIcon);
         }
 
         Canvas.ForceUpdateCanvases();
