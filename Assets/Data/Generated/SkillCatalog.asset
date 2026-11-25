@@ -137,7 +137,7 @@ MonoBehaviour:
     displayName: "\ub179\uc2a8 \ub2e8\uac80"
     attackPower: 10
     initialDurability: 10
-    laneId: 1
+    laneId: 3
     maxCooldownSec: 1
     staminaCost: 10
     projectileId: PR_RUSTYDAGGER
@@ -153,7 +153,7 @@ MonoBehaviour:
     displayName: "\ub0a1\uc740 \uace4\ubd09"
     attackPower: 10
     initialDurability: 10
-    laneId: 3
+    laneId: 1
     maxCooldownSec: 1
     staminaCost: 10
     projectileId: PR_OLDCLUB
