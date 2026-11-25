@@ -128,6 +128,9 @@ public sealed class EventPresentationTests
             if(root.GetComponentInChildren<StageEventView>() is StageEventView candidate) view=candidate;
         Assert.That(view,Is.Not.Null);
         Assert.That(view.CurrentEventId,Is.EqualTo("M_EV_01"));
+        // 지출 선택지도 누를 수 있도록 입장 골드를 넉넉히 둡니다(이전 테스트의 정적 입력과 무관하게).
+        ThrowingWorld.Editor.StageEventResultPreview.Gold=50;
+        ThrowingWorld.Editor.StageEventResultPreview.Attach();
         foreach(var id in new[]{"Main-001","Main-002","Main-003"})
             for(int index=0;index<4;index++)
             {
@@ -223,8 +226,13 @@ public sealed class EventPresentationTests
             }
             view.ShowEvent("M_EV_01");
             Assert.Throws<ArgumentException>(()=>view.ShowResult("M_EV_S_13"));
-            view.SelectChoice(0); string selected=view.CurrentResultId;
-            view.SelectChoice(1); Assert.That(view.CurrentResultId,Is.EqualTo(selected));
+            // 화면은 선택만 알리고 결과는 정하지 않습니다(EventManager/EventSession 담당).
+            var selected=new System.Collections.Generic.List<int>();
+            view.ChoiceSelected+=selected.Add;
+            view.SelectChoice(2); Assert.That(view.CurrentResultId,Is.Null);
+            Assert.That(selected,Is.EqualTo(new[]{2}));
+            view.ShowResult("M_EV_S_01"); view.SelectChoice(1);
+            Assert.That(selected,Is.EqualTo(new[]{2}),"No selection after a result is shown.");
         }
         finally
         {
@@ -277,6 +285,33 @@ public sealed class EventPresentationTests
         }
         ThrowingWorld.Editor.StageEventResultPreview.Gold=50;
         if(Array.Exists(before,s=>s.isLoaded && !string.IsNullOrEmpty(s.path))) EditorSceneManager.RestoreSceneManagerSetup(before);
+    }
+    // 통합 쪽이 쓰게 될 진입점: Begin → 선택 → ResultShown → 결과 확인 시 ResultConfirmed 한 번, 이후 완료.
+    [UnityTest]
+    public IEnumerator EventManagerRunsOneEventFromBeginToConfirmation()
+    {
+        yield return new EnterPlayMode();
+        yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/CommonEvent.unity",new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Additive));
+        yield return null;
+        var manager=UnityEngine.Object.FindFirstObjectByType<EventManager>();
+        Assert.That(manager,Is.Not.Null,"CommonEvent scene must carry an EventManager.");
+        EventSession started=null,shown=null,confirmed=null; int confirmations=0;
+        manager.EventStarted+=s=>started=s;
+        manager.ResultShown+=s=>shown=s;
+        manager.ResultConfirmed+=s=>{confirmed=s;confirmations++;};
+        manager.Begin("Main-003");
+        Assert.That(started,Is.SameAs(manager.Session));
+        Assert.That(started.Data.eventId,Is.EqualTo("M_EV_03"));
+        manager.View.GetComponentsInChildren<Button>()[3].onClick.Invoke();
+        Assert.That(shown,Is.SameAs(started));
+        Assert.That(shown.Result.scriptId,Is.EqualTo("M_EV_S_13"));
+        Assert.That(started.IsCompleted,Is.False);
+        manager.View.Interact(); manager.View.Interact();
+        Assert.That(confirmations,Is.EqualTo(1));
+        Assert.That(confirmed,Is.SameAs(started));
+        Assert.That(started.IsCompleted,Is.True);
+        ThrowingWorld.Editor.StageEventResultPreview.Reset();
+        yield return new ExitPlayMode();
     }
     private static string[] F1Pool()
     {

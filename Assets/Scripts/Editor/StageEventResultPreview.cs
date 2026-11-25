@@ -13,6 +13,8 @@ using UnityEngine.UI;
 namespace ThrowingWorld.Editor
 {
     // Editor-only harness. Its temporary reward file is never a live run's save.
+    // 이벤트 흐름(비용 추첨·선택 판정·결과 확정)은 EventManager/EventSession이 맡고,
+    // 여기서는 보상 매니저가 생기기 전까지 보상 표 연결과 결과 이후 화면(장착·전투 씬)만 임시로 처리합니다.
     [InitializeOnLoad]
     public static class StageEventResultPreview
     {
@@ -25,6 +27,7 @@ namespace ThrowingWorld.Editor
         public const string RewardCatalogPath = "Assets/Data/RewardCatalog.asset";
         public static string Unresolved { get; private set; } = "";
         public static string LastAction { get; private set; } = "";
+        private static EventManager manager;
         private static StageEventView view;
         private static GameObject overlay;
         private static RewardSession session;
@@ -36,10 +39,6 @@ namespace ThrowingWorld.Editor
         private static readonly System.Random random = new System.Random();
         // script_id → changes, unresolved, choice_cost, gold_drop
         private static Dictionary<string,List<string>> outcomes;
-        // 현재 선택지 화면에서 뽑아 둔 지출 금액. script_id → 금액, 선택지 번호 → 금액
-        private static readonly Dictionary<string,int> rolledCosts = new Dictionary<string,int>();
-        private static int?[] choiceCosts = new int?[0];
-        private static int rolledFloor;
         static StageEventResultPreview()
         {
             EditorApplication.playModeStateChanged += state =>
@@ -54,62 +53,39 @@ namespace ThrowingWorld.Editor
             // Play 종료 중 인스펙터가 다시 그려져도 사라질 뷰에 재연결하지 않습니다.
             if(!EditorApplication.isPlayingOrWillChangePlaymode) return;
             var next=UnityEngine.Object.FindFirstObjectByType<StageEventView>();
-            if(next==null || (view!=null && next==view)) return;
+            if(next==null) return;
+            // 이미 연결된 화면이면 테스트 층·골드 입력만 다시 맞춥니다.
+            if(view!=null && next==view) { RefreshChoices(); return; }
             StageEventResultSetup.RepairView(next);
-            Cleanup(); view=next;
+            var nextManager=next.GetComponent<EventManager>();
+            if(nextManager==null) throw new InvalidOperationException("EventManager missing. Run Tools/Throwing World/Events/Upgrade Result Layout.");
+            Cleanup(); view=next; manager=nextManager;
             outcomes=CsvFileReader.ReadRows(CsvFileReader.ReadText("Assets/Data/CommonEvents/PreviewChanges.csv"))
                 .Skip(1).ToDictionary(r=>r.Fields[0],r=>r.Fields);
             catalog=AssetDatabase.LoadAssetAtPath<RewardCatalog>(RewardCatalogPath);
             if(catalog==null) throw new InvalidOperationException("Missing reward tables. Run Tools/Throwing World/Import Reward Tables.");
-            view.EventDisplayed+=DisplayChoiceCosts;
-            view.ResultDisplayed+=Display; view.InteractionRequested+=Interact;
-            if(view.CurrentEventId!=null && view.CurrentResultId==null) DisplayChoiceCosts(view.CurrentEventId);
+            // 보상 매니저 전까지의 임시 연결: 지출 규칙과 체력 문구는 PreviewChanges.csv에서 넣어 줍니다.
+            manager.CostRule=r=>GoldKind(r)=="SPENT" ? Rule("SPENT") : null;
+            manager.ChoiceNote=c=>
+            {
+                var direct=c.results.Select(r=>outcomes[r.scriptId][3]).Distinct().ToArray();
+                // A conditional result is not an unconditional choice cost.
+                return direct.Length==1 && !string.IsNullOrWhiteSpace(direct[0]) ? direct[0] : null;
+            };
+            manager.Floor=Floor; manager.SetEntryGold(Gold);
+            manager.ResultShown+=Display; manager.ResultConfirmed+=Interact;
+            // 매니저가 이미 이벤트를 띄웠다면 위 규칙으로 다시 시작해 비용을 뽑습니다.
+            if(view.CurrentEventId!=null && view.CurrentResultId==null) manager.Begin(view.CurrentEventId);
         }
         private static string GoldKind(EventResult r) => outcomes[r.scriptId][4].Trim();
         private static GoldRule Rule(string kind) =>
             string.IsNullOrEmpty(kind) ? null : catalog.Find(Floor,EventRewardRules.EventNodeType,EventRewardRules.GoldRuleId(Floor,kind));
-        private static void DisplayChoiceCosts(string id)
-        {
-            var source=AssetDatabase.LoadAssetAtPath<StageEventCatalog>(StageEventSetup.CatalogPath);
-            var choices=source.Find(id).data.choices;
-            var costs=new string[choices.Length];
-            rolledCosts.Clear(); choiceCosts=new int?[choices.Length]; rolledFloor=Floor;
-            for(int i=0;i<choices.Length;i++)
-            {
-                var c=choices[i];
-                // A conditional result is not an unconditional choice cost.
-                var direct=c.results.Select(r=>outcomes[r.scriptId][3]).Distinct().ToArray();
-                var parts=new List<string>();
-                // 지출 금액은 선택지를 보여 줄 때 한 번 뽑고, 그 값을 표시·판정·지급에 그대로 씁니다.
-                if(c.results.Any(r=>GoldKind(r)=="SPENT"))
-                {
-                    int amount=EventRewardRules.RollGold(Rule("SPENT"),random);
-                    foreach(var r in c.results) if(GoldKind(r)=="SPENT") rolledCosts[r.scriptId]=amount;
-                    choiceCosts[i]=amount;
-                    if(c.results.All(r=>GoldKind(r)=="SPENT")) parts.Add($"골드 {amount:+#;-#;0}");
-                }
-                if(direct.Length==1 && !string.IsNullOrWhiteSpace(direct[0])) parts.Add(direct[0]);
-                costs[i]=string.Join(" · ",parts);
-            }
-            view.SetChoiceCosts(costs);
-            ApplyAvailability();
-        }
         // 테스트 층·입장 골드 입력이 바뀌었을 때 호출합니다. 층이 바뀌면 다시 뽑고, 골드만 바뀌면 판정만 갱신합니다.
         public static void RefreshChoices()
         {
-            if(view==null || view.CurrentEventId==null || view.CurrentResultId!=null) return;
-            if(Floor!=rolledFloor) DisplayChoiceCosts(view.CurrentEventId);
-            else ApplyAvailability();
-        }
-        private static void ApplyAvailability()
-        {
-            for(int i=0;i<choiceCosts.Length;i++)
-                view.SetChoiceAvailable(i,choiceCosts[i]==null || (long)Gold+choiceCosts[i].Value>=0);
-        }
-        private static GoldRule ResultRule(EventResult r,string kind)
-        {
-            var rule=Rule(kind);
-            return rule!=null && rolledFloor==Floor && rolledCosts.TryGetValue(r.scriptId,out int amount) ? EventRewardRules.Fixed(rule,amount) : rule;
+            if(manager==null) return;
+            manager.SetFloor(Floor);
+            manager.SetEntryGold(Gold);
         }
         private static void StartSession(RewardRun run)
         {
@@ -118,8 +94,9 @@ namespace ThrowingWorld.Editor
             session=new RewardSession(guid,catalog,()=>run);
         }
         private static RewardRun NewRun() => new RewardRun { capacity=25,gold=Gold,hp=100,weapons=new List<string> { "SK_CARROT" } };
-        private static void Display(string id,EventResult result)
+        private static void Display(EventSession eventSession)
         {
+            var result=eventSession.Result;
             if(overlay!=null) overlay.SetActive(false);
             DeleteOwnedReward();
             LastAction="결과 확인 대기";
@@ -136,7 +113,11 @@ namespace ThrowingWorld.Editor
                     var run=NewRun();
                     try
                     {
-                        var reward=EventRewardRules.Roll(run,"event-preview",Floor,ResultRule(result,kind),result.IsWeapon,catalog.weapons,catalog.entries,random);
+                        // 선택지에서 보여 준 비용(PaidGold)이 있으면 그 금액 그대로 씁니다.
+                        var rule=Rule(kind);
+                        var paid=eventSession.PaidGold;
+                        if(rule!=null && paid.HasValue && eventSession.Floor==Floor) rule=EventRewardRules.Fixed(rule,paid.Value);
+                        var reward=EventRewardRules.Roll(run,"event-preview",Floor,rule,result.IsWeapon,catalog.weapons,catalog.entries,random);
                         StartSession(run);
                         if(reward.gold!=0) parts.Add($"골드 {reward.gold:+#;-#;0}");
                         if(result.IsWeapon) weaponId=reward.groups[0].choices[0];
@@ -163,13 +144,12 @@ namespace ThrowingWorld.Editor
         public static void ApplyDetails()
         {
             Attach();
-            if(view==null || view.CurrentResultId==null) return;
-            var source=AssetDatabase.LoadAssetAtPath<StageEventCatalog>(StageEventSetup.CatalogPath);
-            var result=source.Find(view.CurrentEventId).data.choices.SelectMany(c=>c.results).Single(r=>r.scriptId==view.CurrentResultId);
-            Display(view.CurrentEventId,result);
+            if(manager==null || manager.Session?.Result==null) return;
+            Display(manager.Session);
         }
-        private static void Interact(string id,EventResult result)
+        private static void Interact(EventSession eventSession)
         {
+            var result=eventSession.Result;
             if(result.IsBattle)
             {
                 if(battle.IsValid() && battle.isLoaded) return;
@@ -221,7 +201,12 @@ namespace ThrowingWorld.Editor
             if(battle.IsValid() && battle.isLoaded) SceneManager.UnloadSceneAsync(battle);
             foreach(var component in hidden) if(component!=null) component.enabled=true;
             hidden.Clear(); BattleLoad=null;
-            if(view!=null) { SceneManager.SetActiveScene(view.gameObject.scene); view.ShowEvent(view.CurrentEventId ?? "M_EV_01"); }
+            if(manager!=null)
+            {
+                SceneManager.SetActiveScene(view.gameObject.scene);
+                manager.SetEntryGold(Gold);
+                manager.Begin(view.CurrentEventId ?? view.InitialEventId);
+            }
             if(overlay!=null) overlay.SetActive(false);
             DeleteOwnedReward(); LastAction="";
         }
@@ -232,8 +217,12 @@ namespace ThrowingWorld.Editor
         }
         private static void Cleanup()
         {
-            if(view!=null) { view.EventDisplayed-=DisplayChoiceCosts; view.ResultDisplayed-=Display; view.InteractionRequested-=Interact; }
-            view=null; DeleteOwnedReward(); catalog=null;
+            if(manager!=null)
+            {
+                manager.ResultShown-=Display; manager.ResultConfirmed-=Interact;
+                manager.CostRule=null; manager.ChoiceNote=null;
+            }
+            manager=null; view=null; DeleteOwnedReward(); catalog=null;
             foreach(var component in hidden) if(component!=null) component.enabled=true;
             hidden.Clear(); BattleLoad=null;
             if(overlay!=null) UnityEngine.Object.DestroyImmediate(overlay);

@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+
+namespace ThrowingWorld.Core
+{
+    // 이벤트 하나를 진행하는 동안의 상태입니다. 선택지 비용 추첨, 선택 가능 판정, 결과 확정, 완료를 한 곳에서 관리합니다.
+    // 자원 차감·보상 지급은 하지 않습니다. 확정된 결과와 지불 금액(PaidGold)을 바깥(보상·런)에 알려 주기만 합니다.
+    public sealed class EventSession
+    {
+        private readonly int?[] choiceCosts;
+        private readonly bool[] costShownOnChoice;
+        private readonly Dictionary<string, int> resultCosts = new Dictionary<string, int>();
+
+        public EventData Data { get; }
+        public int Floor { get; }
+        public int EntryGold { get; private set; }
+        public EventResult Result { get; private set; }
+        public bool IsCompleted { get; private set; }
+
+        // costRule: 선택 시점에 골드를 내는 결과(예: GD_Fx_EVENT_SPENT)에 해당 규칙을, 아니면 null을 돌려줍니다.
+        public EventSession(EventData data, int floor, int entryGold, Func<EventResult, GoldRule> costRule, Random random)
+        {
+            Data = data ?? throw new ArgumentNullException(nameof(data));
+            if (random == null) throw new ArgumentNullException(nameof(random));
+            data.Validate();
+            Floor = floor;
+            EntryGold = entryGold;
+            choiceCosts = new int?[data.choices.Length];
+            costShownOnChoice = new bool[data.choices.Length];
+            for (int i = 0; i < data.choices.Length; i++)
+            {
+                var choice = data.choices[i];
+                GoldRule rule = null;
+                int paying = 0;
+                foreach (var r in choice.results)
+                {
+                    var current = costRule?.Invoke(r);
+                    if (current == null) continue;
+                    if (rule != null && rule.id != current.id)
+                        throw new InvalidOperationException("One choice cannot use two different cost rules.");
+                    rule = current;
+                    paying++;
+                }
+                if (rule == null) continue;
+                // 한 선택지의 비용은 한 번만 뽑아 그 선택지의 모든 지불 결과에 같은 금액을 씁니다.
+                int amount = EventRewardRules.RollGold(rule, random);
+                choiceCosts[i] = amount;
+                costShownOnChoice[i] = paying == choice.results.Length;
+                foreach (var r in choice.results)
+                    if (costRule(r) != null) resultCosts[r.scriptId] = amount;
+            }
+        }
+
+        // 선택 시점에 확정된 골드 비용(음수). 비용이 없는 선택지는 null입니다.
+        public int? ChoiceCost(int index) => choiceCosts[Index(index)];
+
+        // 모든 결과가 비용을 내는 선택지만 버튼에 금액을 표시합니다. 일부 결과만 내는 경우 조건부라 표시하지 않습니다.
+        public bool IsCostShownOnChoice(int index) => costShownOnChoice[Index(index)];
+
+        public bool CanChoose(int index)
+        {
+            var cost = ChoiceCost(index);
+            return Result == null && !IsCompleted && (cost == null || (long)EntryGold + cost.Value >= 0);
+        }
+
+        // 확정된 결과가 낼 골드(음수) 또는 null.
+        public int? PaidGold => Result != null && resultCosts.TryGetValue(Result.scriptId, out int amount) ? amount : (int?)null;
+
+        public int? CostOf(EventResult result) =>
+            result != null && resultCosts.TryGetValue(result.scriptId, out int amount) ? amount : (int?)null;
+
+        // 입장 골드가 바뀌어도 이미 뽑은 비용은 유지하고 선택 가능 판정만 달라집니다.
+        public void SetEntryGold(int gold)
+        {
+            if (Result != null || IsCompleted) throw new InvalidOperationException("Entry gold is fixed after a result.");
+            EntryGold = gold;
+        }
+
+        // sample은 [0,1) 난수입니다. 결과는 한 번만 정해집니다.
+        public EventResult Choose(int index, double sample)
+        {
+            if (!CanChoose(index)) throw new InvalidOperationException("Choice is not available.");
+            Result = Data.choices[index].Pick(sample);
+            return Result;
+        }
+
+        // 에디터 미리보기 전용: 확률과 관계없이 특정 결과를 표시해 확인할 때 씁니다.
+        public EventResult ForceResult(string scriptId)
+        {
+            if (IsCompleted) throw new InvalidOperationException("Event already completed.");
+            foreach (var c in Data.choices)
+                foreach (var r in c.results)
+                    if (r.scriptId == scriptId) return Result = r;
+            throw new ArgumentException("Result does not belong to this event.");
+        }
+
+        public void Complete()
+        {
+            if (Result == null) throw new InvalidOperationException("Choose a result first.");
+            IsCompleted = true;
+        }
+
+        private int Index(int index)
+        {
+            if (index < 0 || index >= choiceCosts.Length) throw new ArgumentOutOfRangeException(nameof(index));
+            return index;
+        }
+    }
+}

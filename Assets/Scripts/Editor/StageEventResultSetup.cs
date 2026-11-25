@@ -49,6 +49,7 @@ namespace ThrowingWorld.Editor
         }
         public static void RepairView(StageEventView view)
         {
+            EnsureManager(view);
             var so=new SerializedObject(view);
             RepairChoiceCosts(so);
             var body=(Text)so.FindProperty("body").objectReferenceValue;
@@ -102,6 +103,14 @@ namespace ThrowingWorld.Editor
             so.FindProperty("interactionButton").objectReferenceValue=button;
             BindCatalogs(so);
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+        // 이벤트 흐름 담당(EventManager)을 화면과 같은 오브젝트에 한 번만 붙이고 화면 참조를 연결합니다.
+        private static void EnsureManager(StageEventView view)
+        {
+            if(!view.TryGetComponent<EventManager>(out var manager)) manager=view.gameObject.AddComponent<EventManager>();
+            var so=new SerializedObject(manager);
+            var field=so.FindProperty("view");
+            if(field.objectReferenceValue!=view) { field.objectReferenceValue=view; so.ApplyModifiedPropertiesWithoutUndo(); }
         }
         private static void RepairChoiceCosts(SerializedObject target)
         {

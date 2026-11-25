@@ -38,8 +38,13 @@ namespace ThrowingWorld.Unity
             remove { interactionRequested -= value; RefreshInteraction(); }
         }
         public string DisplayedWeaponId { get; private set; }
+        public StageEventCatalog Catalog => catalog;
+        public string InitialEventId => initialEventId;
+        // 선택지 클릭을 알립니다. 결과 추첨과 선택 가능 판정은 EventManager(EventSession)가 합니다.
+        public event Action<int> ChoiceSelected;
 
-        private void Start() { if (current == null) ShowEvent(initialEventId); }
+        // EventManager가 함께 있으면 시작 이벤트도 매니저가 띄웁니다.
+        private void Start() { if (current == null && !TryGetComponent<EventManager>(out _)) ShowEvent(initialEventId); }
         private void Update()
         {
             var area = Screen.safeArea;
@@ -95,7 +100,7 @@ namespace ThrowingWorld.Unity
                 choiceCosts[i].gameObject.SetActive(!string.IsNullOrWhiteSpace(costs[i]));
             }
         }
-        // Presentation only: the caller decides affordability (e.g. RewardSession.CanChooseEvent).
+        // Presentation only: the caller decides affordability (EventSession.CanChoose).
         public void SetChoiceAvailable(int index, bool available)
         {
             if (current == null || index < 0 || index >= current.data.choices.Length)
@@ -107,9 +112,7 @@ namespace ThrowingWorld.Unity
             if (CurrentResultId != null || current == null) return;
             if (index < 0 || index >= current.data.choices.Length) throw new ArgumentOutOfRangeException(nameof(index));
             if (!choiceButtons[index].interactable) return;
-            // Unity float Random.value can return 1; integer sampling keeps Pick's [0,1) contract.
-            var result = current.data.choices[index].Pick(UnityEngine.Random.Range(0, 16777216) / 16777216d);
-            ShowResult(result.scriptId);
+            ChoiceSelected?.Invoke(index);
         }
         public void ShowResult(string scriptId)
         {

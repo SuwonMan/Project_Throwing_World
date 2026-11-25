@@ -1328,6 +1328,7 @@ GameObject:
   - component: {fileID: 1194685757}
   - component: {fileID: 1194685756}
   - component: {fileID: 1194685755}
+  - component: {fileID: 1194685760}
   m_Layer: 0
   m_Name: EventCanvas
   m_TagString: Untagged
@@ -1371,32 +1372,6 @@ MonoBehaviour:
   interactionButton: {fileID: 610124479}
   skills: {fileID: 11400000, guid: 3e26fea997797ac44b4ab0d9da03c65b, type: 2}
   skillResources: {fileID: 11400000, guid: 013eac8e3f8c19941ad5bcdaceb6d4bf, type: 2}
-  displayedResult:
-    scriptId: 
-    text: 
-    portrait: 
-    sequenceType: 
-    probability: 0
-  interactionSent: 0
-  current:
-    data:
-      eventId: 
-      savedEventId: 
-      title: 
-      introduction: 
-      choices: []
-    normal: {fileID: 0}
-    happy: {fileID: 0}
-    surprised: {fileID: 0}
-    hostile: {fileID: 0}
-  lastArea:
-    x: 0
-    y: 0
-    width: 0
-    height: 0
-  lastSize: {x: 0, y: 0}
-  <CurrentResultId>k__BackingField: 
-  <DisplayedWeaponId>k__BackingField: 
 --- !u!114 &1194685756
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1480,6 +1455,20 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1194685760
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1194685754}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73fe11b6fecf5dd4dadb41156046913a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.EventManager
+  view: {fileID: 1194685755}
+  defaultEntryGold: 50
 --- !u!1 &1326067255
 GameObject:
   m_ObjectHideFlags: 0

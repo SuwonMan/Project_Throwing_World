@@ -1,0 +1,100 @@
+using System;
+using NUnit.Framework;
+using ThrowingWorld.Core;
+
+public sealed class EventSessionTests
+{
+    private static readonly GoldRule Spent = new GoldRule { id = "GD_F1_EVENT_SPENT", floor = 1, nodeType = 2, amount = -10, variance = 5 };
+
+    private static EventResult R(string id, double p = 1, string type = "None") =>
+        new EventResult { scriptId = id, text = id, portrait = "normal", probability = p, sequenceType = type };
+
+    private static EventData Data() => new EventData
+    {
+        eventId = "E", savedEventId = "Main-E", title = "t", introduction = "i",
+        choices = new[]
+        {
+            new EventChoice { number = 1, text = "pay", results = new[] { R("pay", 1, "무기획득") } },
+            new EventChoice { number = 2, text = "mixed", results = new[] { R("mixPay", .5), R("mixFree", .5, "전투") } },
+            new EventChoice { number = 3, text = "free", results = new[] { R("free") } },
+            new EventChoice { number = 4, text = "leave", results = new[] { R("leave") } },
+        }
+    };
+
+    private static GoldRule CostRule(EventResult r) => r.scriptId == "pay" || r.scriptId == "mixPay" ? Spent : null;
+
+    private static EventSession New(int gold, int seed = 1) => new EventSession(Data(), 1, gold, CostRule, new Random(seed));
+
+    [Test]
+    public void CostsAreDrawnOncePerChoiceAndShownOnlyWhenUnconditional()
+    {
+        for (int seed = 0; seed < 30; seed++)
+        {
+            var s = New(50, seed);
+            Assert.That(s.ChoiceCost(0), Is.InRange(-15, -5));
+            Assert.That(s.ChoiceCost(1), Is.InRange(-15, -5));
+            Assert.That(s.ChoiceCost(2), Is.Null);
+            Assert.That(s.IsCostShownOnChoice(0), Is.True);
+            Assert.That(s.IsCostShownOnChoice(1), Is.False, "Only one of two results pays.");
+            Assert.That(s.ChoiceCost(0), Is.EqualTo(s.ChoiceCost(0)), "No reroll on read.");
+        }
+    }
+
+    [Test]
+    public void AffordabilityUsesDrawnCostAndFollowsEntryGold()
+    {
+        var s = New(0);
+        int cost = s.ChoiceCost(0).Value;
+        Assert.That(s.CanChoose(0), Is.False);
+        Assert.That(s.CanChoose(2), Is.True);
+        s.SetEntryGold(-cost - 1);
+        Assert.That(s.CanChoose(0), Is.False);
+        s.SetEntryGold(-cost);
+        Assert.That(s.CanChoose(0), Is.True);
+        Assert.That(s.ChoiceCost(0), Is.EqualTo(cost), "Changing gold never rerolls.");
+        Assert.Throws<InvalidOperationException>(() => New(0).Choose(0, 0));
+    }
+
+    [Test]
+    public void ChosenResultCarriesTheDisplayedCostAndIsFixed()
+    {
+        var s = New(50);
+        int cost = s.ChoiceCost(0).Value;
+        Assert.That(s.Choose(0, 0).scriptId, Is.EqualTo("pay"));
+        Assert.That(s.PaidGold, Is.EqualTo(cost));
+        Assert.That(s.CanChoose(2), Is.False, "A result is chosen only once.");
+        Assert.Throws<InvalidOperationException>(() => s.Choose(2, 0));
+        Assert.Throws<InvalidOperationException>(() => s.SetEntryGold(10));
+    }
+
+    [Test]
+    public void ConditionalCostAppliesOnlyToPayingResult()
+    {
+        var pay = New(50); pay.Choose(1, 0.25);
+        Assert.That(pay.Result.scriptId, Is.EqualTo("mixPay"));
+        Assert.That(pay.PaidGold, Is.EqualTo(pay.ChoiceCost(1)));
+        var free = New(50); free.Choose(1, 0.75);
+        Assert.That(free.Result.IsBattle, Is.True);
+        Assert.That(free.PaidGold, Is.Null);
+    }
+
+    [Test]
+    public void CompletionRequiresResultAndForceIsLimitedToThisEvent()
+    {
+        var s = New(50);
+        Assert.Throws<InvalidOperationException>(() => s.Complete());
+        Assert.That(s.ForceResult("leave").scriptId, Is.EqualTo("leave"));
+        Assert.Throws<ArgumentException>(() => s.ForceResult("other"));
+        s.Complete();
+        Assert.That(s.IsCompleted, Is.True);
+        Assert.Throws<InvalidOperationException>(() => s.ForceResult("pay"));
+    }
+
+    [Test]
+    public void TwoCostRulesInOneChoiceAreRejected()
+    {
+        var other = new GoldRule { id = "GD_F1_EVENT_OTHER", floor = 1, nodeType = 2, amount = -5, variance = 0 };
+        Assert.Throws<InvalidOperationException>(() => new EventSession(Data(), 1, 50,
+            r => r.scriptId == "mixPay" ? Spent : r.scriptId == "mixFree" ? other : null, new Random(0)));
+    }
+}
