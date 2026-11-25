@@ -16,7 +16,8 @@ namespace ThrowingWorld.Core
         RunBusy,
         InvalidStat,
         LookupFailed,
-        SaveFailed
+        SaveFailed,
+        InvalidContent
     }
 
     public readonly struct StatLevelChangeResult

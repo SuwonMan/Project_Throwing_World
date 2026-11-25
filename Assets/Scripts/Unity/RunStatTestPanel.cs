@@ -13,6 +13,7 @@ namespace ThrowingWorld.Unity
         private readonly Button[] decrease = new Button[Stats.Length];
         private readonly Button[] increase = new Button[Stats.Length];
         private GameManager manager;
+        private RunContentTicket ticket;
         private Text header;
         private Text result;
         private CharacterStatLevels caps;
@@ -32,9 +33,10 @@ namespace ThrowingWorld.Unity
             return panel;
         }
 
-        internal void Show(GameManager value)
+        internal void Show(GameManager value, RunContentTicket entryTicket)
         {
             manager = value;
+            ticket = entryTicket;
             gameObject.SetActive(true);
             Refresh(manager.CurrentRun);
         }
@@ -87,9 +89,9 @@ namespace ThrowingWorld.Unity
             Place(label.rectTransform, 0, 0, 1, 1);
             button.onClick.AddListener(() =>
             {
-                if (manager.CanChangeStatLevels && button.interactable)
+                if (isActiveAndEnabled && manager.CanChangeStatLevels && button.interactable)
                 {
-                    var change = manager.ChangeStatLevel(stat, delta);
+                    var change = manager.ChangeStatLevel(ticket, gameObject.scene, stat, delta);
                     Refresh(manager.CurrentRun);
                     result.text = DescribeResult(change);
                 }
@@ -151,6 +153,7 @@ namespace ThrowingWorld.Unity
             StatLevelChangeStatus.InvalidPhase => "Growth is available in Shop and Event.",
             StatLevelChangeStatus.SavePending => "A save is waiting for retry.",
             StatLevelChangeStatus.RunBusy => "The run is busy.",
+            StatLevelChangeStatus.InvalidContent => "The content screen has changed.",
             _ => "Unknown character stat."
         };
 

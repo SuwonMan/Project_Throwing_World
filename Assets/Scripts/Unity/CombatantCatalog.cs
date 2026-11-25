@@ -119,11 +119,19 @@ namespace ThrowingWorld.Unity
         public CharacterData LoadCharacter(string id, CharacterStatLevels levels, float? currentHp = null)
         {
             var definition = FindCharacter(id);
-            var caps = GetMaxCharacterStatLevels();
-            var maxHp = FindCharacterStatLevel(definition.Id, "max_hp", levels.MaxHpLevel, caps.MaxHpLevel).MaxHp;
-            var maxStamina = FindCharacterStatLevel(definition.Id, "max_stamina", levels.MaxStaminaLevel, caps.MaxStaminaLevel).MaxStamina;
-            var regen = FindCharacterStatLevel(definition.Id, "stamina_recovery_per_sec", levels.StaminaRegenLevel, caps.StaminaRegenLevel).StaminaRegenPerSec;
-            return new CharacterData(definition.Id, maxHp, currentHp ?? maxHp, maxStamina, regen);
+            return ReadCharacterStats(definition.Id, levels, GetMaxCharacterStatLevels(), currentHp);
+        }
+
+        // RunProgress enforces growth caps. A saved level still references its catalog row after a cap is lowered.
+        public CharacterData LoadRunCharacter(string id, CharacterStatLevels levels) =>
+            ReadCharacterStats(FindCharacter(id).Id, levels, null, null);
+
+        private CharacterData ReadCharacterStats(string id, CharacterStatLevels levels, CharacterStatLevels? caps, float? currentHp)
+        {
+            var maxHp = FindCharacterStatLevel(id, "max_hp", levels.MaxHpLevel, caps?.MaxHpLevel).MaxHp;
+            var maxStamina = FindCharacterStatLevel(id, "max_stamina", levels.MaxStaminaLevel, caps?.MaxStaminaLevel).MaxStamina;
+            var regen = FindCharacterStatLevel(id, "stamina_recovery_per_sec", levels.StaminaRegenLevel, caps?.StaminaRegenLevel).StaminaRegenPerSec;
+            return new CharacterData(id, maxHp, currentHp ?? maxHp, maxStamina, regen);
         }
 
         public MonsterData LoadMonster(string id, int level) => LoadMonster(FindMonster(id), level);
@@ -188,10 +196,10 @@ namespace ThrowingWorld.Unity
             throw new KeyNotFoundException($"{context}: no stats for level {level}.");
         }
 
-        private CombatantLevel FindCharacterStatLevel(string id, string stat, int level, int maxLevel)
+        private CombatantLevel FindCharacterStatLevel(string id, string stat, int level, int? maxLevel)
         {
             var context = $"{Describe(CharactorsList, id)} / {stat}";
-            if (level < 1 || level > maxLevel)
+            if (maxLevel.HasValue && (level < 1 || level > maxLevel.Value))
                 throw new ArgumentOutOfRangeException(nameof(level), level, $"{context}: expected a level from 1 to {maxLevel}.");
             return FindLevel(characterLevels, id, level, context);
         }

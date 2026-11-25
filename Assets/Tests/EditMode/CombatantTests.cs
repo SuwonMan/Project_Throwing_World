@@ -591,6 +591,31 @@ namespace ThrowingWorld.Tests
             "string,string,int,int,int,,string,int,int,int,float,,int,int,int\n";
         private const string ValidRow = "hero,Hero,1,1,1,,hero,1,50,100,1,,1,1,1";
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void EmptyCharacterLevelTableFailsBeforeCreatingOrUpdatingTheCatalog(bool existing)
+        {
+            var path = AssetDatabase.GenerateUniqueAssetPath("Assets/CombatantCatalogImportTest.asset");
+            var characterPath = Path.GetTempFileName();
+            try
+            {
+                if (existing) Assert.That(AssetDatabase.CopyAsset(CombatantDataImporter.AssetPath, path), Is.True);
+                var original = existing ? File.ReadAllBytes(path) : null;
+                WriteCharacterCsv(characterPath, _ => Header + "pc_hero,Hero,1,1,1,,,,,,,,1,1,1\npc_hidden,Hidden,1,1,1");
+
+                var error = Assert.Throws<FormatException>(() =>
+                    CombatantDataImporter.ImportFiles(characterPath, CombatantDataImporter.MonsterCsvPath, path));
+                Assert.That(error.Message, Does.Contain("character_status_by_level").And.Contain("empty stats table"));
+                if (existing) Assert.That(File.ReadAllBytes(path), Is.EqualTo(original));
+                else Assert.That(AssetDatabase.LoadMainAssetAtPath(path), Is.Null);
+            }
+            finally
+            {
+                File.Delete(characterPath);
+                if (existing) AssetDatabase.DeleteAsset(path);
+            }
+        }
+
         [Test] public void ParserSupportsQuotedNamesAndInvariantFractions()
         {
             var table = CombatantCsvReader.Parse(Header + "hero,\"A, \"\"hero\"\"\",1,1,1,,hero,1,50,100,0.5,,1,1,1\n", false);

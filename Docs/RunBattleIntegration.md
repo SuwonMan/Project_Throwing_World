@@ -6,6 +6,8 @@ Unity에서 전체 흐름을 확인할 때는 `Assets/Scenes/Tests/RunTest.unity
 
 실제 상점·이벤트 UI는 `Assets/Scenes/RunShop.unity`와 `Assets/Scenes/RunEvent.unity`의 Canvas에 연결한다. 두 씬은 Build Settings에 등록돼 있다. RunTest의 `RunTestView`에서 **Use Test Content Scenes**를 끄거나, 새 런 진입점에서 `GameManager.ConfigureRun`의 기본값을 사용하면 이 씬으로 이동한다.
 
+실제 상점·이벤트 씬은 활성화 시 진입 이벤트 구독을 확인한 뒤 노드 진입을 저장한다. 구독자가 없으면 신규 진입은 지도 저장을 유지하고, 이어하기는 콘텐츠 저장을 유지한다. 오류 패널에서 다시 시도하거나 각각 지도와 메인으로 돌아갈 수 있다.
+
 독립 `Battle` 미리보기는 카탈로그의 초기 세 레벨과 최대 HP로 시작한다. `Assets/Scenes/Tests/BattleTest.unity`에서는 **HP level**, **Stamina level**, **Regen level**을 각각 선택할 수 있으며, 카탈로그 검증 오류는 전투 테스트 메뉴에 표시된다.
 
 ## 현재 클래스 구조
@@ -116,7 +118,7 @@ sequenceDiagram
 ### 공통으로 먼저 합의할 저장 계약
 
 1. 화면은 티켓과 저장된 스냅샷으로 초기화한다. 화면에서 선택한 항목 ID나 슬롯 번호를 `GameManager`에 전달한다. `RunProgress`는 현재 단계, 전체 티켓, 입력 유효성 및 잔액을 확인하고 변경 후보를 작성한다. 숫자 계산과 선택 규칙은 Core에서, uGUI·씬·SO 연결은 Unity에서 처리한다.
-2. **씬 안에서 이어지는 조작**은 저장 성공 후 현재 화면을 갱신한다. `GameManager.ChangeStatLevel(CharacterStat, int)`은 확정된 성장량만 처리하며 첫 저장과 재시도 모두 `RunStatsChanged`를 발행한다. 가격이 있는 구매에는 골드 차감과 성장 적용을 하나의 저장 후보로 묶는다. 노드 완료는 `RunProgress.Complete`를 재사용하고 저장 성공 후 라우팅한다.
+2. **씬 안에서 이어지는 조작**은 저장 성공 후 현재 화면을 갱신한다. `GameManager.ChangeStatLevel(ticket, sourceScene, stat, delta)`에는 진입 이벤트의 티켓과 요청을 만든 컨트롤러의 씬을 전달한다. 지연 콜백은 요청을 시작할 때 두 값을 캡처한다. 첫 저장과 재시도 모두 저장 성공 후 `RunStatsChanged`를 발행한다. 가격이 있는 구매에는 골드 차감과 성장 적용을 하나의 저장 후보로 묶는다. 노드 완료는 `RunProgress.Complete`를 재사용하고 저장 성공 후 라우팅한다.
 3. 골드·HP·장비 변경과 해당 조작의 처리 기록을 한 `RunCheckpoint` 후보에 넣는다. 최종 확정에서는 같은 후보에 노드 완료도 함께 넣는다. `CopyForChange()`는 현재 `stages` 목록만 별도로 복사하므로, 새 조작에서 수정할 `RunSavedSlot`, 슬롯 목록, 콘텐츠별 목록·객체는 함께 복사한다. `Saved`, 원본 SO 및 이전 스냅샷에서 읽은 항목은 읽기 전용으로 취급한다.
 4. 단계 변경 후에는 이전 티켓을 거부한다. 같은 단계에서 반복 가능한 구매나 수령은 티켓과 함께 상품 ID 및 거래 ID 또는 저장된 수령 상태를 검사한다. 저장 실패 시 새로 계산하거나 추첨하지 않고 `pendingWrite`의 동일 후보를 재시도한다. 씬을 떠나면 구독을 해제하고, 같은 티켓으로 재개될 때 이전 씬의 비동기 콜백도 취소한다.
 5. 새 저장 필드의 초기값과 복원 규칙을 정의한다. 현재 버전 2는 세 능력치 레벨과 계산된 수치를 보존한다. 버전 1은 파일을 보존한 채 새 런 시작을 안내한다. 기존 버전 2의 `Reward` 체크포인트에서도 최초 한 번 보상 후보를 만들어 저장할 수 있어야 한다. [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [RunCheckpoint](../Assets/Scripts/Core/RunCheckpoint.cs) · [GameManager](../Assets/Scripts/Unity/GameManager.cs)

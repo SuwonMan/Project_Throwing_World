@@ -403,6 +403,55 @@ public sealed class RunProgressTests
         });
     }
 
+    [Test]
+    public void LoweredCapsKeepTheLatestCheckpointAndLimitNewGrowth()
+    {
+        var original = catalog;
+        catalog = UnityEngine.Object.Instantiate(original);
+        try
+        {
+            InTestStore((directory, store) =>
+            {
+                var progress = CreateProgress(store.Save);
+                EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+                Assert.That(progress.ChangeStatLevel(CharacterStat.MaxHp, 4).Status, Is.EqualTo(StatLevelChangeStatus.Applied));
+                Assert.That(progress.ChangeStatLevel(CharacterStat.MaxStamina, 4).Status, Is.EqualTo(StatLevelChangeStatus.Applied));
+                var before = progress.Current;
+                var path = Path.Combine(directory, before.RunId + ".json");
+                var primary = File.ReadAllText(path);
+                var backup = File.ReadAllText(path + ".bak");
+
+                var config = new SerializedObject(catalog);
+                config.FindProperty("maxHpLevel").intValue = 4;
+                config.FindProperty("maxStaminaLevel").intValue = 4;
+                config.ApplyModifiedPropertiesWithoutUndo();
+                Assert.Throws<ArgumentOutOfRangeException>(() => catalog.LoadCharacter(before.Character.CharacterId, before.StatLevels));
+
+                var checkpoint = store.LoadLatest(out var quarantined);
+                var restored = CreateProgress(store.Save);
+                restored.Restore(checkpoint);
+                Assert.That(quarantined, Is.False);
+                Assert.That(Directory.Exists(Path.Combine(directory, "Corrupt")), Is.False);
+                Assert.That(restored.Current.Content, Is.EqualTo(before.Content));
+                Assert.That(restored.Current.StatLevels, Is.EqualTo(new CharacterStatLevels(5, 5, 1)));
+                Assert.That(Stats(restored.Current), Is.EqualTo(Stats(before)));
+                Assert.That(restored.ChangeStatLevel(CharacterStat.MaxHp, 1).Status, Is.EqualTo(StatLevelChangeStatus.AtMaximum));
+                Assert.That(File.ReadAllText(path), Is.EqualTo(primary));
+                Assert.That(File.ReadAllText(path + ".bak"), Is.EqualTo(backup));
+
+                Assert.That(restored.ChangeStatLevel(CharacterStat.MaxStamina, -1).Status, Is.EqualTo(StatLevelChangeStatus.Applied));
+                Assert.That(restored.ChangeStatLevel(CharacterStat.MaxStamina, 1).Status, Is.EqualTo(StatLevelChangeStatus.AtMaximum));
+                Assert.That(store.Load(before.RunId).StatLevels, Is.EqualTo(new CharacterStatLevels(5, 4, 1)));
+                Assert.That(Stats(restored.Current), Is.EqualTo((37f, 150f, 80f, 10f)));
+            });
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(catalog);
+            catalog = original;
+        }
+    }
+
     [TestCase("pc_hero", 0)]
     [TestCase("pc_hero", 6)]
     [TestCase("pc_hidden", 1)]
@@ -506,7 +555,7 @@ public sealed class RunProgressTests
         Assert.That(progress.Enter(stage, 2, 1), Is.True);
     }
 
-    private CharacterData LoadCharacter(string id, CharacterStatLevels levels) => catalog.LoadCharacter(id, levels);
+    private CharacterData LoadCharacter(string id, CharacterStatLevels levels) => catalog.LoadRunCharacter(id, levels);
 
     private RunProgress CreateProgress(Action<RunCheckpoint> write, Func<int, int> next = null,
         Func<string, CharacterStatLevels, CharacterData> load = null) =>

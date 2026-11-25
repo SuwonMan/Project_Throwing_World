@@ -1,4 +1,5 @@
 using System;
+using ThrowingWorld.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -53,10 +54,10 @@ namespace ThrowingWorld.Unity
 
         public void ShowNext(Action done) => Show(null, "다음", done);
 
-        internal void ShowStatTest(GameManager manager)
+        internal void ShowStatTest(GameManager manager, RunContentTicket ticket)
         {
             if (statTest == null) statTest = RunStatTestPanel.Create(transform, message.font);
-            statTest.Show(manager);
+            statTest.Show(manager, ticket);
         }
 
         public void Show(string text, string primary, Action onConfirm,

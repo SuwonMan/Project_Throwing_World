@@ -164,11 +164,13 @@ public sealed class RunIntegrationPlayTests
         if (shop) manager.ShopEntryRequested += ticket => entered = ticket;
         else manager.EventEntryRequested += ticket => entered = ticket;
         EnterNode(node);
-        yield return WaitForScene(shop ? GameManager.ShopScene : GameManager.EventScene);
+        var sceneName = shop ? GameManager.ShopScene : GameManager.EventScene;
+        yield return WaitForScene(sceneName);
 
         Assert.That(entered.HasValue, Is.True);
         var active = manager.CurrentRun;
         var ticket = entered.Value;
+        var firstScene = SceneManager.GetActiveScene();
         Assert.That(ticket, Is.EqualTo(active.Content));
         Assert.That(ticket.NodeType, Is.EqualTo(kind));
         Assert.That(RunPrototypePanel.Find(SceneManager.GetActiveScene()), Is.Null);
@@ -177,12 +179,33 @@ public sealed class RunIntegrationPlayTests
         Assert.That(Object.FindFirstObjectByType<EventSystem>(), Is.Not.Null);
         Assert.That(Object.FindFirstObjectByType<Canvas>(), Is.Not.Null);
 
-        Assert.That(manager.ChangeStatLevel(CharacterStat.MaxHp, 1).Status, Is.EqualTo(StatLevelChangeStatus.Applied));
+        Assert.That(manager.ChangeStatLevel(ticket, firstScene, CharacterStat.MaxHp, 1).Status, Is.EqualTo(StatLevelChangeStatus.Applied));
         var expectedHp = shop ? 67f : 42f;
         Assert.That((manager.CurrentRun.Character.CurrentHp, manager.CurrentRun.Character.MaxHp),
             Is.EqualTo((expectedHp, 75f)));
         var saved = MakeStore().Load(fixture.runId);
         Assert.That((saved.hp, saved.maxHp), Is.EqualTo((expectedHp, 75f)));
+
+        entered = null;
+        manager.ResumeFullRun();
+        yield return WaitForScene(sceneName, firstScene);
+        var reopened = SceneManager.GetActiveScene();
+        Assert.That(entered, Is.EqualTo(ticket));
+        var path = Path.Combine(directory, fixture.runId + ".json");
+        var primary = File.ReadAllText(path);
+        var backup = File.ReadAllText(path + ".bak");
+        var before = manager.CurrentRun;
+        int notifications = 0;
+        manager.RunStatsChanged += _ => notifications++;
+        var previousNode = new RunContentTicket(ticket.RunId, ticket.SessionId, before.CompletedNodeIds.Last(), ticket.NodeType);
+        Assert.That(manager.ChangeStatLevel(previousNode, reopened, CharacterStat.MaxHp, 1).Status,
+            Is.EqualTo(StatLevelChangeStatus.InvalidContent));
+        Assert.That(manager.ChangeStatLevel(ticket, firstScene, CharacterStat.MaxHp, 1).Status,
+            Is.EqualTo(StatLevelChangeStatus.InvalidContent));
+        Assert.That(manager.CurrentRun, Is.SameAs(before));
+        Assert.That(notifications, Is.Zero);
+        Assert.That(File.ReadAllText(path), Is.EqualTo(primary));
+        Assert.That(File.ReadAllText(path + ".bak"), Is.EqualTo(backup));
 
         var previous = new RunContentTicket(ticket.RunId, "previous", ticket.NodeId, ticket.NodeType);
         if (shop) manager.CompleteShop(previous);
@@ -192,6 +215,74 @@ public sealed class RunIntegrationPlayTests
         else manager.CompleteEvent(ticket);
         yield return WaitForScene(GameManager.MapScene);
         Assert.That(manager.CurrentRun.CompletedNodeIds.Last(), Is.EqualTo(ticket.NodeId));
+    }
+
+    [UnityTest]
+    public IEnumerator MissingContentControllerOffersRecoveryWithoutChangingTheCheckpoint(
+        [Values(StageContent.Shop, StageContent.Event)] StageContent kind)
+    {
+        var (fixture, node) = SeedMap(1, kind);
+        var path = Path.Combine(directory, fixture.runId + ".json");
+        var mapSave = File.ReadAllText(path);
+        bool shop = kind == StageContent.Shop;
+        var sceneName = shop ? GameManager.ShopScene : GameManager.EventScene;
+        yield return Load(GameManager.Lobby);
+        UseActualContentScenes();
+        Manager.ResumeFullRun();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(sceneName);
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Map));
+        Assert.That(File.ReadAllText(path), Is.EqualTo(mapSave));
+        Assert.That(File.Exists(path + ".bak"), Is.False);
+        Assert.That(Manager.CanChangeStatLevels, Is.False);
+        StringAssert.Contains(sceneName, StatText("Run Message"));
+        Assert.That(Next.GetComponentInChildren<Text>().text, Is.EqualTo("다시 시도"));
+        var firstScene = SceneManager.GetActiveScene();
+        Click(Next);
+        yield return WaitForScene(sceneName, firstScene);
+        Assert.That(File.ReadAllText(path), Is.EqualTo(mapSave));
+        Assert.That(ButtonNamed("Secondary").GetComponentInChildren<Text>().text, Is.EqualTo("지도로"));
+        Click(ButtonNamed("Secondary"));
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.GetStageSnapshot().completed.Count, Is.EqualTo(node.row - 1));
+
+        // Seed a checkpoint from a run that could previously enter this content.
+        var progress = new RunProgress(MakeStore().Save, StageRestore(), _ => 0,
+            LoadCatalog().GetMaxCharacterStatLevels, LoadCharacter);
+        progress.Restore(fixture);
+        Assert.That(progress.Enter(fixture.Stage.stageId, node.row, node.col), Is.True);
+        var contentSave = File.ReadAllText(path);
+
+        yield return Load(GameManager.Lobby);
+        UseActualContentScenes();
+        Manager.ResumeFullRun();
+        yield return WaitForScene(sceneName);
+        Assert.That(Manager.CurrentRun.Content, Is.EqualTo(progress.Saved.Ticket));
+        Assert.That(Manager.GetStageSnapshot().completed.Count, Is.EqualTo(node.row - 1));
+        Assert.That(File.ReadAllText(path), Is.EqualTo(contentSave));
+        Assert.That(ButtonNamed("Secondary").GetComponentInChildren<Text>().text, Is.EqualTo("메인으로"));
+        Click(ButtonNamed("Secondary"));
+        yield return WaitForScene(GameManager.Main);
+        Assert.That(File.ReadAllText(path), Is.EqualTo(contentSave));
+        Click(Next);
+        yield return WaitForScene(GameManager.Lobby);
+        UseActualContentScenes();
+        Manager.ResumeFullRun();
+        yield return WaitForScene(sceneName);
+
+        RunContentTicket? entered = null;
+        if (shop) Manager.ShopEntryRequested += ticket => entered = ticket;
+        else Manager.EventEntryRequested += ticket => entered = ticket;
+        var failedScene = SceneManager.GetActiveScene();
+        Click(Next);
+        yield return WaitForScene(sceneName, failedScene);
+        Assert.That(entered, Is.EqualTo(progress.Saved.Ticket));
+        Assert.That(File.ReadAllText(path), Is.EqualTo(contentSave));
+        if (shop) Manager.CompleteShop(entered.Value);
+        else Manager.CompleteEvent(entered.Value);
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Last(), Is.EqualTo(progress.Saved.Ticket.NodeId));
     }
 
     [UnityTest]
@@ -217,7 +308,8 @@ public sealed class RunIntegrationPlayTests
             Assert.That(Manager.CurrentRun, Is.SameAs(before));
             Assert.That(notifications, Is.Zero);
             Assert.That(File.ReadAllText(path), Is.EqualTo(original));
-            Assert.That(Manager.ChangeStatLevel(CharacterStat.MaxStamina, 1).Status, Is.EqualTo(StatLevelChangeStatus.SavePending));
+            Assert.That(Manager.ChangeStatLevel(before.Content, scene, CharacterStat.MaxStamina, 1).Status,
+                Is.EqualTo(StatLevelChangeStatus.SavePending));
         }
 
         Manager.Retry();
@@ -229,7 +321,8 @@ public sealed class RunIntegrationPlayTests
         Assert.That(Manager.CurrentRun.StatLevels, Is.EqualTo(new CharacterStatLevels(1, 2, 1)));
         StringAssert.Contains("Applied", StatText("Run Stat Result"));
         Assert.That(notifications, Is.EqualTo(1));
-        Assert.That(Manager.ChangeStatLevel(CharacterStat.MaxStamina, 0).Status, Is.EqualTo(StatLevelChangeStatus.ZeroDelta));
+        Assert.That(Manager.ChangeStatLevel(before.Content, scene, CharacterStat.MaxStamina, 0).Status,
+            Is.EqualTo(StatLevelChangeStatus.ZeroDelta));
         Assert.That(notifications, Is.EqualTo(1));
         Assert.That(MakeStore().Load(fixture.runId).StatLevels, Is.EqualTo(Manager.CurrentRun.StatLevels));
 
@@ -277,7 +370,8 @@ public sealed class RunIntegrationPlayTests
                     Assert.That(increaseStamina.interactable, Is.False);
                     increaseStamina.onClick.Invoke();
                     AssertStats(Manager.CurrentRun, new CharacterStatLevels(2, 5, 1), postGrowthHp, 75f, 90f, 10f);
-                    Assert.That(Manager.ChangeStatLevel(CharacterStat.MaxStamina, 1).Status, Is.EqualTo(StatLevelChangeStatus.AtMaximum));
+                    Assert.That(Manager.ChangeStatLevel(Manager.CurrentRun.Content, SceneManager.GetActiveScene(), CharacterStat.MaxStamina, 1).Status,
+                        Is.EqualTo(StatLevelChangeStatus.AtMaximum));
                     Click(StatButton(CharacterStat.MaxStamina, -1));
                     Click(StatButton(CharacterStat.MaxStamina, -1));
                     for (int i = 0; i < 3; i++) Click(StatButton(CharacterStat.StaminaRegen, +1));
@@ -306,7 +400,8 @@ public sealed class RunIntegrationPlayTests
             var player = Battle.Character.State;
             Assert.That((player.CurrentHp, player.MaxHp, player.CurrentStamina, player.MaxStamina, player.StaminaRegenPerSec),
                 Is.EqualTo((expectedHp, 75f, 70f, 70f, 16f)));
-            Assert.That(Manager.ChangeStatLevel(CharacterStat.MaxHp, 1).Status, Is.EqualTo(StatLevelChangeStatus.InvalidPhase));
+            Assert.That(Manager.ChangeStatLevel(Manager.CurrentRun.Content, SceneManager.GetActiveScene(), CharacterStat.MaxHp, 1).Status,
+                Is.EqualTo(StatLevelChangeStatus.InvalidPhase));
             if (grownBattles++ == 1) break;
 
             Win(Battle, 31f);
@@ -761,9 +856,16 @@ public sealed class RunIntegrationPlayTests
     private static CombatantCatalog LoadCatalog() =>
         AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
 
-    private static CharacterData LoadCharacter(string id, CharacterStatLevels levels) => LoadCatalog().LoadCharacter(id, levels);
+    private static CharacterData LoadCharacter(string id, CharacterStatLevels levels) => LoadCatalog().LoadRunCharacter(id, levels);
 
     private static RunSaveStore MakeStore() => new(StageRestore(), LoadCharacter);
+
+    private static void UseActualContentScenes()
+    {
+        var view = new SerializedObject(Object.FindAnyObjectByType<RunTestView>());
+        var panel = (RunPrototypePanel)view.FindProperty("prototypePanel").objectReferenceValue;
+        Manager.ConfigureRun(LoadCatalog(), PrepareStage, StageRestore(), panel);
+    }
 
     private static Func<StageSaveData, StageStartSelection> StageRestore()
     {
@@ -815,10 +917,10 @@ public sealed class RunIntegrationPlayTests
         yield return null;
     }
 
-    private static IEnumerator WaitForScene(string scene)
+    private static IEnumerator WaitForScene(string scene, Scene previous = default)
     {
         float deadline = Time.realtimeSinceStartup + 15;
-        while (SceneManager.GetActiveScene().name != scene)
+        while (SceneManager.GetActiveScene().name != scene || SceneManager.GetActiveScene() == previous)
         {
             Assert.Less(Time.realtimeSinceStartup, deadline, "Waiting for " + scene);
             yield return null;

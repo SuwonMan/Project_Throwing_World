@@ -34,6 +34,11 @@ namespace ThrowingWorld.Core
             Func<StageSaveData> prepare, string theme, string[] regions)
         {
             if (NeedsSave || Current?.IsActive == true) return false;
+            var caps = statCaps();
+            if (levels.MaxHpLevel < 1 || levels.MaxHpLevel > caps.MaxHpLevel ||
+                levels.MaxStaminaLevel < 1 || levels.MaxStaminaLevel > caps.MaxStaminaLevel ||
+                levels.StaminaRegenLevel < 1 || levels.StaminaRegenLevel > caps.StaminaRegenLevel)
+                throw new ArgumentOutOfRangeException(nameof(levels), "Initial stat levels must be within the current caps.");
             var hero = loadCharacter(characterId, levels);
             var first = prepare();
             var candidate = new RunCheckpoint
@@ -80,6 +85,7 @@ namespace ThrowingWorld.Core
             try
             {
                 var cap = statCaps().GetLevel(stat).Value;
+                if (delta > 0 && previous.Value >= cap) return Unchanged(StatLevelChangeStatus.AtMaximum);
                 updated = (int)Math.Clamp((long)previous.Value + delta, 1L, cap);
                 if (updated == previous)
                     return Unchanged(delta > 0 ? StatLevelChangeStatus.AtMaximum : StatLevelChangeStatus.AtMinimum);
@@ -131,23 +137,28 @@ namespace ThrowingWorld.Core
                 new(stat, delta, status, previous, error: error);
         }
 
-        public bool Enter(string stageId, int row, int col, float mapScrollPosition = 0f)
+        public StageContent? GetEnterableNodeType(string stageId, int row, int col)
         {
-            if (NeedsSave || Saved?.phase != RunPhase.Map || Saved.Stage.stageId != stageId) return false;
+            if (NeedsSave || Saved?.phase != RunPhase.Map || Saved.Stage.stageId != stageId) return null;
             var stage = Saved.Stage;
             var selection = restoreStage(stage);
-            if (!selection.TrySelect((row, col)) || !selection.TryRequestConfirmation()) return false;
-            var node = stage.content.Find(item => item.row == row && item.col == col);
-            if (node == null) return false;
+            if (!selection.TrySelect((row, col)) || !selection.TryRequestConfirmation()) return null;
+            return stage.content.Find(item => item.row == row && item.col == col)?.type;
+        }
+
+        public bool Enter(string stageId, int row, int col, float mapScrollPosition = 0f)
+        {
+            var nodeType = GetEnterableNodeType(stageId, row, col);
+            if (!nodeType.HasValue) return false;
 
             var candidate = Copy();
             var target = CopyStage(candidate);
             target.mapScrollPosition = float.IsFinite(mapScrollPosition) ? Math.Clamp(mapScrollPosition, 0f, 1f) : 0f;
             target.pending = new StageSavedCoordinate(row, col);
             target.hasPending = target.contentActive = true;
-            candidate.nodeType = node.type;
+            candidate.nodeType = nodeType.Value;
             candidate.contentSessionId = Guid.NewGuid().ToString("N");
-            candidate.phase = node.type switch
+            candidate.phase = nodeType.Value switch
             {
                 StageContent.Shop => RunPhase.Shop,
                 StageContent.Event => RunPhase.Event,

@@ -137,7 +137,7 @@ namespace ThrowingWorld.Editor
 
             if (!monster && !hasConfig) throw new FormatException($"{ConfigTable}: missing required record.");
             if (ids.Count == 0) throw new FormatException($"{kind}: empty definitions table.");
-            if (monster && result.Levels.Count == 0) throw new FormatException($"{statsTable}: empty stats table.");
+            if (result.Levels.Count == 0) throw new FormatException($"{statsTable}: empty stats table.");
             foreach (var id in levelsById.Keys)
                 if (!ids.Contains(id)) throw new FormatException($"{statsTable} [{id}]: unknown stat reference.");
 
