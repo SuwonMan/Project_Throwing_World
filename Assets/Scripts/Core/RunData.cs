@@ -23,7 +23,7 @@ namespace ThrowingWorld.Core
     {
         public string RunId { get; }
         public CharacterData Character { get; private set; }
-        public int Level { get; }
+        public CharacterStatLevels StatLevels { get; }
         public int Gold { get; }
         public string ThemeId { get; }
         public string RegionId { get; }
@@ -38,10 +38,12 @@ namespace ThrowingWorld.Core
         public bool? LastVictory { get; private set; }
         public bool IsActive => RunId == null ? LastVictory != false : Outcome == RunOutcome.None;
 
-        public RunData(CharacterData character, int level, IReadOnlyList<string> skillIds)
+        public RunData(CharacterData character, CharacterStatLevels statLevels, IReadOnlyList<string> skillIds)
         {
             Character = character ?? throw new ArgumentNullException(nameof(character));
-            Level = level;
+            if (statLevels.MaxHpLevel < 1 || statLevels.MaxStaminaLevel < 1 || statLevels.StaminaRegenLevel < 1)
+                throw new ArgumentOutOfRangeException(nameof(statLevels));
+            StatLevels = statLevels;
             var slots = new SkillInstanceData[skillIds.Count];
             for (int i = 0; i < slots.Length; i++)
                 slots[i] = new SkillInstanceData(skillIds[i], i + 1);
@@ -52,7 +54,7 @@ namespace ThrowingWorld.Core
         {
             RunId = saved.runId;
             Character = saved.Character(saved.hp);
-            Level = saved.level;
+            StatLevels = saved.StatLevels;
             Gold = saved.gold;
             ThemeId = saved.themeId;
             Floor = saved.Floor;

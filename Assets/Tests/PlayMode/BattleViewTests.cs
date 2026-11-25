@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using NUnit.Framework;
+using ThrowingWorld.Core;
 using ThrowingWorld.Unity;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,6 +11,46 @@ namespace ThrowingWorld.Tests
 {
     public sealed class BattleViewTests
     {
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator StandaloneSceneUsesConfiguredMixedInitialStatLevels()
+        {
+            var source = UnityEditor.AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
+            var catalog = UnityEngine.Object.Instantiate(source);
+            var data = new UnityEditor.SerializedObject(catalog);
+            var hero = data.FindProperty("charactors").GetArrayElementAtIndex(0);
+            Assert.That(hero.FindPropertyRelative("id").stringValue, Is.EqualTo("pc_hero"));
+            hero.FindPropertyRelative("initialMaxHpLevel").intValue = 2;
+            hero.FindPropertyRelative("initialMaxStaminaLevel").intValue = 3;
+            hero.FindPropertyRelative("initialStaminaRegenLevel").intValue = 4;
+            data.ApplyModifiedPropertiesWithoutUndo();
+
+            BattleSessionInitializer session = null;
+            void AssignCatalog(Scene scene, LoadSceneMode mode)
+            {
+                if (scene.name != "Battle") return;
+                session = UnityEngine.Object.FindFirstObjectByType<BattleSessionInitializer>();
+                session.SetCatalog(catalog);
+            }
+
+            SceneManager.sceneLoaded += AssignCatalog;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("Battle");
+                yield return null;
+                var player = session.Character.State;
+                Assert.That((player.MaxHp, player.CurrentHp, player.MaxStamina, player.CurrentStamina, player.StaminaRegenPerSec),
+                    Is.EqualTo((75f, 75f, 70f, 70f, 16f)));
+                Assert.That(session.Monster.State.MaxHp, Is.EqualTo(80f));
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= AssignCatalog;
+                UnityEngine.Object.Destroy(catalog);
+            }
+        }
+#endif
+
         [UnityTest]
         public IEnumerator CombatantHitboxesStayAtSlotsAcrossAnimationAndFacing()
         {
@@ -20,7 +61,7 @@ namespace ThrowingWorld.Tests
             yield return AssertHitboxAcrossMotions(session.Monster, 23f);
             session.Events.EndBattle();
             yield return null;
-            session.Initialize("pc_hero", 1, 23, "mon_gob_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_001", 1);
             yield return AssertHitboxAcrossMotions(session.Monster, 21f);
             session.Events.EndBattle();
         }
@@ -139,7 +180,7 @@ namespace ThrowingWorld.Tests
             yield return null;
             Assert.That(hero == null && enemy == null, Is.True);
 
-            initializer.Initialize("pc_hero", 1, 23, "mon_gob_001", 1);
+            initializer.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_001", 1);
             Assert.That(initializer.Character.State.CurrentHp, Is.EqualTo(23));
             Assert.That(initializer.Monster.UnitId, Is.EqualTo("mon_gob_001"));
             Assert.That(initializer.Monster.name, Is.EqualTo("Goblin_1(Clone)"));

@@ -45,25 +45,48 @@ namespace ThrowingWorld.Editor
                 AssetDatabase.CreateFolder("Assets/Scenes", "Tests");
         }
 
-        private static void CreateLobby()
+        [MenuItem("Tools/Throwing World/Create Run Content Scenes")]
+        public static void CreateContentScenes()
         {
-            var previous = SceneManager.GetActiveScene();
-            if (Application.isBatchMode && string.IsNullOrEmpty(previous.path) && !previous.isDirty)
-                previous = EditorSceneManager.OpenScene(Battle);
+            var scenes = EditorBuildSettings.scenes.ToList();
+            foreach (var name in new[] { GameManager.ShopScene, GameManager.EventScene })
+            {
+                var path = ScenesFolder + name + ".unity";
+                if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(path)) CreateContentScene(path, name);
+                var existing = scenes.FirstOrDefault(scene => scene.path == path);
+                if (existing == null) scenes.Add(new EditorBuildSettingsScene(path, true));
+                else existing.enabled = true;
+            }
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        private static void CreateContentScene(string path, string name)
+        {
+            var previous = SceneForSetup();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             SceneManager.SetActiveScene(scene);
             try
             {
-                var camera = new GameObject("Camera", typeof(Camera)).GetComponent<Camera>();
-                camera.clearFlags = CameraClearFlags.SolidColor;
-                camera.backgroundColor = new Color32(24, 31, 43, 255);
-                new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-                var canvas = new GameObject("Run Test", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-                canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-                var scaler = canvas.GetComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
+                CreateCameraAndEventSystem();
+                CreateCanvas(name + " Canvas");
+                if (!EditorSceneManager.SaveScene(scene, path)) throw new InvalidOperationException("Could not save " + path);
+            }
+            finally
+            {
+                SceneManager.SetActiveScene(previous);
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        private static void CreateLobby()
+        {
+            var previous = SceneForSetup();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            SceneManager.SetActiveScene(scene);
+            try
+            {
+                CreateCameraAndEventSystem();
+                var canvas = CreateCanvas("Run Test");
 
                 var view = new SerializedObject(canvas.AddComponent<RunTestView>());
                 void Bind(string field, UnityEngine.Object value)
@@ -91,6 +114,32 @@ namespace ThrowingWorld.Editor
                 SceneManager.SetActiveScene(previous);
                 EditorSceneManager.CloseScene(scene, true);
             }
+        }
+
+        private static Scene SceneForSetup()
+        {
+            var scene = SceneManager.GetActiveScene();
+            return Application.isBatchMode && string.IsNullOrEmpty(scene.path) && !scene.isDirty
+                ? EditorSceneManager.OpenScene(Battle) : scene;
+        }
+
+        private static void CreateCameraAndEventSystem()
+        {
+            var camera = new GameObject("Camera", typeof(Camera)).GetComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color32(24, 31, 43, 255);
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+        }
+
+        private static GameObject CreateCanvas(string name)
+        {
+            var canvas = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            return canvas;
         }
 
         private static Button MakeButton(Transform parent, string name, float left, float right)

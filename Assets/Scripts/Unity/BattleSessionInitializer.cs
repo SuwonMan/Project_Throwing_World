@@ -59,16 +59,17 @@ namespace ThrowingWorld.Unity
                 Manager != null || (previewCharacter == null && previewMonster == null))
                 return;
 
-            // The scene preview starts at level one with full HP. Live sessions supply the run's HP.
             Validate();
-            StartSession(catalog.FindCharacter(previewCharacter), 1, null, catalog.FindMonster(previewMonster), 1);
+            var hero = catalog.FindCharacter(previewCharacter);
+            StartConfiguredSession(hero, catalog.GetInitialCharacterStatLevels(hero.Id), null,
+                catalog.FindMonster(previewMonster), 1);
         }
 
-        public void Initialize(string characterId, int characterLevel, float currentHp, string monsterId, int monsterLevel)
+        public void Initialize(string characterId, CharacterStatLevels levels, float? currentHp, string monsterId, int monsterLevel)
         {
             EnsureNoSession();
             Validate();
-            StartSession(catalog.FindCharacter(characterId), characterLevel, currentHp,
+            StartConfiguredSession(catalog.FindCharacter(characterId), levels, currentHp,
                 catalog.FindMonster(monsterId), monsterLevel);
         }
 
@@ -76,17 +77,20 @@ namespace ThrowingWorld.Unity
         {
             EnsureNoSession();
             Validate();
-            StartSession(catalog.FindCharacter(entry.Character.CharacterId), entry.CharacterLevel, entry.Character.CurrentHp,
+            if (entry?.Character == null) throw new InvalidOperationException("Run battle requires saved character stats.");
+            StartSession(catalog.FindCharacter(entry.Character.CharacterId), entry.Character,
                 catalog.FindMonster(entry.MonsterId), entry.MonsterLevel,
-                ResolveSlots(entry.Slots, characterSkillLoadout.Catalog), entry.Character, entry, acceptResult);
+                ResolveSlots(entry.Slots, characterSkillLoadout.Catalog), entry, acceptResult);
         }
 
         internal void InitializeRunTest(RunData run, SkillCatalog skills, Action<BattleManager, bool, float> onResult)
         {
             EnsureNoSession();
             Validate();
-            StartSession(catalog.FindCharacter(run.Character.CharacterId), run.Level, run.Character.CurrentHp,
-                catalog.FindMonster(previewMonster), 1, ResolveSlots(run.Slots, skills), run.Character,
+            if (run?.IsActive != true || run.Character == null)
+                throw new InvalidOperationException("Run test battle requires active run character stats.");
+            StartSession(catalog.FindCharacter(run.Character.CharacterId), run.Character,
+                catalog.FindMonster(previewMonster), 1, ResolveSlots(run.Slots, skills),
                 onPrepared: manager => manager.Result += onResult);
         }
 
@@ -99,20 +103,19 @@ namespace ThrowingWorld.Unity
             return definitions;
         }
 
-        internal void InitializeTestBattle(CombatantLevel hero, CombatantLevel enemy, SkillDefinition[] loadout)
+        internal void InitializeTestBattle(CharacterData hero, CombatantLevel enemy, SkillDefinition[] loadout)
         {
             EnsureNoSession();
             Validate();
-            StartSession(catalog.FindCharacter(hero.Id), hero.Level, hero.MaxHp,
-                catalog.FindMonster(enemy.Id), enemy.Level, loadout);
+            StartSession(catalog.FindCharacter(hero.CharacterId), hero, catalog.FindMonster(enemy.Id), enemy.Level, loadout);
         }
 
-        public void Initialize(BattleCharacterData character, int characterLevel, float currentHp,
+        public void Initialize(BattleCharacterData character, CharacterStatLevels levels, float? currentHp,
             BattleMonsterData monster, int monsterLevel)
         {
             EnsureNoSession();
             Validate();
-            StartSession(catalog.FindCharacter(character), characterLevel, currentHp,
+            StartConfiguredSession(catalog.FindCharacter(character), levels, currentHp,
                 catalog.FindMonster(monster), monsterLevel);
         }
 
@@ -166,9 +169,13 @@ namespace ThrowingWorld.Unity
                 throw new InvalidOperationException($"{HeroSlotName} and {EnemySlotName} must be different Transforms.");
         }
 
-        private void StartSession(CombatantDefinition character, int characterLevel, float? currentHp,
+        private void StartConfiguredSession(CombatantDefinition character, CharacterStatLevels levels, float? currentHp,
+            CombatantDefinition monster, int monsterLevel) =>
+            StartSession(character, catalog.LoadCharacter(character.Id, levels, currentHp), monster, monsterLevel);
+
+        private void StartSession(CombatantDefinition character, CharacterData characterData,
             CombatantDefinition monster, int monsterLevel, SkillDefinition[] testLoadout = null,
-            CharacterData runCharacter = null, BattleStartData entry = null, Func<BattleResult, Action, bool> acceptResult = null,
+            BattleStartData entry = null, Func<BattleResult, Action, bool> acceptResult = null,
             Action<BattleManager> onPrepared = null)
         {
             var heroContext = $"{catalog.Describe(CombatantCatalog.CharactorsList, character.Id)} / {HeroSlotName}";
@@ -178,7 +185,7 @@ namespace ThrowingWorld.Unity
             if (character.Id == monster.Id)
                 throw new InvalidOperationException($"{heroContext} and {enemyContext} share a unit ID.");
 
-            var heroState = (runCharacter ?? catalog.LoadCharacter(character, characterLevel, currentHp)).CreateCombatant();
+            var heroState = characterData.CreateCombatant();
             var monsterData = catalog.LoadMonster(monster, monsterLevel);
             var enemyState = monsterData.CreateCombatant();
             if (catalog.MonsterPatterns == null)

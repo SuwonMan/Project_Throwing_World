@@ -44,9 +44,11 @@ public class RunTestFlowTests
         Click(ButtonNamed("Battle Test Start"));
         var manager = GameManager.Instance;
         var run = manager.CurrentRun;
-        StringAssert.Contains("pc_hero    Lv. 1", Status);
+        StringAssert.Contains("pc_hero    Phase: Battle Test", Status);
         StringAssert.Contains("HP  50 / 50", Status);
-        StringAssert.Contains("Max stamina  50     Regen  10/s", Status);
+        StringAssert.Contains("Max HP  Lv. 1 / 5    50", Status);
+        StringAssert.Contains("Max stamina  Lv. 1 / 5    50", Status);
+        StringAssert.Contains("Stamina regen  Lv. 1 / 5    10/s", Status);
         StringAssert.Contains("Gold  0     Slots  5", Status);
         for (int i = 0; i < run.Slots.Count; i++)
         {
