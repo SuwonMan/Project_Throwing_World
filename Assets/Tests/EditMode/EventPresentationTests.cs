@@ -20,8 +20,13 @@ public sealed class EventPresentationTests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/CommonEvent.unity",new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Additive));
             yield return null;
             var view=UnityEngine.Object.FindFirstObjectByType<StageEventView>();
+            ThrowingWorld.Editor.StageEventResultPreview.Floor=1;
+            ThrowingWorld.Editor.StageEventResultPreview.Gold=50;
+            ThrowingWorld.Editor.StageEventResultPreview.UseTableChanges=true;
             ThrowingWorld.Editor.StageEventResultPreview.Attach();
-            string[][] expected={new[]{"골드 -100","","골드 -100",""},new[]{"","","현재 체력 -10",""},new[]{"","","현재 체력 -10",""}};
+            // GD_F1_EVENT_SPENT = -10 ± 5 → one drawn value such as "골드 -12"
+            const string spend="SPEND";
+            string[][] expected={new[]{spend,"",spend,""},new[]{"","","현재 체력 -10",""},new[]{"","","현재 체력 -10",""}};
             for(int e=0;e<3;e++)
             {
                 view.ShowEvent("M_EV_0"+(e+1));
@@ -30,14 +35,19 @@ public sealed class EventPresentationTests
                 for(int i=0;i<4;i++)
                 {
                     var cost=buttons[i].transform.Find("Cost").GetComponent<Text>();
-                    Assert.That(cost.text,Is.EqualTo(expected[e][i]));
+                    if(expected[e][i]==spend)
+                    {
+                        StringAssert.IsMatch(@"^골드 -\d+$",cost.text);
+                        Assert.That(int.Parse(cost.text.Substring(3)),Is.InRange(-15,-5));
+                    }
+                    else Assert.That(cost.text,Is.EqualTo(expected[e][i]));
                     Assert.That(cost.gameObject.activeSelf,Is.EqualTo(expected[e][i]!=""));
                     var label=buttons[i].transform.Find("Label").GetComponent<Text>();
                     Assert.That(label.rectTransform.anchorMax.x,Is.LessThan(cost.rectTransform.anchorMin.x));
                 }
             }
             view.ShowEvent("M_EV_01"); view.ShowResult("M_EV_S_01");
-            Assert.That(view.DisplayedWeaponId,Is.EqualTo("SK_CARROT"));
+            Assert.That(F1Pool(),Does.Contain(view.DisplayedWeaponId));
             Assert.That(view.GetComponentsInChildren<Button>().Length,Is.EqualTo(1));
             yield return new ExitPlayMode();
         }
@@ -73,6 +83,9 @@ public sealed class EventPresentationTests
         yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/CommonEvent.unity",new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Additive));
         yield return null;
         var view=UnityEngine.Object.FindFirstObjectByType<StageEventView>();
+        ThrowingWorld.Editor.StageEventResultPreview.Floor=1;
+        ThrowingWorld.Editor.StageEventResultPreview.Gold=50;
+        ThrowingWorld.Editor.StageEventResultPreview.UseTableChanges=true;
         ThrowingWorld.Editor.StageEventResultPreview.Attach();
         view.ShowEvent("M_EV_01"); view.ShowResult("M_EV_S_01");
         Assert.That(UnityEngine.Object.FindFirstObjectByType<RewardPopup>(),Is.Null);
@@ -82,8 +95,10 @@ public sealed class EventPresentationTests
         Button Find(string prefix) => Array.Find(popup.GetComponentsInChildren<Button>(),b=>b.GetComponentInChildren<Text>().text.StartsWith(prefix));
         Find("메인 1\n").onClick.Invoke();
         Find("이 칸에 장착").onClick.Invoke();
+        Find("골드 -").onClick.Invoke();
         Find("수령 완료").onClick.Invoke();
         Assert.That(ThrowingWorld.Editor.StageEventResultPreview.LastAction,Does.Contain("장착 확인 완료"));
+        Assert.That(ThrowingWorld.Editor.StageEventResultPreview.Gold,Is.InRange(35,45),"GD_F1_EVENT_SPENT applied once.");
         ThrowingWorld.Editor.StageEventResultPreview.Reset();
         view.ShowResult("M_EV_S_02");
         Assert.That(UnityEngine.SceneManagement.SceneManager.GetSceneByPath("Assets/Scenes/Battle.unity").isLoaded,Is.False);
@@ -217,5 +232,103 @@ public sealed class EventPresentationTests
                 EditorSceneManager.RestoreSceneManagerSetup(before);
             else EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         }
+    }
+    // 사용자가 씬을 열고 Play를 누르는 흐름: Attach를 직접 부르지 않고, 한 번 진행 후 다시 Play합니다.
+    [UnityTest]
+    public IEnumerator CostsSurviveReplayAndFollowGoldInput()
+    {
+        var before=EditorSceneManager.GetSceneManagerSetup();
+        EditorSceneManager.OpenScene("Assets/Scenes/CommonEvent.unity",OpenSceneMode.Single);
+        ThrowingWorld.Editor.StageEventResultPreview.Floor=1;
+        ThrowingWorld.Editor.StageEventResultPreview.Gold=50;
+        ThrowingWorld.Editor.StageEventResultPreview.UseTableChanges=true;
+        for(int run=0;run<2;run++)
+        {
+            yield return new EnterPlayMode();
+            yield return null; yield return null;
+            var view=UnityEngine.Object.FindFirstObjectByType<StageEventView>();
+            Assert.That(view.CurrentEventId,Is.EqualTo("M_EV_01"));
+            Text Cost(int i)=>view.GetComponentsInChildren<Button>()[i].transform.Find("Cost").GetComponent<Text>();
+            Button Choice(int i)=>view.GetComponentsInChildren<Button>()[i];
+            Assert.That(Cost(0).gameObject.activeSelf,Is.True,"run "+run);
+            var shown=Cost(0).text;
+            StringAssert.IsMatch(@"^골드 -\d+$",shown,"run "+run);
+            int amount=int.Parse(shown.Substring(3));
+            Assert.That(amount,Is.InRange(-15,-5));
+            Assert.That(Choice(0).interactable,Is.True);
+            // 입장 골드를 바꾸면 표시된 금액을 기준으로 즉시 다시 판정합니다.
+            ThrowingWorld.Editor.StageEventResultPreview.Gold=-amount-1;
+            ThrowingWorld.Editor.StageEventResultPreview.RefreshChoices();
+            Assert.That(Choice(0).interactable,Is.False);
+            Assert.That(Cost(0).text,Is.EqualTo(shown),"Gold input must not reroll the cost.");
+            ThrowingWorld.Editor.StageEventResultPreview.Gold=-amount;
+            ThrowingWorld.Editor.StageEventResultPreview.RefreshChoices();
+            Assert.That(Choice(0).interactable,Is.True);
+            // 표시된 비용 그대로 결과와 지급에 쓰입니다.
+            ThrowingWorld.Editor.StageEventResultPreview.Gold=50;
+            ThrowingWorld.Editor.StageEventResultPreview.RefreshChoices();
+            Choice(0).onClick.Invoke();
+            Assert.That(view.CurrentResultId,Is.EqualTo("M_EV_S_01"));
+            var changes=Array.Find(view.GetComponentsInChildren<Text>(),t=>t.name=="Changes");
+            Assert.That(changes.text,Is.EqualTo("골드 "+amount));
+            ThrowingWorld.Editor.StageEventResultPreview.Reset();
+            Assert.That(Cost(0).gameObject.activeSelf,Is.True,"after reset, run "+run);
+            yield return new ExitPlayMode();
+        }
+        ThrowingWorld.Editor.StageEventResultPreview.Gold=50;
+        if(Array.Exists(before,s=>s.isLoaded && !string.IsNullOrEmpty(s.path))) EditorSceneManager.RestoreSceneManagerSetup(before);
+    }
+    private static string[] F1Pool()
+    {
+        var rewards=AssetDatabase.LoadAssetAtPath<RewardCatalog>(ThrowingWorld.Editor.StageEventResultPreview.RewardCatalogPath);
+        return Array.ConvertAll(Array.FindAll(rewards.entries,e=>e.pool=="POOL_F1_BASE"),e=>e.skill);
+    }
+    [Test]
+    public void EveryEventGoldKindResolvesToARewardTableRuleOnEveryFloor()
+    {
+        var rewards=AssetDatabase.LoadAssetAtPath<RewardCatalog>(ThrowingWorld.Editor.StageEventResultPreview.RewardCatalogPath);
+        Assert.That(rewards,Is.Not.Null,"Run Tools/Throwing World/Import Reward Tables.");
+        // PreviewChanges.csv has no quoted commas.
+        var rows=Array.ConvertAll(System.IO.File.ReadAllLines("Assets/Data/CommonEvents/PreviewChanges.csv"),l=>l.TrimStart('﻿').Split(','));
+        Assert.That(rows[0][4],Is.EqualTo("gold_drop"));
+        int linked=0;
+        for(int i=1;i<rows.Length;i++)
+        {
+            if(rows[i].Length<5) continue;
+            string kind=rows[i][4];
+            if(string.IsNullOrWhiteSpace(kind)) continue;
+            linked++;
+            for(int floor=1;floor<=3;floor++)
+                Assert.DoesNotThrow(()=>rewards.Find(floor,EventRewardRules.EventNodeType,EventRewardRules.GoldRuleId(floor,kind)),rows[i][0]);
+            Assert.That(rows[i][1],Does.Not.Contain("골드"),"Gold amounts come from GoldDrop, not fixed text.");
+        }
+        Assert.That(linked,Is.EqualTo(4));
+    }
+    [UnityTest]
+    public IEnumerator GoldOnlyResultClaimsTableGoldAndUnaffordableSpendIsBlocked()
+    {
+        yield return new EnterPlayMode();
+        yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/CommonEvent.unity",new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Additive));
+        yield return null;
+        var view=UnityEngine.Object.FindFirstObjectByType<StageEventView>();
+        ThrowingWorld.Editor.StageEventResultPreview.Floor=1;
+        ThrowingWorld.Editor.StageEventResultPreview.Gold=0;
+        ThrowingWorld.Editor.StageEventResultPreview.UseTableChanges=true;
+        ThrowingWorld.Editor.StageEventResultPreview.Attach();
+        view.ShowEvent("M_EV_01");
+        var buttons=view.GetComponentsInChildren<Button>();
+        Assert.That(buttons[0].interactable,Is.False,"F1 spend needs 15 entry gold.");
+        Assert.That(buttons[1].interactable,Is.True);
+        Assert.That(buttons[2].interactable,Is.False);
+        view.SelectChoice(0); Assert.That(view.CurrentResultId,Is.Null);
+        view.ShowEvent("M_EV_02"); view.ShowResult("M_EV_S_07");
+        var changes=Array.Find(view.GetComponentsInChildren<Text>(),t=>t.name=="Changes");
+        StringAssert.StartsWith("골드 +",changes.text);
+        view.Interact();
+        Assert.That(ThrowingWorld.Editor.StageEventResultPreview.Gold,Is.InRange(15,25),"GD_F1_EVENT_EARN = 20 ± 5");
+        Assert.That(ThrowingWorld.Editor.StageEventResultPreview.LastAction,Does.Contain("골드 반영 완료"));
+        ThrowingWorld.Editor.StageEventResultPreview.Gold=50;
+        ThrowingWorld.Editor.StageEventResultPreview.Reset();
+        yield return new ExitPlayMode();
     }
 }

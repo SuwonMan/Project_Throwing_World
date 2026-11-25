@@ -164,8 +164,8 @@ namespace ThrowingWorld.Editor
                 foreach(var c in e.data.choices) foreach(var r in c.results)
                 {
                     view.ShowResult(r.scriptId);
-                    string changes=r.scriptId=="M_EV_S_01" ? "골드 -100" : r.scriptId=="M_EV_S_07" ? "골드 +100" :
-                        r.scriptId=="M_EV_S_08" || r.scriptId=="M_EV_S_12" ? "현재 체력 -10" : r.scriptId=="M_EV_S_10" ? "최대 체력 +10" : "";
+                    // 골드는 보상 표(GoldDrop)에서 뽑으므로 캡처에는 고정 금액을 넣지 않습니다.
+                    string changes=r.scriptId=="M_EV_S_08" || r.scriptId=="M_EV_S_12" ? "현재 체력 -10" : r.scriptId=="M_EV_S_10" ? "최대 체력 +10" : "";
                     view.SetOutcomeDetails(r.scriptId,changes,r.sequenceType.Replace(" ","")=="무기획득" ? "SK_CARROT" : null);
                     Render(r.scriptId,camera,rt);
                 }
@@ -191,8 +191,13 @@ namespace ThrowingWorld.Editor
             if(!Application.isPlaying) return;
             StageEventResultPreview.Attach();
             EditorGUILayout.LabelField("결과/전환 테스트 입력 · 실제 지급 없음");
+            EditorGUI.BeginChangeCheck();
+            StageEventResultPreview.Floor=EditorGUILayout.IntSlider("테스트 층",StageEventResultPreview.Floor,1,3);
+            StageEventResultPreview.Gold=Mathf.Max(0,EditorGUILayout.IntField("테스트 입장 골드",StageEventResultPreview.Gold));
+            // 표시 중인 선택지의 비용 판정을 바로 갱신합니다.
+            if(EditorGUI.EndChangeCheck()) StageEventResultPreview.RefreshChoices();
             StageEventResultPreview.WeaponId=EditorGUILayout.TextField("테스트 무기 ID",StageEventResultPreview.WeaponId);
-            StageEventResultPreview.UseTableChanges=EditorGUILayout.Toggle("테이블 임시 변화값 표시",StageEventResultPreview.UseTableChanges);
+            StageEventResultPreview.UseTableChanges=EditorGUILayout.Toggle("보상 표 추첨 사용 (끄면 아래 수동 입력)",StageEventResultPreview.UseTableChanges);
             StageEventResultPreview.ChangeText=EditorGUILayout.TextField("변화 표시 문구",StageEventResultPreview.ChangeText);
             if(GUILayout.Button("현재 결과에 테스트 입력 표시")) StageEventResultPreview.ApplyDetails();
             if(GUILayout.Button("이벤트 화면으로 돌아오기")) StageEventResultPreview.Reset();

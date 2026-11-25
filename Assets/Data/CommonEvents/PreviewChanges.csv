@@ -1,14 +1,14 @@
-﻿script_id,changes,unresolved,choice_cost
-M_EV_S_01,골드 -100,,골드 -100
-M_EV_S_02,,,
-M_EV_S_03,,,
-M_EV_S_04,골드 -100,능력치 상승 설명과 max_hp -10이 충돌하여 표시 보류,골드 -100
-M_EV_S_05,,,
-M_EV_S_06,,,
-M_EV_S_07,골드 +100,,
-M_EV_S_08,현재 체력 -10,,현재 체력 -10
-M_EV_S_09,,,
-M_EV_S_10,최대 체력 +10,,
-M_EV_S_11,,,
-M_EV_S_12,현재 체력 -10,,현재 체력 -10
-M_EV_S_13,,,
+﻿script_id,changes,unresolved,choice_cost,gold_drop
+M_EV_S_01,,,,SPENT
+M_EV_S_02,,,,ELITE
+M_EV_S_03,,,,
+M_EV_S_04,,능력치 상승 설명과 max_hp -10이 충돌하여 표시 보류,,SPENT
+M_EV_S_05,,,,
+M_EV_S_06,,,,
+M_EV_S_07,,,,EARN
+M_EV_S_08,현재 체력 -10,,현재 체력 -10,
+M_EV_S_09,,,,
+M_EV_S_10,최대 체력 +10,,,
+M_EV_S_11,,,,
+M_EV_S_12,현재 체력 -10,,현재 체력 -10,
+M_EV_S_13,,,,

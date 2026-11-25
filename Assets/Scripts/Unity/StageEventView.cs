@@ -95,10 +95,18 @@ namespace ThrowingWorld.Unity
                 choiceCosts[i].gameObject.SetActive(!string.IsNullOrWhiteSpace(costs[i]));
             }
         }
+        // Presentation only: the caller decides affordability (e.g. RewardSession.CanChooseEvent).
+        public void SetChoiceAvailable(int index, bool available)
+        {
+            if (current == null || index < 0 || index >= current.data.choices.Length)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            choiceButtons[index].interactable = available;
+        }
         public void SelectChoice(int index)
         {
             if (CurrentResultId != null || current == null) return;
             if (index < 0 || index >= current.data.choices.Length) throw new ArgumentOutOfRangeException(nameof(index));
+            if (!choiceButtons[index].interactable) return;
             // Unity float Random.value can return 1; integer sampling keeps Pick's [0,1) contract.
             var result = current.data.choices[index].Pick(UnityEngine.Random.Range(0, 16777216) / 16777216d);
             ShowResult(result.scriptId);
