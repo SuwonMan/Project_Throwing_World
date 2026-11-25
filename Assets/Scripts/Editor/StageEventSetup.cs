@@ -204,9 +204,10 @@ namespace ThrowingWorld.Editor
             EditorGUILayout.LabelField(StageEventResultPreview.LastAction);
             if(!string.IsNullOrEmpty(StageEventResultPreview.Unresolved)) EditorGUILayout.HelpBox(StageEventResultPreview.Unresolved,MessageType.Warning);
             var view=(StageEventView)target;
-            foreach(var id in new[]{"M_EV_01","M_EV_02","M_EV_03"})
-                if(GUILayout.Button(id+" 진입 화면")) view.ShowEvent(id);
-            var catalog=AssetDatabase.LoadAssetAtPath<StageEventCatalog>(StageEventSetup.CatalogPath);
+            // 화면에 연결된 카탈로그를 그대로 씁니다(별도로 에셋을 다시 불러오지 않음).
+            var catalog=view.Catalog;
+            foreach(var e in catalog.events)
+                if(GUILayout.Button(e.data.eventId+" 진입 화면")) view.ShowEvent(e.data.eventId);
             if(view.CurrentEventId == null) return;
             foreach(var c in catalog.Find(view.CurrentEventId).data.choices) foreach(var r in c.results)
                 if(GUILayout.Button(r.scriptId+" 결과 확인")) view.ShowResult(r.scriptId);

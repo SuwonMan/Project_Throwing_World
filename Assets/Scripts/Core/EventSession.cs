@@ -88,10 +88,7 @@ namespace ThrowingWorld.Core
         public EventResult ForceResult(string scriptId)
         {
             if (IsCompleted) throw new InvalidOperationException("Event already completed.");
-            foreach (var c in Data.choices)
-                foreach (var r in c.results)
-                    if (r.scriptId == scriptId) return Result = r;
-            throw new ArgumentException("Result does not belong to this event.");
+            return Result = Data.FindResult(scriptId) ?? throw new ArgumentException("Result does not belong to this event.");
         }
 
         public void Complete()

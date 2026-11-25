@@ -10,30 +10,7 @@ namespace ThrowingWorld.Editor
 {
     public static class StageEventResultSetup
     {
-        [InitializeOnLoadMethod]
-        private static void ScheduleOpenSceneRepair()
-        {
-            EditorApplication.delayCall += RepairOpenScene;
-            EditorSceneManager.sceneOpened += (scene,mode) =>
-            {
-                if(scene.path==StageEventSetup.ScenePath) EditorApplication.delayCall += RepairOpenScene;
-            };
-            EditorApplication.playModeStateChanged += state =>
-            {
-                if(state==PlayModeStateChange.EnteredEditMode) EditorApplication.delayCall += RepairOpenScene;
-            };
-        }
-        private static void RepairOpenScene()
-        {
-            if(EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;
-            var scene=UnityEngine.SceneManagement.SceneManager.GetSceneByPath(StageEventSetup.ScenePath);
-            if(!scene.IsValid() || !scene.isLoaded) return;
-            bool hadUnsavedEdits=scene.isDirty;
-            foreach(var root in scene.GetRootGameObjects())
-                foreach(var view in root.GetComponentsInChildren<StageEventView>(true)) RepairView(view);
-            // Preserve unsaved user edits in memory; never silently save unrelated changes.
-            if(!hadUnsavedEdits && scene.isDirty) EditorSceneManager.SaveScene(scene);
-        }
+        // 씬 보정은 이 메뉴(또는 -executeMethod)로만 실행합니다. 씬을 열거나 Play할 때 자동으로 고치거나 저장하지 않습니다.
         [MenuItem("Tools/Throwing World/Events/Upgrade Result Layout")]
         public static void Upgrade()
         {

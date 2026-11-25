@@ -8,6 +8,17 @@ namespace ThrowingWorld.Core
         public string eventId, savedEventId, title, introduction;
         public EventChoice[] choices;
 
+        // script_id로 이 이벤트의 결과를 찾습니다. 없으면 null. 결과 조회는 여기 한 곳에서만 합니다.
+        public EventResult FindResult(string scriptId)
+        {
+            if (choices == null) return null;
+            foreach (var c in choices)
+                if (c?.results != null)
+                    foreach (var r in c.results)
+                        if (r != null && r.scriptId == scriptId) return r;
+            return null;
+        }
+
         public void Validate()
         {
             if (string.IsNullOrWhiteSpace(eventId) || string.IsNullOrWhiteSpace(savedEventId) ||

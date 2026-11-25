@@ -56,7 +56,7 @@ namespace ThrowingWorld.Editor
             if(next==null) return;
             // 이미 연결된 화면이면 테스트 층·골드 입력만 다시 맞춥니다.
             if(view!=null && next==view) { RefreshChoices(); return; }
-            StageEventResultSetup.RepairView(next);
+            // 씬을 자동으로 고치지 않습니다. 구성이 빠졌으면 메뉴로 보정하도록 안내합니다.
             var nextManager=next.GetComponent<EventManager>();
             if(nextManager==null) throw new InvalidOperationException("EventManager missing. Run Tools/Throwing World/Events/Upgrade Result Layout.");
             Cleanup(); view=next; manager=nextManager;

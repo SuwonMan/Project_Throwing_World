@@ -117,37 +117,31 @@ namespace ThrowingWorld.Unity
         public void ShowResult(string scriptId)
         {
             if (current == null) throw new InvalidOperationException("Open an event first.");
-            foreach (var choice in current.data.choices)
-                foreach (var result in choice.results)
-                    if (result.scriptId == scriptId)
-                    {
-                        var sprite = current.Portrait(result.portrait);
-                        if (sprite == null) throw new InvalidOperationException("Missing event portrait.");
-                        CurrentResultId = scriptId;
-                        displayedResult = result;
-                        interactionSent = false;
-                        DisplayedWeaponId = null;
-                        if (changes != null) { changes.text = ""; changes.gameObject.SetActive(false); }
-                        if (weaponRow != null) weaponRow.SetActive(false);
-                        body.text = result.text;
-                        if(resultScroll != null) ((RectTransform)resultScroll.transform).anchorMin=new Vector2(.07f,.20f);
-                        portrait.sprite = sprite;
-                        foreach (var button in choiceButtons) button.gameObject.SetActive(false);
-                        if (interactionButton != null)
-                        {
-                            interactionButton.gameObject.SetActive(true);
-                            interactionButton.GetComponentInChildren<Text>().text =
-                                result.IsBattle ? "전투 시작" :
-                                result.IsWeapon ? "장착" : "이동";
-                            interactionButton.onClick.RemoveAllListeners();
-                            interactionButton.onClick.AddListener(Interact);
-                        }
-                        RefreshInteraction();
-                        ResultDisplayed?.Invoke(CurrentEventId, result);
-                        ResetScroll();
-                        return;
-                    }
-            throw new ArgumentException("Result does not belong to the active event.");
+            var result = current.data.FindResult(scriptId) ?? throw new ArgumentException("Result does not belong to the active event.");
+            var sprite = current.Portrait(result.portrait);
+            if (sprite == null) throw new InvalidOperationException("Missing event portrait.");
+            CurrentResultId = scriptId;
+            displayedResult = result;
+            interactionSent = false;
+            DisplayedWeaponId = null;
+            if (changes != null) { changes.text = ""; changes.gameObject.SetActive(false); }
+            if (weaponRow != null) weaponRow.SetActive(false);
+            body.text = result.text;
+            if(resultScroll != null) ((RectTransform)resultScroll.transform).anchorMin=new Vector2(.07f,.20f);
+            portrait.sprite = sprite;
+            foreach (var button in choiceButtons) button.gameObject.SetActive(false);
+            if (interactionButton != null)
+            {
+                interactionButton.gameObject.SetActive(true);
+                interactionButton.GetComponentInChildren<Text>().text =
+                    result.IsBattle ? "전투 시작" :
+                    result.IsWeapon ? "장착" : "이동";
+                interactionButton.onClick.RemoveAllListeners();
+                interactionButton.onClick.AddListener(Interact);
+            }
+            RefreshInteraction();
+            ResultDisplayed?.Invoke(CurrentEventId, result);
+            ResetScroll();
         }
         // The caller supplies the already determined reward. This view never rolls or grants weapons.
         public void SetOutcomeDetails(string scriptId, string changeText, string weaponId = null)

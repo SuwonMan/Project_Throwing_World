@@ -91,6 +91,15 @@ public sealed class EventSessionTests
     }
 
     [Test]
+    public void FindResultLooksUpOnlyThisEvent()
+    {
+        var data = Data();
+        Assert.That(data.FindResult("mixFree").IsBattle, Is.True);
+        Assert.That(data.FindResult("other"), Is.Null);
+        Assert.That(new EventData().FindResult("pay"), Is.Null);
+    }
+
+    [Test]
     public void TwoCostRulesInOneChoiceAreRejected()
     {
         var other = new GoldRule { id = "GD_F1_EVENT_OTHER", floor = 1, nodeType = 2, amount = -5, variance = 0 };
