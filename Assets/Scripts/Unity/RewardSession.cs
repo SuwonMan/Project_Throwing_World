@@ -6,11 +6,6 @@ using UnityEngine;
 
 namespace ThrowingWorld.Unity
 {
-    internal sealed class RetiredRewardRunException : InvalidOperationException
-    {
-        public RetiredRewardRunException() : base(RewardRun.RestartMessage) { }
-    }
-
     // 한 런의 보상을 저장하고 복원하는 담당자입니다. 같은 런에서는 같은 RewardSession을 사용합니다.
     public sealed class RewardSession
     {
@@ -43,9 +38,9 @@ namespace ThrowingWorld.Unity
             {
                 saved = Read(File.ReadAllText(path));
                 if (saved.session != sessionId.ToString("N")) throw new InvalidDataException("Wrong reward session.");
-                if (saved.RequiresNewRun()) throw new RetiredRewardRunException();
+                bool migrated = saved.MigrateRetiredSkills();
                 // 이전 버전에서 미수령으로 저장한 이벤트 비용도 한 번만 정산합니다.
-                bool migrated = (saved.mainSlots == 0 || saved.pending == null) &&
+                migrated |= (saved.mainSlots == 0 || saved.pending == null) &&
                     (configureSkills?.Invoke(saved) ?? false);
                 if (saved.pending != null && string.IsNullOrEmpty(saved.pending.sequenceType))
                 {

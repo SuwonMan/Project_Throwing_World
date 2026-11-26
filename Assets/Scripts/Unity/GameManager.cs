@@ -93,11 +93,6 @@ namespace ThrowingWorld.Unity
                 available = store.LoadLatest(out bool quarantined);
                 lobbyLoadFailed = false;
                 RunLoadMessage = quarantined ? "손상된 런 저장 파일을 격리했습니다." : null;
-                if (available != null && available.outcome == RunOutcome.None && available.RewardSnapshot().RequiresNewRun())
-                {
-                    available = null;
-                    RunLoadMessage = RewardRun.RestartMessage;
-                }
             }
             catch (Exception error)
             {

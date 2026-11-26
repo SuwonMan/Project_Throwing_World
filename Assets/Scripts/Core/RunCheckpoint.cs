@@ -35,6 +35,16 @@ namespace ThrowingWorld.Core
         public List<string> acquiredRewards = new();
         public NodeReward pendingReward;
 
+        // 저장에서 읽은 장비의 ID만 교체합니다. 슬롯의 인스턴스 번호와 강화 수치는 그대로 사용합니다.
+        public void MigrateRetiredSkills()
+        {
+            foreach (var slot in slots) slot.skillId = RunSkillData.CurrentSkillId(slot.skillId);
+            if (subs != null)
+                foreach (var sub in subs) sub.skillId = RunSkillData.CurrentSkillId(sub.skillId);
+            RunSkillData.MigrateIds(acquiredRewards);
+            RewardRun.MigratePending(pendingReward);
+        }
+
         public RewardRun RewardSnapshot()
         {
             var run = new RewardRun {

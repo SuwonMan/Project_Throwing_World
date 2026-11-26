@@ -18,9 +18,33 @@ namespace ThrowingWorld.Core
             Array.AsReadOnly(new[] { "SK_RUSTYDAGGER", "SK_RUSTYSWORD", "SK_OLDCLUB" });
 
         // 11월 25일 표에서 삭제가 확정된 ID만 허용합니다. 다른 ID가 빠지면 가져오기를 중단합니다.
-        public static bool IsRetiredSkill(string id) => id is
-            "SK_SWEETPOTATO" or "SK_REDCARROT" or "SK_CASTIRONPAN" or
-            "SK_STOCKPOT" or "SK_SPIKEDLOG" or "SK_TREE";
+        public static string CurrentSkillId(string id) => id switch
+        {
+            "SK_SWEETPOTATO" => "SK_POTATO",
+            "SK_REDCARROT" => "SK_CARROT",
+            "SK_CASTIRONPAN" => "SK_FRYINGPAN",
+            "SK_STOCKPOT" => "SK_COOKINGPOT",
+            "SK_SPIKEDLOG" => "SK_SPIKEDCLUB",
+            "SK_TREE" => "SK_WOODLOG",
+            _ => id
+        };
+
+        public static bool IsRetiredSkill(string id) => CurrentSkillId(id) != id;
+
+        // 장비 목록은 칸 번호가 중요하므로 같은 무기가 두 개가 되어도 각 칸을 유지합니다.
+        internal static bool MigrateIds(List<string> ids)
+        {
+            if (ids == null) return false;
+            bool changed = false;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                string current = CurrentSkillId(ids[i]);
+                if (current == ids[i]) continue;
+                ids[i] = current;
+                changed = true;
+            }
+            return changed;
+        }
 
         public static bool IsRetiredProjectile(string id) =>
             id != null && id.StartsWith("PR_", StringComparison.Ordinal) && IsRetiredSkill("SK_" + id.Substring(3));

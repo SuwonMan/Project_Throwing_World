@@ -100,6 +100,46 @@ public sealed class RunProgressTests
     }
 
     [Test]
+    public void OldCheckpointCanResumeAndAbandonWithOriginalSlotInstances()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "RunMigration_" + Guid.NewGuid().ToString("N"));
+        RunSaveStore.TestDirectoryOverride = directory;
+        try
+        {
+            var store = new RunSaveStore(RestoreStage);
+            var progress = new RunProgress(store.Save, RestoreStage, _ => 0);
+            Start(progress);
+            var old = progress.Saved;
+            old.slots[0].skillId = "SK_SWEETPOTATO";
+            old.slots[0].enhancementLevel = 3;
+            old.slots[1].skillId = "SK_REDCARROT";
+            old.subs.Add(new RunSavedSub { index = 5, instanceId = 12, skillId = "SK_TREE" });
+            old.gold = 37;
+            store.Save(old);
+
+            var loaded = store.LoadLatest();
+            Assert.That(loaded.runId, Is.EqualTo(old.runId));
+            Assert.That(loaded.slots[0].skillId, Is.EqualTo("SK_POTATO"));
+            Assert.That(loaded.slots[0].instanceId, Is.EqualTo(old.slots[0].instanceId));
+            Assert.That(loaded.slots[0].enhancementLevel, Is.EqualTo(3));
+            Assert.That(loaded.slots[1].skillId, Is.EqualTo("SK_CARROT"));
+            Assert.That(loaded.subs[0].index, Is.EqualTo(5));
+            Assert.That(loaded.subs[0].instanceId, Is.EqualTo(12));
+            Assert.That(loaded.subs[0].skillId, Is.EqualTo("SK_WOODLOG"));
+            Assert.That(loaded.gold, Is.EqualTo(37));
+            progress.Restore(loaded);
+            Assert.That(progress.Enter(loaded.Stage.stageId, 1, 1), Is.True);
+            Assert.That(progress.Abandon(loaded.runId), Is.True);
+            Assert.That(store.Load(loaded.runId).outcome, Is.EqualTo(RunOutcome.Abandoned));
+        }
+        finally
+        {
+            RunSaveStore.TestDirectoryOverride = null;
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Test]
     public void RunCheckpointRecoversVerifiedBackup()
     {
         string directory = Path.Combine(Path.GetTempPath(), "RunStore_" + Guid.NewGuid().ToString("N"));

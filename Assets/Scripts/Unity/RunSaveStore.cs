@@ -31,6 +31,7 @@ namespace ThrowingWorld.Unity
         {
             var checkpoint = ForRun(runId).Load(out bool recovered);
             if (recovered) Debug.LogWarning($"런 저장 복구: {runId}의 직전 정상 체크포인트를 사용합니다.");
+            checkpoint?.MigrateRetiredSkills();
             return checkpoint;
         }
 

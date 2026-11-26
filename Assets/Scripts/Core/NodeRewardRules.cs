@@ -82,20 +82,32 @@ namespace ThrowingWorld.Core
         public List<string> completed = new List<string>();
         public NodeReward pending;
 
-        public const string RestartMessage = "삭제된 무기가 장착 또는 미수령 보상에 포함되어 있습니다. 새 런을 시작해 주세요.";
-
-        // 이미 지나간 선택지와 과거 획득 이력은 이어하기에 영향을 주지 않습니다.
-        public bool RequiresNewRun()
+        public bool MigrateRetiredSkills()
         {
-            if (weapons.Exists(IsRetiredSkill)) return true;
-            if (pending?.groups == null) return false;
-            for (int i = 0; i < pending.groups.Count; i++)
+            bool changed = MigrateIds(weapons);
+            changed |= MigrateIds(acquired);
+            changed |= MigrateIds(initialUnlocks);
+            return MigratePending(pending) || changed;
+        }
+
+        internal static bool MigratePending(NodeReward reward)
+        {
+            if (reward?.groups == null) return false;
+            bool changed = false;
+            foreach (var group in reward.groups)
             {
-                var group = pending.groups[i];
-                if (IsRetiredSkill(group.selected) ||
-                    (i >= pending.nextGroup && group.choices.Exists(IsRetiredSkill))) return true;
+                if (MigrateIds(group.choices))
+                {
+                    // 기존 ID와 대체 ID가 한 선택지 묶음에 있었다면 카드 하나만 표시합니다.
+                    group.choices = group.choices.Distinct().ToList();
+                    changed = true;
+                }
+                var selected = CurrentSkillId(group.selected);
+                if (selected == group.selected) continue;
+                group.selected = selected;
+                changed = true;
             }
-            return false;
+            return changed;
         }
     }
 

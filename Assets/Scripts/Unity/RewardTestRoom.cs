@@ -22,24 +22,7 @@ namespace ThrowingWorld.Unity
         {
             RewardCatalog.ValidateDropSkills(catalog.startingLoadout, catalog.projectiles, catalog.entries, catalog.weapons);
             string key = PlayerPrefs.GetString(SessionKey);
-            try
-            {
-                OpenSession(Guid.TryParse(key, out var id) ? id : Guid.NewGuid());
-            }
-            catch (RetiredRewardRunException)
-            {
-                var prompt = Box(transform, "Restart prompt", 0, 0, 1100, 320, Navy);
-                Label(Box(prompt, "Reason", 0, 65, 1050, 130, Navy), RewardRun.RestartMessage);
-                Tile(prompt, "새 런 시작", 0, -78, 300, 85, Blue, () => {
-                    OpenSession(Guid.NewGuid());
-                    prompt.gameObject.SetActive(false);
-                    Destroy(prompt.gameObject);
-                });
-            }
-        }
-
-        private void OpenSession(Guid id)
-        {
+            var id = Guid.TryParse(key, out var existing) ? existing : Guid.NewGuid();
             session = new RewardSession(id, catalog, CreateNewRun, ConfigureSkills);
             PlayerPrefs.SetString(SessionKey, id.ToString());
             PlayerPrefs.Save();
