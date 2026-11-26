@@ -11,6 +11,7 @@ namespace ThrowingWorld.Unity
         protected static readonly Color Blue = new Color32(54, 81, 119, 255);
         protected static readonly Color Red = new Color32(255, 105, 105, 255);
         protected static readonly Color Gold = new Color32(135, 94, 30, 255);
+        [SerializeField] private Font labelFont;
         private Font font;
 
         protected RectTransform Box(Transform parent, string name, float x, float y, float w, float h, Color color)
@@ -35,7 +36,8 @@ namespace ThrowingWorld.Unity
             var text = go.GetComponent<Text>();
             if (!font)
             {
-                font = Font.CreateDynamicFontFromOSFont(new[] {"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans CJK KR Regular","Droid Sans Fallback"}, 16);
+                font = labelFont;
+                if (!font) font = Font.CreateDynamicFontFromOSFont(new[] {"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans CJK KR Regular","Droid Sans Fallback"}, 16);
                 if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }
             text.font = font;

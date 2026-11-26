@@ -290,10 +290,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 2433889916135543654, guid: 00d5344531758224ab2ea8b8ab9911df, type: 3}
-      propertyPath: standalone
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 4792695087445699401, guid: 00d5344531758224ab2ea8b8ab9911df, type: 3}
       propertyPath: m_Name
       value: RunPrototypePanel

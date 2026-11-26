@@ -27,15 +27,6 @@ namespace ThrowingWorld.Editor
                 throw new InvalidOperationException("Missing shared battle scene: " + Battle);
             if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(Lobby)) CreateLobby();
 
-            var scenes = EditorBuildSettings.scenes.Where(scene =>
-                scene.path != ScenesFolder + "RunTestBattle.unity" && scene.path != TestFolder + "RunTestBattle.unity").ToList();
-            foreach (string path in new[] { Lobby, Battle })
-            {
-                var existing = scenes.FirstOrDefault(scene => scene.path == path);
-                if (existing == null) scenes.Add(new EditorBuildSettingsScene(path, true));
-                else existing.enabled = true;
-            }
-            EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
         }
 
@@ -48,16 +39,11 @@ namespace ThrowingWorld.Editor
         [MenuItem("Tools/Throwing World/Create Run Content Scenes")]
         public static void CreateContentScenes()
         {
-            var scenes = EditorBuildSettings.scenes.ToList();
             foreach (var name in new[] { GameManager.ShopScene, GameManager.EventScene })
             {
                 var path = ScenesFolder + name + ".unity";
                 if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(path)) CreateContentScene(path, name);
-                var existing = scenes.FirstOrDefault(scene => scene.path == path);
-                if (existing == null) scenes.Add(new EditorBuildSettingsScene(path, true));
-                else existing.enabled = true;
             }
-            EditorBuildSettings.scenes = scenes.ToArray();
         }
 
         private static void CreateContentScene(string path, string name)

@@ -15,7 +15,7 @@ namespace ThrowingWorld.Editor
         public const string AssetPath = "Assets/Resources/" + RewardCatalog.ResourceName + ".asset";
         private const string PreviousAssetPath = "Assets/Data/RewardCatalog.asset";
         // 엑셀에서 저장한 한글 CSV(CP949)와 UTF-8을 같은 방식으로 읽습니다.
-        private static string[][] Rows(string file) =>
+        internal static string[][] Rows(string file) =>
             CsvFileReader.ReadRows(CsvFileReader.ReadText("Assets/Data/" + file + ".csv"))
                 .Skip(1).Where(row => row.Fields.Any(field => !string.IsNullOrWhiteSpace(field)))
                 .Select(row => row.Fields.ToArray()).ToArray();
@@ -73,13 +73,7 @@ namespace ThrowingWorld.Editor
                     order=int.Parse(r[3]), pool=r[4], choices=int.Parse(r[5]), fallback=r[7],
                     repeatable=pools.TryGetValue(r[4], out bool unique) && !unique };
             }).ToArray();
-            var stats = Rows("RewardSkillStats").ToDictionary(r => r[0]);
-            // NONE/0인 시작 무기 행은 표에만 기록되며 새 런에서 직접 지급합니다.
-            var entries = Rows("WeaponDropEntry")
-                .Where(r => !(RunSkillData.IsStartingWeapon(r[2]) && r[0] == "NONE" && r[1] == "NONE" && r[4] == "0"))
-                .Select(r => new WeaponCandidate { pool=r[1], skill=r[2],
-                displayName=r[3], attack=int.Parse(stats[r[2]][1]), durability=int.Parse(stats[r[2]][2]),
-                weight=double.Parse(r[4], CultureInfo.InvariantCulture), needsUnlock=bool.Parse(r[5]) }).ToArray();
+            var entries = ReadWeaponEntries();
             // 잘못된 변동폭, 존재하지 않는 풀, 중복된 규칙 등을 먼저 검사합니다. 잘못된 표로 기존 설정을 덮어쓰는 일을 막습니다.
             if (rules.Any(r => !pools.ContainsKey(r.pool) || r.choices < 1 || string.IsNullOrEmpty(r.fallback))
                 || rules.GroupBy(r => (r.floor,r.nodeType,r.order)).Any(g => g.Count() > 1)
@@ -107,6 +101,17 @@ namespace ThrowingWorld.Editor
             else EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssetIfDirty(catalog);
             Debug.Log($"Reward tables imported at {AssetPath}.");
+        }
+
+        internal static WeaponCandidate[] ReadWeaponEntries()
+        {
+            var stats = Rows("RewardSkillStats").ToDictionary(r => r[0]);
+            // NONE/0인 시작 무기 행은 표에만 기록되며 새 런에서 직접 지급합니다.
+            return Rows("WeaponDropEntry")
+                .Where(r => !(RunSkillData.IsStartingWeapon(r[2]) && r[0] == "NONE" && r[1] == "NONE" && r[4] == "0"))
+                .Select(r => new WeaponCandidate { pool=r[1], skill=r[2],
+                displayName=r[3], attack=int.Parse(stats[r[2]][1]), durability=int.Parse(stats[r[2]][2]),
+                weight=double.Parse(r[4], CultureInfo.InvariantCulture), needsUnlock=bool.Parse(r[5]) }).ToArray();
         }
 
         private static RewardCatalog LoadOrMoveExistingCatalog()

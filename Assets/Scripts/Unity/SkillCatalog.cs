@@ -65,6 +65,14 @@ namespace ThrowingWorld.Unity
                     }
                 }
             }
+                var alias = ShopCatalog.Load()?.FindAlias(skillId);
+                if (alias != null && TryGetSkill(alias.sourceSkillId, out var source))
+                {
+                    definition = new SkillDefinition(alias.skillId, alias.displayName, source.AttackPower,
+                        source.InitialDurability, source.LaneId, source.MaxCooldownSec, source.StaminaCost,
+                        source.ProjectileId);
+                    return true;
+                }
 
             definition = null;
             return false;

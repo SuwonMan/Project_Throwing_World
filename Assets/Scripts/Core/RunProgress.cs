@@ -7,7 +7,7 @@ using ThrowingWorld.StageMap;
 namespace ThrowingWorld.Core
 {
     /// <summary>Builds a single write candidate and publishes it only after a successful checkpoint.</summary>
-    public sealed class RunProgress
+    public sealed partial class RunProgress
     {
         private readonly Action<RunCheckpoint> write;
         private readonly Func<StageSaveData, StageStartSelection> restoreStage;
@@ -26,7 +26,7 @@ namespace ThrowingWorld.Core
         public RunProgress(Action<RunCheckpoint> write, Func<StageSaveData, StageStartSelection> restoreStage,
             Func<int, int> next, Func<CharacterStatLevels> statCaps,
             Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold,
-            Func<int, StageContent, (string RuleId, int Amount)> rollBattleGold)
+            Func<int, StageContent, (string RuleId, int Amount)> rollBattleGold, ShopRules shopRules = null)
         {
             this.rollBattleGold = rollBattleGold ?? throw new ArgumentNullException(nameof(rollBattleGold));
             if (maxGold < 0) throw new ArgumentOutOfRangeException(nameof(maxGold));
@@ -36,10 +36,12 @@ namespace ThrowingWorld.Core
             this.next = next;
             this.statCaps = statCaps;
             this.loadCharacter = loadCharacter;
+            this.shopRules = shopRules;
         }
 
         public bool Start(string characterId, CharacterStatLevels levels, int initialGold, IReadOnlyList<string> skillIds,
-            Func<StageSaveData> prepare, string theme, string[] regions, int subSlots = RunSkillData.DefaultSubSlots)
+            Func<StageSaveData> prepare, string theme, string[] regions, int subSlots = RunSkillData.DefaultSubSlots,
+            IEnumerable<string> unlockedSkills = null)
         {
             if (NeedsSave || Current?.IsActive == true) return false;
             if (initialGold < 0 || initialGold > maxGold)
@@ -70,8 +72,11 @@ namespace ThrowingWorld.Core
             first.themeId = theme;
             first.layer = 1;
             candidate.stages.Add(first);
+            if (unlockedSkills != null)
+                candidate.initialUnlocks = unlockedSkills.Select(RunSkillData.CurrentSkillId).Distinct().ToList();
+            PrepareShopFloor(candidate);
             for (int i = 0; i < skillIds.Count; i++)
-                candidate.slots.Add(new RunSavedSlot { skillId = skillIds[i], instanceId = i + 1 });
+                candidate.slots.Add(new RunSavedSlot { skillId = skillIds[i], instanceId = i + 1, source = SkillAcquisition.Starting });
             return Commit(candidate);
         }
 
@@ -134,7 +139,9 @@ namespace ThrowingWorld.Core
             }
         }
 
-        public StatLevelChangeResult ChangeStatLevel(CharacterStat stat, int delta)
+        public StatLevelChangeResult ChangeStatLevel(CharacterStat stat, int delta) => ChangeStatLevel(stat, delta, null, 0);
+
+        private StatLevelChangeResult ChangeStatLevel(CharacterStat stat, int delta, ShopStock purchase, int price)
         {
             var levels = Current?.StatLevels ?? default;
             var previous = Current?.StatLevels.GetLevel(stat);
@@ -186,9 +193,17 @@ namespace ThrowingWorld.Core
                     break;
             }
 
+            if (purchase != null)
+            {
+                var stock = purchase.Copy();
+                stock.statPurchased = true;
+                stock.purchasedStat = stat;
+                RecordPurchase(candidate, stock, price);
+            }
+
             try
             {
-                return Commit(candidate)
+                return Commit(candidate, goldChange: purchase != null, shopPurchase: purchase != null)
                     ? new StatLevelChangeResult(stat, delta, StatLevelChangeStatus.Applied, previous, updated)
                     : Unchanged(StatLevelChangeStatus.SavePending);
             }
@@ -234,6 +249,8 @@ namespace ThrowingWorld.Core
                 candidate.monsterLevel = 1;
                 candidate.entryHp = candidate.hp;
             }
+            else if (candidate.phase == RunPhase.Shop)
+                PrepareShopStock(candidate);
             return Commit(candidate);
         }
 
@@ -326,21 +343,10 @@ namespace ThrowingWorld.Core
             var previous = Saved.pendingReward;
             if (previous?.node != ticket.NodeId || !reward.completed.Contains(ticket.NodeId)) return false;
             candidate.acquiredRewards = new List<string>(reward.acquired);
-            candidate.slots = new List<RunSavedSlot>(Saved.slots);
-            candidate.subs = new List<RunSavedSub>(Saved.subs ?? new List<RunSavedSub>());
-            int id = Math.Max(candidate.slots.Max(s => s.instanceId),
-                candidate.subs.Select(s => s.instanceId).DefaultIfEmpty().Max());
+            CopyEquipment(candidate);
+            int id = LastEquipmentId(candidate);
             foreach (var group in previous.groups.Take(previous.nextGroup))
-            {
-                int slot = group.replaceSlot;
-                if (slot < candidate.slots.Count)
-                    candidate.slots[slot] = new RunSavedSlot { instanceId = checked(++id), skillId = group.selected };
-                else
-                {
-                    candidate.subs.RemoveAll(s => s.index == slot);
-                    candidate.subs.Add(new RunSavedSub { index = slot, instanceId = checked(++id), skillId = group.selected });
-                }
-            }
+                Equip(candidate, group.replaceSlot, group.selected, checked(++id), SkillAcquisition.BattleReward);
             return CompleteNode(candidate, ticket);
         }
 
@@ -382,6 +388,7 @@ namespace ThrowingWorld.Core
             nextStage.themeId = candidate.themeId;
             nextStage.layer = candidate.Floor + 1;
             candidate.stages.Add(nextStage);
+            PrepareShopFloor(candidate);
             candidate.phase = RunPhase.Map;
             return Commit(candidate);
         }
@@ -428,11 +435,12 @@ namespace ThrowingWorld.Core
             candidate.nodeType = default;
         }
 
-        private bool Commit(RunCheckpoint candidate, bool goldChange = false)
+        private bool Commit(RunCheckpoint candidate, bool goldChange = false, bool shopPurchase = false)
         {
             ValidateState(candidate, restoreStage);
             pendingWrite = candidate;
             HasPendingGoldChange = goldChange;
+            HasPendingShopPurchase = shopPurchase;
             return Retry();
         }
 
@@ -446,6 +454,7 @@ namespace ThrowingWorld.Core
                 Publish(pendingWrite);
                 pendingWrite = null;
                 HasPendingGoldChange = false;
+                HasPendingShopPurchase = false;
                 return true;
             }
             finally { writing = false; }
@@ -496,7 +505,8 @@ namespace ThrowingWorld.Core
             var instances = new HashSet<int>();
             foreach (var slot in data.slots)
                 if (slot == null || string.IsNullOrEmpty(slot.skillId) || slot.instanceId < 1 ||
-                    slot.enhancementLevel < 0 || !instances.Add(slot.instanceId))
+                    slot.enhancementLevel < 0 || !instances.Add(slot.instanceId) ||
+                    !Enum.IsDefined(typeof(SkillAcquisition), slot.source))
                     throw new InvalidDataException("Invalid equipped skill instance.");
 
             if (data.SubSlotCount < 3 || data.SubSlotCount > 5)
@@ -514,7 +524,8 @@ namespace ThrowingWorld.Core
                 foreach (var sub in data.subs)
                     if (sub == null || !IsSubSlot(sub.index) ||
                         string.IsNullOrEmpty(sub.skillId) || sub.instanceId < 1 ||
-                        !instances.Add(sub.instanceId) || !indexes.Add(sub.index))
+                        !instances.Add(sub.instanceId) || !indexes.Add(sub.index) ||
+                        !Enum.IsDefined(typeof(SkillAcquisition), sub.source))
                         throw new InvalidDataException("Invalid equipped sub skill.");
             }
             var stageIds = new HashSet<string>();
@@ -528,6 +539,7 @@ namespace ThrowingWorld.Core
                 if (i < data.Floor - 1 && !selection.IsFinished)
                     throw new InvalidDataException("An earlier floor is incomplete.");
             }
+            ValidateShopState(data);
 
             bool terminal = data.phase is RunPhase.Ended or RunPhase.Main;
             bool defeat = data.outcome == RunOutcome.Defeat;

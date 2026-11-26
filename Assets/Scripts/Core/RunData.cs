@@ -9,13 +9,16 @@ namespace ThrowingWorld.Core
         public int InstanceId { get; }
         public int EnhancementLevel { get; }
         public string CombinationId { get; }
+        public SkillAcquisition Source { get; }
 
-        internal SkillInstanceData(string skillId, int instanceId, int enhancementLevel = 0, string combinationId = null)
+        internal SkillInstanceData(string skillId, int instanceId, int enhancementLevel = 0, string combinationId = null,
+            SkillAcquisition source = SkillAcquisition.Legacy)
         {
             SkillId = skillId;
             InstanceId = instanceId;
             EnhancementLevel = enhancementLevel;
             CombinationId = string.IsNullOrEmpty(combinationId) ? null : combinationId;
+            Source = source;
         }
     }
 
@@ -71,7 +74,7 @@ namespace ThrowingWorld.Core
             CompletedNodeIds = Array.AsReadOnly(saved.Stage.completed.ConvertAll(node =>
                 RunCheckpoint.NodeId(StageId, node.row, node.col)).ToArray());
             Slots = Array.AsReadOnly(saved.slots.ConvertAll(slot =>
-                new SkillInstanceData(slot.skillId, slot.instanceId, slot.enhancementLevel, slot.combinationId)).ToArray());
+                new SkillInstanceData(slot.skillId, slot.instanceId, slot.enhancementLevel, slot.combinationId, slot.source)).ToArray());
             LastVictory = saved.lastBattle == "victory" ? true : saved.lastBattle == "defeat" ? false : null;
         }
 
