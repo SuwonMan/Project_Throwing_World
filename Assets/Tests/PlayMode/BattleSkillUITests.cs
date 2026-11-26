@@ -434,10 +434,23 @@ namespace ThrowingWorld.Tests
             Assert.That(panel.GetComponentsInChildren<Graphic>(), Has.Length.EqualTo(6));
             Assert.That(panel.GetComponentsInChildren<Graphic>().All(graphic => !graphic.raycastTarget), Is.True);
 
+            Canvas.ForceUpdateCanvases();
             foreach (var barName in new[] { "HP", "Stamina" })
             {
                 var bar = (RectTransform)rect.Find(barName);
                 Assert.That(bar.rect.size, Is.EqualTo(new Vector2(428f, 26f)));
+                var label = bar.Find("Value").GetComponent<Text>();
+                Assert.That(label.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+                Assert.That(label.rectTransform.anchoredPosition, Is.EqualTo(Vector2.zero));
+                foreach (var scale in new[] { 0.5f, 1f })
+                {
+                    var settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+                    settings.scaleFactor = scale;
+                    using var generator = new TextGenerator();
+                    generator.Populate(label.text, settings);
+                    Assert.That(generator.vertexCount, Is.GreaterThan(0),
+                        $"{panel.name}/{barName} value has no rendered glyphs at scale {scale}.");
+                }
                 var events = EventSystem.current;
                 var hits = new List<RaycastResult>();
                 var point = RectTransformUtility.WorldToScreenPoint(null, bar.TransformPoint(bar.rect.center));

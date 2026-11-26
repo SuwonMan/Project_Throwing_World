@@ -232,6 +232,7 @@ namespace ThrowingWorld.Editor
 
             var label = AddLabel("Value", trackRect, font, 20, Color.white, TextAnchor.MiddleCenter,
                 Vector2.zero, new Vector2(ResourceWidth, BarHeight));
+            label.verticalOverflow = VerticalWrapMode.Overflow;
             data.FindProperty(field + "Fill").objectReferenceValue = fill;
             data.FindProperty(field + "Text").objectReferenceValue = label;
         }
