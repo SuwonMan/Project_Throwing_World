@@ -157,8 +157,8 @@ namespace ThrowingWorld.Tests
             var rewards = ScriptableObject.CreateInstance<RewardCatalog>();
             rewards.gold = new[]
             {
-                new GoldRule { id = "small", floor = 1, nodeType = 1, amount = 2 },
-                new GoldRule { id = "spent", floor = 1, nodeType = 2, amount = -7 }
+                new GoldRule { id = "small", floor = 1, sequenceType = "battle_normal", amount = 2 },
+                new GoldRule { id = "spent", floor = 1, sequenceType = "event", amount = -7 }
             };
             rewards.weapons = Array.Empty<WeaponRule>();
             rewards.entries = Array.Empty<WeaponCandidate>();

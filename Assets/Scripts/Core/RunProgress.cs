@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using ThrowingWorld.StageMap;
 
 namespace ThrowingWorld.Core
@@ -38,7 +39,7 @@ namespace ThrowingWorld.Core
         }
 
         public bool Start(string characterId, CharacterStatLevels levels, int initialGold, IReadOnlyList<string> skillIds,
-            Func<StageSaveData> prepare, string theme, string[] regions)
+            Func<StageSaveData> prepare, string theme, string[] regions, int subSlots = RunSkillData.DefaultSubSlots)
         {
             if (NeedsSave || Current?.IsActive == true) return false;
             if (initialGold < 0 || initialGold > maxGold)
@@ -62,6 +63,7 @@ namespace ThrowingWorld.Core
                 maxHp = hero.MaxHp,
                 maxStamina = hero.MaxStamina,
                 staminaRegen = hero.StaminaRegenPerSec,
+                rewardSubSlots = subSlots,
                 themeId = theme,
                 regionIds = regions
             };
@@ -111,7 +113,15 @@ namespace ThrowingWorld.Core
             var change = GoldRules.Calculate(Current.Gold, delta, maxGold);
             var candidate = Copy();
             candidate.gold = change.After;
-            if (takeBattleGold) candidate.rewardGoldTaken = true;
+            if (takeBattleGold)
+            {
+                candidate.rewardGoldTaken = true;
+                if (!string.IsNullOrEmpty(candidate.pendingReward?.node))
+                {
+                    candidate.pendingReward = candidate.pendingReward.Copy();
+                    candidate.pendingReward.goldTaken = true;
+                }
+            }
             try
             {
                 return Commit(candidate, goldChange: true)
@@ -231,7 +241,7 @@ namespace ThrowingWorld.Core
         {
             if (Saved?.phase != RunPhase.Battle) return null;
             return new BattleStartData(Saved.Ticket, Saved.monsterId, Saved.monsterLevel,
-                Saved.Character(Saved.entryHp), Current.Slots);
+                Saved.Character(Saved.entryHp), Current.Slots, Saved.RewardSnapshot());
         }
 
         public bool ApplyBattleResult(BattleResult result)
@@ -245,9 +255,23 @@ namespace ThrowingWorld.Core
             candidate.hp = result.RemainingHp;
             candidate.lastBattle = result.Victory ? "victory" : "defeat";
             candidate.phase = result.Victory ? RunPhase.Reward : RunPhase.Ended;
+            // 마지막 보스 승리는 HP와 노드 완료, 런 성공을 한 번에 저장합니다.
+            if (result.Victory && candidate.Floor == RunStageRules.FloorCount && candidate.nodeType == StageContent.Boss)
+                return CompleteNode(candidate, result.Ticket);
             if (result.Victory) SetBattleGoldReward(candidate);
             else candidate.outcome = RunOutcome.Defeat;
             return Commit(candidate);
+        }
+
+        // 이전 버전에서 마지막 보상창을 열어 둔 저장도 선택한 장비를 보존하며 마무리합니다.
+        public bool FinishFinalBossReward()
+        {
+            if (NeedsSave || Saved?.phase != RunPhase.Reward || Saved.Floor != RunStageRules.FloorCount ||
+                Saved.nodeType != StageContent.Boss) return false;
+            var reward = Saved.RewardSnapshot();
+            if (reward.pending == null) return CompleteNode(Copy(), Saved.Ticket);
+            NodeRewardRules.SkipRemaining(reward, maxGold);
+            return SaveReward(Saved.Ticket, reward);
         }
 
         // Migrate a pending Reward from an earlier v2 save at its first successful write.
@@ -257,7 +281,13 @@ namespace ThrowingWorld.Core
                 Current.GoldReward.HasValue) return false;
 
             var candidate = Copy();
-            SetBattleGoldReward(candidate);
+            if (!string.IsNullOrEmpty(candidate.pendingReward?.node))
+            {
+                candidate.rewardGoldRuleId = candidate.pendingReward.goldRule;
+                candidate.rewardGold = candidate.pendingReward.gold;
+                candidate.rewardGoldTaken = candidate.pendingReward.goldTaken;
+            }
+            else SetBattleGoldReward(candidate);
             return Commit(candidate);
         }
 
@@ -277,11 +307,49 @@ namespace ThrowingWorld.Core
                 (source == RunPhase.Reward && !Current.GoldReward.HasValue))
                 return false;
 
+            if (source == RunPhase.Reward && !string.IsNullOrEmpty(Saved.pendingReward?.node)) return false;
+            return CompleteNode(Copy(), ticket);
+        }
+
+        // 모든 선택이 끝난 경우에만 장비 변경과 노드 완료를 같은 파일에 씁니다.
+        public bool SaveReward(RunContentTicket ticket, RewardRun reward)
+        {
+            if (NeedsSave || Saved?.phase != RunPhase.Reward || !Saved.Ticket.Equals(ticket) ||
+                reward.session != Saved.runId || reward.gold < 0 || reward.gold > maxGold) return false;
+            var candidate = Copy();
+            candidate.gold = reward.gold;
+            candidate.pendingReward = reward.pending?.Copy();
+            if (reward.pending != null) candidate.rewardGoldTaken = reward.pending.goldTaken;
+            if (reward.pending != null)
+                return reward.pending.node == ticket.NodeId && Commit(candidate);
+
+            var previous = Saved.pendingReward;
+            if (previous?.node != ticket.NodeId || !reward.completed.Contains(ticket.NodeId)) return false;
+            candidate.acquiredRewards = new List<string>(reward.acquired);
+            candidate.slots = new List<RunSavedSlot>(Saved.slots);
+            candidate.subs = new List<RunSavedSub>(Saved.subs ?? new List<RunSavedSub>());
+            int id = Math.Max(candidate.slots.Max(s => s.instanceId),
+                candidate.subs.Select(s => s.instanceId).DefaultIfEmpty().Max());
+            foreach (var group in previous.groups.Take(previous.nextGroup))
+            {
+                int slot = group.replaceSlot;
+                if (slot < candidate.slots.Count)
+                    candidate.slots[slot] = new RunSavedSlot { instanceId = checked(++id), skillId = group.selected };
+                else
+                {
+                    candidate.subs.RemoveAll(s => s.index == slot);
+                    candidate.subs.Add(new RunSavedSub { index = slot, instanceId = checked(++id), skillId = group.selected });
+                }
+            }
+            return CompleteNode(candidate, ticket);
+        }
+
+        private bool CompleteNode(RunCheckpoint candidate, RunContentTicket ticket)
+        {
             var selection = restoreStage(Saved.Stage);
             var coordinate = (Saved.Stage.pending.row, Saved.Stage.pending.col);
             if (!selection.TryCompleteSaved(coordinate)) return false;
 
-            var candidate = Copy();
             var stage = CopyStage(candidate);
             stage.completed.Add(stage.pending);
             ClearContent(candidate, stage);
@@ -347,6 +415,7 @@ namespace ThrowingWorld.Core
 
         private static void ClearContent(RunCheckpoint candidate, StageSaveData stage)
         {
+            candidate.pendingReward = null;
             stage.pending = null;
             stage.hasPending = stage.contentActive = false;
             candidate.contentSessionId = null;
@@ -430,6 +499,24 @@ namespace ThrowingWorld.Core
                     slot.enhancementLevel < 0 || !instances.Add(slot.instanceId))
                     throw new InvalidDataException("Invalid equipped skill instance.");
 
+            if (data.SubSlotCount < 3 || data.SubSlotCount > 5)
+                throw new InvalidDataException("Invalid reward sub slot count.");
+            bool IsSubSlot(int index)
+            {
+                for (int main = 0; main < data.slots.Count; main++)
+                    for (int sub = 0; sub < data.SubSlotCount; sub++)
+                        if (RunSkillData.SubIndex(main, sub) == index) return true;
+                return false;
+            }
+            if (data.subs != null)
+            {
+                var indexes = new HashSet<int>();
+                foreach (var sub in data.subs)
+                    if (sub == null || !IsSubSlot(sub.index) ||
+                        string.IsNullOrEmpty(sub.skillId) || sub.instanceId < 1 ||
+                        !instances.Add(sub.instanceId) || !indexes.Add(sub.index))
+                        throw new InvalidDataException("Invalid equipped sub skill.");
+            }
             var stageIds = new HashSet<string>();
             for (int i = 0; i < data.Floor; i++)
             {
@@ -465,6 +552,23 @@ namespace ThrowingWorld.Core
                     (data.phase == RunPhase.Shop && node.type != StageContent.Shop) ||
                     (data.phase == RunPhase.Event && node.type != StageContent.Event))
                     throw new InvalidDataException("Invalid pending content.");
+            }
+
+            var reward = data.pendingReward;
+            if (!string.IsNullOrEmpty(reward?.node))
+            {
+                if (data.phase != RunPhase.Reward || reward.node != data.Ticket.NodeId ||
+                    reward.floor != data.Floor || reward.hp != data.hp || reward.gold < 0 ||
+                    reward.groups == null || reward.nextGroup < 0 || reward.nextGroup > reward.groups.Count)
+                    throw new InvalidDataException("Invalid pending reward.");
+                for (int i = 0; i < reward.groups.Count; i++)
+                {
+                    var group = reward.groups[i];
+                    if (group?.choices == null || group.choices.Count == 0 ||
+                        (i < reward.nextGroup && (!group.choices.Contains(group.selected) ||
+                            !(group.replaceSlot >= 0 && group.replaceSlot < data.slots.Count || IsSubSlot(group.replaceSlot)))))
+                        throw new InvalidDataException("Invalid pending reward selection.");
+                }
             }
 
             bool atBoss = current.completed.Count > 0 && current.completed[current.completed.Count - 1].row == 9;

@@ -212,6 +212,46 @@ public sealed class RunProgressTests
     }
 
     [Test]
+    public void OldCheckpointCanResumeAndAbandonWithOriginalSlotInstances()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "RunMigration_" + Guid.NewGuid().ToString("N"));
+        RunSaveStore.TestDirectoryOverride = directory;
+        try
+        {
+            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold);
+            var progress = CreateProgress(store.Save);
+            Start(progress);
+            var old = progress.Saved;
+            old.slots[0].skillId = "SK_SWEETPOTATO";
+            old.slots[0].enhancementLevel = 3;
+            old.slots[1].skillId = "SK_REDCARROT";
+            old.subs.Add(new RunSavedSub { index = 5, instanceId = 12, skillId = "SK_TREE" });
+            old.gold = 37;
+            store.Save(old);
+
+            var loaded = store.LoadLatest();
+            Assert.That(loaded.runId, Is.EqualTo(old.runId));
+            Assert.That(loaded.slots[0].skillId, Is.EqualTo("SK_POTATO"));
+            Assert.That(loaded.slots[0].instanceId, Is.EqualTo(old.slots[0].instanceId));
+            Assert.That(loaded.slots[0].enhancementLevel, Is.EqualTo(3));
+            Assert.That(loaded.slots[1].skillId, Is.EqualTo("SK_CARROT"));
+            Assert.That(loaded.subs[0].index, Is.EqualTo(5));
+            Assert.That(loaded.subs[0].instanceId, Is.EqualTo(12));
+            Assert.That(loaded.subs[0].skillId, Is.EqualTo("SK_WOODLOG"));
+            Assert.That(loaded.gold, Is.EqualTo(37));
+            progress.Restore(loaded);
+            Assert.That(progress.Enter(loaded.Stage.stageId, 1, 1), Is.True);
+            Assert.That(progress.Abandon(loaded.runId), Is.True);
+            Assert.That(store.Load(loaded.runId).outcome, Is.EqualTo(RunOutcome.Abandoned));
+        }
+        finally
+        {
+            RunSaveStore.TestDirectoryOverride = null;
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Test]
     public void RunCheckpointRecoversVerifiedBackup()
     {
         string directory = Path.Combine(Path.GetTempPath(), "RunStore_" + Guid.NewGuid().ToString("N"));
@@ -669,11 +709,11 @@ public sealed class RunProgressTests
             var oldPath = oldPrimary ? path : path + ".bak";
             if (oldPrimary) File.Move(path, path + ".bak");
             else File.WriteAllText(path, "damaged");
-            new AtomicCheckpoint<LegacyCheckpoint>(oldPath, _ => { }).Save(new LegacyCheckpoint { runId = id });
+            new AtomicCheckpoint<LegacyCheckpoint>(oldPath, _ => { }).Save(new LegacyCheckpoint { version = 99, runId = id });
             var original = File.ReadAllText(oldPath);
 
             var error = Assert.Throws<UnsupportedRunSaveVersionException>(() => store.LoadLatest());
-            Assert.That(error.Version, Is.EqualTo(1));
+            Assert.That(error.Version, Is.EqualTo(99));
             Assert.That(File.ReadAllText(oldPath), Is.EqualTo(original));
             Assert.That(File.Exists(path), Is.True);
             Assert.That(File.Exists(path + ".bak"), Is.True);
@@ -690,11 +730,42 @@ public sealed class RunProgressTests
             Start(progress, new CharacterStatLevels(1, 2, 3));
             var id = progress.Current.RunId;
             var backup = Path.Combine(directory, id + ".json.bak");
-            new AtomicCheckpoint<LegacyCheckpoint>(backup, _ => { }).Save(new LegacyCheckpoint { runId = id });
+            new AtomicCheckpoint<LegacyCheckpoint>(backup, _ => { }).Save(new LegacyCheckpoint { version = 99, runId = id });
             var original = File.ReadAllText(backup);
 
             Assert.That(store.LoadLatest().StatLevels, Is.EqualTo(progress.Current.StatLevels));
             Assert.That(File.ReadAllText(backup), Is.EqualTo(original));
+        });
+    }
+
+    [TestCase(0, 1, 1, 1)]
+    [TestCase(4, 2, 3, 4)]
+    public void LegacyFilesAreReplacedWithVerifiedCurrentCheckpoints(int level, int hp, int stamina, int regen)
+    {
+        InTestStore((directory, _) =>
+        {
+            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, () => new CharacterStatLevels(2, 3, 4));
+            var progress = CreateProgress(store.Save);
+            Start(progress);
+            var old = UnityEngine.JsonUtility.FromJson<LegacyCheckpoint>(UnityEngine.JsonUtility.ToJson(progress.Saved));
+            old.version = 1;
+            old.level = level;
+            old.slots[0].skillId = "SK_SWEETPOTATO";
+            string path = Path.Combine(directory, old.runId + ".json");
+            foreach (string suffix in new[] { "", ".bak", ".tmp" })
+                new AtomicCheckpoint<LegacyCheckpoint>(path + suffix, value => { }).Save(old);
+
+            var current = store.LoadLatest();
+            progress.Restore(current);
+            Assert.That(current.StatLevels, Is.EqualTo(new CharacterStatLevels(hp, stamina, regen)));
+            foreach (string suffix in new[] { "", ".bak", ".tmp" })
+            {
+                var saved = new AtomicCheckpoint<RunCheckpoint>(path + suffix, value => { }).Load(out bool recovered);
+                Assert.That(recovered, Is.False);
+                Assert.That(saved.version, Is.EqualTo(RunCheckpoint.CurrentVersion));
+                Assert.That(saved.slots[0].skillId, Is.EqualTo("SK_POTATO"));
+                Assert.That(saved.gold, Is.EqualTo(old.gold));
+            }
         });
     }
 
@@ -704,6 +775,13 @@ public sealed class RunProgressTests
         public int version = 1;
         public string runId;
         public int level = 1;
+        public string characterId, themeId;
+        public string[] regionIds;
+        public List<StageSaveData> stages;
+        public List<RunSavedSlot> slots;
+        public RunPhase phase;
+        public float hp, maxHp, maxStamina, staminaRegen;
+        public int gold;
     }
 
     private void InTestStore(Action<string, RunSaveStore> test)

@@ -31,6 +31,36 @@ namespace ThrowingWorld.Core
         public int monsterLevel;
         public float entryHp;
         public string lastBattle;
+        // 예전 체크포인트에는 서브 장착과 보상 기록이 없어서 빈 목록으로 시작합니다.
+        public int rewardSubSlots;
+        public int SubSlotCount => rewardSubSlots == 0 ? RunSkillData.DefaultSubSlots : rewardSubSlots;
+        public List<RunSavedSub> subs = new();
+        public List<string> acquiredRewards = new();
+        public NodeReward pendingReward;
+
+        // 저장에서 읽은 장비의 ID만 교체합니다. 슬롯의 인스턴스 번호와 강화 수치는 그대로 사용합니다.
+        public void MigrateRetiredSkills()
+        {
+            foreach (var slot in slots) slot.skillId = RunSkillData.CurrentSkillId(slot.skillId);
+            if (subs != null)
+                foreach (var sub in subs) sub.skillId = RunSkillData.CurrentSkillId(sub.skillId);
+            RunSkillData.MigrateIds(acquiredRewards);
+            RewardRun.MigratePending(pendingReward);
+        }
+
+        public RewardRun RewardSnapshot()
+        {
+            var run = new RewardRun {
+                session = runId, gold = gold, hp = hp, capacity = RunSkillData.StorageSlots,
+                mainSlots = slots.Count, subSlots = SubSlotCount,
+                acquired = new List<string>(acquiredRewards ?? new List<string>()),
+                pending = string.IsNullOrEmpty(pendingReward?.node) ? null : pendingReward.Copy()
+            };
+            for (int i = 0; i < slots.Count; i++) run.Equip(i, slots[i].skillId);
+            if (subs != null)
+                foreach (var sub in subs) run.Equip(sub.index, sub.skillId);
+            return run;
+        }
         // Earlier v2 saves omit these fields. A pending Reward with no rule is prepared on resume.
         public string rewardGoldRuleId;
         public int rewardGold;
@@ -63,6 +93,14 @@ namespace ThrowingWorld.Core
         {
             Version = version;
         }
+    }
+
+    [Serializable]
+    public sealed class RunSavedSub
+    {
+        public int index;
+        public int instanceId;
+        public string skillId;
     }
 
     [Serializable]

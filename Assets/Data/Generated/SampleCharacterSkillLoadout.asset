@@ -16,7 +16,7 @@ MonoBehaviour:
   slotCount: 5
   skillIds:
   - SK_RADISH
-  - SK_SWEETPOTATO
+  - SK_POTATO
   - SK_RADISH
   - SK_POTLID
-  - SK_REDCARROT
+  - SK_CARROT

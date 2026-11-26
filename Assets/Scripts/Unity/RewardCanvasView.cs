@@ -24,7 +24,7 @@ namespace ThrowingWorld.Unity
             return rect;
         }
 
-        protected Text Label(RectTransform box, string value, int size = 12)
+        protected Text Label(RectTransform box, string value)
         {
             var go = new GameObject("Label", typeof(RectTransform), typeof(Text));
             var rect = (RectTransform)go.transform;
@@ -40,7 +40,7 @@ namespace ThrowingWorld.Unity
             }
             text.font = font;
             text.text = value;
-            text.fontSize = size;
+            text.fontSize = 32;
             text.color = box.GetComponent<Image>().color.grayscale > 0.54f ? Color.black : Color.white;
             text.alignment = TextAnchor.MiddleCenter;
             text.raycastTarget = false;

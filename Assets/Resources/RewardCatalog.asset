@@ -12,80 +12,87 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df6ab966f249a5143bb6f9caddd1b98b, type: 3}
   m_Name: RewardCatalog
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.RewardCatalog
+  rewardBanner: {fileID: 21300000, guid: 819f94cd941f9874ea5d51a1c2efda79, type: 3}
+  rewardCard: {fileID: 21300000, guid: a84180439d0fa474f863a2aaa54af89f, type: 3}
+  coin: {fileID: 21300000, guid: 73f243115a964344eb292b8be0ece75b, type: 3}
+  exitButton: {fileID: 21300000, guid: b58e8d5cad36a7b4694f68bfc988e6f6, type: 3}
+  skillArt: {fileID: 11400000, guid: 013eac8e3f8c19941ad5bcdaceb6d4bf, type: 2}
+  startingLoadout: {fileID: 11400000, guid: 486cc5b005dbe1845a60084020286339, type: 2}
+  projectiles: {fileID: 11400000, guid: b6b7a61cdb6865b4184007512cde956b, type: 2}
   gold:
   - id: GD_F1_NORMAL
+    sequenceType: battle_normal
     floor: 1
-    nodeType: 1
     amount: 10
     variance: 5
   - id: GD_F1_EVENT_EARN
+    sequenceType: event
     floor: 1
-    nodeType: 2
     amount: 20
     variance: 5
   - id: GD_F1_EVENT_SPENT
+    sequenceType: event
     floor: 1
-    nodeType: 2
     amount: -10
     variance: 5
   - id: GD_F1_EVENT_ELITE
+    sequenceType: battle_event
     floor: 1
-    nodeType: 2
     amount: 20
     variance: 10
   - id: GD_F1_BOSS
+    sequenceType: battle_boss
     floor: 1
-    nodeType: 3
     amount: 30
     variance: 15
   - id: GD_F2_NORMAL
+    sequenceType: battle_normal
     floor: 2
-    nodeType: 1
     amount: 15
     variance: 8
   - id: GD_F2_EVENT_EARN
+    sequenceType: event
     floor: 2
-    nodeType: 2
     amount: 30
     variance: 7
   - id: GD_F2_EVENT_SPENT
+    sequenceType: event
     floor: 2
-    nodeType: 2
     amount: -15
     variance: 8
   - id: GD_F2_EVENT_ELITE
+    sequenceType: battle_event
     floor: 2
-    nodeType: 2
     amount: 30
     variance: 15
   - id: GD_F2_BOSS
+    sequenceType: battle_boss
     floor: 2
-    nodeType: 3
     amount: 45
     variance: 23
   - id: GD_F3_NORMAL
+    sequenceType: battle_normal
     floor: 3
-    nodeType: 1
     amount: 20
     variance: 10
   - id: GD_F3_EVENT_EARN
+    sequenceType: event
     floor: 3
-    nodeType: 2
     amount: 40
     variance: 10
   - id: GD_F3_EVENT_SPENT
+    sequenceType: event
     floor: 3
-    nodeType: 2
     amount: -20
     variance: 10
   - id: GD_F3_EVENT_ELITE
+    sequenceType: battle_event
     floor: 3
-    nodeType: 2
     amount: 40
     variance: 20
   - id: GD_F3_BOSS
+    sequenceType: battle_boss
     floor: 3
-    nodeType: 3
     amount: 0
     variance: 0
   weapons:
@@ -96,6 +103,7 @@ MonoBehaviour:
     nodeType: 1
     order: 1
     choices: 1
+    repeatable: 1
   - id: DR_F1_M2_BASE
     pool: POOL_F1_BASE
     fallback: SK_CARROT
@@ -103,6 +111,7 @@ MonoBehaviour:
     nodeType: 2
     order: 1
     choices: 1
+    repeatable: 1
   - id: DR_F1_M3_BASE
     pool: POOL_F1_BASE
     fallback: SK_CARROT
@@ -110,6 +119,7 @@ MonoBehaviour:
     nodeType: 3
     order: 1
     choices: 1
+    repeatable: 1
   - id: DR_F1_M3_UNIQUE
     pool: POOL_F1_BOSS
     fallback: SK_CARROT
@@ -117,6 +127,7 @@ MonoBehaviour:
     nodeType: 3
     order: 2
     choices: 1
+    repeatable: 0
   - id: DR_F2_M1_BASE
     pool: POOL_F2_BASE
     fallback: SK_CARROT
@@ -124,6 +135,7 @@ MonoBehaviour:
     nodeType: 1
     order: 1
     choices: 1
+    repeatable: 1
   - id: DR_F2_M2_BASE
     pool: POOL_F2_BASE
     fallback: SK_CARROT
@@ -131,6 +143,7 @@ MonoBehaviour:
     nodeType: 2
     order: 1
     choices: 1
+    repeatable: 1
   - id: DR_F2_M3_BASE
     pool: POOL_F2_BASE
     fallback: SK_CARROT
@@ -138,6 +151,7 @@ MonoBehaviour:
     nodeType: 3
     order: 1
     choices: 1
+    repeatable: 1
   - id: DR_F2_M3_UNIQUE
     pool: POOL_F2_BOSS
     fallback: SK_CARROT
@@ -145,6 +159,7 @@ MonoBehaviour:
     nodeType: 3
     order: 2
     choices: 1
+    repeatable: 0
   - id: DR_F3_M1_BASE
     pool: POOL_F3_BASE
     fallback: SK_CARROT
@@ -152,6 +167,7 @@ MonoBehaviour:
     nodeType: 1
     order: 1
     choices: 1
+    repeatable: 1
   - id: DR_F3_M2_BASE
     pool: POOL_F3_BASE
     fallback: SK_CARROT
@@ -159,6 +175,7 @@ MonoBehaviour:
     nodeType: 2
     order: 1
     choices: 1
+    repeatable: 1
   entries:
   - pool: POOL_F1_BASE
     skill: SK_CARROT
@@ -175,22 +192,22 @@ MonoBehaviour:
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_POTATO
-    displayName: "\uAC10\uC790"
+    skill: SK_DAGGER
+    displayName: "\uB2E8\uAC80"
     weight: 1
     attack: 20
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_SWEETPOTATO
-    displayName: "\uACE0\uAD6C\uB9C8"
+    skill: SK_SHORTSWORD
+    displayName: "\uC20F\uC18C\uB4DC"
     weight: 1
     attack: 20
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_REDCARROT
-    displayName: "\uBE68\uAC04\uB2F9\uADFC"
+    skill: SK_POTATO
+    displayName: "\uAC10\uC790"
     weight: 1
     attack: 5
     durability: 5
@@ -210,15 +227,15 @@ MonoBehaviour:
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_CASTIRONPAN
-    displayName: "\uBB34\uC1E0\uD32C"
+    skill: SK_SWORD
+    displayName: "\uC9C1\uAC80"
     weight: 1
     attack: 20
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_STOCKPOT
-    displayName: "\uB300\uD615\uC1A5"
+    skill: SK_AXE
+    displayName: "\uB3C4\uB07C"
     weight: 1
     attack: 20
     durability: 20
@@ -245,15 +262,15 @@ MonoBehaviour:
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_SPIKEDLOG
-    displayName: "\uAC00\uC2DC\uBC15\uD78C \uD1B5\uB098\uBB34"
+    skill: SK_CLUB
+    displayName: "\uACE4\uBD09"
     weight: 1
     attack: 20
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
-    skill: SK_TREE
-    displayName: "\uB098\uBB34"
+    skill: SK_SPIKEDCLUB
+    displayName: "\uAC00\uC2DC\uBC15\uD78C \uACE4\uBD09"
     weight: 1
     attack: 20
     durability: 20

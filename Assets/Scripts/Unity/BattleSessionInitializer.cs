@@ -26,13 +26,15 @@ namespace ThrowingWorld.Unity
         [SerializeField] private BattleFeedback feedbackPrefab;
         public BattleManager Manager { get; private set; }
         internal BattleProjectile ProjectilePrefab => projectilePrefab;
+        private ProjectileCatalog sessionProjectiles;
         internal bool TryResolveProjectile(string id, out ProjectileDefinition definition, out Sprite sprite, out float size)
         {
             definition = default;
             sprite = null;
             size = 0f;
-            if (projectileCatalog == null || projectileResourceCatalog == null ||
-                !projectileCatalog.TryGetProjectile(id, out definition) ||
+            var shots = sessionProjectiles != null ? sessionProjectiles : projectileCatalog;
+            if (shots == null || projectileResourceCatalog == null ||
+                !shots.TryGetProjectile(id, out definition) ||
                 !projectileResourceCatalog.TryGetResource(id, out var resource)) return false;
             sprite = projectileResourceCatalog.GetProjectileSpriteOrDefault(id);
             size = resource.ProjectileSize;
@@ -73,17 +75,47 @@ namespace ThrowingWorld.Unity
                 catalog.FindMonster(monsterId), monsterLevel);
         }
 
-        internal void InitializeRun(BattleStartData entry, Func<BattleResult, Action, bool> acceptResult)
+        // 런에서 확정한 장착만 읽습니다. 보상 화면의 미리보기는 전투에 전달하지 않습니다.
+        public void Initialize(string characterId, int characterLevel, float currentHp, string monsterId,
+            int monsterLevel, RunSkillData runSkills, RewardCatalog rewards = null)
+        {
+            EnsureNoSession();
+            Validate();
+            if (runSkills == null || runSkills.mainSlots < 3 || runSkills.mainSlots > 5 ||
+                runSkills.subSlots < 3 || runSkills.subSlots > 5)
+                throw new ArgumentException("Invalid run skill slot count.", nameof(runSkills));
+            var loadout = rewards != null ? rewards.startingLoadout : characterSkillLoadout;
+            var shots = rewards != null ? rewards.projectiles : projectileCatalog;
+            if (loadout == null || loadout.Catalog == null || shots == null)
+                throw new InvalidOperationException("A skill and projectile catalog is required.");
+            StartSession(catalog.FindCharacter(characterId), catalog.LoadCharacter(characterId, new CharacterStatLevels(characterLevel, characterLevel, characterLevel), currentHp),
+                catalog.FindMonster(monsterId), monsterLevel, ResolveCombination(runSkills, loadout.Catalog, shots), shots: shots);
+        }
+
+        private static SkillDefinition[] ResolveCombination(RunSkillData runSkills, SkillCatalog definitions, ProjectileCatalog shots)
+        {
+            var skills = new SkillDefinition[runSkills.mainSlots];
+            for (int main = 0; main < skills.Length; main++)
+                skills[main] = SkillCombination.Resolve(runSkills, main, definitions, shots);
+            return skills;
+        }
+
+        public void InitializePreview(RewardRun run, RewardCatalog rewards = null) =>
+            Initialize(catalog.FindCharacter(previewCharacter).Id, 1, run.hp,
+                catalog.FindMonster(previewMonster).Id, 1, run, rewards);
+        internal void InitializeRun(BattleStartData entry, RewardCatalog rewards, Func<BattleResult, Action, bool> acceptResult)
         {
             EnsureNoSession();
             Validate();
             if (entry?.Character == null) throw new InvalidOperationException("Run battle requires saved character stats.");
             StartSession(catalog.FindCharacter(entry.Character.CharacterId), entry.Character,
                 catalog.FindMonster(entry.MonsterId), entry.MonsterLevel,
-                ResolveSlots(entry.Slots, characterSkillLoadout.Catalog), entry, acceptResult);
+                entry.Loadout == null ? ResolveSlots(entry.Slots, rewards.startingLoadout.Catalog) :
+                    ResolveCombination(entry.Loadout, rewards.startingLoadout.Catalog, rewards.projectiles),
+                entry, acceptResult, shots: rewards.projectiles);
         }
 
-        internal void InitializeRunTest(RunData run, SkillCatalog skills, Action<BattleManager, bool, float> onResult)
+        internal void InitializeRunTest(RunData run, SkillCatalog skills, Action<BattleManager, bool, float> onResult, ProjectileCatalog shots = null)
         {
             EnsureNoSession();
             Validate();
@@ -91,7 +123,7 @@ namespace ThrowingWorld.Unity
                 throw new InvalidOperationException("Run test battle requires active run character stats.");
             StartSession(catalog.FindCharacter(run.Character.CharacterId), run.Character,
                 catalog.FindMonster(previewMonster), 1, ResolveSlots(run.Slots, skills),
-                onPrepared: manager => manager.Result += onResult);
+                onPrepared: manager => manager.Result += onResult, shots: shots);
         }
 
         private static SkillDefinition[] ResolveSlots(IReadOnlyList<SkillInstanceData> slots, SkillCatalog skills)
@@ -176,7 +208,7 @@ namespace ThrowingWorld.Unity
         private void StartSession(CombatantDefinition character, CharacterData characterData,
             CombatantDefinition monster, int monsterLevel, SkillDefinition[] testLoadout = null,
             BattleStartData entry = null, Func<BattleResult, Action, bool> acceptResult = null,
-            Action<BattleManager> onPrepared = null)
+            Action<BattleManager> onPrepared = null, ProjectileCatalog shots = null)
         {
             var heroContext = $"{catalog.Describe(CombatantCatalog.CharactorsList, character.Id)} / {HeroSlotName}";
             var enemyContext = $"{catalog.Describe(CombatantCatalog.MonstersList, monster.Id)} / {EnemySlotName}";
@@ -192,7 +224,7 @@ namespace ThrowingWorld.Unity
                 throw new InvalidOperationException($"Monster.csv [{monster.Id}]: missing MonsterPatternCatalog.");
             var pattern = catalog.MonsterPatterns.Find(monsterData);
             var slots = catalog.MonsterPatterns.ResolveSkills(pattern);
-            if (skillUI != null && characterSkillLoadout == null)
+            if (skillUI != null && testLoadout == null && characterSkillLoadout == null)
                 throw new InvalidOperationException("Battle skill UI requires a CharacterSkillLoadout.");
 
             var definitions = testLoadout ?? characterSkillLoadout?.ResolveSkills();
@@ -210,6 +242,7 @@ namespace ThrowingWorld.Unity
                 }
                 var aiSlots = ResolveMonsterSlots(pattern, slots, out var settings);
                 var cooldowns = new SkillManager(enemyState, settings);
+                sessionProjectiles = shots;
                 Manager = new BattleManager(this, hero, enemy, skills, definitions, pattern, slots,
                     aiSlots, cooldowns, pattern.CreateDecisions(new System.Random()), entry, acceptResult);
                 if (skillUI != null) skillUI.Bind(heroState, enemyState, skills, definitions, this);

@@ -3,8 +3,8 @@ guid: da7448e95281ff5429e36ebbbb34312b
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2770988459552217176
-    second: SK_POTATO_0
+      213: 5976055100671359528
+    second: SPR_POTATO_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -139,7 +139,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SK_POTATO_0
+      name: SPR_POTATO_0
       rect:
         serializedVersion: 2
         x: 56
@@ -154,8 +154,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 85811589257847620800000000000000
-      internalID: 2770988459552217176
+      spriteID: 82a7da993763fe250800000000000000
+      internalID: 5976055100671359528
       vertices: []
       indices: 
       edges: []
@@ -174,7 +174,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SK_POTATO_0: 2770988459552217176
+      SPR_POTATO_0: 5976055100671359528
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
