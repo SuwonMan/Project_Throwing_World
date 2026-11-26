@@ -163,6 +163,7 @@ public static class RunIntegrationSceneSetup
         BindLobbyButton("fullStart", "Run Start", .06f, .27f);
         BindLobbyButton("resumeRun", "Resume Run", .29f, .50f);
         BindLobbyButton("abandonRun", "Abandon Run", .52f, .73f);
+        RewardCatalogImporter.Import();
         serialized.FindProperty("prototypePanel").objectReferenceValue = panel;
         serialized.ApplyModifiedPropertiesWithoutUndo();
 

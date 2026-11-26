@@ -68,7 +68,7 @@ namespace ThrowingWorld.Unity
             projectile.AttackPower = skill.AttackPower;
             projectile.InitialDurability = skill.InitialDurability;
             projectile.CurrentDurability = skill.InitialDurability;
-            projectile.ArrivalTime = definition.ProjectileArrivalTime;
+            projectile.ArrivalTime = skill.ArrivalTimeOverride ?? definition.ProjectileArrivalTime;
             projectile.StartPoint = start;
             projectile.EndPoint = end;
             projectile.height = height;

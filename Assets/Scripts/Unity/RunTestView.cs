@@ -20,6 +20,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Button resumeRun;
         [SerializeField] private Button abandonRun;
         [SerializeField] private RunPrototypePanel prototypePanel;
+        [SerializeField, Range(3, 5)] private int subSlots = ThrowingWorld.Core.RunSkillData.DefaultSubSlots;
         [SerializeField] private bool useTestContentScenes = true;
         private Func<StageSaveData> prepareMap;
         private Func<StageSaveData, StageStartSelection> restoreMap;
@@ -71,7 +72,7 @@ namespace ThrowingWorld.Unity
         private void StartFullRun()
         {
             if (manager.CanRetryRunLoad) manager.RetryRunLoad();
-            else manager.StartFullRun(hero, loadout);
+            else manager.StartFullRun(hero, loadout, subSlots);
             Refresh();
         }
 

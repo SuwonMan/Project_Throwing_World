@@ -56,14 +56,17 @@ namespace ThrowingWorld.Core
         public CharacterData Character { get; }
         public IReadOnlyList<SkillInstanceData> Slots { get; }
 
+        public RunSkillData Loadout { get; }
+
         public BattleStartData(RunContentTicket ticket, string monsterId, int monsterLevel,
-            CharacterData character, IReadOnlyList<SkillInstanceData> slots)
+            CharacterData character, IReadOnlyList<SkillInstanceData> slots, RunSkillData loadout = null)
         {
             Ticket = ticket;
             MonsterId = monsterId;
             MonsterLevel = monsterLevel;
             Character = character;
             Slots = slots;
+            Loadout = loadout;
         }
     }
 

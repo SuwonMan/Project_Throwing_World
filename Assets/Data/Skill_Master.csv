@@ -3,17 +3,20 @@ skill_id,skillI_name,projectile_id,skill_unlock,skill_unlock_required,skill_unlo
 string,string,string,string,string,int
 SK_CARROT,´ç±Ù,PR_CARROT,None,None,0
 SK_RADISH,¹«,PR_RADISH,None,None,0
+SK_DAGGER,´Ü°Ë,PR_DAGGER,None,None,0
+SK_SHORTSWORD,¼ô¼Òµå,PR_SHORTSWORD,None,None,0
 SK_POTATO,°¨ÀÚ,PR_POTATO,None,None,0
-SK_SWEETPOTATO,°í±¸¸¶,PR_SWEETPOTATO,None,None,0
-SK_REDCARROT,»¡°£´ç±Ù,PR_REDCARROT,None,None,0
 SK_FRYINGPAN,ÈÄ¶óÀÌÆÒ,PR_FRYINGPAN,None,None,0
 SK_COOKINGPOT,³¿ºñ,PR_COOKINGPOT,None,None,0
-SK_CASTIRONPAN,¹«¼èÆÒ,PR_CASTIRONPAN,None,None,0
-SK_STOCKPOT,´ëÇü¼Ü,PR_STOCKPOT,None,None,0
+SK_SWORD,Á÷°Ë,PR_SWORD,None,None,0
+SK_AXE,µµ³¢,PR_AXE,None,None,0
 SK_POTLID,³¿ºñ¶Ñ²±,PR_POTLID,None,None,0
 SK_WOODLOG,Åë³ª¹«,PR_WOODLOG,None,None,0
 SK_SHRUB,°ü¸ñ,PR_SHRUB,None,None,0
-SK_SPIKEDLOG,°¡½Ã¹ÚÈù Åë³ª¹«,PR_SPIKEDLOG,None,None,0
-SK_TREE,³ª¹«,PR_TREE,None,None,0
+SK_CLUB,°ïºÀ,PR_CLUB,None,None,0
+SK_SPIKEDCLUB,°¡½Ã¹ÚÈù °ïºÀ,PR_SPIKEDCLUB,None,None,0
 SK_BRANCH,³ª¹µ°¡Áö,PR_BRANCH,None,None,0
+SK_RUSTYDAGGER,³ì½¼ ´Ü°Ë,PR_RUSTYDAGGER,None,None,0
+SK_RUSTYSWORD,³ì½¼ Á÷°Ë,PR_RUSTYSWORD,None,None,0
+SK_OLDCLUB,³°Àº °ïºÀ,PR_OLDCLUB,None,None,0
 SK_HOLYRADISH,¼º½º·¯¿î ¼ø¹«,PR_HOLYRADISH,SkillUsage_Count,SK_CARROT,30

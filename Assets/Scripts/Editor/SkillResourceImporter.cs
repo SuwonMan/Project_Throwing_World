@@ -245,6 +245,11 @@ namespace ThrowingWorld.Editor
             else
             {
                 expectedPath = $"{spriteFolder}/{spriteId}.png";
+                // 초기 배포본은 낡은 곤봉 파일 이름의 P와 R이 뒤바뀌어 있습니다.
+                // 해당 파일만 있는 프로젝트에서도 같은 스프라이트를 표에 연결합니다.
+                if (spriteId == "SPR_OLDCLUB" && !pngPaths.Contains(expectedPath) &&
+                    pngPaths.Contains($"{spriteFolder}/SRP_OLDCLUB.png"))
+                    expectedPath = $"{spriteFolder}/SRP_OLDCLUB.png";
                 if (pngPaths.Contains(expectedPath) && File.Exists(expectedPath))
                 {
                     var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(expectedPath);

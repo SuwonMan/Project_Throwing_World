@@ -20,12 +20,17 @@ namespace ThrowingWorld.Unity
             this.validate = validate;
         }
 
-        private T Read(string file)
+        internal static string ReadVerifiedPayload(string file)
         {
             var envelope = JsonUtility.FromJson<Envelope>(File.ReadAllText(file, Encoding.UTF8));
             if (envelope == null || string.IsNullOrEmpty(envelope.payload) || envelope.sha256 != Hash(envelope.payload))
                 throw new InvalidDataException("Checkpoint checksum mismatch.");
-            var data = JsonUtility.FromJson<T>(envelope.payload);
+            return envelope.payload;
+        }
+
+        private T Read(string file)
+        {
+            var data = JsonUtility.FromJson<T>(ReadVerifiedPayload(file));
             validate(data);
             return data;
         }

@@ -3,6 +3,7 @@ using ThrowingWorld.Core;
 using ThrowingWorld.StageMap;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace ThrowingWorld.Unity
 {
@@ -56,6 +57,7 @@ namespace ThrowingWorld.Unity
         private Func<StageSaveData, StageStartSelection> restoreStage;
         private RunPrototypePanel panelPrefab;
         private RunPrototypePanel overlay;
+        private RunRewardPopup rewardPopup;
         private Action retryWork;
         private string requestedScene;
         private Scene runScene;
@@ -117,7 +119,7 @@ namespace ThrowingWorld.Unity
             }
             try
             {
-                store = new RunSaveStore(restoreStage, loadRunCharacter, goldCatalog.MaxGold);
+                store = new RunSaveStore(restoreStage, loadRunCharacter, goldCatalog.MaxGold, runCatalog.GetMaxCharacterStatLevels);
                 available = store.LoadLatest(out bool quarantined);
                 lobbyLoadFailed = false;
                 RunLoadMessage = quarantined ? "손상된 런 저장 파일을 격리했습니다." : null;
@@ -153,7 +155,7 @@ namespace ThrowingWorld.Unity
             return (rule.id, rule.RollAmount(rewardRandom.Next));
         }
 
-        public void StartFullRun(BattleCharacterData hero, CharacterSkillLoadout loadout)
+        public void StartFullRun(BattleCharacterData hero, CharacterSkillLoadout loadout, int subSlots = RunSkillData.DefaultSubSlots)
         {
             if (!CanStartFullRun) return;
             var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper));
@@ -162,11 +164,12 @@ namespace ThrowingWorld.Unity
                 var id = runCatalog.FindCharacter(hero).Id;
                 int initialGold = runCatalog.GetInitialCharacterGold(id);
                 var levels = runCatalog.GetInitialCharacterStatLevels(id);
-                var skills = Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id);
+                RewardCatalog.ValidateDropSkills(rewardCatalog.startingLoadout, rewardCatalog.projectiles, rewardCatalog.entries, rewardCatalog.weapons);
+                var skills = rewardCatalog.NewRunWeapons();
                 var started = NewProgress();
                 try
                 {
-                    if (!started.Start(id, levels, initialGold, skills, prepareStage, theme, regions)) return;
+                    if (!started.Start(id, levels, initialGold, skills, prepareStage, theme, regions, subSlots)) return;
                 }
                 finally
                 {
@@ -288,7 +291,7 @@ namespace ThrowingWorld.Unity
             if (result.Status == RunGoldChangeStatus.Applied)
             {
                 available = progress.Saved;
-                if (progress.Current.Phase == RunPhase.Reward) ShowRewardActions(ticket);
+                if (progress.Current.Phase == RunPhase.Reward) ShowReward(ticket);
                 RunGoldChanged?.Invoke(progress.Current);
             }
             else if (result.Status == RunGoldChangeStatus.SaveFailed)
@@ -395,7 +398,7 @@ namespace ThrowingWorld.Unity
                     available = progress.Saved;
                     if (goldChange)
                     {
-                        if (progress.Current.Phase == RunPhase.Reward) ShowRewardActions(progress.Current.Content);
+                        if (progress.Current.Phase == RunPhase.Reward) ShowReward(progress.Current.Content);
                         RunGoldChanged?.Invoke(progress.Current);
                     }
                     else if (previous != null && !previous.StatLevels.Equals(progress.Current.StatLevels))
@@ -436,6 +439,11 @@ namespace ThrowingWorld.Unity
         private void RouteCurrent()
         {
             var saved = progress.Saved;
+            if (saved.phase == RunPhase.Reward && saved.Floor == RunStageRules.FloorCount && saved.nodeType == StageContent.Boss)
+            {
+                if (!progress.FinishFinalBossReward()) return;
+                available = saved = progress.Saved;
+            }
             if (saved.phase == RunPhase.PreparingFloor)
             {
                 Execute(() =>
@@ -502,7 +510,7 @@ namespace ThrowingWorld.Unity
                 if (scene.name == Arena && legacyRun != null)
                 {
                     var initializer = FindBattle(scene);
-                    initializer.InitializeRunTest(legacyRun, legacySkillCatalog, HandleLegacyResult);
+                    initializer.InitializeRunTest(legacyRun, legacySkillCatalog, HandleLegacyResult, rewardCatalog?.projectiles);
                     legacyBattle = initializer.Manager;
                 }
                 else if (legacyRun == null && progress?.Current != null &&
@@ -531,17 +539,17 @@ namespace ThrowingWorld.Unity
             {
                 case RunPhase.Battle:
                     var attempt = battleAttempt = new object();
-                    FindBattle(scene).InitializeRun(progress.BattleStart(), (result, retry) =>
+                    FindBattle(scene).InitializeRun(progress.BattleStart(), rewardCatalog, (result, retry) =>
                         attempt == battleAttempt && HandleBattleResult(result, retry));
                     break;
                 case RunPhase.Reward:
                     contentAttempt = ticket;
-                    if (run.GoldReward.HasValue) ShowRewardActions(ticket);
+                    if (run.GoldReward.HasValue) ShowReward(ticket);
                     else Execute(() =>
                     {
                         if (!progress.PrepareBattleGoldReward(ticket)) return;
                         available = progress.Saved;
-                        ShowRewardActions(ticket);
+                        ShowReward(ticket);
                     }, () => ShowRunScreen(scene));
                     break;
                 case RunPhase.NextFloor:
@@ -562,20 +570,57 @@ namespace ThrowingWorld.Unity
             }
         }
 
-        private void ShowRewardActions(RunContentTicket ticket)
+        // 처음 진입하면 추첨부터 저장하고, 재개할 때는 같은 후보와 선택을 다시 표시합니다.
+        private void ShowReward(RunContentTicket ticket)
         {
-            var run = progress.Current;
-            if (run.GoldReward is not { } reward) return;
-            void Finish() => CompleteContent(RunPhase.Reward, ticket);
-            if (reward.Taken)
+            var owner = progress;
+            var lastCheckpoint = owner.Saved;
+            RewardCatalog.ValidateDropSkills(rewardCatalog.startingLoadout, rewardCatalog.projectiles, rewardCatalog.entries, rewardCatalog.weapons);
+            var snapshot = lastCheckpoint.RewardSnapshot();
+            var session = new RewardSession(rewardCatalog, snapshot, next =>
             {
-                Panel().Show($"골드 수령 완료\n현재 골드 {run.Gold}", "다음", Finish);
-                return;
+                if (progress != owner || owner.Saved != lastCheckpoint || owner.Saved.phase != RunPhase.Reward ||
+                    !owner.Saved.Ticket.Equals(ticket) || !IsRunArena(SceneManager.GetActiveScene())) return false;
+                bool saved = owner.NeedsSave ? owner.Retry() : owner.SaveReward(ticket, next);
+                if (saved)
+                {
+                    bool receivedGold = owner.Saved.gold != lastCheckpoint.gold ||
+                        (owner.Saved.rewardGoldTaken && !lastCheckpoint.rewardGoldTaken);
+                    available = lastCheckpoint = owner.Saved;
+                    if (receivedGold) RunGoldChanged?.Invoke(owner.Current);
+                }
+                return saved;
+            }, goldCatalog.MaxGold);
+            if (snapshot.pending == null)
+            {
+                string sequence = ticket.NodeType == StageContent.Boss ? "battle_boss" : "battle_normal";
+                session.Begin(ticket.NodeId, owner.Saved.Floor, sequence, snapshot.hp, savedGold: lastCheckpoint.rewardGold, goldTaken: lastCheckpoint.rewardGoldTaken);
             }
-
-            var scene = runScene;
-            Panel().Show($"전투 보상\n현재 골드 {run.Gold}", $"골드 {reward.Amount} 받기",
-                () => TakeBattleGold(ticket, scene), "건너뛰기", Finish);
+            if (rewardPopup == null)
+            {
+                var root = new GameObject("Run Reward", typeof(RectTransform), typeof(Canvas),
+                    typeof(CanvasScaler), typeof(GraphicRaycaster));
+                var canvas = root.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = 140;
+                var scaler = root.GetComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+                var backdrop = new GameObject("Reward overlay", typeof(RectTransform), typeof(Image));
+                var rect = (RectTransform)backdrop.transform;
+                rect.SetParent(root.transform, false);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+                backdrop.GetComponent<Image>().color = new Color(0, 0, 0, .65f);
+                rewardPopup = backdrop.AddComponent<RunRewardPopup>();
+            }
+            rewardPopup.Open(session, rewardCatalog, () =>
+            {
+                if (!Busy && progress == owner && owner.Saved.phase != RunPhase.Reward)
+                    Execute(RouteCurrent, RouteCurrent);
+            });
         }
 
         private void ShowContentScreen(Scene scene, Action<RunContentTicket> enter, Action<RunContentTicket> complete)
@@ -648,10 +693,13 @@ namespace ThrowingWorld.Unity
                 GoldRules.Calculate(initialGold, 0, gold.MaxGold);
                 var levels = catalog.GetInitialCharacterStatLevels(id);
                 var stats = catalog.LoadCharacter(id, levels);
-                legacyRun = new RunData(stats, levels, Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id), initialGold);
+                rewardCatalog ??= RewardCatalog.Load();
+                var skills = rewardCatalog != null ? rewardCatalog.NewRunWeapons() :
+                    Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id);
+                legacyRun = new RunData(stats, levels, skills, initialGold);
                 progress = null;
                 LastStatLevelChange = null;
-                legacySkillCatalog = loadout.Catalog;
+                legacySkillCatalog = rewardCatalog != null ? rewardCatalog.startingLoadout.Catalog : loadout.Catalog;
             }
             Execute(StartPrepared, StartPrepared);
         }

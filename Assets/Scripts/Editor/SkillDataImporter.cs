@@ -61,7 +61,7 @@ namespace ThrowingWorld.Editor
             var removedIds = new List<string>();
             foreach (var previous in catalog.Skills)
             {
-                if (!importedIds.Contains(previous.Id))
+                if (!importedIds.Contains(previous.Id) && !ThrowingWorld.Core.RunSkillData.IsRetiredSkill(previous.Id))
                     removedIds.Add(previous.Id);
             }
 

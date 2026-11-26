@@ -92,7 +92,7 @@ namespace ThrowingWorld.Editor
 
         private static void EnsureNotRemoved(HashSet<string> ids, string id, string csvPath)
         {
-            if (!ids.Contains(id))
+            if (!ids.Contains(id) && !ThrowingWorld.Core.RunSkillData.IsRetiredProjectile(id))
                 throw new InvalidOperationException($"Removed projectile ID '{id}' in {Path.GetFileName(csvPath)} " +
                     "requires review; both existing catalogs preserved.");
         }

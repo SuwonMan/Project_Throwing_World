@@ -3,23 +3,23 @@ guid: 55ff0e418c2288f4dba712c846330dfe
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 3572620278515650615
-    second: SK_WOODLOG_0
+      213: 8380931723010392194
+    second: SPR_WOODLOG_0
   - first:
-      213: -4831365367314490137
-    second: SK_WOODLOG_1
+      213: -7798961477874184891
+    second: SPR_WOODLOG_1
   - first:
-      213: 3857715702536529146
-    second: SK_WOODLOG_2
+      213: 6305493426609516835
+    second: SPR_WOODLOG_2
   - first:
-      213: 5274460907703196257
-    second: SK_WOODLOG_3
+      213: -5232837445984338304
+    second: SPR_WOODLOG_3
   - first:
-      213: 6588658755756154875
-    second: SK_WOODLOG_4
+      213: 179424065614813842
+    second: SPR_WOODLOG_4
   - first:
-      213: -5195940546875842351
-    second: SK_WOODLOG_5
+      213: -7219344389660341907
+    second: SPR_WOODLOG_5
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -154,7 +154,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SK_WOODLOG_0
+      name: SPR_WOODLOG_0
       rect:
         serializedVersion: 2
         x: 55
@@ -169,14 +169,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 730584af63f749130800000000000000
-      internalID: 3572620278515650615
+      spriteID: 28046dc7ffc0f4470800000000000000
+      internalID: 8380931723010392194
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_WOODLOG_1
+      name: SPR_WOODLOG_1
       rect:
         serializedVersion: 2
         x: 885
@@ -191,14 +191,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 7ec581dcbca83fcb0800000000000000
-      internalID: -4831365367314490137
+      spriteID: 54d8a564bd584c390800000000000000
+      internalID: -7798961477874184891
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_WOODLOG_2
+      name: SPR_WOODLOG_2
       rect:
         serializedVersion: 2
         x: 872
@@ -213,14 +213,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: af4e22e0efb598530800000000000000
-      internalID: 3857715702536529146
+      spriteID: 321fe921ddc918750800000000000000
+      internalID: 6305493426609516835
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_WOODLOG_3
+      name: SPR_WOODLOG_3
       rect:
         serializedVersion: 2
         x: 793
@@ -235,14 +235,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 16a55511046a23940800000000000000
-      internalID: 5274460907703196257
+      spriteID: 08ebdb0511a3167b0800000000000000
+      internalID: -5232837445984338304
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_WOODLOG_4
+      name: SPR_WOODLOG_4
       rect:
         serializedVersion: 2
         x: 917
@@ -257,14 +257,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: bffdc1bea3e9f6b50800000000000000
-      internalID: 6588658755756154875
+      spriteID: 29a902fac317d7200800000000000000
+      internalID: 179424065614813842
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_WOODLOG_5
+      name: SPR_WOODLOG_5
       rect:
         serializedVersion: 2
         x: 907
@@ -279,8 +279,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1d0aa651a9f44e7b0800000000000000
-      internalID: -5195940546875842351
+      spriteID: d69061ff68cbfcb90800000000000000
+      internalID: -7219344389660341907
       vertices: []
       indices: 
       edges: []
@@ -299,12 +299,12 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SK_WOODLOG_0: 3572620278515650615
-      SK_WOODLOG_1: -4831365367314490137
-      SK_WOODLOG_2: 3857715702536529146
-      SK_WOODLOG_3: 5274460907703196257
-      SK_WOODLOG_4: 6588658755756154875
-      SK_WOODLOG_5: -5195940546875842351
+      SPR_WOODLOG_0: 8380931723010392194
+      SPR_WOODLOG_1: -7798961477874184891
+      SPR_WOODLOG_2: 6305493426609516835
+      SPR_WOODLOG_3: -5232837445984338304
+      SPR_WOODLOG_4: 179424065614813842
+      SPR_WOODLOG_5: -7219344389660341907
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
