@@ -12,6 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df6ab966f249a5143bb6f9caddd1b98b, type: 3}
   m_Name: RewardCatalog
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.RewardCatalog
+  rewardBanner: {fileID: 21300000, guid: 819f94cd941f9874ea5d51a1c2efda79, type: 3}
+  rewardCard: {fileID: 21300000, guid: a84180439d0fa474f863a2aaa54af89f, type: 3}
+  coin: {fileID: 21300000, guid: 73f243115a964344eb292b8be0ece75b, type: 3}
+  exitButton: {fileID: 21300000, guid: b58e8d5cad36a7b4694f68bfc988e6f6, type: 3}
   skillArt: {fileID: 11400000, guid: 013eac8e3f8c19941ad5bcdaceb6d4bf, type: 2}
   startingLoadout: {fileID: 11400000, guid: 486cc5b005dbe1845a60084020286339, type: 2}
   projectiles: {fileID: 11400000, guid: b6b7a61cdb6865b4184007512cde956b, type: 2}
@@ -175,112 +179,112 @@ MonoBehaviour:
   entries:
   - pool: POOL_F1_BASE
     skill: SK_CARROT
-    displayName: 당근
+    displayName: "\uB2F9\uADFC"
     weight: 1
     attack: 10
     durability: 10
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_RADISH
-    displayName: 무
+    displayName: "\uBB34"
     weight: 1
     attack: 5
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_DAGGER
-    displayName: 단검
+    displayName: "\uB2E8\uAC80"
     weight: 1
     attack: 20
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_SHORTSWORD
-    displayName: 숏소드
+    displayName: "\uC20F\uC18C\uB4DC"
     weight: 1
     attack: 20
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_POTATO
-    displayName: 감자
+    displayName: "\uAC10\uC790"
     weight: 1
     attack: 5
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_FRYINGPAN
-    displayName: 후라이팬
+    displayName: "\uD6C4\uB77C\uC774\uD32C"
     weight: 1
     attack: 10
     durability: 10
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_COOKINGPOT
-    displayName: 냄비
+    displayName: "\uB0C4\uBE44"
     weight: 1
     attack: 5
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_SWORD
-    displayName: 직검
+    displayName: "\uC9C1\uAC80"
     weight: 1
     attack: 20
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_AXE
-    displayName: 도끼
+    displayName: "\uB3C4\uB07C"
     weight: 1
     attack: 20
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_POTLID
-    displayName: 냄비뚜껑
+    displayName: "\uB0C4\uBE44\uB69C\uAED1"
     weight: 1
     attack: 5
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_WOODLOG
-    displayName: 통나무
+    displayName: "\uD1B5\uB098\uBB34"
     weight: 1
     attack: 10
     durability: 10
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_SHRUB
-    displayName: 관목
+    displayName: "\uAD00\uBAA9"
     weight: 1
     attack: 5
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_CLUB
-    displayName: 곤봉
+    displayName: "\uACE4\uBD09"
     weight: 1
     attack: 20
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_SPIKEDCLUB
-    displayName: 가시박힌 곤봉
+    displayName: "\uAC00\uC2DC\uBC15\uD78C \uACE4\uBD09"
     weight: 1
     attack: 20
     durability: 20
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_BRANCH
-    displayName: 나뭇가지
+    displayName: "\uB098\uBB47\uAC00\uC9C0"
     weight: 1
     attack: 5
     durability: 5
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_HOLYRADISH
-    displayName: 성스러운 순무
+    displayName: "\uC131\uC2A4\uB7EC\uC6B4 \uC21C\uBB34"
     weight: 1
     attack: 22
     durability: 22
