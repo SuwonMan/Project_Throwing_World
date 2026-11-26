@@ -1,12 +1,12 @@
 # 런·전투 구조와 상점·이벤트·보상 연결 지침
 
-Unity에서 전체 흐름을 확인할 때는 `Assets/Scenes/Tests/RunTest.unity`의 **Run Start** 또는 **Resume Run**을 사용한다. 같은 화면의 **Battle Test Start**는 별도 체크포인트 없이 전투만 반복하는 검증 경로다.
+빌드는 `Assets/Scenes/RunBuild/BuildRun.unity`에서 시작한다. Unity에서 테스트 모드로 전체 흐름을 확인할 때는 `Assets/Scenes/Tests/RunTest.unity`를 열고 **Run Start** 또는 **Resume Run**을 사용한다. 같은 화면의 **Battle Test Start**는 별도 체크포인트 없이 전투만 반복하는 검증 경로다.
 
-**Run Start**에서 시작한 뒤 상점 또는 이벤트 노드로 진입하면 `RunShopTest`와 `RunEventTest`에서 **Stat growth test**를 사용할 수 있다. 패널은 현재 단계, 현재 HP, 각 레벨과 상한, 실제 능력치 및 마지막 요청 결과를 보여 준다. 최소·최대 레벨과 저장 대기 상태에서는 해당 버튼이 비활성화된다. 변경 결과는 저장 성공 후 반영되고 골드는 유지된다.
+두 런은 같은 전투·상점 규칙을 사용한다. 테스트 모드 전투에는 **몬스터 즉시 처치**가 표시되며 승리 후 일반 보상 흐름을 따른다. 상점의 **테스트 골드**에서는 보유 골드를 0부터 `GoldCatalog.MaxGold`까지의 정수로 설정할 수 있다. 테스트 모드의 이벤트에는 기존 능력치 검증 패널이 표시된다.
 
-실제 상점·이벤트 UI는 `Assets/Scenes/RunShop.unity`와 `Assets/Scenes/RunEvent.unity`의 Canvas에 연결한다. 두 씬은 Build Settings에 등록돼 있다. RunTest의 `RunTestView`에서 **Use Test Content Scenes**를 끄거나, 새 런 진입점에서 `GameManager.ConfigureRun`의 기본값을 사용하면 이 씬으로 이동한다.
+빌드용 런은 `RunProgress`에 저장하며 기존 런을 이어갈 수 있다. 테스트 모드의 저장은 `RunProgressTest`에 둔다. `Tools > Throwing World > Configure Run Integration Scenes`에서 빌드용 씬을 생성하고 빌드 시작 씬을 등록할 수 있다.
 
-실제 상점·이벤트 씬은 활성화 시 진입 이벤트 구독을 확인한 뒤 노드 진입을 저장한다. 구독자가 없으면 신규 진입은 지도 저장을 유지하고, 이어하기는 콘텐츠 저장을 유지한다. 오류 패널에서 다시 시도하거나 각각 지도와 메인으로 돌아갈 수 있다.
+상점과 이벤트는 씬이 활성화된 뒤 노드 진입을 저장한다. 이벤트 구독자가 없으면 **다음** 버튼이 노드를 완료한다.
 
 독립 `Battle` 미리보기는 카탈로그의 초기 세 레벨과 최대 HP로 시작한다. `Assets/Scenes/Tests/BattleTest.unity`에서는 **HP level**, **Stamina level**, **Regen level**을 각각 선택할 수 있으며, 카탈로그 검증 오류는 전투 테스트 메뉴에 표시된다.
 
@@ -62,8 +62,8 @@ flowchart TD
     L -->|재개| Restore[저장된 단계로 이동]
     M --> E[노드 확정 · 좌표와 스크롤 위치, 티켓 저장]
     E -->|일반 / 보스| B[Battle]
-    E -->|상점| S[Shop · RunShop / RunShopTest]
-    E -->|이벤트| V[Event · RunEvent / RunEventTest]
+    E -->|상점| S[Shop · BuildRunShop / RunShop]
+    E -->|이벤트| V[Event · BuildRunEvent / RunEvent]
     B -->|승리와 생존 HP 저장| R[Reward · Battle 오버레이]
     B -->|패배와 HP 0 저장| O[Ended · RunIntermission]
     S -->|다음| C[현재 노드 완료 저장]
@@ -111,9 +111,9 @@ sequenceDiagram
 
 | 담당 | 현재 진입점 | 구현할 연결 |
 | --- | --- | --- |
-| 상점 | `RunShop` 진입 시 `ShopEntryRequested(ticket)`을 발행한다. `RunShopTest`에서는 구독자가 없을 때 임시 `다음`과 성장 패널을 연다. | 상점 UI에서 티켓과 `CurrentRun`으로 상품을 표시한다. 나가기는 `CompleteShop(ticket)`을 호출한다. |
-| 이벤트 | `RunEvent` 진입 시 `EventEntryRequested(ticket)`을 발행한다. `RunEventTest`에서는 구독자가 없을 때 임시 `다음`과 성장 패널을 연다. | 이벤트 UI에서 티켓과 `CurrentRun`으로 선택지를 표시한다. 완료는 `CompleteEvent(ticket)`을 호출한다. |
-| 보상 | `Battle`의 `Reward` 분기에서 골드 보상을 수령하거나 건너뛴다. 수령은 잔액과 수령 여부를 함께 저장하고, 화면을 마칠 때 노드를 완료한다. `RunRewardTest`는 독립 `다음` 버튼 검증 씬이다. | 장비 보상의 추첨, 선택, 교체를 기존 장착 슬롯 규칙과 연결한다. |
+| 상점 | 두 런의 상점은 `ShopEntryRequested(ticket)`을 발행한다. | `RunShopView`가 저장된 상품과 `CurrentRun` 잔액을 표시한다. 나가기는 `CompleteShop(ticket)`을 호출한다. |
+| 이벤트 | 두 런의 이벤트는 `EventEntryRequested(ticket)`을 발행한다. | 이벤트 UI에서 티켓과 `CurrentRun`으로 선택지를 표시한다. 완료는 `CompleteEvent(ticket)`을 호출한다. |
+| 보상 | 전투 씬의 `Reward` 분기에서 골드 보상을 수령하거나 건너뛴다. 수령은 잔액과 수령 여부를 함께 저장하고, 화면을 마칠 때 노드를 완료한다. | 장비 보상의 추첨, 선택, 교체를 기존 장착 슬롯 규칙과 연결한다. |
 
 ### 공통으로 먼저 합의할 저장 계약
 
@@ -125,8 +125,9 @@ sequenceDiagram
 
 ### 상점 담당자
 
-- `RunShop`에서 `Awake` 또는 `OnEnable`에 `GameManager.ShopEntryRequested`를 구독하고 `OnDisable`에서 해제한다. 첫 진입 때 상품이 랜덤이면 상품·가격·재고를 티켓에 묶어 저장한 뒤 표시한다. 다시 열 때 저장된 목록을 복원한다. 정적 상품과 가격은 승인된 데이터가 마련되면 `CSV → Editor 변환 → ScriptableObject` 경로로 연결한다.
-- 구매 요청에서 잔액·가격·재고·장비 수용 여부를 확인한다. 성공 시 골드 차감과 재고 변화, 지급을 함께 저장하고 구매 화면을 갱신한다. 최대 체력 레벨을 구매하면 최대 체력이 실제로 증가한 만큼 현재 체력도 증가한다. 현재 체력 35, 최대 체력 50에서 최대 체력이 75가 되면 현재 체력은 60이 된다. 레벨 상한으로 최대 체력이 그대로면 현재 체력도 그대로다. 구매 없이 나가기와 구매 후 나가기 모두 `CompleteShop(ticket)`을 사용한다. [GameManager](../Assets/Scripts/Unity/GameManager.cs) · [RunProgress](../Assets/Scripts/Core/RunProgress.cs)
+- `RunShopView`는 `OnEnable`에 `ShopEntryRequested`를 구독하고 `OnDisable`에서 해제한다. 계층 진입 때 공용 확률표를 저장한다. 각 상점의 첫 진입 때 재고와 가격을 별도로 저장하며 이어하기에서 복원한다.
+- `Tools > Throwing World > Import Shop Tables`가 기본 드랍 CSV, `ShopPoolEntry.csv`, `ShopSkillAlias.csv`, `shop_default_price.csv`를 읽어 `ShopCatalog.asset`을 갱신한다. 빈 기본 드랍 풀은 `ShopPoolEntry.csv`의 후보를 사용한다. 판매를 중단한 임시 무기는 후보 행에서 제거하고 `ShopSkillAlias.csv`의 ID를 보존해야 이미 장착한 저장에서도 해석된다. [ShopCatalogImporter](../Assets/Scripts/Editor/ShopCatalogImporter.cs)
+- 무기는 장착 확정 시 골드 차감, 장비 교체, 품절을 한 번에 저장한다. 능력치는 골드 차감, 레벨 증가, 구매 한도 소진을 함께 저장한다. 최대 HP 구매 시 `35/50`은 `60/75`가 된다. 구매 후에도 `Shop` 단계가 유지되며 나가기에서 노드를 완료한다. [GameManager](../Assets/Scripts/Unity/GameManager.cs) · [RunProgress.Shop](../Assets/Scripts/Core/RunProgress.Shop.cs)
 
 ### 이벤트 담당자
 
@@ -153,4 +154,4 @@ sequenceDiagram
 | 보상 수령·스킵과 종료 | 일반 노드는 맵으로, 1·2층 보스는 다음 층 확인으로, 3층 보스는 성공 화면으로 연결된다. 패배 시 보상 화면을 열지 않는다. |
 | 저장 실패와 씬 로드 실패 | 저장 실패 시 다음 화면으로 넘어가지 않으며 같은 후보를 재시도한다. 저장 성공 후 씬만 실패하면 지급을 다시 하지 않고 화면만 다시 연다. |
 
-기존 테스트의 기준은 [RunProgressTests](../Assets/Tests/EditMode/RunProgressTests.cs)와 [RunIntegrationPlayTests](../Assets/Tests/PlayMode/RunIntegrationPlayTests.cs)에 있다. 현재 통합 테스트는 노드 진입·재개·완료, HP 인계, 골드 수령, 실패 복구, 층 전환을 다룬다. 상점 거래와 장비 보상은 각 기능 연결 후 검증할 항목이다.
+현재 통합 테스트는 노드 진입·재개·완료, HP 인계, 골드 수령, 실패 복구, 층 전환, 상점 구매 및 다음 전투의 조합 수치를 다룬다. [RunProgressTests](../Assets/Tests/EditMode/RunProgressTests.cs) · [RunIntegrationPlayTests](../Assets/Tests/PlayMode/RunIntegrationPlayTests.cs)

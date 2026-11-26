@@ -21,7 +21,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Button abandonRun;
         [SerializeField] private RunPrototypePanel prototypePanel;
         [SerializeField, Range(3, 5)] private int subSlots = ThrowingWorld.Core.RunSkillData.DefaultSubSlots;
-        [SerializeField] private bool useTestContentScenes = true;
+        [SerializeField] private RunMode mode = RunMode.Test;
         private Func<StageSaveData> prepareMap;
         private Func<StageSaveData, StageStartSelection> restoreMap;
         private GameManager manager;
@@ -38,8 +38,13 @@ namespace ThrowingWorld.Unity
             manager = GameManager.Instance;
             if (manager == null) manager = new GameObject("GameManager").AddComponent<GameManager>();
             if (goldCatalog == null) goldCatalog = GoldCatalog.Load();
-            startRun.onClick.AddListener(StartRun);
-            enterBattle.onClick.AddListener(EnterBattle);
+            startRun.gameObject.SetActive(mode == RunMode.Test);
+            enterBattle.gameObject.SetActive(mode == RunMode.Test);
+            if (mode == RunMode.Test)
+            {
+                startRun.onClick.AddListener(StartRun);
+                enterBattle.onClick.AddListener(EnterBattle);
+            }
             if (fullStart != null)
             {
                 fullStartLabel = fullStart.GetComponentInChildren<Text>();
@@ -47,7 +52,7 @@ namespace ThrowingWorld.Unity
                 resumeRun.onClick.AddListener(() => { manager.ResumeFullRun(); Refresh(); });
                 abandonRun.onClick.AddListener(manager.AskToAbandon);
                 manager.LobbyChanged += Refresh;
-                manager.ConfigureRun(catalog, goldCatalog, prepareMap, restoreMap, prototypePanel, useTestContentScenes);
+                manager.ConfigureRun(catalog, goldCatalog, prepareMap, restoreMap, prototypePanel, mode);
             }
             Refresh();
         }
@@ -92,7 +97,8 @@ namespace ThrowingWorld.Unity
             var run = manager.CurrentRun;
             if (run == null)
             {
-                text.Append("Run Start에서 전체 런을 시작하세요.\nBattle Test Start는 독립 전투 반복 검증입니다.");
+                text.Append("Run Start에서 전체 런을 시작하세요.");
+                if (mode == RunMode.Test) text.Append("\nBattle Test Start는 독립 전투 반복 검증입니다.");
                 status.text = text.ToString();
                 return;
             }

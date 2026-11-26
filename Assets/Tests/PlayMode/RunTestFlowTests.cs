@@ -39,7 +39,7 @@ public class RunTestFlowTests
     [UnityTest]
     public IEnumerator ButtonsCarryDamageThroughVictoryDefeatAndRestart()
     {
-        yield return SceneManager.LoadSceneAsync(GameManager.Lobby);
+        yield return RunScenes.LoadAsync(GameManager.Lobby);
         yield return null;
         Assert.IsFalse(ButtonNamed("Enter Battle").IsInteractable());
         Click(ButtonNamed("Battle Test Start"));

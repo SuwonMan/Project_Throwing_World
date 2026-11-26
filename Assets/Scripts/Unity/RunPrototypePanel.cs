@@ -88,6 +88,10 @@ namespace ThrowingWorld.Unity
             return null;
         }
 
-        public void OpenRunTest() => SceneManager.LoadSceneAsync(GameManager.Lobby);
+        public void OpenRunTest()
+        {
+            if (GameManager.Instance is { } manager) manager.OpenConfiguredLobby();
+            else RunScenes.LoadAsync(gameObject.scene.name == RunScenes.Test.Main ? RunScenes.Test.Lobby : RunScenes.Build.Lobby);
+        }
     }
 }

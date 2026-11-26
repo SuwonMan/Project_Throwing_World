@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using ThrowingWorld.Core;
 using ThrowingWorld.StageMap;
@@ -769,6 +770,244 @@ public sealed class RunProgressTests
         });
     }
 
+    [Test]
+    public void ShopGrowthChargesAnExactBalanceInOneCheckpointAndIncreasesCurrentHp()
+    {
+        int writes = 0;
+        var progress = CreateProgress(_ => writes++, shop: MakeShop());
+        Start(progress, destination: StageContent.Shop, initialGold: 100);
+        Assert.That(progress.Enter(progress.Current.StageId, 1, 1), Is.True);
+        Assert.That(progress.ApplyBattleResult(new BattleResult(progress.Current.Content, true, 35)), Is.True);
+        Assert.That(progress.Complete(RunPhase.Reward, progress.Current.Content), Is.True);
+        Assert.That(progress.Enter(progress.Current.StageId, 2, 1), Is.True);
+        var ticket = progress.Current.Content;
+        int before = writes;
+
+        Assert.That(progress.BuyShopStat(ticket, CharacterStat.MaxHp, 99).Status, Is.Not.EqualTo(StatLevelChangeStatus.Applied));
+        Assert.That(progress.BuyShopStat(ticket, CharacterStat.MaxHp, 100).Status, Is.EqualTo(StatLevelChangeStatus.Applied));
+        Assert.That(writes, Is.EqualTo(before + 1));
+        Assert.That((progress.Current.Gold, progress.Current.Character.CurrentHp, progress.Current.Character.MaxHp),
+            Is.EqualTo((0, 60f, 75f)));
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Shop));
+        Assert.That(progress.GetShopStock(ticket).purchasedStat, Is.EqualTo(CharacterStat.MaxHp));
+        Assert.That(progress.BuyShopStat(ticket, CharacterStat.StaminaRegen, 100).Status,
+            Is.Not.EqualTo(StatLevelChangeStatus.Applied));
+        Assert.That(writes, Is.EqualTo(before + 1));
+    }
+
+    [Test]
+    public void ShopGrowthRejectsCappedStatWithoutConsumingThePurchase()
+    {
+        var progress = CreateProgress(_ => { }, shop: MakeShop());
+        var cap = catalog.GetMaxCharacterStatLevels();
+        EnterGrowthContent(progress, cap, StageContent.Shop, 35, initialGold: 100);
+        var ticket = progress.Current.Content;
+        Assert.That(progress.BuyShopStat(ticket, CharacterStat.MaxHp, 100).Status, Is.EqualTo(StatLevelChangeStatus.AtMaximum));
+        Assert.That(progress.GetShopStock(ticket).statPurchased, Is.False);
+        Assert.That(progress.Saved.gold, Is.EqualTo(100));
+    }
+
+    [TestCase(10, 50, 1.5f, 60, 90, 62)]
+    [TestCase(20, 100, 1.5f, 120, 180, 122)]
+    [TestCase(30, 200, 2f, 340, 460, 342)]
+    public void ShopPricesIncludeBothEndpointsAndRoundHalvesUp(int variance, int amount, float multiplier,
+        int min, int max, int oneAboveMin)
+    {
+        var price = new ShopPrice { amount = amount, variance = variance };
+        Assert.That(price.Roll(multiplier, new EdgeRandom(0)), Is.EqualTo(min));
+        Assert.That(price.Roll(multiplier, new EdgeRandom(2 * variance)), Is.EqualTo(max));
+        Assert.That(price.Roll(multiplier, new EdgeRandom(1)), Is.EqualTo(oneAboveMin));
+    }
+
+    [Test]
+    public void RestoringAShopWithNoTablesCreatesOneTableAndStockAndReusesTheFailedCandidate()
+    {
+        var old = CreateProgress(_ => { });
+        EnterGrowthContent(old, StartingLevels, StageContent.Shop, 35);
+        bool fail = true;
+        RunCheckpoint attempted = null;
+        var progress = CreateProgress(candidate =>
+        {
+            attempted = candidate;
+            if (fail) throw new IOException("Injected write error");
+        }, shop: MakeShop());
+        progress.Restore(old.Saved);
+        Assert.That(progress.NeedsShopPreparation, Is.True);
+        Assert.Throws<IOException>(() => progress.PrepareRestoredShop());
+        var candidate = attempted;
+        Assert.That(progress.Saved, Is.SameAs(old.Saved));
+        Assert.That(progress.PrepareRestoredShop(), Is.False);
+        fail = false;
+        Assert.That(progress.Retry(), Is.True);
+        Assert.That(progress.Saved, Is.SameAs(candidate));
+        Assert.That(progress.NeedsShopPreparation, Is.False);
+        Assert.That(progress.Saved.shopFloors, Has.Count.EqualTo(1));
+        Assert.That(progress.GetShopStock(progress.Current.Content).weapons.Select(weapon => weapon.skillId).Distinct().Count(),
+            Is.EqualTo(3));
+    }
+
+    [Test]
+    public void ShopInstancesAreInvisibleToBattleRollAndHistoryUntilTheSameIdIsEarnedInBattle()
+    {
+        bool fail = false;
+        RunCheckpoint attempted = null;
+        var progress = CreateProgress(candidate =>
+        {
+            attempted = candidate;
+            if (fail) throw new IOException("Injected write error");
+        }, shop: MakeShop());
+        Start(progress, destination: StageContent.Shop, initialGold: 100);
+        var legacy = UnityEngine.JsonUtility.FromJson<RunCheckpoint>(UnityEngine.JsonUtility.ToJson(progress.Saved));
+        legacy.slots[0].source = SkillAcquisition.Legacy;
+        legacy.slots[1].skillId = "SECOND";
+        progress.Restore(legacy);
+        Assert.That(progress.Enter(progress.Current.StageId, 1, 1), Is.True);
+        Assert.That(progress.ApplyBattleResult(new BattleResult(progress.Current.Content, true, 35)), Is.True);
+        Assert.That(progress.Complete(RunPhase.Reward, progress.Current.Content), Is.True);
+        Assert.That(progress.Enter(progress.Current.StageId, 2, 1), Is.True);
+        var before = progress.Saved;
+        var ticket = before.Ticket;
+        var offer = progress.GetShopStock(ticket).weapons.First();
+        Assert.That(progress.BuyShopWeapon(ticket, offer.skillId, offer.price + 1, 0), Is.False);
+        Assert.That(progress.BuyShopWeapon(ticket, offer.skillId, offer.price, 29), Is.False);
+        fail = true;
+        Assert.Throws<IOException>(() => progress.BuyShopWeapon(ticket, offer.skillId, offer.price, 0));
+        var failed = attempted;
+        Assert.That(progress.Saved, Is.SameAs(before));
+        Assert.That(progress.GetShopStock(ticket).weapons.First().sold, Is.False);
+        Assert.That(progress.BuyShopWeapon(ticket, offer.skillId, offer.price, 0), Is.False);
+        fail = false;
+        Assert.That(progress.Retry(), Is.True);
+        Assert.That(progress.Saved, Is.SameAs(failed));
+        Assert.That(progress.GetShopStock(ticket).weapons.First().sold, Is.True);
+        Assert.That(progress.BuyShopWeapon(ticket, offer.skillId, offer.price, 1), Is.False);
+        Assert.That(progress.Saved.acquiredRewards, Is.EqualTo(new[] { "A" }));
+
+        var subOffer = progress.GetShopStock(ticket).weapons[1];
+        int subSlot = RunSkillData.SubIndex(0, 0);
+        Assert.That(progress.BuyShopWeapon(ticket, subOffer.skillId, subOffer.price, subSlot), Is.True);
+        var after = progress.Saved.RewardSnapshot();
+        var rewardBefore = RollAll(before.RewardSnapshot());
+        var rewardAfter = RollAll(after);
+        Assert.That(rewardAfter.groups[0].choices, Is.EqualTo(rewardBefore.groups[0].choices));
+        Assert.That(rewardAfter.groups[0].choices, Does.Contain(offer.skillId));
+        Assert.That(rewardAfter.groups[0].choices, Does.Not.Contain("A"));
+
+        after.pending = rewardAfter;
+        NodeRewardRules.Select(after, offer.skillId, 1);
+        NodeRewardRules.Complete(after);
+        Assert.That(after.acquired, Does.Contain(offer.skillId));
+        Assert.That(after.acquired, Does.Not.Contain(subOffer.skillId));
+
+        NodeReward RollAll(RewardRun run) => NodeRewardRules.Roll(run, "next-battle",
+            new GoldRule { id = "B", floor = 1, sequenceType = "battle_normal" }, run.hp,
+            new[] { new WeaponRule { floor = 1, nodeType = 1, pool = "P", choices = 8 } },
+            new[] { "A", "SECOND", "W1", "W2", "W3", "W4", "W5" }
+                .Select(id => new WeaponCandidate { pool = "P", skill = id, weight = 1 }), new Random(123));
+    }
+
+    [Test]
+    public void CatalogKeepsShopAliasesOutOfBattleDropsAndCopiesCarrotResources()
+    {
+        var reward = RewardCatalog.Load();
+        var shop = ShopCatalog.Load();
+        var progress = CreateProgress(_ => { }, shop: shop.CreateRules(GoldCatalog.Load(), new Random(1)));
+        Start(progress, destination: StageContent.Shop);
+        var floor = progress.Saved.shopFloors.Single();
+        Assert.That(floor.table.Select(row => row.skillId), Is.EquivalentTo(reward.entries
+            .Where(row => row.pool == "POOL_F1_BASE" && !row.needsUnlock).Select(row => row.skill)));
+        Assert.That(floor.table.Sum(row => row.weight), Is.EqualTo(80).Within(1e-9));
+        Assert.That(reward.entries.Any(row => row.skill.StartsWith("SK_SHOP_TMP_", StringComparison.Ordinal)), Is.False);
+
+        const string aliasId = "SK_SHOP_TMP_F2_01";
+        var catalog = reward.startingLoadout.Catalog;
+        Assert.That(catalog.TryGetSkill(aliasId, out var alias), Is.True);
+        Assert.That(catalog.TryGetSkill("SK_CARROT", out var carrot), Is.True);
+        Assert.That(alias.DisplayName, Is.EqualTo("tmp_2층 기본 드랍_1"));
+        Assert.That((alias.AttackPower, alias.InitialDurability, alias.LaneId, alias.MaxCooldownSec, alias.StaminaCost, alias.ProjectileId),
+            Is.EqualTo((carrot.AttackPower, carrot.InitialDurability, carrot.LaneId, carrot.MaxCooldownSec, carrot.StaminaCost, carrot.ProjectileId)));
+        Assert.That(reward.skillArt.TryGetResource(aliasId, out var aliasArt), Is.True);
+        Assert.That(reward.skillArt.TryGetResource("SK_CARROT", out var carrotArt), Is.True);
+        Assert.That((aliasArt.ProjectileSprite, aliasArt.SkillCastSoundId, aliasArt.SkillCastEffectId),
+            Is.EqualTo((carrotArt.ProjectileSprite, carrotArt.SkillCastSoundId, carrotArt.SkillCastEffectId)));
+    }
+
+    [Test]
+    public void ShopUnlocksAreSnapshottedAtStartAndTwoNodesShareOnlyTheFloorTable()
+    {
+        var graph = new Dictionary<(int row, int col), HashSet<(int row, int col)>>
+        {
+            [(1, 1)] = new() { (2, 1) },
+            [(1, 2)] = new() { (2, 1) },
+            [(2, 1)] = new()
+        };
+        var stage = new StageSaveData { stageId = Guid.NewGuid().ToString("N") };
+        foreach (var point in graph.Keys)
+            stage.content.Add(new StageSavedContent { row = point.row, col = point.col, type = StageContent.Shop });
+        var candidates = new[]
+        {
+            new ShopCandidate { floor = 1, skillId = "UNLOCKED", rarity = ShopRarity.Rare, needsUnlock = true },
+            new ShopCandidate { floor = 1, skillId = "LOCKED", rarity = ShopRarity.Legendary, needsUnlock = true },
+            new ShopCandidate { floor = 1, skillId = "SK_RUSTYDAGGER", rarity = ShopRarity.Normal }
+        };
+        var prices = Enumerable.Repeat(new ShopPrice { amount = 10 }, 3).ToArray();
+        var rules = new ShopRules(candidates, prices, prices, _ => 1, new Random(17));
+        var progress = new RunProgress(_ => { }, snapshot => StageStartSelection.Restore(graph, snapshot),
+            _ => 0, catalog.GetMaxCharacterStatLevels, LoadCharacter, MaxGold, FixtureBattleGold, rules);
+        var unlocks = new List<string> { "UNLOCKED" };
+        var (theme, regions) = RunStageRules.ChooseTheme(_ => 0);
+        Assert.That(progress.Start("pc_hero", StartingLevels, 100, new[] { "SK_RUSTYDAGGER" },
+            () => stage, theme, regions, unlockedSkills: unlocks), Is.True);
+        unlocks.Add("LOCKED");
+        Assert.That(progress.Saved.initialUnlocks, Is.EqualTo(new[] { "UNLOCKED" }));
+        var table = progress.Saved.shopFloors.Single();
+        Assert.That(table.table.Select(row => (row.skillId, row.weight)), Is.EqualTo(new[] { ("UNLOCKED", 15d) }));
+
+        Assert.That(progress.Enter(stage.stageId, 1, 1), Is.True);
+        var first = progress.Current.Content;
+        var offer = progress.GetShopStock(first).weapons.Single();
+        Assert.That(progress.BuyShopWeapon(first, offer.skillId, offer.price, RunSkillData.SubIndex(0, 0)), Is.False);
+        Assert.That(progress.BuyShopWeapon(first, offer.skillId, offer.price, 0), Is.True);
+        Assert.That(progress.Complete(RunPhase.Shop, first), Is.True);
+        Assert.That(progress.Enter(stage.stageId, 2, 1), Is.True);
+        var second = progress.Current.Content;
+        Assert.That(progress.GetShopStock(second).weapons.Single().skillId, Is.EqualTo(offer.skillId));
+        Assert.That(progress.GetShopStock(second).weapons.Single().sold, Is.False);
+        Assert.That(progress.Saved.shops.Single(stock => stock.nodeId == first.NodeId).weapons.Single().sold, Is.True);
+        Assert.That(progress.Saved.shopFloors.Single(), Is.SameAs(table));
+    }
+
+    [Test]
+    public void ShopWithNoWeaponCandidatesStillSellsStats()
+    {
+        var prices = Enumerable.Repeat(new ShopPrice { amount = 100 }, 3).ToArray();
+        var rules = new ShopRules(Array.Empty<ShopCandidate>(), prices, prices, _ => 1, new Random(17));
+        var progress = CreateProgress(_ => { }, shop: rules);
+        EnterGrowthContent(progress, StartingLevels, StageContent.Shop, 35, initialGold: 100);
+        var ticket = progress.Current.Content;
+        Assert.That(progress.GetShopStock(ticket).weapons, Is.Empty);
+        Assert.That(progress.BuyShopStat(ticket, CharacterStat.StaminaRegen, 100).Status,
+            Is.EqualTo(StatLevelChangeStatus.Applied));
+        Assert.That(progress.Saved.gold, Is.Zero);
+    }
+
+    private sealed class EdgeRandom : Random
+    {
+        private readonly int offset;
+        public EdgeRandom(int offset) => this.offset = offset;
+        public override int Next(int minValue, int maxValue) => Math.Min(minValue + offset, maxValue - 1);
+    }
+
+    private static ShopRules MakeShop()
+    {
+        var rows = Enumerable.Range(1, 5).Select(index => new ShopCandidate
+        {
+            floor = 1, skillId = $"W{index}", rarity = (ShopRarity)Math.Max(1, index - 2)
+        }).ToArray();
+        return new ShopRules(rows, new[] { 10, 20, 30 }.Select(value => new ShopPrice { amount = value }).ToArray(),
+            Enumerable.Repeat(new ShopPrice { amount = 100 }, 3).ToArray(), _ => 1, new Random(123));
+    }
+
     [Serializable]
     private sealed class LegacyCheckpoint
     {
@@ -799,9 +1038,10 @@ public sealed class RunProgressTests
     private static (float hp, float maxHp, float maxStamina, float regen) Stats(RunData run) =>
         (run.Character.CurrentHp, run.Character.MaxHp, run.Character.MaxStamina, run.Character.StaminaRegenPerSec);
 
-    private static void EnterGrowthContent(RunProgress progress, CharacterStatLevels levels, StageContent content, float hp)
+    private static void EnterGrowthContent(RunProgress progress, CharacterStatLevels levels, StageContent content, float hp,
+        int initialGold = InitialGold)
     {
-        Start(progress, levels, content);
+        Start(progress, levels, content, initialGold);
         var stage = progress.Current.StageId;
         Assert.That(progress.Enter(stage, 1, 1), Is.True);
         var battle = progress.BattleStart();
@@ -814,9 +1054,9 @@ public sealed class RunProgressTests
 
     private RunProgress CreateProgress(Action<RunCheckpoint> write, Func<int, int> next = null,
         Func<string, CharacterStatLevels, CharacterData> load = null,
-        Func<int, StageContent, (string RuleId, int Amount)> roll = null) =>
+        Func<int, StageContent, (string RuleId, int Amount)> roll = null, ShopRules shop = null) =>
         new(write, RestoreStage, next ?? (_ => 0), catalog.GetMaxCharacterStatLevels, load ?? LoadCharacter,
-            MaxGold, roll ?? FixtureBattleGold);
+            MaxGold, roll ?? FixtureBattleGold, shop);
 
     private static (string RuleId, int Amount) FixtureBattleGold(int floor, StageContent node) =>
         ($"fixture-{floor}-{node}", BattleRewardAmount);

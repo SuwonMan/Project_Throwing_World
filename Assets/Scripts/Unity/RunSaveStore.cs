@@ -24,16 +24,18 @@ namespace ThrowingWorld.Unity
         private readonly Func<CharacterStatLevels> statCaps;
 
         public RunSaveStore(Func<StageSaveData, StageStartSelection> restoreStage,
-            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold, Func<CharacterStatLevels> statCaps = null)
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold,
+            Func<CharacterStatLevels> statCaps = null, RunMode mode = RunMode.Build)
         {
             if (maxGold < 0) throw new ArgumentOutOfRangeException(nameof(maxGold));
             this.maxGold = maxGold;
             this.statCaps = statCaps;
             this.restoreStage = restoreStage;
             this.loadCharacter = loadCharacter;
-            directory = Path.Combine(Application.persistentDataPath, "RunProgress");
+            directory = Path.Combine(Application.persistentDataPath, mode == RunMode.Test ? "RunProgressTest" : "RunProgress");
 #if UNITY_EDITOR
-            if (!string.IsNullOrEmpty(TestDirectoryOverride)) directory = TestDirectoryOverride;
+            if (!string.IsNullOrEmpty(TestDirectoryOverride))
+                directory = mode == RunMode.Test ? Path.Combine(TestDirectoryOverride, "Test") : TestDirectoryOverride;
 #endif
         }
 

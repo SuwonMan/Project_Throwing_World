@@ -36,6 +36,9 @@ namespace ThrowingWorld.Core
         public int SubSlotCount => rewardSubSlots == 0 ? RunSkillData.DefaultSubSlots : rewardSubSlots;
         public List<RunSavedSub> subs = new();
         public List<string> acquiredRewards = new();
+        public List<string> initialUnlocks = new();
+        public List<ShopFloor> shopFloors = new();
+        public List<ShopStock> shops = new();
         public NodeReward pendingReward;
 
         // 저장에서 읽은 장비의 ID만 교체합니다. 슬롯의 인스턴스 번호와 강화 수치는 그대로 사용합니다.
@@ -45,6 +48,7 @@ namespace ThrowingWorld.Core
             if (subs != null)
                 foreach (var sub in subs) sub.skillId = RunSkillData.CurrentSkillId(sub.skillId);
             RunSkillData.MigrateIds(acquiredRewards);
+            RunSkillData.MigrateIds(initialUnlocks);
             RewardRun.MigratePending(pendingReward);
         }
 
@@ -54,11 +58,12 @@ namespace ThrowingWorld.Core
                 session = runId, gold = gold, hp = hp, capacity = RunSkillData.StorageSlots,
                 mainSlots = slots.Count, subSlots = SubSlotCount,
                 acquired = new List<string>(acquiredRewards ?? new List<string>()),
+                initialUnlocks = new List<string>(initialUnlocks ?? new List<string>()),
                 pending = string.IsNullOrEmpty(pendingReward?.node) ? null : pendingReward.Copy()
             };
-            for (int i = 0; i < slots.Count; i++) run.Equip(i, slots[i].skillId);
+            for (int i = 0; i < slots.Count; i++) run.Equip(i, slots[i].skillId, slots[i].source);
             if (subs != null)
-                foreach (var sub in subs) run.Equip(sub.index, sub.skillId);
+                foreach (var sub in subs) run.Equip(sub.index, sub.skillId, sub.source);
             return run;
         }
         // Earlier v2 saves omit these fields. A pending Reward with no rule is prepared on resume.
@@ -95,12 +100,15 @@ namespace ThrowingWorld.Core
         }
     }
 
+    public enum SkillAcquisition { Legacy, Starting, BattleReward, Shop }
+
     [Serializable]
     public sealed class RunSavedSub
     {
         public int index;
         public int instanceId;
         public string skillId;
+        public SkillAcquisition source;
     }
 
     [Serializable]
@@ -110,5 +118,6 @@ namespace ThrowingWorld.Core
         public int instanceId;
         public int enhancementLevel;
         public string combinationId;
+        public SkillAcquisition source;
     }
 }

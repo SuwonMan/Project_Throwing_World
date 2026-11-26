@@ -57,6 +57,13 @@ namespace ThrowingWorld.Unity
                     }
                 }
             }
+                var alias = ShopCatalog.Load()?.FindAlias(skillId);
+                if (alias != null && TryGetResource(alias.sourceSkillId, out var source))
+                {
+                    entry = new SkillResourceEntry(alias.skillId, source.ProjectileSpriteId, source.SkillCastSoundId,
+                        source.SkillCastEffectId, source.SkillUnlockDescription, source.SkillDescription, source.ProjectileSprite);
+                    return true;
+                }
 
             entry = null;
             return false;

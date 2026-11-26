@@ -87,6 +87,16 @@ namespace ThrowingWorld.Unity
 
         public SkillUseResult TryUseCharacterSkill(int slotId) => TryUseSkill(false, slotId, Time.frameCount);
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal void DefeatMonsterForTest()
+        {
+            var target = Monster;
+            if (entry == null || resolved || target == null || target.State.CurrentHp <= 0f) return;
+            target.State.SetCurrentHp(0f);
+            if (Initializer.Manager == this) Events.PublishDeath(target.UnitId);
+        }
+#endif
+
         private SkillUseResult TryUseSkill(bool enemy, int slotId, int step)
         {
             var owner = enemy ? Monster : Character;

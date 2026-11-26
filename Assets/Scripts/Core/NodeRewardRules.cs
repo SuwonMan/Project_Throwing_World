@@ -82,8 +82,23 @@ namespace ThrowingWorld.Core
         public List<string> acquired = new List<string>();
         // 런 시작 때 해금한 무기 목록입니다. 이번 런에서 새로 해금된 무기는 다음 런부터 후보가 됩니다.
         public List<string> initialUnlocks = new List<string>();
+        public List<int> shopEquipmentSlots = new List<int>();
         public List<string> completed = new List<string>();
         public NodeReward pending;
+
+        internal void Equip(int slot, string id, SkillAcquisition source)
+        {
+            base.Equip(slot, id);
+            if (source == SkillAcquisition.Shop) shopEquipmentSlots.Add(slot);
+            else shopEquipmentSlots?.Remove(slot);
+        }
+
+        internal IEnumerable<string> RewardEquipment()
+        {
+            for (int i = 0; i < weapons.Count; i++)
+                if (shopEquipmentSlots?.Contains(i) != true && !string.IsNullOrEmpty(weapons[i]))
+                    yield return weapons[i];
+        }
 
         public bool MigrateRetiredSkills()
         {
@@ -135,7 +150,7 @@ namespace ThrowingWorld.Core
             // 현재 층과 노드 종류에 맞는 규칙만 보상 순서대로 실행합니다. 3층 보스에는 무기 규칙이 없어 골드 계산만 거칩니다.
             // 예전 저장 파일은 장착 무기의 획득 기록이 비어 있을 수 있어 두 목록을 함께 확인합니다.
             var owned = new HashSet<string>(run.acquired);
-            owned.UnionWith(run.weapons);
+            owned.UnionWith(run.RewardEquipment());
             foreach (var rule in rules.Where(r => r.floor == gold.floor && r.nodeType == gold.WeaponNodeType).OrderBy(r => r.order))
             {
                 var pool = entries.Where(e => e.pool == rule.pool && !RunSkillData.IsStartingWeapon(e.skill)
@@ -216,15 +231,15 @@ namespace ThrowingWorld.Core
             if (reward.nextGroup != reward.groups.Count) throw new InvalidOperationException("Select all rewards.");
             TakeGold(run, maxGold);
             // 교체로 슬롯에서 사라진 무기도 다음 전투의 일반 추첨에서 계속 제외합니다.
-            foreach (var equipped in run.weapons)
-                if (!string.IsNullOrEmpty(equipped) && !run.acquired.Contains(equipped)) run.acquired.Add(equipped);
+            foreach (var equipped in run.RewardEquipment())
+                if (!run.acquired.Contains(equipped)) run.acquired.Add(equipped);
             foreach (var group in reward.groups)
             {
                 if (group.replaceSlot < 0) run.weapons.Add(group.selected);
                 else
                 {
                     // 비어 있는 뒤쪽 칸을 직접 골랐다면 그 자리까지 빈 칸을 만든 뒤 장착합니다.
-                    run.Equip(group.replaceSlot, group.selected);
+                    run.Equip(group.replaceSlot, group.selected, SkillAcquisition.BattleReward);
                 }
                 // 대체 보상도 획득 이력에 남깁니다. 풀이 비었을 때의 직접 지급은 이 기록을 검사하지 않습니다.
                 if (!run.acquired.Contains(group.selected)) run.acquired.Add(group.selected);
