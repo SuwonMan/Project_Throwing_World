@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using ThrowingWorld.Unity;
 using UnityEditor;
 using UnityEngine;
@@ -13,13 +14,16 @@ namespace ThrowingWorld.Editor
         public const string MonsterCsvPath = "Assets/Data/Monster.csv";
 
         [MenuItem("Tools/Throwing World/Import Combatant CSV")]
-        public static void Import()
+        public static void Import() => ImportFiles(CharacterCsvPath, MonsterCsvPath, AssetPath,
+            GoldCsvReader.ReadFile(GoldDataImporter.CsvPath).MaxGold);
+
+        public static void ImportFiles(string characterCsvPath, string monsterCsvPath, string assetPath, int maxGold)
         {
             // Validate both source files completely before touching any existing asset.
-            var characters = CombatantCsvReader.ReadFile(CharacterCsvPath, false);
-            var monsters = CombatantCsvReader.ReadFile(MonsterCsvPath, true);
-            var existing = AssetDatabase.LoadMainAssetAtPath(AssetPath);
-            if (existing != null && !(existing is CombatantCatalog)) throw new InvalidOperationException("Unexpected asset type at " + AssetPath);
+            var characters = CombatantCsvReader.ReadFile(characterCsvPath, false, maxGold);
+            var monsters = CombatantCsvReader.ReadFile(monsterCsvPath, true);
+            var existing = AssetDatabase.LoadMainAssetAtPath(assetPath);
+            if (existing != null && !(existing is CombatantCatalog)) throw new InvalidOperationException("Unexpected asset type at " + assetPath);
             var catalog = existing as CombatantCatalog;
             if (catalog != null)
             {
@@ -29,15 +33,22 @@ namespace ThrowingWorld.Editor
                 EnsureNoRemovedLevels(catalog.CharacterLevels, characters.Levels);
                 EnsureNoRemovedLevels(catalog.MonsterLevels, monsters.Levels);
             }
-            foreach (var warning in characters.Warnings) Debug.LogWarning(warning);
-            foreach (var warning in monsters.Warnings) Debug.LogWarning(warning);
-            if (!AssetDatabase.IsValidFolder("Assets/Data/Generated")) AssetDatabase.CreateFolder("Assets/Data", "Generated");
+            foreach (var warning in characters.Warnings) Debug.LogWarning($"{characterCsvPath}: {warning}");
+            foreach (var warning in monsters.Warnings) Debug.LogWarning($"{monsterCsvPath}: {warning}");
             var isNew = catalog == null;
-            if (isNew) catalog = ScriptableObject.CreateInstance<CombatantCatalog>();
-            catalog.SetImportedData(characters.Definitions.ToArray(), characters.Levels.ToArray(), monsters.Definitions.ToArray(), monsters.Levels.ToArray());
-            if (isNew) AssetDatabase.CreateAsset(catalog, AssetPath);
+            if (isNew)
+            {
+                var folder = Path.GetDirectoryName(assetPath).Replace('\\', '/');
+                if (!AssetDatabase.IsValidFolder(folder))
+                    AssetDatabase.CreateFolder(Path.GetDirectoryName(folder).Replace('\\', '/'), Path.GetFileName(folder));
+                catalog = ScriptableObject.CreateInstance<CombatantCatalog>();
+            }
+
+            catalog.SetImportedData(characters.Definitions.ToArray(), characters.Levels.ToArray(),
+                characters.CharacterStatCaps, monsters.Definitions.ToArray(), monsters.Levels.ToArray());
+            if (isNew) AssetDatabase.CreateAsset(catalog, assetPath);
             else EditorUtility.SetDirty(catalog);
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(catalog);
             Debug.Log($"Combatant import complete: {characters.Definitions.Count} characters / {characters.Levels.Count} levels; {monsters.Definitions.Count} monsters / {monsters.Levels.Count} levels.");
         }
 
@@ -73,12 +84,20 @@ namespace ThrowingWorld.Editor
                 serialized.FindProperty("feedbackPrefab").objectReferenceValue =
                     AssetDatabase.LoadAssetAtPath<BattleFeedback>("Assets/Prefabs/BattleFeedback.prefab");
                 serialized.ApplyModifiedPropertiesWithoutUndo();
-                // Explicit test input, not a default for a new or continuing run.
-                initializer.Initialize("pc_hero", 1, 23, "mon_gob_001", 1);
-                if (initializer.Character.State.CurrentHp != 23 || initializer.Character.State.CurrentStamina != 100 ||
-                    initializer.Monster.State.CurrentHp != 50 || initializer.Monster.State.CurrentStamina != 50 || heroSlot.childCount != 1 || enemySlot.childCount != 1)
+                var levels = catalog.GetInitialCharacterStatLevels("pc_hero");
+                var hero = catalog.LoadCharacter("pc_hero", levels);
+                var monster = catalog.LoadMonster("mon_gob_001", 1);
+                var currentHp = hero.MaxHp / 2;
+                initializer.Initialize(hero.CharacterId, levels, currentHp, monster.MonsterId, 1);
+                if (initializer.Character.State.CurrentHp != currentHp || initializer.Character.State.MaxHp != hero.MaxHp ||
+                    initializer.Character.State.CurrentStamina != hero.MaxStamina ||
+                    initializer.Character.State.StaminaRegenPerSec != hero.StaminaRegenPerSec ||
+                    initializer.Monster.State.CurrentHp != monster.MaxHp ||
+                    initializer.Monster.State.CurrentStamina != monster.MaxStamina ||
+                    heroSlot.childCount != 1 || enemySlot.childCount != 1)
                     throw new InvalidOperationException("Combatant creation verification failed.");
-                Debug.Log("Combatant creation verified: character HP 23/50, stamina 100/100; monster HP 50/50, stamina 50/50. Temporary objects removed.");
+                Debug.Log($"Combatant creation verified: {hero.CharacterId} HP {currentHp}/{hero.MaxHp}, " +
+                    $"stamina {hero.MaxStamina}, regen {hero.StaminaRegenPerSec}/s; {monster.MonsterId} HP {monster.MaxHp}.");
                 initializer.DisposePartial();
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }

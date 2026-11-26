@@ -100,7 +100,7 @@ namespace ThrowingWorld.Editor
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             RewardCatalogImporter.Import();
-            var catalog = AssetDatabase.LoadAssetAtPath<RewardCatalog>("Assets/Data/RewardCatalog.asset");
+            var catalog = AssetDatabase.LoadAssetAtPath<RewardCatalog>("Assets/Resources/RewardCatalog.asset");
             ImportArtwork(catalog);
             RunTestSceneSetup.EnsureTestFolder();
             if (!File.Exists(Path))
@@ -119,7 +119,7 @@ namespace ThrowingWorld.Editor
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
                 root.AddComponent<RewardTestRoom>().catalog =
-                    AssetDatabase.LoadAssetAtPath<RewardCatalog>("Assets/Data/RewardCatalog.asset");
+                    AssetDatabase.LoadAssetAtPath<RewardCatalog>(RewardCatalogImporter.AssetPath);
                 if (!EditorSceneManager.SaveScene(scene, Path)) throw new IOException("테스트 씬을 저장하지 못했습니다.");
             }
             else

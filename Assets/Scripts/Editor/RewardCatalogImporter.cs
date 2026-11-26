@@ -12,6 +12,8 @@ namespace ThrowingWorld.Editor
     // 엑셀에서 만든 CSV 표를 Unity가 읽을 수 있는 보상 설정 파일로 바꾸는 에디터 도구입니다.
     public static class RewardCatalogImporter
     {
+        public const string AssetPath = "Assets/Resources/" + RewardCatalog.ResourceName + ".asset";
+        private const string PreviousAssetPath = "Assets/Data/RewardCatalog.asset";
         // 엑셀에서 저장한 한글 CSV(CP949)와 UTF-8을 같은 방식으로 읽습니다.
         private static string[][] Rows(string file) =>
             CsvFileReader.ReadRows(CsvFileReader.ReadText("Assets/Data/" + file + ".csv"))
@@ -84,9 +86,12 @@ namespace ThrowingWorld.Editor
                 || entries.Any(e => !pools.ContainsKey(e.pool) || !(e.weight > 0) || double.IsInfinity(e.weight))
                 || entries.GroupBy(e => (e.pool,e.skill)).Any(g => g.Count() > 1))
                 throw new FormatException("Invalid or duplicate reward table entry.");
-            const string path = "Assets/Data/RewardCatalog.asset";
-            var catalog = AssetDatabase.LoadAssetAtPath<RewardCatalog>(path);
-            // 처음에는 설정 파일을 만들고, 다음부터는 같은 파일의 내용만 갱신해 다른 곳에서 연결한 참조를 유지합니다.
+            for (int floor = 1; floor <= RunStageRules.FloorCount; floor++)
+                foreach (int type in new[] { 1, 3 })
+                    if (!gold.Any(g => g.floor == floor && g.WeaponNodeType == type && g.amount >= 0))
+                        throw new FormatException($"GoldDrop.csv: missing nonnegative battle gold rule for floor {floor}, node type {type}.");
+
+            var catalog = LoadOrMoveExistingCatalog();
             bool create = catalog == null;
             if (create) catalog = ScriptableObject.CreateInstance<RewardCatalog>();
             var loadout = create ? AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>("Assets/Data/Generated/SampleCharacterSkillLoadout.asset") : catalog.startingLoadout;
@@ -98,9 +103,27 @@ namespace ThrowingWorld.Editor
             catalog.gold = gold;
             catalog.weapons = rules;
             catalog.entries = entries;
-            if (create) AssetDatabase.CreateAsset(catalog, path);
-            EditorUtility.SetDirty(catalog);
-            AssetDatabase.SaveAssets();
+            if (create) AssetDatabase.CreateAsset(catalog, AssetPath);
+            else EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssetIfDirty(catalog);
+            Debug.Log($"Reward tables imported at {AssetPath}.");
+        }
+
+        private static RewardCatalog LoadOrMoveExistingCatalog()
+        {
+            var existing = AssetDatabase.LoadMainAssetAtPath(AssetPath);
+            var previous = AssetDatabase.LoadMainAssetAtPath(PreviousAssetPath);
+            if ((existing != null && existing is not RewardCatalog) ||
+                (previous != null && previous is not RewardCatalog) ||
+                (existing != null && previous != null))
+                throw new InvalidOperationException("Conflicting reward catalog assets. Existing assets preserved.");
+
+            if (previous == null) return (RewardCatalog)existing;
+
+            // Resources makes the same catalog available to the integrated run. Moving preserves its GUID.
+            var error = AssetDatabase.MoveAsset(PreviousAssetPath, AssetPath);
+            if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
+            return (RewardCatalog)previous;
         }
     }
 }

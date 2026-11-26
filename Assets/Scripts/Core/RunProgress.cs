@@ -12,30 +12,54 @@ namespace ThrowingWorld.Core
         private readonly Action<RunCheckpoint> write;
         private readonly Func<StageSaveData, StageStartSelection> restoreStage;
         private readonly Func<int, int> next;
+        private readonly Func<CharacterStatLevels> statCaps;
+        private readonly Func<string, CharacterStatLevels, CharacterData> loadCharacter;
+        private readonly int maxGold;
+        private readonly Func<int, StageContent, (string RuleId, int Amount)> rollBattleGold;
         private RunCheckpoint pendingWrite;
         private bool writing;
         public RunCheckpoint Saved { get; private set; }
         public RunData Current { get; private set; }
         public bool NeedsSave => pendingWrite != null;
+        public bool HasPendingGoldChange { get; private set; }
 
         public RunProgress(Action<RunCheckpoint> write, Func<StageSaveData, StageStartSelection> restoreStage,
-            Func<int, int> next)
+            Func<int, int> next, Func<CharacterStatLevels> statCaps,
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold,
+            Func<int, StageContent, (string RuleId, int Amount)> rollBattleGold)
         {
+            this.rollBattleGold = rollBattleGold ?? throw new ArgumentNullException(nameof(rollBattleGold));
+            if (maxGold < 0) throw new ArgumentOutOfRangeException(nameof(maxGold));
+            this.maxGold = maxGold;
             this.write = write;
             this.restoreStage = restoreStage;
             this.next = next;
+            this.statCaps = statCaps;
+            this.loadCharacter = loadCharacter;
         }
 
-        public bool Start(CharacterData hero, int level, IReadOnlyList<string> skillIds, StageSaveData first,
-            string theme, string[] regions, int subSlots = RunSkillData.DefaultSubSlots)
+        public bool Start(string characterId, CharacterStatLevels levels, int initialGold, IReadOnlyList<string> skillIds,
+            Func<StageSaveData> prepare, string theme, string[] regions, int subSlots = RunSkillData.DefaultSubSlots)
         {
             if (NeedsSave || Current?.IsActive == true) return false;
+            if (initialGold < 0 || initialGold > maxGold)
+                throw new ArgumentOutOfRangeException(nameof(initialGold), $"Initial gold must be between 0 and {maxGold}.");
+            var caps = statCaps();
+            if (levels.MaxHpLevel < 1 || levels.MaxHpLevel > caps.MaxHpLevel ||
+                levels.MaxStaminaLevel < 1 || levels.MaxStaminaLevel > caps.MaxStaminaLevel ||
+                levels.StaminaRegenLevel < 1 || levels.StaminaRegenLevel > caps.StaminaRegenLevel)
+                throw new ArgumentOutOfRangeException(nameof(levels), "Initial stat levels must be within the current caps.");
+            var hero = loadCharacter(characterId, levels);
+            var first = prepare();
             var candidate = new RunCheckpoint
             {
                 runId = Guid.NewGuid().ToString("N"),
                 characterId = hero.CharacterId,
-                level = level,
-                hp = hero.CurrentHp,
+                maxHpLevel = levels.MaxHpLevel,
+                maxStaminaLevel = levels.MaxStaminaLevel,
+                staminaRegenLevel = levels.StaminaRegenLevel,
+                gold = initialGold,
+                hp = hero.MaxHp,
                 maxHp = hero.MaxHp,
                 maxStamina = hero.MaxStamina,
                 staminaRegen = hero.StaminaRegenPerSec,
@@ -54,27 +78,151 @@ namespace ThrowingWorld.Core
         public void Restore(RunCheckpoint checkpoint)
         {
             if (NeedsSave) throw new InvalidOperationException("Retry the outstanding save first.");
-            Validate(checkpoint, restoreStage);
+            Validate(checkpoint, restoreStage, loadCharacter, maxGold);
             Publish(checkpoint);
+        }
+
+        public RunGoldChangeResult ChangeGold(RunContentTicket ticket, int delta)
+        {
+            var status = CheckGoldRequest(ticket);
+            return status == RunGoldChangeStatus.Applied ? SaveGoldChange(delta) : new RunGoldChangeResult(status);
+        }
+
+        public RunGoldChangeResult TakeBattleGold(RunContentTicket ticket)
+        {
+            var status = CheckGoldRequest(ticket);
+            if (status != RunGoldChangeStatus.Applied) return new RunGoldChangeResult(status);
+            if (Current.Phase != RunPhase.Reward) return new RunGoldChangeResult(RunGoldChangeStatus.InvalidPhase);
+            if (Current.GoldReward is not { } reward) return new RunGoldChangeResult(RunGoldChangeStatus.RewardUnavailable);
+            if (reward.Taken) return new RunGoldChangeResult(RunGoldChangeStatus.RewardAlreadyTaken);
+
+            return SaveGoldChange(reward.Amount, takeBattleGold: true);
+        }
+
+        private RunGoldChangeStatus CheckGoldRequest(RunContentTicket ticket)
+        {
+            if (NeedsSave || writing) return RunGoldChangeStatus.SavePending;
+            if (Current?.IsActive != true) return RunGoldChangeStatus.NoActiveRun;
+            if (Current.Phase is not (RunPhase.Reward or RunPhase.Shop or RunPhase.Event))
+                return RunGoldChangeStatus.InvalidPhase;
+            return Saved.Ticket.Equals(ticket) ? RunGoldChangeStatus.Applied : RunGoldChangeStatus.InvalidContent;
+        }
+
+        private RunGoldChangeResult SaveGoldChange(int delta, bool takeBattleGold = false)
+        {
+            var change = GoldRules.Calculate(Current.Gold, delta, maxGold);
+            var candidate = Copy();
+            candidate.gold = change.After;
+            if (takeBattleGold)
+            {
+                candidate.rewardGoldTaken = true;
+                if (!string.IsNullOrEmpty(candidate.pendingReward?.node))
+                {
+                    candidate.pendingReward = candidate.pendingReward.Copy();
+                    candidate.pendingReward.goldTaken = true;
+                }
+            }
+            try
+            {
+                return Commit(candidate, goldChange: true)
+                    ? new RunGoldChangeResult(RunGoldChangeStatus.Applied, change)
+                    : new RunGoldChangeResult(RunGoldChangeStatus.SavePending);
+            }
+            catch (Exception error) when (NeedsSave)
+            {
+                return new RunGoldChangeResult(RunGoldChangeStatus.SaveFailed, error: error);
+            }
+        }
+
+        public StatLevelChangeResult ChangeStatLevel(CharacterStat stat, int delta)
+        {
+            var levels = Current?.StatLevels ?? default;
+            var previous = Current?.StatLevels.GetLevel(stat);
+            if (NeedsSave || writing) return Unchanged(StatLevelChangeStatus.SavePending);
+            if (Current?.IsActive != true) return Unchanged(StatLevelChangeStatus.NoActiveRun);
+            if (Current.Phase is not (RunPhase.Shop or RunPhase.Event)) return Unchanged(StatLevelChangeStatus.InvalidPhase);
+            if (!previous.HasValue) return Unchanged(StatLevelChangeStatus.InvalidStat);
+            if (delta == 0) return Unchanged(StatLevelChangeStatus.ZeroDelta);
+
+            int updated;
+            CharacterData stats;
+            try
+            {
+                var cap = statCaps().GetLevel(stat).Value;
+                if (delta > 0 && previous.Value >= cap) return Unchanged(StatLevelChangeStatus.AtMaximum);
+                updated = (int)Math.Clamp((long)previous.Value + delta, 1L, cap);
+                if (updated == previous)
+                    return Unchanged(delta > 0 ? StatLevelChangeStatus.AtMaximum : StatLevelChangeStatus.AtMinimum);
+
+                var requested = new CharacterStatLevels(
+                    stat == CharacterStat.MaxHp ? updated : levels.MaxHpLevel,
+                    stat == CharacterStat.MaxStamina ? updated : levels.MaxStaminaLevel,
+                    stat == CharacterStat.StaminaRegen ? updated : levels.StaminaRegenLevel);
+                stats = loadCharacter(Saved.characterId, requested);
+            }
+            catch (Exception error)
+            {
+                return Unchanged(StatLevelChangeStatus.LookupFailed, error);
+            }
+
+            // Only replace the selected stat. The other values may come from a saved balance snapshot.
+            var candidate = Copy();
+            switch (stat)
+            {
+                case CharacterStat.MaxHp:
+                    var purchasedHp = Current.Phase == RunPhase.Shop && updated > previous
+                        ? Math.Max(0f, stats.MaxHp - candidate.maxHp) : 0f;
+                    candidate.maxHpLevel = updated;
+                    candidate.maxHp = stats.MaxHp;
+                    candidate.hp = Math.Min(candidate.hp + purchasedHp, candidate.maxHp);
+                    break;
+                case CharacterStat.MaxStamina:
+                    candidate.maxStaminaLevel = updated;
+                    candidate.maxStamina = stats.MaxStamina;
+                    break;
+                case CharacterStat.StaminaRegen:
+                    candidate.staminaRegenLevel = updated;
+                    candidate.staminaRegen = stats.StaminaRegenPerSec;
+                    break;
+            }
+
+            try
+            {
+                return Commit(candidate)
+                    ? new StatLevelChangeResult(stat, delta, StatLevelChangeStatus.Applied, previous, updated)
+                    : Unchanged(StatLevelChangeStatus.SavePending);
+            }
+            catch (Exception error) when (NeedsSave)
+            {
+                return Unchanged(StatLevelChangeStatus.SaveFailed, error);
+            }
+
+            StatLevelChangeResult Unchanged(StatLevelChangeStatus status, Exception error = null) =>
+                new(stat, delta, status, previous, error: error);
+        }
+
+        public StageContent? GetEnterableNodeType(string stageId, int row, int col)
+        {
+            if (NeedsSave || Saved?.phase != RunPhase.Map || Saved.Stage.stageId != stageId) return null;
+            var stage = Saved.Stage;
+            var selection = restoreStage(stage);
+            if (!selection.TrySelect((row, col)) || !selection.TryRequestConfirmation()) return null;
+            return stage.content.Find(item => item.row == row && item.col == col)?.type;
         }
 
         public bool Enter(string stageId, int row, int col, float mapScrollPosition = 0f)
         {
-            if (NeedsSave || Saved?.phase != RunPhase.Map || Saved.Stage.stageId != stageId) return false;
-            var stage = Saved.Stage;
-            var selection = restoreStage(stage);
-            if (!selection.TrySelect((row, col)) || !selection.TryRequestConfirmation()) return false;
-            var node = stage.content.Find(item => item.row == row && item.col == col);
-            if (node == null) return false;
+            var nodeType = GetEnterableNodeType(stageId, row, col);
+            if (!nodeType.HasValue) return false;
 
             var candidate = Copy();
             var target = CopyStage(candidate);
             target.mapScrollPosition = float.IsFinite(mapScrollPosition) ? Math.Clamp(mapScrollPosition, 0f, 1f) : 0f;
             target.pending = new StageSavedCoordinate(row, col);
             target.hasPending = target.contentActive = true;
-            candidate.nodeType = node.type;
+            candidate.nodeType = nodeType.Value;
             candidate.contentSessionId = Guid.NewGuid().ToString("N");
-            candidate.phase = node.type switch
+            candidate.phase = nodeType.Value switch
             {
                 StageContent.Shop => RunPhase.Shop,
                 StageContent.Event => RunPhase.Event,
@@ -93,7 +241,7 @@ namespace ThrowingWorld.Core
         {
             if (Saved?.phase != RunPhase.Battle) return null;
             return new BattleStartData(Saved.Ticket, Saved.monsterId, Saved.monsterLevel,
-                Saved.Character(Saved.entryHp), Current.Level, Current.Slots, Saved.RewardSnapshot());
+                Saved.Character(Saved.entryHp), Current.Slots, Saved.RewardSnapshot());
         }
 
         public bool ApplyBattleResult(BattleResult result)
@@ -110,7 +258,8 @@ namespace ThrowingWorld.Core
             // 마지막 보스 승리는 HP와 노드 완료, 런 성공을 한 번에 저장합니다.
             if (result.Victory && candidate.Floor == RunStageRules.FloorCount && candidate.nodeType == StageContent.Boss)
                 return CompleteNode(candidate, result.Ticket);
-            if (!result.Victory) candidate.outcome = RunOutcome.Defeat;
+            if (result.Victory) SetBattleGoldReward(candidate);
+            else candidate.outcome = RunOutcome.Defeat;
             return Commit(candidate);
         }
 
@@ -121,14 +270,41 @@ namespace ThrowingWorld.Core
                 Saved.nodeType != StageContent.Boss) return false;
             var reward = Saved.RewardSnapshot();
             if (reward.pending == null) return CompleteNode(Copy(), Saved.Ticket);
-            NodeRewardRules.SkipRemaining(reward);
+            NodeRewardRules.SkipRemaining(reward, maxGold);
             return SaveReward(Saved.Ticket, reward);
+        }
+
+        // Migrate a pending Reward from an earlier v2 save at its first successful write.
+        public bool PrepareBattleGoldReward(RunContentTicket ticket)
+        {
+            if (NeedsSave || Saved?.phase != RunPhase.Reward || !Saved.Ticket.Equals(ticket) ||
+                Current.GoldReward.HasValue) return false;
+
+            var candidate = Copy();
+            if (!string.IsNullOrEmpty(candidate.pendingReward?.node))
+            {
+                candidate.rewardGoldRuleId = candidate.pendingReward.goldRule;
+                candidate.rewardGold = candidate.pendingReward.gold;
+                candidate.rewardGoldTaken = candidate.pendingReward.goldTaken;
+            }
+            else SetBattleGoldReward(candidate);
+            return Commit(candidate);
+        }
+
+        private void SetBattleGoldReward(RunCheckpoint candidate)
+        {
+            var (ruleId, amount) = rollBattleGold(candidate.Floor, candidate.nodeType);
+            if (string.IsNullOrWhiteSpace(ruleId) || amount < 0)
+                throw new InvalidOperationException("Invalid battle gold reward.");
+            candidate.rewardGoldRuleId = ruleId;
+            candidate.rewardGold = amount;
         }
 
         public bool Complete(RunPhase source, RunContentTicket ticket)
         {
             if (NeedsSave || Saved?.phase != source || !Saved.Ticket.Equals(ticket) ||
-                (source != RunPhase.Reward && source != RunPhase.Shop && source != RunPhase.Event))
+                (source != RunPhase.Reward && source != RunPhase.Shop && source != RunPhase.Event) ||
+                (source == RunPhase.Reward && !Current.GoldReward.HasValue))
                 return false;
 
             if (source == RunPhase.Reward && !string.IsNullOrEmpty(Saved.pendingReward?.node)) return false;
@@ -139,10 +315,11 @@ namespace ThrowingWorld.Core
         public bool SaveReward(RunContentTicket ticket, RewardRun reward)
         {
             if (NeedsSave || Saved?.phase != RunPhase.Reward || !Saved.Ticket.Equals(ticket) ||
-                reward.session != Saved.runId || reward.gold < 0) return false;
+                reward.session != Saved.runId || reward.gold < 0 || reward.gold > maxGold) return false;
             var candidate = Copy();
             candidate.gold = reward.gold;
             candidate.pendingReward = reward.pending?.Copy();
+            if (reward.pending != null) candidate.rewardGoldTaken = reward.pending.goldTaken;
             if (reward.pending != null)
                 return reward.pending.node == ticket.NodeId && Commit(candidate);
 
@@ -245,13 +422,17 @@ namespace ThrowingWorld.Core
             candidate.monsterId = null;
             candidate.monsterLevel = 0;
             candidate.entryHp = 0;
+            candidate.rewardGoldRuleId = null;
+            candidate.rewardGold = 0;
+            candidate.rewardGoldTaken = false;
             candidate.nodeType = default;
         }
 
-        private bool Commit(RunCheckpoint candidate)
+        private bool Commit(RunCheckpoint candidate, bool goldChange = false)
         {
-            Validate(candidate, restoreStage);
+            ValidateState(candidate, restoreStage);
             pendingWrite = candidate;
+            HasPendingGoldChange = goldChange;
             return Retry();
         }
 
@@ -264,6 +445,7 @@ namespace ThrowingWorld.Core
                 write(pendingWrite);
                 Publish(pendingWrite);
                 pendingWrite = null;
+                HasPendingGoldChange = false;
                 return true;
             }
             finally { writing = false; }
@@ -275,14 +457,40 @@ namespace ThrowingWorld.Core
             Saved = checkpoint;
         }
 
-        public static void Validate(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage)
+        public static void Validate(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage,
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold)
         {
-            if (data == null || data.version != 1 || !Guid.TryParseExact(data.runId, "N", out _) ||
-                data.level < 1 || data.gold < 0 || data.slots == null || data.slots.Count == 0 ||
+            ValidateState(data, restoreStage);
+            if (data.gold > maxGold) throw new RunGoldLimitException(data.gold, maxGold);
+            try
+            {
+                var character = loadCharacter(data.characterId, data.StatLevels);
+                if (character.CharacterId != data.characterId)
+                    throw new InvalidDataException($"Saved character ID '{data.characterId}' resolved to '{character.CharacterId}'.");
+            }
+            catch (Exception error) when (error is ArgumentException or KeyNotFoundException)
+            {
+                throw new InvalidDataException($"Invalid stat levels for saved character '{data.characterId}': {error.Message}", error);
+            }
+        }
+
+        private static void ValidateState(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage)
+        {
+            if (data != null && data.version > 0 && data.version != RunCheckpoint.CurrentVersion)
+                throw new UnsupportedRunSaveVersionException(data.version);
+            if (data == null || data.version != RunCheckpoint.CurrentVersion || !Guid.TryParseExact(data.runId, "N", out _) ||
+                data.maxHpLevel < 1 || data.maxStaminaLevel < 1 || data.staminaRegenLevel < 1 ||
+                data.gold < 0 || data.slots == null || data.slots.Count == 0 ||
                 !RunStageRules.IsValidRoute(data.themeId, data.regionIds) ||
                 data.stages == null || data.Floor < 1 || data.Floor > RunStageRules.FloorCount ||
                 !Enum.IsDefined(typeof(RunPhase), data.phase) || !Enum.IsDefined(typeof(RunOutcome), data.outcome))
                 throw new InvalidDataException("Invalid run checkpoint.");
+
+            bool hasGoldReward = !string.IsNullOrEmpty(data.rewardGoldRuleId);
+            if (hasGoldReward
+                    ? data.phase != RunPhase.Reward || string.IsNullOrWhiteSpace(data.rewardGoldRuleId) || data.rewardGold < 0
+                    : data.rewardGold != 0 || data.rewardGoldTaken)
+                throw new InvalidDataException("Invalid battle gold reward checkpoint.");
 
             data.Character(data.hp);
             var instances = new HashSet<int>();

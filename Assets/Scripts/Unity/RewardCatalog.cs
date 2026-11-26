@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using ThrowingWorld.Core;
+using ThrowingWorld.StageMap;
 using UnityEngine;
 
 namespace ThrowingWorld.Unity
@@ -15,6 +16,17 @@ namespace ThrowingWorld.Unity
         public GoldRule[] gold;
         public WeaponRule[] weapons;
         public WeaponCandidate[] entries;
+
+        public const string ResourceName = "RewardCatalog";
+
+        public static RewardCatalog Load() => Resources.Load<RewardCatalog>(ResourceName);
+
+        public GoldRule FindBattleGold(int floor, StageContent node) => Find(floor, node switch
+        {
+            StageContent.Battle => 1,
+            StageContent.Boss => 3,
+            _ => throw new ArgumentOutOfRangeException(nameof(node))
+        });
 
         // 신규 런의 장비는 추첨하지 않습니다. 데이터 도입 전 프로젝트는 기존 시작 장비로 실행합니다.
         public string[] NewRunWeapons()

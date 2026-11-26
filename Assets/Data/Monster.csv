@@ -1,9 +1,9 @@
-monster,,,,monster_status_by_level,,,,
-monster_id,name,pattern_id,,monster_id,level,max_hp,max_stamina,stamina_recovery_per_sec
-string,string,string,,string,int,int,int,float
-mon_gob_001,평원 고블린,pat_gob_a,,mon_gob_001,1,50,50,10
-mon_orc_001,평원 오크,pat_orc_a,,mon_gob_001,2,75,60,12
-,,,,mon_gob_001,3,100,70,14
-,,,,mon_orc_001,1,80,50,10
-,,,,mon_orc_001,2,100,60,12
-,,,,mon_orc_001,3,120,70,14
+monster,,,,monster_status_by_level,,,,,,status_config,,
+monster_id,name,pattern_id,,monster_id,level,max_hp,max_stamina,stamina_recovery_per_sec,,max_level_max_hp,max_level_max_st,max_level_recovery_st
+string,string,string,,string,int,int,int,float,,int,int,int
+mon_gob_001,평원 고블린,pat_gob_a,,mon_gob_001,1,50,50,10,,5,5,5
+mon_orc_001,평원 오크,pat_orc_a,,mon_gob_001,2,75,60,12,,,,
+,,,,mon_gob_001,3,100,70,14,,,,
+,,,,mon_orc_001,1,80,50,10,,,,
+,,,,mon_orc_001,2,100,60,12,,,,
+,,,,mon_orc_001,3,120,70,14,,,,

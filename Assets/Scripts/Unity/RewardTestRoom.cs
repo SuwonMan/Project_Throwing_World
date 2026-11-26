@@ -20,10 +20,17 @@ namespace ThrowingWorld.Unity
 
         private void Start()
         {
+            var goldCatalog = GoldCatalog.Load();
+            if (goldCatalog == null)
+            {
+                ShowSessionError(GoldCatalog.MissingDataMessage);
+                return;
+            }
             RewardCatalog.ValidateDropSkills(catalog.startingLoadout, catalog.projectiles, catalog.entries, catalog.weapons);
             string key = PlayerPrefs.GetString(SessionKey);
             var id = Guid.TryParse(key, out var existing) ? existing : Guid.NewGuid();
-            session = new RewardSession(id, catalog, CreateNewRun, ConfigureSkills);
+            try { session = new RewardSession(id, catalog, goldCatalog, () => CreateNewRun(goldCatalog.MaxGold), ConfigureSkills); }
+            catch (RunGoldLimitException error) { ShowSessionError(error.Message); return; }
             PlayerPrefs.SetString(SessionKey, id.ToString());
             PlayerPrefs.Save();
             controls = Box(transform, "Test controls", 0, 0, 1300, 670, Navy);
@@ -53,12 +60,15 @@ namespace ThrowingWorld.Unity
             else UpdateStatus();
         }
 
+        private void ShowSessionError(string message) =>
+            Label(Box(transform, "Reward session error", 0, 0, 1000, 100, Navy), message);
+
         // 새 세션에서만 시작 장비를 직접 채웁니다. 저장을 열 때는 이미 교체한 장비를 보존합니다.
-        private RewardRun CreateNewRun()
+        private RewardRun CreateNewRun(int maxGold)
         {
             var starters = catalog.NewRunWeapons();
             var run = new RewardRun {
-                gold = 50, hp = 100, capacity = RunSkillData.StorageSlots,
+                gold = Math.Min(50, maxGold), hp = 100, capacity = RunSkillData.StorageSlots,
                 mainSlots = starters.Length, subSlots = subSlots
             };
             for (int main = 0; main < run.mainSlots; main++)

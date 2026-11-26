@@ -62,7 +62,7 @@ namespace ThrowingWorld.Tests
             session.Events.EndBattle();
             SetReference(session, "feedbackPrefab", null);
             var error = Assert.Throws<System.InvalidOperationException>(
-                () => session.Initialize("pc_hero", 1, 50f, "mon_gob_001", 1));
+                () => session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_gob_001", 1));
             Assert.That(error.Message, Does.Contain("feedbackPrefab"));
             Assert.That(session.Character, Is.Null);
             Assert.That(session.Monster, Is.Null);
@@ -89,7 +89,7 @@ namespace ThrowingWorld.Tests
         {
             session.DisposePartial();
             session.Events.BattleEnded += ReplaceBattle;
-            session.Initialize("pc_hero", 1, 50f, "mon_gob_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_gob_001", 1);
             var previous = session.Manager;
             session.Events.EndBattle();
             Assert.That(previous.Character, Is.Null);
@@ -100,7 +100,7 @@ namespace ThrowingWorld.Tests
             {
                 session.Events.BattleEnded -= ReplaceBattle;
                 session.DisposePartial();
-                session.Initialize("pc_hero", 1, 33f, "mon_gob_001", 1);
+                session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 33f, "mon_gob_001", 1);
             }
         }
 
@@ -216,7 +216,7 @@ namespace ThrowingWorld.Tests
         public IEnumerator OrcFryingPanPublishesSlashForMiddleLane()
         {
             session.Events.EndBattle();
-            session.Initialize("pc_hero", 1, 50f, "mon_orc_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_orc_001", 1);
             Assert.That(session.MonsterPattern.Id, Is.EqualTo("pat_orc_a"));
             var decisions = session.MonsterPattern.CreateDecisions(new FryingPanRoll());
             typeof(BattleManager).GetField("decisions",
@@ -761,7 +761,7 @@ namespace ThrowingWorld.Tests
                 AssetDatabase.LoadAssetAtPath<ProjectileResourceCatalog>("Assets/Data/Generated/ProjectileResourceCatalog.asset"));
             catalog.SetMonsterPatterns(patterns, catalog.Monsters.ToDictionary(m => m.Id, m => m.PatternId));
             session.SetCatalog(catalog);
-            session.Initialize("pc_hero", 1, 50f, "mon_orc_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_orc_001", 1);
         }
 
         private void Restart(int lane, float cooldown = 0f, string projectileId = ProjectileId)
@@ -776,7 +776,7 @@ namespace ThrowingWorld.Tests
             for (var i = 0; i < 3; i++) ids.GetArrayElementAtIndex(i).stringValue = "TEST_SKILL";
             loadoutData.ApplyModifiedPropertiesWithoutUndo();
             session.SetSkillLoadout(loadout);
-            session.Initialize("pc_hero", 1, 50f, "mon_gob_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_gob_001", 1);
             session.CharacterSkills.TickCooldowns(cooldown, Time.frameCount + 1);
             session.SetPaused(false);
         }

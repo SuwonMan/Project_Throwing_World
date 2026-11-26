@@ -30,6 +30,20 @@ namespace ThrowingWorld.Core
         public override int GetHashCode() => HashCode.Combine(RunId, SessionId, NodeId, NodeType);
     }
 
+    public readonly struct BattleGoldReward
+    {
+        public string RuleId { get; }
+        public int Amount { get; }
+        public bool Taken { get; }
+
+        internal BattleGoldReward(string ruleId, int amount, bool taken)
+        {
+            RuleId = ruleId;
+            Amount = amount;
+            Taken = taken;
+        }
+    }
+
     public sealed class BattleStartData
     {
         public RunContentTicket Ticket { get; }
@@ -40,19 +54,17 @@ namespace ThrowingWorld.Core
         public string MonsterId { get; }
         public int MonsterLevel { get; }
         public CharacterData Character { get; }
-        public int CharacterLevel { get; }
         public IReadOnlyList<SkillInstanceData> Slots { get; }
 
         public RunSkillData Loadout { get; }
 
         public BattleStartData(RunContentTicket ticket, string monsterId, int monsterLevel,
-            CharacterData character, int characterLevel, IReadOnlyList<SkillInstanceData> slots, RunSkillData loadout = null)
+            CharacterData character, IReadOnlyList<SkillInstanceData> slots, RunSkillData loadout = null)
         {
             Ticket = ticket;
             MonsterId = monsterId;
             MonsterLevel = monsterLevel;
             Character = character;
-            CharacterLevel = characterLevel;
             Slots = slots;
             Loadout = loadout;
         }

@@ -230,7 +230,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a937d64af36790b44bc353a97071c172, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.RewardTestRoom
-  catalog: {fileID: 11400000, guid: 846c686d268e4efab8357b8114ecf841, type: 2}
+  catalog: {fileID: 11400000, guid: 96e59a33625f92f4ba891d58f705cca7, type: 2}
   subSlots: 4
 --- !u!114 &389168093
 MonoBehaviour:

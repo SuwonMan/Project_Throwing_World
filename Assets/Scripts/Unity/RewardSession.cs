@@ -13,13 +13,15 @@ namespace ThrowingWorld.Unity
         private readonly Func<RewardRun, bool> saveCheckpoint;
 
         // 통합 런에서는 별도의 보상 파일 대신 현재 노드의 체크포인트에 씁니다.
-        internal RewardSession(RewardCatalog catalog, RewardRun snapshot, Func<RewardRun, bool> saveCheckpoint)
+        internal RewardSession(RewardCatalog catalog, RewardRun snapshot, Func<RewardRun, bool> saveCheckpoint, int maxGold)
         {
             this.catalog = catalog;
             this.saveCheckpoint = saveCheckpoint;
+            this.maxGold = maxGold;
             saved = snapshot;
         }
         private readonly RewardCatalog catalog;
+        private readonly int maxGold;
         private readonly System.Random random = new System.Random();
         private RewardRun saved;
         private RewardRun retry;
@@ -30,14 +32,17 @@ namespace ThrowingWorld.Unity
         public bool NeedsSave => retry != null;
 
         // 이 객체를 만들 때 실행됩니다. 같은 세션 ID의 파일이 있으면 이어 하고, 처음이면 newRun()으로 시작 상태를 만듭니다.
-        public RewardSession(Guid sessionId, RewardCatalog catalog, Func<RewardRun> newRun, Func<RewardRun, bool> configureSkills = null)
+        public RewardSession(Guid sessionId, RewardCatalog catalog, GoldCatalog goldCatalog, Func<RewardRun> newRun, Func<RewardRun, bool> configureSkills = null)
         {
             this.catalog = catalog;
+            maxGold = goldCatalog.MaxGold;
             path = Path.Combine(Application.persistentDataPath, "rewards-" + sessionId.ToString("N") + ".json");
             if (File.Exists(path))
             {
                 saved = Read(File.ReadAllText(path));
                 if (saved.session != sessionId.ToString("N")) throw new InvalidDataException("Wrong reward session.");
+                if (saved.gold < 0) throw new InvalidDataException("Invalid reward gold balance.");
+                if (saved.gold > maxGold) throw new RunGoldLimitException(saved.gold, maxGold);
                 bool migrated = saved.MigrateRetiredSkills();
                 // 이전 버전에서 미수령으로 저장한 이벤트 비용도 한 번만 정산합니다.
                 migrated |= (saved.mainSlots == 0 || saved.pending == null) &&
@@ -54,7 +59,7 @@ namespace ThrowingWorld.Unity
             {
                 var initial = newRun();
                 configureSkills?.Invoke(initial);
-                if (initial.capacity < 1 || initial.weapons.Count > initial.capacity || initial.gold < 0)
+                if (initial.capacity < 1 || initial.weapons.Count > initial.capacity || initial.gold < 0 || initial.gold > maxGold)
                     throw new ArgumentException("Invalid starting inventory.");
                 initial.session = sessionId.ToString("N");
                 Persist(Copy(initial));
@@ -83,11 +88,12 @@ namespace ThrowingWorld.Unity
             Begin(node, floor, catalog.LegacySequence(floor, nodeType, eventGoldId), hp, eventGoldId, goldOnly);
         }
 
-        public void Begin(string node, int floor, string sequenceType, float hp, string eventGoldId = null, bool goldOnly = false)
+        public void Begin(string node, int floor, string sequenceType, float hp, string eventGoldId = null, bool goldOnly = false, int? savedGold = null, bool goldTaken = false)
         {
             var next = Editable();
             next.pending = NodeRewardRules.Roll(next, node, catalog.Find(floor, sequenceType, eventGoldId),
-                hp, goldOnly ? Array.Empty<WeaponRule>() : catalog.weapons, catalog.entries, random);
+                hp, goldOnly ? Array.Empty<WeaponRule>() : catalog.weapons, catalog.entries, random, savedGold);
+            next.pending.goldTaken |= goldTaken;
             SettleEventCost(next);
             Persist(next);
         }
@@ -114,18 +120,14 @@ namespace ThrowingWorld.Unity
         public void TakeGold()
         {
             var next = Editable();
-            var reward = next.pending ?? throw new InvalidOperationException("No reward.");
-            if (reward.goldTaken) return;
-            next.gold = checked(next.gold + reward.gold);
-            reward.goldTaken = true;
-            Persist(next);
+            if (NodeRewardRules.TakeGold(next, maxGold)) Persist(next);
         }
 
         // 확인 창에서 스킵하면 아직 고르지 않은 묶음만 버립니다. 이미 선택한 장비와 필수 지출은 반영합니다.
         public void SkipRemaining()
         {
             var next = Editable();
-            NodeRewardRules.SkipRemaining(next);
+            NodeRewardRules.SkipRemaining(next, maxGold);
             Persist(next);
         }
 
@@ -133,7 +135,7 @@ namespace ThrowingWorld.Unity
         public void Claim()
         {
             var next = Editable();
-            NodeRewardRules.Complete(next);
+            NodeRewardRules.Complete(next, maxGold);
             Persist(next);
         }
 

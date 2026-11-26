@@ -2,26 +2,32 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using ThrowingWorld.Core;
 using ThrowingWorld.Editor;
 using ThrowingWorld.Unity;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace ThrowingWorld.Tests
 {
     public sealed class CombatantTests
     {
+        private const int FixtureMaxGold = 200;
         private CombatantCatalog catalog;
         private CombatantCatalog battleCatalog;
         private GameObject root;
         [SetUp] public void SetUp()
         {
-            var characters = CombatantCsvReader.ReadFile(CombatantDataImporter.CharacterCsvPath, false);
+            var characters = CombatantCsvReader.ReadFile(CombatantDataImporter.CharacterCsvPath, false,
+                GoldCsvReader.ReadFile(GoldDataImporter.CsvPath).MaxGold);
             var monsters = CombatantCsvReader.ReadFile(CombatantDataImporter.MonsterCsvPath, true);
             catalog = ScriptableObject.CreateInstance<CombatantCatalog>();
-            catalog.SetImportedData(characters.Definitions.ToArray(), characters.Levels.ToArray(), monsters.Definitions.ToArray(), monsters.Levels.ToArray());
+            catalog.SetImportedData(characters.Definitions.ToArray(), characters.Levels.ToArray(),
+                characters.CharacterStatCaps, monsters.Definitions.ToArray(), monsters.Levels.ToArray());
             root = new GameObject("TestSession");
         }
         [TearDown] public void TearDown()
@@ -51,10 +57,96 @@ namespace ThrowingWorld.Tests
             Assert.That(catalog.Characters.Count, Is.EqualTo(2));
             Assert.That(catalog.Characters[0].DisplayName, Is.EqualTo("주인공"));
             Assert.That(catalog.Monsters[0].DisplayName, Is.EqualTo("평원 고블린"));
-            Assert.That(catalog.LoadCharacter("pc_hero", 5, 12).MaxHp, Is.EqualTo(150));
+            Assert.That(catalog.LoadCharacter("pc_hero", new CharacterStatLevels(5, 5, 5), 12).MaxHp, Is.EqualTo(150));
             Assert.That(catalog.LoadMonster("mon_orc_001", 3).MaxHp, Is.EqualTo(120));
             Assert.That(catalog.LoadMonster("mon_gob_001", 1).PatternId, Is.EqualTo("pat_gob_a"));
         }
+
+        [Test]
+        public void CharacterGrowthSettingsAreLoadedFromCsvAndSavedInTheCatalog()
+        {
+            Assert.That(LevelTuple(catalog.GetInitialCharacterStatLevels("pc_hero")), Is.EqualTo((1, 1, 1)));
+            Assert.That(LevelTuple(catalog.GetMaxCharacterStatLevels()), Is.EqualTo((5, 5, 5)));
+
+            var saved = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(CombatantDataImporter.AssetPath);
+            Assert.That(LevelTuple(saved.GetInitialCharacterStatLevels("pc_hero")), Is.EqualTo((1, 1, 1)));
+            Assert.That(LevelTuple(saved.GetMaxCharacterStatLevels()), Is.EqualTo((5, 5, 5)));
+        }
+
+        [Test]
+        public void MixedLevelsSelectOnlyTheirOwnStatAndStartAtFullHp()
+        {
+            var mixed = catalog.LoadCharacter("pc_hero", new CharacterStatLevels(1, 2, 3));
+            Assert.That(StatTuple(mixed), Is.EqualTo((50f, 60f, 14f)));
+            Assert.That(mixed.CurrentHp, Is.EqualTo(50f));
+
+            var injured = catalog.LoadCharacter("pc_hero", new CharacterStatLevels(1, 2, 3), 23.5f);
+            Assert.That(StatTuple(injured), Is.EqualTo((50f, 60f, 14f)));
+            Assert.That(injured.CurrentHp, Is.EqualTo(23.5f));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                catalog.LoadCharacter("pc_hero", new CharacterStatLevels(1, 2, 3), 51f));
+        }
+
+        [TestCase(2, 2, 3, 75f, 60f, 14f)]
+        [TestCase(1, 3, 3, 50f, 70f, 14f)]
+        [TestCase(1, 2, 4, 50f, 60f, 16f)]
+        public void ChangingOneLevelOnlyChangesItsStat(int hp, int stamina, int regen,
+            float expectedHp, float expectedStamina, float expectedRegen)
+        {
+            var updated = catalog.LoadCharacter("pc_hero", new CharacterStatLevels(hp, stamina, regen));
+            Assert.That(StatTuple(updated), Is.EqualTo((expectedHp, expectedStamina, expectedRegen)));
+            Assert.That(StatTuple(catalog.LoadCharacter("pc_hero", new CharacterStatLevels(1, 2, 3))),
+                Is.EqualTo((50f, 60f, 14f)));
+        }
+
+        [Test]
+        public void MinimumAndMaximumCharacterStatLevelsAreUsable()
+        {
+            var initial = catalog.LoadCharacter("pc_hero", catalog.GetInitialCharacterStatLevels("pc_hero"));
+            var maximum = catalog.LoadCharacter("pc_hero", catalog.GetMaxCharacterStatLevels());
+            Assert.That(StatTuple(initial), Is.EqualTo((50f, 50f, 10f)));
+            Assert.That(StatTuple(maximum), Is.EqualTo((150f, 90f, 18f)));
+        }
+
+        [TestCase(0, 1, 1, "max_hp", 0)]
+        [TestCase(1, 6, 1, "max_stamina", 6)]
+        [TestCase(1, 1, -1, "stamina_recovery_per_sec", -1)]
+        public void IndependentLookupRejectsOutOfRangeLevels(int hp, int stamina, int regen, string stat, int level)
+        {
+            var error = Assert.Throws<ArgumentOutOfRangeException>(() =>
+                catalog.LoadCharacter("pc_hero", new CharacterStatLevels(hp, stamina, regen)));
+            Assert.That(error.Message, Does.Contain("pc_hero").And.Contain(stat));
+            Assert.That(error.ActualValue, Is.EqualTo(level));
+        }
+
+        [Test]
+        public void IndependentLookupReportsTheMissingStatAndLevel()
+        {
+            var serialized = new SerializedObject(catalog);
+            // Simulate an incomplete serialized catalog independently of CSV validation.
+            var stats = serialized.FindProperty("characterLevels");
+            stats.DeleteArrayElementAtIndex(1);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var error = Assert.Throws<KeyNotFoundException>(() =>
+                catalog.LoadCharacter("pc_hero", new CharacterStatLevels(1, 2, 3)));
+            Assert.That(error.Message, Does.Contain("pc_hero").And.Contain("max_stamina").And.Contain("level 2"));
+        }
+
+        [TestCase("pc_hidden")]
+        [TestCase("unknown")]
+        public void IndependentLookupRejectsCharactersWithoutStatsOrDefinitions(string id)
+        {
+            Assert.Throws<KeyNotFoundException>(() => catalog.GetInitialCharacterStatLevels(id));
+            Assert.Throws<KeyNotFoundException>(() => catalog.LoadCharacter(id, new CharacterStatLevels(1, 1, 1)));
+        }
+
+        private static (int, int, int) LevelTuple(CharacterStatLevels levels) =>
+            (levels.MaxHpLevel, levels.MaxStaminaLevel, levels.StaminaRegenLevel);
+
+        private static (float, float, float) StatTuple(CharacterData data) =>
+            (data.MaxHp, data.MaxStamina, data.StaminaRegenPerSec);
+
         [TestCase("pat_default,slot_01,slot_01,100", "pat_default,slot_01,slot_01,0", "sum is zero")]
         [TestCase("pat_default,slot_01,slot_01,100", "", "missing transition")]
         [TestCase("pat_default,slot_01,slot_01,100", "pat_default,slot_01,slot_02,100", "undefined")]
@@ -130,12 +222,12 @@ namespace ThrowingWorld.Tests
         [Test] public void SessionResolvesMonsterPatternsAndBothWeightBlocks()
         {
             var session = CreateSession(out _, out _);
-            session.Initialize("pc_hero", 1, 23, "mon_gob_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_001", 1);
             Assert.That(session.MonsterPattern.Id, Is.EqualTo("pat_gob_a"));
             Assert.That(session.MonsterSkills.Count, Is.EqualTo(1));
             Assert.That(session.MonsterPattern.Transitions.Single().NextSlotId, Is.EqualTo("slot_01"));
             session.DisposePartial();
-            session.Initialize("pc_hero", 1, 23, "mon_orc_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_orc_001", 1);
             var orc = session.MonsterPattern;
             Assert.That(orc.Id, Is.EqualTo("pat_orc_a"));
             Assert.That(orc.Slots.Select(s => s.InitialWeight), Is.EqualTo(new[] {70f, 30f}));
@@ -159,7 +251,7 @@ namespace ThrowingWorld.Tests
         [TestCase(0)] [TestCase(23)] [TestCase(50)]
         public void CharacterPreservesCurrentHpAndFillsStamina(float hp)
         {
-            var state = catalog.LoadCharacter("pc_hero", 1, hp).CreateCombatant();
+            var state = catalog.LoadCharacter("pc_hero", new CharacterStatLevels(1, 1, 1), hp).CreateCombatant();
             Assert.That(state.CurrentHp, Is.EqualTo(hp));
             Assert.That(state.CurrentStamina, Is.EqualTo(50));
             Assert.That(state.StaminaRegenPerSec, Is.EqualTo(10));
@@ -237,33 +329,33 @@ namespace ThrowingWorld.Tests
 
         [Test] public void UnknownOrMissingLevelFailsWithoutFallback()
         {
-            Assert.Throws<KeyNotFoundException>(() => catalog.LoadCharacter("pc_hidden", 1, 1));
-            Assert.Throws<KeyNotFoundException>(() => catalog.LoadCharacter("unknown", 1, 1));
+            Assert.Throws<KeyNotFoundException>(() => catalog.LoadCharacter("pc_hidden", new CharacterStatLevels(1, 1, 1), 1));
+            Assert.Throws<KeyNotFoundException>(() => catalog.LoadCharacter("unknown", new CharacterStatLevels(1, 1, 1), 1));
             Assert.Throws<KeyNotFoundException>(() => catalog.LoadMonster("mon_gob_001", 4));
         }
         [TestCase(-1)] [TestCase(51)] [TestCase(float.NaN)] [TestCase(float.PositiveInfinity)]
         public void InvalidCurrentHpIsRejected(float hp)
-        { Assert.Throws<ArgumentOutOfRangeException>(() => catalog.LoadCharacter("pc_hero", 1, hp)); }
+        { Assert.Throws<ArgumentOutOfRangeException>(() => catalog.LoadCharacter("pc_hero", new CharacterStatLevels(1, 1, 1), hp)); }
 
         [Test] public void InitializationCreatesTwoObjectsAndCanBeDisposedAndRepeated()
         {
             var initializer = CreateSession(out var heroSlot, out var enemySlot);
-            initializer.Initialize("pc_hero", 1, 23, "mon_gob_001", 1);
+            initializer.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_001", 1);
             Assert.That(initializer.Character.transform.parent, Is.SameAs(heroSlot));
             Assert.That(initializer.Monster.transform.parent, Is.SameAs(enemySlot));
             Assert.That(initializer.Character.Data, Is.SameAs(initializer.Character.GetComponent<PixemSaveCharacter>().CharacterData));
             Assert.That(initializer.Character.State.CurrentHp, Is.EqualTo(23));
-            Assert.Throws<InvalidOperationException>(() => initializer.Initialize("pc_hero", 1, 23, "mon_gob_001", 1));
+            Assert.Throws<InvalidOperationException>(() => initializer.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_001", 1));
             initializer.DisposePartial();
             Assert.That(heroSlot.childCount, Is.Zero);
             Assert.That(enemySlot.childCount, Is.Zero);
-            initializer.Initialize("pc_hero", 2, 60, "mon_orc_001", 3);
+            initializer.Initialize("pc_hero", new CharacterStatLevels(2, 2, 2), 60, "mon_orc_001", 3);
             Assert.That(initializer.Monster.State.MaxHp, Is.EqualTo(120));
         }
         [Test] public void InvalidMonsterLeavesNoPartialCharacter()
         {
             var initializer = CreateSession(out var heroSlot, out var enemySlot);
-            var error = Assert.Throws<KeyNotFoundException>(() => initializer.Initialize("pc_hero", 1, 23, "missing", 1));
+            var error = Assert.Throws<KeyNotFoundException>(() => initializer.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "missing", 1));
             Assert.That(error.Message, Does.Contain(battleCatalog.name).And.Contain("Monsters").And.Contain("missing"));
             Assert.That(heroSlot.childCount, Is.Zero);
             Assert.That(enemySlot.childCount, Is.Zero);
@@ -286,7 +378,7 @@ namespace ThrowingWorld.Tests
                 initializer.SetSkillLoadout(loadout);
 
                 var error = Assert.Throws<InvalidOperationException>(
-                    () => initializer.Initialize("pc_hero", 1, 23, "mon_gob_001", 1));
+                    () => initializer.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_001", 1));
                 Assert.That(error.Message, Does.Contain("Slot 2 (skill_id 'SK_MISSING')")
                     .And.Contain("Slot 3 (skill_id '')").And.Not.Contain("Slot 4"));
                 Assert.That(initializer.CharacterSkills, Is.Null);
@@ -339,7 +431,7 @@ namespace ThrowingWorld.Tests
             var goblinPrefab = battleCatalog.Monsters.Single(entry => entry.Id == "mon_gob_001").BattleViewPrefab;
             SetMonsterPrefab("mon_orc_001", goblinPrefab);
 
-            initializer.Initialize("Hero_1", 1, 23f, "Orc_1", 1);
+            initializer.Initialize("Hero_1", new CharacterStatLevels(1, 1, 1), 23f, "Orc_1", 1);
 
             var enemy = initializer.Monster;
             Assert.That(enemy.transform.parent, Is.SameAs(enemySlot));
@@ -360,7 +452,7 @@ namespace ThrowingWorld.Tests
             SetMonsterPrefab("mon_orc_001", invalidPrefab);
 
             var error = Assert.Throws<InvalidOperationException>(
-                () => initializer.Initialize("pc_hero", 1, 23, "mon_orc_001", 1));
+                () => initializer.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_orc_001", 1));
 
             Assert.That(error.Message, Does.Contain(battleCatalog.name)
                 .And.Contain("Monsters").And.Contain("mon_orc_001")
@@ -373,35 +465,107 @@ namespace ThrowingWorld.Tests
         {
             var path = AssetDatabase.GenerateUniqueAssetPath("Assets/CombatantCatalogImportTest.asset");
             Assert.That(AssetDatabase.CopyAsset(CombatantDataImporter.AssetPath, path), Is.True);
+            var csvPath = Path.GetTempFileName();
             try
             {
+                WriteCharacterCsv(csvPath, csv => csv
+                    .Replace(",1,1,1,37,,pc_hero,1,", ",2,1,3,37,,pc_hero,1,")
+                    .Replace(",,5,5,5", ",,3,2,4"));
                 var guid = AssetDatabase.AssetPathToGUID(path);
                 var stored = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(path);
                 var serialized = new SerializedObject(stored);
+                var hero = stored.Characters.Single(entry => entry.Id == "pc_hero");
                 var orcPrefab = stored.Monsters.Single(entry => entry.Id == "mon_orc_001").BattleViewPrefab;
                 var goblin = stored.Monsters.Single(entry => entry.Id == "mon_gob_001");
+                var patterns = stored.MonsterPatterns;
                 GetBattleViewPrefabProperty(serialized, "monsters", goblin.Id).objectReferenceValue = orcPrefab;
+                var heroOverrides = serialized.FindProperty("charactors").GetArrayElementAtIndex(0);
+                heroOverrides.FindPropertyRelative("battleKey").stringValue = "ManualHero";
+                heroOverrides.FindPropertyRelative("initialGold").intValue = 19;
+                heroOverrides.FindPropertyRelative("hasInitialGold").boolValue = true;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
+                Assert.That(stored.GetInitialCharacterGold("ManualHero"), Is.EqualTo(19));
 
-                stored.SetImportedData(catalog.Characters.ToArray(), catalog.CharacterLevels.ToArray(),
-                    catalog.Monsters.ToArray(), catalog.MonsterLevels.ToArray());
-                EditorUtility.SetDirty(stored);
-                AssetDatabase.SaveAssetIfDirty(stored);
+                LogAssert.Expect(LogType.Warning, $"{csvPath}: character_status_by_level [pc_hidden]: no level stats; this ID cannot be spawned.");
+                CombatantDataImporter.ImportFiles(csvPath, CombatantDataImporter.MonsterCsvPath, path, FixtureMaxGold);
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
 
                 Assert.That(AssetDatabase.AssetPathToGUID(path), Is.EqualTo(guid));
                 var imported = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(path);
                 Assert.That(imported.CharacterLevels.Count, Is.EqualTo(catalog.CharacterLevels.Count));
                 Assert.That(imported.MonsterLevels.Count, Is.EqualTo(catalog.MonsterLevels.Count));
+                Assert.That(imported.MonsterPatterns, Is.SameAs(patterns));
+                var importedHero = imported.Characters.Single(entry => entry.Id == hero.Id);
+                Assert.That(importedHero.BattleViewPrefab, Is.SameAs(hero.BattleViewPrefab));
+                Assert.That(importedHero.AppearanceData, Is.SameAs(hero.AppearanceData));
+                Assert.That(importedHero.BattleKey, Is.EqualTo("ManualHero"));
+                Assert.That(imported.GetInitialCharacterGold("ManualHero"), Is.EqualTo(37));
                 var importedGoblin = imported.Monsters.Single(entry => entry.Id == goblin.Id);
                 Assert.That(importedGoblin.BattleViewPrefab, Is.SameAs(orcPrefab));
                 Assert.That(importedGoblin.AppearanceData, Is.SameAs(goblin.AppearanceData));
                 Assert.That(importedGoblin.BattleKey, Is.EqualTo("Goblin_1"));
+
+                var initial = imported.GetInitialCharacterStatLevels("ManualHero");
+                Assert.That(LevelTuple(initial), Is.EqualTo((2, 1, 3)));
+                Assert.That(LevelTuple(imported.GetMaxCharacterStatLevels()), Is.EqualTo((3, 2, 4)));
+                Assert.That(StatTuple(imported.LoadCharacter("ManualHero", initial)), Is.EqualTo((75f, 50f, 14f)));
+                Assert.That(StatTuple(imported.LoadCharacter("ManualHero", imported.GetMaxCharacterStatLevels())),
+                    Is.EqualTo((100f, 60f, 16f)));
+                Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    imported.LoadCharacter("ManualHero", new CharacterStatLevels(1, 3, 1)));
+                Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    imported.LoadCharacter("ManualHero", new CharacterStatLevels(5, 2, 4), 12));
             }
             finally
             {
+                File.Delete(csvPath);
                 AssetDatabase.DeleteAsset(path);
             }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void FailedCombatantImportLeavesTheCatalogIntact(bool invalidMonster)
+        {
+            var path = AssetDatabase.GenerateUniqueAssetPath("Assets/CombatantCatalogImportTest.asset");
+            Assert.That(AssetDatabase.CopyAsset(CombatantDataImporter.AssetPath, path), Is.True);
+            var characterPath = Path.GetTempFileName();
+            var monsterPath = Path.GetTempFileName();
+            try
+            {
+                WriteCharacterCsv(characterPath, csv => csv.Replace(",1,1,1,37,,pc_hero,1,",
+                    invalidMonster ? ",2,1,3,37,,pc_hero,1," : ",6,1,1,37,,pc_hero,1,"));
+                File.WriteAllText(monsterPath, "invalid monster CSV");
+                var invalidPath = invalidMonster ? monsterPath : characterPath;
+                var stored = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(path);
+                var original = EditorJsonUtility.ToJson(stored);
+                var originalBytes = File.ReadAllBytes(path);
+
+                var error = Assert.Throws<FormatException>(() => CombatantDataImporter.ImportFiles(characterPath,
+                    invalidMonster ? monsterPath : CombatantDataImporter.MonsterCsvPath, path, FixtureMaxGold));
+
+                Assert.That(error.Message, Does.Contain(invalidPath));
+                Assert.That(EditorJsonUtility.ToJson(stored), Is.EqualTo(original));
+                Assert.That(File.ReadAllBytes(path), Is.EqualTo(originalBytes));
+            }
+            finally
+            {
+                File.Delete(characterPath);
+                File.Delete(monsterPath);
+                AssetDatabase.DeleteAsset(path);
+            }
+        }
+
+        private static void WriteCharacterCsv(string path, Func<string, string> update)
+        {
+            // Preserve the source bytes outside the ASCII fields being varied by the tests.
+            var encoding = Encoding.GetEncoding(28591);
+            var original = File.ReadAllText(CombatantDataImporter.CharacterCsvPath, encoding);
+            var fixture = Regex.Replace(original, @"(?m)^(pc_hero,[^,]*,1,1,1,)[0-9]+,", "${1}37,");
+            fixture = Regex.Replace(fixture, @"(?m)^(pc_hidden,[^,]*,1,1,1,)[0-9]+,", "${1}61,");
+            var updated = update(fixture);
+            Assert.That(updated, Is.Not.EqualTo(original));
+            File.WriteAllText(path, updated, encoding);
         }
 
         private void SetMonsterPrefab(string id, GameObject prefab)
@@ -430,22 +594,94 @@ namespace ThrowingWorld.Tests
             Assert.That(definition.AppearanceData, Is.SameAs(definition.BattleViewPrefab.GetComponent<PixemSaveCharacter>().CharacterData));
         }
 
-        private const string Header = "character,,,,character_status_by_level,,,,\ncharacter_id,name,,,character_id,level,max_hp,max_stamina,stamina_recovery_per_sec\nstring,string,,,string,int,int,int,float\n";
+        private const string Header = "character,,,,,,,character_status_by_level,,,,,,status_config,,\n" +
+            "character_id,name,initial_level_max_hp,initial_level_max_st,initial_level_recovery_st,initial_gold,," +
+            "character_id,level,max_hp,max_stamina,stamina_recovery_per_sec,,max_level_max_hp,max_level_max_st,max_level_recovery_st\n" +
+            "string,string,int,int,int,int,,string,int,int,int,float,,int,int,int\n";
+        private const string ValidRow = "hero,Hero,1,1,1,17,,hero,1,50,100,1,,1,1,1";
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void EmptyCharacterLevelTableFailsBeforeCreatingOrUpdatingTheCatalog(bool existing)
+        {
+            var path = AssetDatabase.GenerateUniqueAssetPath("Assets/CombatantCatalogImportTest.asset");
+            var characterPath = Path.GetTempFileName();
+            try
+            {
+                if (existing) Assert.That(AssetDatabase.CopyAsset(CombatantDataImporter.AssetPath, path), Is.True);
+                var original = existing ? File.ReadAllBytes(path) : null;
+                WriteCharacterCsv(characterPath, _ => Header + "pc_hero,Hero,1,1,1,37,,,,,,,,1,1,1\npc_hidden,Hidden,1,1,1,61");
+
+                var error = Assert.Throws<FormatException>(() =>
+                    CombatantDataImporter.ImportFiles(characterPath, CombatantDataImporter.MonsterCsvPath, path, FixtureMaxGold));
+                Assert.That(error.Message, Does.Contain("character_status_by_level").And.Contain("empty stats table"));
+                if (existing) Assert.That(File.ReadAllBytes(path), Is.EqualTo(original));
+                else Assert.That(AssetDatabase.LoadMainAssetAtPath(path), Is.Null);
+            }
+            finally
+            {
+                File.Delete(characterPath);
+                if (existing) AssetDatabase.DeleteAsset(path);
+            }
+        }
+
         [Test] public void ParserSupportsQuotedNamesAndInvariantFractions()
         {
-            var table = CombatantCsvReader.Parse(Header + "hero,\"A, \"\"hero\"\"\",,,hero,1,50,100,0.5\n", false);
+            var table = CombatantCsvReader.Parse(Header + "hero,\"A, \"\"hero\"\"\",1,1,1,17,,hero,1,50,100,0.5,,1,1,1\n", false, FixtureMaxGold);
             Assert.That(table.Definitions[0].DisplayName, Is.EqualTo("A, \"hero\""));
             Assert.That(table.Levels[0].StaminaRegenPerSec, Is.EqualTo(0.5f));
         }
-        [TestCase("hero,Hero,,,missing,1,50,100,1")]
-        [TestCase("hero,Hero,,,hero,0,50,100,1")]
-        [TestCase("hero,Hero,,,hero,1,0,100,1")]
-        [TestCase("hero,Hero,,,hero,1,50,100,NaN")]
-        [TestCase("hero,Hero,,,hero,1,50,100,-1")]
-        [TestCase("hero,Hero,,,hero,1,50,100,1\nhero,Other,,,hero,2,60,100,1")]
-        [TestCase("hero,Hero,,,hero,1,50,100,1\n,,,,hero,1,60,100,1")]
-        [TestCase("hero,\"Broken,,,hero,1,50,100,1")]
-        public void InvalidCsvIsRejected(string rows)
-        { Assert.Throws<FormatException>(() => CombatantCsvReader.Parse(Header + rows, false)); }
+
+        [TestCase("hero,1,50", "missing,1,50", "[missing]", "unknown stat reference")]
+        [TestCase("hero,1,50", "hero,0,50", "[hero]", "level '0'")]
+        [TestCase("hero,1,50", "hero,1,0", "[hero] level 1", "max_hp '0'")]
+        [TestCase("100,1,,", "100,NaN,,", "[hero] level 1", "stamina_recovery_per_sec 'NaN'")]
+        [TestCase("100,1,,", "100,-1,,", "[hero] level 1", "stamina_recovery_per_sec '-1'")]
+        [TestCase("Hero", "\"Broken", "line 4", "Unterminated CSV quote")]
+        [TestCase("Hero,1,1,1", "Hero,0,1,1", "[hero]", "initial_level_max_hp '0'")]
+        [TestCase("Hero,1,1,1", "Hero,1,1.5,1", "[hero]", "initial_level_max_st '1.5'")]
+        [TestCase("Hero,1,1,1", "Hero,1,1,2", "[hero]", "initial_level_recovery_st 2 exceeds its cap of 1")]
+        [TestCase(",,1,1,1", ",,0,1,1", "status_config", "max_level_max_hp '0'")]
+        [TestCase(",,1,1,1", ",,1,no,1", "status_config", "max_level_max_st 'no'")]
+        [TestCase(",,1,1,1", ",,1,1", "status_config", "max_level_recovery_st ''")]
+        [TestCase(",,1,1,1", "", "status_config", "missing required record")]
+        [TestCase(",,1,1,1", ",,1,2,1", "[hero]", "missing max_stamina at level 2")]
+        [TestCase(",,1,1,1", ",,1,1,3", "[hero]", "missing stamina_recovery_per_sec at level 2")]
+        [TestCase(",,1,1,1", ",,3,1,1\n,,,,,,,hero,3,75,60,2", "[hero]", "missing max_hp at level 2")]
+        public void InvalidCharacterCsvReportsWhatFailed(string source, string replacement, string context, string cause)
+        {
+            var error = Assert.Throws<FormatException>(() => CombatantCsvReader.Parse(Header + ValidRow.Replace(source, replacement), false, FixtureMaxGold));
+            Assert.That(error.Message, Does.Contain(context).And.Contain(cause));
+        }
+
+        [TestCase("hero,Other,1,1,1", "character row 5 [hero]", "duplicate ID")]
+        [TestCase(",,,,,,,hero,1,60,100,1", "[hero] level 1", "duplicate ID/level")]
+        [TestCase(",,,,,,,,,,,,,1,1,1", "status_config row 5", "exactly one record")]
+        public void DuplicateCsvRecordsAreRejected(string row, string context, string cause)
+        {
+            var error = Assert.Throws<FormatException>(() => CombatantCsvReader.Parse(Header + ValidRow + "\n" + row, false, FixtureMaxGold));
+            Assert.That(error.Message, Does.Contain(context).And.Contain(cause));
+        }
+
+        [Test]
+        public void CharacterConfigTableIsRequired()
+        {
+            var error = Assert.Throws<FormatException>(() =>
+                CombatantCsvReader.Parse(Header.Replace("status_config", "") + ValidRow, false, FixtureMaxGold));
+            Assert.That(error.Message, Does.Contain("status_config").And.Contain("missing table"));
+        }
+
+        [Test]
+        public void MonsterCsvDoesNotRequirePlayerGrowthSettings()
+        {
+            const string csv =
+                "monster,,,,monster_status_by_level,,,,\n" +
+                "monster_id,name,pattern_id,,monster_id,level,max_hp,max_stamina,stamina_recovery_per_sec\n" +
+                "string,string,string,,string,int,int,int,float\n" +
+                "goblin,Goblin,pat_gob_a,,goblin,3,100,70,14\n";
+            var table = CombatantCsvReader.Parse(csv, true);
+            Assert.That(table.Definitions.Single().PatternId, Is.EqualTo("pat_gob_a"));
+            Assert.That(table.Levels.Single().Level, Is.EqualTo(3));
+        }
     }
 }
