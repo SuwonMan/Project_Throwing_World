@@ -22,6 +22,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Dropdown staminaRegenLevel;
         [SerializeField] private Dropdown monster;
         [SerializeField] private Dropdown monsterLevel;
+        [SerializeField] private GameObject[] monsterPreviewPrefabs = Array.Empty<GameObject>();
 
         [SerializeField] private Dropdown slotCount;
         [SerializeField] private Dropdown[] slotSkills;
@@ -33,6 +34,11 @@ namespace ThrowingWorld.Unity
         private CombatantDefinition[] characters;
         private CombatantDefinition[] monsters;
         private CombatantLevel[] enemyLevels;
+        private CombatantDefinition previewMonsterData;
+        private GameObject[] additionalMonsterPreviews;
+
+        private GameObject SelectedMonsterPreview => monster.value < monsters.Length
+            ? null : additionalMonsterPreviews[monster.value - monsters.Length];
 
         private IEnumerator Start()
         {
@@ -73,6 +79,13 @@ namespace ThrowingWorld.Unity
             }
             characters = PopulateUnits(character, catalog.Characters, catalog.CharacterLevels, session.Character.UnitId);
             monsters = PopulateUnits(monster, catalog.Monsters, catalog.MonsterLevels, session.Monster.UnitId);
+            additionalMonsterPreviews = monsterPreviewPrefabs.Where(prefab => prefab != null &&
+                !monsters.Any(definition => definition.BattleViewPrefab == prefab)).Distinct().ToArray();
+            if (additionalMonsterPreviews.Length > 0)
+            {
+                previewMonsterData = catalog.FindMonster(session.Monster.UnitId);
+                monster.AddOptions(additionalMonsterPreviews.Select(prefab => prefab.name).ToList());
+            }
             PopulateCharacterLevels();
             enemyLevels = PopulateLevels(monsterLevel, catalog.MonsterLevels, monsters[monster.value].Id, 1);
             BindLoadout(session.DefaultSkillLoadout);
@@ -165,9 +178,10 @@ namespace ThrowingWorld.Unity
             field.SetValueWithoutNotify(initial - 1);
         }
 
-        private void ChangeMonster(int index)
+        private void ChangeMonster(int _)
         {
-            enemyLevels = PopulateLevels(monsterLevel, catalog.MonsterLevels, monsters[index].Id, enemyLevels[monsterLevel.value].Level);
+            var selected = SelectedMonsterPreview == null ? monsters[monster.value] : previewMonsterData;
+            enemyLevels = PopulateLevels(monsterLevel, catalog.MonsterLevels, selected.Id, enemyLevels[monsterLevel.value].Level);
             Restart(0);
         }
 
@@ -186,7 +200,7 @@ namespace ThrowingWorld.Unity
                 for (int i = 0; i < loadout.Length; i++)
                     loadout[i] = availableSkills[slotSkills[i].value];
                 session.Events.EndBattle();
-                session.InitializeTestBattle(hero, enemy, loadout);
+                session.InitializeTestBattle(hero, enemy, loadout, SelectedMonsterPreview);
                 inputError.text = "";
                 return true;
             }

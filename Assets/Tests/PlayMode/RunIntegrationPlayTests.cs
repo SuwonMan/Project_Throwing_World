@@ -98,6 +98,34 @@ public sealed class RunIntegrationPlayTests
     }
 
     [UnityTest]
+    public IEnumerator RetiredMonsterSaveShowsCompatibilityMessageAndOffersNewRun()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Battle);
+        var store = MakeStore();
+        var catalog = LoadCatalog();
+        var progress = new RunProgress(store.Save, StageRestore(), _ => 0, catalog.GetEncounterMonsterIds(),
+            catalog.GetMaxCharacterStatLevels, LoadCharacter, LoadGold().MaxGold, (_, _) => ("fixture", 12));
+        progress.Restore(fixture);
+        Assert.That(progress.Enter(fixture.Stage.stageId, node.row, node.col), Is.True);
+        var retired = store.Load(fixture.runId);
+        retired.monsterId = "mon_gob_001";
+        store.Save(retired);
+        var path = Path.Combine(directory, fixture.runId + ".json");
+        var original = File.ReadAllText(path);
+
+        yield return Load(GameManager.Lobby);
+        StringAssert.Contains("호환되지 않는 런 저장", Manager.RunLoadMessage);
+        StringAssert.Contains(retired.monsterId, Manager.RunLoadMessage);
+        Assert.That(ButtonNamed("Resume Run").interactable, Is.False);
+        Assert.That(ButtonNamed("Run Start").interactable, Is.True);
+        Click(ButtonNamed("Run Start"));
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.RunId, Is.Not.EqualTo(fixture.runId));
+        Assert.That(File.ReadAllText(path), Is.EqualTo(original));
+        Assert.That(Directory.Exists(Path.Combine(directory, "Corrupt")), Is.False);
+    }
+
+    [UnityTest]
     public IEnumerator BothStartPathsUseMixedCatalogInitialLevelsAndResumeKeepsTheSavedLevels()
     {
         yield return Load(GameManager.Lobby);
@@ -773,7 +801,7 @@ public sealed class RunIntegrationPlayTests
         var (fixture, node) = SeedMap(1, StageContent.Battle);
         var store = MakeStore();
         var progress = new RunProgress(store.Save, StageRestore(), _ => 0,
-            LoadCatalog().GetMaxCharacterStatLevels, LoadCharacter, LoadGold().MaxGold, (_, _) => ("fixture", 12));
+            LoadCatalog().GetEncounterMonsterIds(), LoadCatalog().GetMaxCharacterStatLevels, LoadCharacter, LoadGold().MaxGold, (_, _) => ("fixture", 12));
         progress.Restore(fixture);
         Assert.That(progress.Enter(fixture.Stage.stageId, node.row, node.col), Is.True);
         Assert.That(progress.ApplyBattleResult(new BattleResult(progress.Current.Content, true, 30)), Is.True);
@@ -889,6 +917,10 @@ public sealed class RunIntegrationPlayTests
         EnterNode(node);
         yield return WaitForScene(GameManager.Arena);
         Assert.That(Manager.CurrentRun.Content.NodeType, Is.EqualTo(StageContent.Boss));
+        var bossSave = MakeStore().Load(fixture.runId);
+        Assert.That(bossSave.monsterLevel, Is.EqualTo(1));
+        Assert.That(Battle.Monster.UnitId, Is.EqualTo(bossSave.monsterId));
+        Assert.That(LoadCatalog().GetEncounterMonsterIds(), Contains.Item(bossSave.monsterId));
         int expected = fixture.gold;
         Win(Battle, 19);
         if (floor < RunStageRules.FloorCount)
@@ -1457,12 +1489,12 @@ public sealed class RunIntegrationPlayTests
 
         var restore = StageRestore();
         var goldCatalog = LoadGold();
-        var store = new RunSaveStore(restore, LoadCharacter, goldCatalog.MaxGold, mode: mode);
+        var store = new RunSaveStore(restore, LoadCharacter, goldCatalog.MaxGold, catalog.GetEncounterMonsterIds(), mode: mode);
         if (legacyShopData)
             store.Save(checkpoint);
         else
         {
-            var progress = new RunProgress(store.Save, restore, _ => 0, catalog.GetMaxCharacterStatLevels,
+            var progress = new RunProgress(store.Save, restore, _ => 0, catalog.GetEncounterMonsterIds(), catalog.GetMaxCharacterStatLevels,
                 LoadCharacter, goldCatalog.MaxGold, (_, _) => ("fixture", 12),
                 ShopCatalog.Load().CreateRules(goldCatalog, new System.Random(17)));
             progress.Restore(checkpoint);
@@ -1480,7 +1512,7 @@ public sealed class RunIntegrationPlayTests
     private static GoldCatalog LoadGold() => GoldCatalog.Load();
 
     private static RunSaveStore MakeStore(RunMode mode = RunMode.Test) =>
-        new(StageRestore(), LoadCharacter, LoadGold().MaxGold, mode: mode);
+        new(StageRestore(), LoadCharacter, LoadGold().MaxGold, LoadCatalog().GetEncounterMonsterIds(), mode: mode);
 
     private static Func<StageSaveData, StageStartSelection> StageRestore()
     {

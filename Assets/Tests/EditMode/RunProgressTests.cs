@@ -22,18 +22,74 @@ public sealed class RunProgressTests
         catalog = AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
     }
 
-    [TestCase(0, "mon_gob_001")]
-    [TestCase(1, "mon_orc_001")]
-    public void PrototypeMonsterSelectionUsesTwoEqualBuckets(int bucket, string expected)
+    private IReadOnlyList<string> MonsterIds => catalog.GetEncounterMonsterIds();
+
+    [TestCase(1)]
+    [TestCase(3)]
+    [TestCase(9)]
+    public void EveryRandomIndexSelectsOneMonsterId(int count)
     {
+        var ids = MonsterIds.Take(count).ToArray();
+        Assert.That(ids, Has.Length.EqualTo(count));
         int calls = 0;
-        Assert.That(RunStageRules.ChooseMonster(upper =>
+        var selected = Enumerable.Range(0, count).Select(index => RunStageRules.ChooseMonster(ids, upper =>
         {
             calls++;
-            Assert.That(upper, Is.EqualTo(2));
-            return bucket;
-        }), Is.EqualTo(expected));
-        Assert.That(calls, Is.EqualTo(1));
+            Assert.That(upper, Is.EqualTo(count));
+            return index;
+        })).ToArray();
+        Assert.That(selected, Is.EqualTo(ids));
+        Assert.That(selected.Distinct().Count(), Is.EqualTo(count));
+        Assert.That(calls, Is.EqualTo(count));
+    }
+
+    [Test]
+    public void InvalidEncounterCandidatesAndRandomIndexesAreReported()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            RunStageRules.ChooseMonster(Array.Empty<string>(), _ => throw new AssertionException("Unexpected roll")));
+        Assert.Throws<ArgumentOutOfRangeException>(() => RunStageRules.ChooseMonster(MonsterIds, _ => -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => RunStageRules.ChooseMonster(MonsterIds, upper => upper));
+    }
+
+    [TestCase(RunPhase.Battle)]
+    [TestCase(RunPhase.Reward)]
+    [TestCase(RunPhase.Ended)]
+    public void CurrentMonsterRestoresWithoutARollAndRetiredMonsterLeavesSaveIntact(RunPhase phase)
+    {
+        InTestStore((directory, store) =>
+        {
+            var progress = CreateProgress(store.Save, _ => MonsterIds.ToList().IndexOf("mon_kinggob_default"));
+            Start(progress);
+            Assert.That(progress.Enter(progress.Current.StageId, 1, 1), Is.True);
+            Assert.That(progress.BattleStart().MonsterId, Is.EqualTo("mon_kinggob_default"));
+            if (phase != RunPhase.Battle)
+                Assert.That(progress.ApplyBattleResult(new BattleResult(progress.Current.Content,
+                    phase == RunPhase.Reward, phase == RunPhase.Reward ? 23 : 0)), Is.True);
+            var restored = CreateProgress(_ => throw new AssertionException("Unexpected save"),
+                _ => throw new AssertionException("Unexpected roll"));
+            restored.Restore(store.LoadLatest());
+            Assert.That(restored.Saved.phase, Is.EqualTo(phase));
+            Assert.That(restored.Saved.monsterId, Is.EqualTo("mon_kinggob_default"));
+            Assert.That(restored.Saved.monsterLevel, Is.EqualTo(1));
+
+            var retired = store.LoadLatest();
+            retired.monsterId = "mon_orc_001";
+            store.Save(retired);
+            var path = Path.Combine(directory, retired.runId + ".json");
+            var bytes = File.ReadAllBytes(path);
+            var error = Assert.Throws<IncompatibleRunMonsterException>(() => store.LoadLatest());
+            Assert.That(error.MonsterId, Is.EqualTo(retired.monsterId));
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(bytes));
+            Assert.That(Directory.Exists(Path.Combine(directory, "Corrupt")), Is.False);
+
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(-1));
+            File.SetLastWriteTimeUtc(path + ".bak", DateTime.UtcNow.AddMinutes(-1));
+            var newRun = CreateProgress(store.Save);
+            Start(newRun);
+            Assert.That(store.LoadLatest().runId, Is.EqualTo(newRun.Saved.runId));
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(bytes));
+        });
     }
 
     [TestCase(true, false, true)]
@@ -87,7 +143,7 @@ public sealed class RunProgressTests
         Assert.That(progress.Retry(), Is.True);
         Assert.That(written, Is.SameAs(failedEntry));
         var entry = progress.BattleStart();
-        Assert.That(entry.MonsterId, Is.EqualTo("mon_gob_001"));
+        Assert.That(entry.MonsterId, Is.EqualTo("mon_gob_default"));
         Assert.That(entry.MonsterLevel, Is.EqualTo(1));
         Assert.That(entry.Character.CurrentHp, Is.EqualTo(50));
         Assert.That(entry.Slots[0].InstanceId, Is.Not.EqualTo(entry.Slots[1].InstanceId));
@@ -116,7 +172,7 @@ public sealed class RunProgressTests
         Assert.That(progress.Complete(RunPhase.Reward, entry.Ticket), Is.False);
 
         Assert.That(progress.Enter(stage, 2, 1), Is.True);
-        Assert.That(progress.BattleStart().MonsterId, Is.EqualTo("mon_orc_001"));
+        Assert.That(progress.BattleStart().MonsterId, Is.EqualTo("mon_kobold_default"));
         Assert.That(progress.BattleStart().Character.CurrentHp, Is.EqualTo(33));
         Assert.That(progress.ApplyBattleResult(result), Is.False);
     }
@@ -219,7 +275,7 @@ public sealed class RunProgressTests
         RunSaveStore.TestDirectoryOverride = directory;
         try
         {
-            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold);
+            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, MonsterIds);
             var progress = CreateProgress(store.Save);
             Start(progress);
             var old = progress.Saved;
@@ -259,7 +315,7 @@ public sealed class RunProgressTests
         RunSaveStore.TestDirectoryOverride = directory;
         try
         {
-            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold);
+            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, MonsterIds);
             var progress = CreateProgress(store.Save, _ => 1);
             Start(progress);
             var stage = progress.Current.StageId;
@@ -287,7 +343,7 @@ public sealed class RunProgressTests
         RunSaveStore.TestDirectoryOverride = directory;
         try
         {
-            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold);
+            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, MonsterIds);
             var progress = CreateProgress(store.Save);
             Start(progress);
             string path = Path.Combine(directory, progress.Current.RunId + ".json");
@@ -416,7 +472,7 @@ public sealed class RunProgressTests
     public void ClampUsesTheSelectedCapAndExtremeDeltasAndSkipsNoOpWrites()
     {
         int writes = 0;
-        var progress = new RunProgress(_ => writes++, RestoreStage, _ => 0, () => new CharacterStatLevels(3, 4, 5), LoadCharacter, MaxGold, FixtureBattleGold);
+        var progress = new RunProgress(_ => writes++, RestoreStage, _ => 0, MonsterIds, () => new CharacterStatLevels(3, 4, 5), LoadCharacter, MaxGold, FixtureBattleGold);
         EnterGrowthContent(progress, new CharacterStatLevels(2, 2, 3), StageContent.Event, 40f);
         int before = writes;
 
@@ -579,7 +635,7 @@ public sealed class RunProgressTests
             string path = Path.Combine(directory, run.RunId + ".json");
             string primary = File.ReadAllText(path);
             string backup = File.ReadAllText(path + ".bak");
-            var lowered = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold - 1);
+            var lowered = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold - 1, MonsterIds);
 
             Assert.Throws<RunGoldLimitException>(() => lowered.LoadLatest());
             Assert.That(File.ReadAllText(path), Is.EqualTo(primary));
@@ -745,7 +801,7 @@ public sealed class RunProgressTests
     {
         InTestStore((directory, _) =>
         {
-            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, () => new CharacterStatLevels(2, 3, 4));
+            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, MonsterIds, () => new CharacterStatLevels(2, 3, 4));
             var progress = CreateProgress(store.Save);
             Start(progress);
             var old = UnityEngine.JsonUtility.FromJson<LegacyCheckpoint>(UnityEngine.JsonUtility.ToJson(progress.Saved));
@@ -953,7 +1009,7 @@ public sealed class RunProgressTests
         var prices = Enumerable.Repeat(new ShopPrice { amount = 10 }, 3).ToArray();
         var rules = new ShopRules(candidates, prices, prices, _ => 1, new Random(17));
         var progress = new RunProgress(_ => { }, snapshot => StageStartSelection.Restore(graph, snapshot),
-            _ => 0, catalog.GetMaxCharacterStatLevels, LoadCharacter, MaxGold, FixtureBattleGold, rules);
+            _ => 0, MonsterIds, catalog.GetMaxCharacterStatLevels, LoadCharacter, MaxGold, FixtureBattleGold, rules);
         var unlocks = new List<string> { "UNLOCKED" };
         var (theme, regions) = RunStageRules.ChooseTheme(_ => 0);
         Assert.That(progress.Start("pc_hero", StartingLevels, 100, new[] { "SK_RUSTYDAGGER" },
@@ -1027,7 +1083,7 @@ public sealed class RunProgressTests
     {
         string directory = Path.Combine(Path.GetTempPath(), "RunStore_" + Guid.NewGuid().ToString("N"));
         RunSaveStore.TestDirectoryOverride = directory;
-        try { test(directory, new RunSaveStore(RestoreStage, LoadCharacter, MaxGold)); }
+        try { test(directory, new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, MonsterIds)); }
         finally
         {
             RunSaveStore.TestDirectoryOverride = null;
@@ -1055,7 +1111,7 @@ public sealed class RunProgressTests
     private RunProgress CreateProgress(Action<RunCheckpoint> write, Func<int, int> next = null,
         Func<string, CharacterStatLevels, CharacterData> load = null,
         Func<int, StageContent, (string RuleId, int Amount)> roll = null, ShopRules shop = null) =>
-        new(write, RestoreStage, next ?? (_ => 0), catalog.GetMaxCharacterStatLevels, load ?? LoadCharacter,
+        new(write, RestoreStage, next ?? (_ => 0), MonsterIds, catalog.GetMaxCharacterStatLevels, load ?? LoadCharacter,
             MaxGold, roll ?? FixtureBattleGold, shop);
 
     private static (string RuleId, int Amount) FixtureBattleGold(int floor, StageContent node) =>

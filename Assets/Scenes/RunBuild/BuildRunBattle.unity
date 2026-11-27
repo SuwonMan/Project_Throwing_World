@@ -395,19 +395,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75861f24e9c67c24dabeec970685c5d1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.BattleSessionInitializer
-  projectilePrefab: {fileID: 7760239090062589187, guid: 3c8542175d1a39a45878fd48b2965917, type: 3}
-  feedbackPrefab: {fileID: 2469919681226982254, guid: ee5425790dc5a5645a8878621914a62c, type: 3}
   catalog: {fileID: 11400000, guid: a0ffdf54d4db6554b83aa438669437b9, type: 2}
   heroSlot: {fileID: 420170708}
   enemySlot: {fileID: 1129313371}
   previewCharacter: {fileID: 11400000, guid: 1fdb99b2e2a66c7429d0ae41ce7612e8, type: 2}
-  previewMonster: {fileID: 11400000, guid: 376b07bce0495f643a43997beac3cedd, type: 2}
+  previewMonster: {fileID: 0}
+  previewMonsterId: mon_gob_default
   characterSkillLoadout: {fileID: 11400000, guid: 486cc5b005dbe1845a60084020286339, type: 2}
   skillUI: {fileID: 763700090}
   projectileCatalog: {fileID: 11400000, guid: b6b7a61cdb6865b4184007512cde956b, type: 2}
   projectileResourceCatalog: {fileID: 11400000, guid: 500067976c6f6a847b8f1a77a613ff44, type: 2}
   upperLaneHeight: 3
   middleLaneHeight: 1.5
+  projectilePrefab: {fileID: 7760239090062589187, guid: 3c8542175d1a39a45878fd48b2965917, type: 3}
+  feedbackPrefab: {fileID: 2469919681226982254, guid: ee5425790dc5a5645a8878621914a62c, type: 3}
 --- !u!4 &430327446
 Transform:
   m_ObjectHideFlags: 0

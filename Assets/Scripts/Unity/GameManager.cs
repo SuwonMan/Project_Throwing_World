@@ -58,6 +58,7 @@ namespace ThrowingWorld.Unity
         private SkillCatalog legacySkillCatalog;
         private RunProgress progress;
         private CombatantCatalog runCatalog;
+        private IReadOnlyList<string> monsterIds;
         private GoldCatalog goldCatalog;
         private RewardCatalog rewardCatalog;
         private ShopCatalog shopCatalog;
@@ -150,11 +151,29 @@ namespace ThrowingWorld.Unity
             }
             try
             {
-                store = new RunSaveStore(restoreStage, loadRunCharacter, goldCatalog.MaxGold,
+                monsterIds = runCatalog.GetEncounterMonsterIds();
+            }
+            catch (Exception error) when (error is InvalidOperationException or KeyNotFoundException)
+            {
+                available = null;
+                lobbyLoadFailed = true;
+                RunLoadMessage = "몬스터 데이터 오류. " + error.Message;
+                LobbyChanged?.Invoke();
+                return;
+            }
+            try
+            {
+                store = new RunSaveStore(restoreStage, loadRunCharacter, goldCatalog.MaxGold, monsterIds,
                     runCatalog.GetMaxCharacterStatLevels, Mode);
                 available = store.LoadLatest(out bool quarantined);
                 lobbyLoadFailed = false;
                 RunLoadMessage = quarantined ? "손상된 런 저장 파일을 격리했습니다." : null;
+            }
+            catch (IncompatibleRunMonsterException error)
+            {
+                available = null;
+                lobbyLoadFailed = false;
+                RunLoadMessage = $"현재 몬스터 목록과 호환되지 않는 런 저장입니다 ({error.MonsterId}). 새 런을 시작하세요.";
             }
             catch (UnsupportedRunSaveVersionException error)
             {
@@ -179,7 +198,7 @@ namespace ThrowingWorld.Unity
         }
 
         private RunProgress NewProgress() => new(store.Save, restoreStage, upper => UnityEngine.Random.Range(0, upper),
-            runCatalog.GetMaxCharacterStatLevels, loadRunCharacter, goldCatalog.MaxGold, RollBattleGold,
+            monsterIds, runCatalog.GetMaxCharacterStatLevels, loadRunCharacter, goldCatalog.MaxGold, RollBattleGold,
             shopCatalog.CreateRules(goldCatalog, shopRandom));
 
         private (string RuleId, int Amount) RollBattleGold(int floor, StageContent node)

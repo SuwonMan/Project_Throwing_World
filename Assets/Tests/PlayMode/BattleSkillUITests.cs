@@ -50,7 +50,7 @@ namespace ThrowingWorld.Tests
                     SetCount(loadout, count);
                     Assert.That(Enumerable.Range(1, 5).Select(loadout.GetSkillId), Is.EqualTo(expected));
                     session.SetSkillLoadout(loadout);
-                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_orc_001", 1);
+                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_devilsl_default", 1);
                     yield return null;
                     AssertRow(ui, loadout, count);
                 }
@@ -288,9 +288,9 @@ namespace ThrowingWorld.Tests
                 AssertBar(characterPanel, "HP", 23f, 50f);
                 characterPanel.gameObject.SetActive(true);
                 AssertBar(characterPanel, "HP", 19.5f, 50f);
-                AssertBar(monsterPanel, "HP", 80f, 80f);
-                monster.SetCurrentHp(64f);
-                AssertBar(monsterPanel, "HP", 64f, 80f);
+                AssertBar(monsterPanel, "HP", 50f, 50f);
+                monster.SetCurrentHp(40f);
+                AssertBar(monsterPanel, "HP", 40f, 50f);
                 AssertBar(characterPanel, "HP", 19.5f, 50f);
 
                 session.Events.EndBattle();
@@ -352,7 +352,7 @@ namespace ThrowingWorld.Tests
                 AssertBar(characterPanel, "Stamina", 49.4f, 50f);
                 AssertBar(monsterPanel, "Stamina", 48f, 50f);
                 AssertBar(characterPanel, "HP", 23f, 50f);
-                AssertBar(monsterPanel, "HP", 80f, 80f);
+                AssertBar(monsterPanel, "HP", 50f, 50f);
 
                 session.Events.PublishDeath(session.Monster.UnitId);
                 session.SetPaused(true);
@@ -408,7 +408,7 @@ namespace ThrowingWorld.Tests
                 session.Events.EndBattle();
                 session.SetSkillLoadout(loadout);
                 var error = Assert.Throws<InvalidOperationException>(() =>
-                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_orc_001", 1));
+                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_devilsl_default", 1));
                 Assert.That(error.Message, Does.Contain("Slot 1 (skill_id '')"));
                 Assert.That(error.Message, Does.Contain("Slot 2 (skill_id 'unknown-skill')"));
                 Assert.That(GetButtons(ui), Is.Empty);
@@ -463,7 +463,7 @@ namespace ThrowingWorld.Tests
         {
             AssertBar(character, "HP", hp, 50f);
             AssertBar(character, "Stamina", stamina, 50f);
-            AssertBar(monster, "HP", 80f, 80f);
+            AssertBar(monster, "HP", 50f, 50f);
             AssertBar(monster, "Stamina", 50f, 50f);
         }
 
@@ -542,7 +542,7 @@ namespace ThrowingWorld.Tests
         {
             session.Events.EndBattle();
             session.SetSkillLoadout(loadout);
-            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_orc_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_default", 1);
             Canvas.ForceUpdateCanvases();
         }
 

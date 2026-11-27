@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 
 namespace ThrowingWorld.Core
 {
     public static class RunStageRules
     {
         public const int FloorCount = 3;
+        public const int EncounterMonsterLevel = 1;
 
         private static readonly string[] Themes = { "land", "sea", "sky" };
         private static readonly string[][] Regions =
@@ -30,13 +32,14 @@ namespace ThrowingWorld.Core
         }
 
         // Prototype encounter selection, shared by regular and boss nodes.
-        public static string ChooseMonster(Func<int, int> next) => next(2) switch
+        public static string ChooseMonster(IReadOnlyList<string> monsterIds, Func<int, int> next)
         {
-            0 => "mon_gob_001",
-            1 => "mon_orc_001",
-            _ => throw new ArgumentOutOfRangeException(nameof(next))
-        };
-
-        public static bool IsPrototypeMonster(string id) => id == "mon_gob_001" || id == "mon_orc_001";
+            if (monsterIds == null || monsterIds.Count == 0)
+                throw new InvalidOperationException("No monsters are available for run encounters.");
+            var index = next(monsterIds.Count);
+            if (index < 0 || index >= monsterIds.Count)
+                throw new ArgumentOutOfRangeException(nameof(next), index, $"Expected a monster index in [0, {monsterIds.Count}).");
+            return monsterIds[index];
+        }
     }
 }

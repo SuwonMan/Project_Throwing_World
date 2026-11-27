@@ -10090,6 +10090,14 @@ MonoBehaviour:
   staminaRegenLevel: {fileID: 827938818}
   monster: {fileID: 1272085975}
   monsterLevel: {fileID: 196030673}
+  monsterPreviewPrefabs:
+  - {fileID: 8741052078250438396, guid: 9f8d7df40bd45b344a98e45ef6fa6352, type: 3}
+  - {fileID: 6401764028465220127, guid: 9eff3b9105403ad49bc858f0d6f76e0d, type: 3}
+  - {fileID: 5491483313095703581, guid: 2092bd977fa20244e9561be98b65d6df, type: 3}
+  - {fileID: 2970836627570002502, guid: 642bf59f12a83164db78fd06c43f7014, type: 3}
+  - {fileID: 7390026874144522827, guid: bc5e093dec504974bb23aebcade40368, type: 3}
+  - {fileID: 5693824461463175454, guid: 22249393bc169ed408f10e215af20982, type: 3}
+  - {fileID: 7075832450991319658, guid: a69de3a994ba66547afd6e2c9803b556, type: 3}
   slotCount: {fileID: 1062170553}
   slotSkills:
   - {fileID: 575377740}

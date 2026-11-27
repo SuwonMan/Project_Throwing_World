@@ -12,6 +12,7 @@ namespace ThrowingWorld.Core
         private readonly Action<RunCheckpoint> write;
         private readonly Func<StageSaveData, StageStartSelection> restoreStage;
         private readonly Func<int, int> next;
+        private readonly IReadOnlyList<string> monsterIds;
         private readonly Func<CharacterStatLevels> statCaps;
         private readonly Func<string, CharacterStatLevels, CharacterData> loadCharacter;
         private readonly int maxGold;
@@ -24,7 +25,7 @@ namespace ThrowingWorld.Core
         public bool HasPendingGoldChange { get; private set; }
 
         public RunProgress(Action<RunCheckpoint> write, Func<StageSaveData, StageStartSelection> restoreStage,
-            Func<int, int> next, Func<CharacterStatLevels> statCaps,
+            Func<int, int> next, IReadOnlyList<string> monsterIds, Func<CharacterStatLevels> statCaps,
             Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold,
             Func<int, StageContent, (string RuleId, int Amount)> rollBattleGold, ShopRules shopRules = null)
         {
@@ -34,6 +35,7 @@ namespace ThrowingWorld.Core
             this.write = write;
             this.restoreStage = restoreStage;
             this.next = next;
+            this.monsterIds = monsterIds ?? throw new ArgumentNullException(nameof(monsterIds));
             this.statCaps = statCaps;
             this.loadCharacter = loadCharacter;
             this.shopRules = shopRules;
@@ -83,7 +85,7 @@ namespace ThrowingWorld.Core
         public void Restore(RunCheckpoint checkpoint)
         {
             if (NeedsSave) throw new InvalidOperationException("Retry the outstanding save first.");
-            Validate(checkpoint, restoreStage, loadCharacter, maxGold);
+            Validate(checkpoint, restoreStage, loadCharacter, maxGold, monsterIds);
             Publish(checkpoint);
         }
 
@@ -245,8 +247,8 @@ namespace ThrowingWorld.Core
             };
             if (candidate.phase == RunPhase.Battle)
             {
-                candidate.monsterId = RunStageRules.ChooseMonster(next);
-                candidate.monsterLevel = 1;
+                candidate.monsterId = RunStageRules.ChooseMonster(monsterIds, next);
+                candidate.monsterLevel = RunStageRules.EncounterMonsterLevel;
                 candidate.entryHp = candidate.hp;
             }
             else if (candidate.phase == RunPhase.Shop)
@@ -437,7 +439,7 @@ namespace ThrowingWorld.Core
 
         private bool Commit(RunCheckpoint candidate, bool goldChange = false, bool shopPurchase = false)
         {
-            ValidateState(candidate, restoreStage);
+            ValidateState(candidate, restoreStage, monsterIds);
             pendingWrite = candidate;
             HasPendingGoldChange = goldChange;
             HasPendingShopPurchase = shopPurchase;
@@ -467,9 +469,9 @@ namespace ThrowingWorld.Core
         }
 
         public static void Validate(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage,
-            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold)
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold, IReadOnlyList<string> monsterIds)
         {
-            ValidateState(data, restoreStage);
+            ValidateState(data, restoreStage, monsterIds);
             if (data.gold > maxGold) throw new RunGoldLimitException(data.gold, maxGold);
             try
             {
@@ -483,7 +485,8 @@ namespace ThrowingWorld.Core
             }
         }
 
-        private static void ValidateState(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage)
+        private static void ValidateState(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage,
+            IReadOnlyList<string> monsterIds)
         {
             if (data != null && data.version > 0 && data.version != RunCheckpoint.CurrentVersion)
                 throw new UnsupportedRunSaveVersionException(data.version);
@@ -556,7 +559,7 @@ namespace ThrowingWorld.Core
                 bool battle = data.phase is RunPhase.Battle or RunPhase.Reward || defeat;
                 if (node == null || node.type != data.nodeType ||
                     (battle && ((node.type != StageContent.Battle && node.type != StageContent.Boss) ||
-                        !RunStageRules.IsPrototypeMonster(data.monsterId) || data.monsterLevel != 1 ||
+                        string.IsNullOrWhiteSpace(data.monsterId) || data.monsterLevel != RunStageRules.EncounterMonsterLevel ||
                         !float.IsFinite(data.entryHp) || data.entryHp <= 0 || data.entryHp > data.maxHp)) ||
                     (data.phase == RunPhase.Battle && data.hp != data.entryHp) ||
                     (data.phase == RunPhase.Reward && data.lastBattle != "victory") ||
@@ -564,6 +567,8 @@ namespace ThrowingWorld.Core
                     (data.phase == RunPhase.Shop && node.type != StageContent.Shop) ||
                     (data.phase == RunPhase.Event && node.type != StageContent.Event))
                     throw new InvalidDataException("Invalid pending content.");
+                if (battle && !monsterIds.Contains(data.monsterId))
+                    throw new IncompatibleRunMonsterException(data.monsterId);
             }
 
             var reward = data.pendingReward;

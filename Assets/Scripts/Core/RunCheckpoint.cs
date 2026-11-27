@@ -89,6 +89,17 @@ namespace ThrowingWorld.Core
         public CharacterData Character(float currentHp) => new(characterId, maxHp, currentHp, maxStamina, staminaRegen);
     }
 
+    public sealed class IncompatibleRunMonsterException : NotSupportedException
+    {
+        public string MonsterId { get; }
+
+        public IncompatibleRunMonsterException(string monsterId)
+            : base($"Saved monster '{monsterId}' is unavailable in the current catalog.")
+        {
+            MonsterId = monsterId;
+        }
+    }
+
     public sealed class UnsupportedRunSaveVersionException : NotSupportedException
     {
         public int Version { get; }

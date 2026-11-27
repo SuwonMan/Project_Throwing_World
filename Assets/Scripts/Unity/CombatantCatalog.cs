@@ -12,6 +12,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private string id;
         [SerializeField] private string displayName;
         [SerializeField] private string patternId;
+        [SerializeField] private string prefabId;
         [SerializeField] private PixemCharacterData_SO appearanceData;
         [SerializeField] private GameObject battleViewPrefab;
         [SerializeField, Tooltip("Optional alias for existing battle configuration keys.")]
@@ -25,6 +26,7 @@ namespace ThrowingWorld.Unity
         public string Id => id;
         public string DisplayName => displayName;
         public string PatternId => patternId;
+        public string PrefabId => prefabId;
         public PixemCharacterData_SO AppearanceData => appearanceData;
         public GameObject BattleViewPrefab => battleViewPrefab;
         public string BattleKey => battleKey;
@@ -32,11 +34,12 @@ namespace ThrowingWorld.Unity
             new CharacterStatLevels(initialMaxHpLevel, initialMaxStaminaLevel, initialStaminaRegenLevel);
 
         public CombatantDefinition(string id, string displayName, string patternId, CharacterStatLevels initialStatLevels = default,
-            int? initialGold = null)
+            int? initialGold = null, string prefabId = null)
         {
             this.id = id;
             this.displayName = displayName;
             this.patternId = patternId;
+            this.prefabId = prefabId;
             initialMaxHpLevel = initialStatLevels.MaxHpLevel;
             initialMaxStaminaLevel = initialStatLevels.MaxStaminaLevel;
             initialStaminaRegenLevel = initialStatLevels.StaminaRegenLevel;
@@ -47,9 +50,15 @@ namespace ThrowingWorld.Unity
 #if UNITY_EDITOR
         internal void SetPatternId(string value) => patternId = value;
 
+        public void SetMonsterPresentation(GameObject prefab, PixemCharacterData_SO appearance)
+        {
+            battleViewPrefab = prefab;
+            appearanceData = appearance;
+        }
+
         internal CombatantDefinition WithBattlePresentationFrom(CombatantDefinition previous)
         {
-            return new CombatantDefinition(id, displayName, patternId, InitialStatLevels, InitialGold)
+            return new CombatantDefinition(id, displayName, patternId, InitialStatLevels, InitialGold, prefabId)
             {
                 appearanceData = previous.appearanceData,
                 battleViewPrefab = previous.battleViewPrefab,
@@ -156,7 +165,32 @@ namespace ThrowingWorld.Unity
         }
 
         internal CombatantDefinition FindCharacter(string key) => FindDefinition(charactors, CharactorsList, key);
-        internal CombatantDefinition FindMonster(string key) => FindDefinition(monsters, MonstersList, key);
+        internal CombatantDefinition FindMonster(string id) =>
+            Array.Find(monsters, definition => definition.Id == id) ??
+                throw new KeyNotFoundException($"{Describe(MonstersList, id)}: monster ID not found.");
+
+        public IReadOnlyList<string> GetEncounterMonsterIds()
+        {
+            if (monsters.Length == 0)
+                throw new InvalidOperationException($"Catalog '{name}': no monsters are available for run encounters.");
+
+            var ids = new string[monsters.Length];
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < monsters.Length; i++)
+            {
+                var definition = monsters[i];
+                var context = Describe(MonstersList, definition.Id);
+                if (string.IsNullOrWhiteSpace(definition.Id) || !seen.Add(definition.Id))
+                    throw new InvalidOperationException($"{context}: missing or duplicate monster ID.");
+                var data = LoadMonster(definition, RunStageRules.EncounterMonsterLevel);
+                if (string.IsNullOrWhiteSpace(data.PatternId) || MonsterPatterns == null)
+                    throw new InvalidOperationException($"{context}: missing pattern ID or MonsterPatternCatalog.");
+                MonsterPatterns.ResolveSkills(MonsterPatterns.Find(data));
+                BattleSessionInitializer.ValidateView(definition, definition.BattleViewPrefab, context);
+                ids[i] = definition.Id;
+            }
+            return Array.AsReadOnly(ids);
+        }
         internal CombatantDefinition FindCharacter(BattleCharacterData data) => FindDefinition(charactors, CharactorsList, data);
         internal CombatantDefinition FindMonster(BattleMonsterData data) => FindDefinition(monsters, MonstersList, data);
 
@@ -222,7 +256,7 @@ namespace ThrowingWorld.Unity
             CharacterStatLevels characterStatCaps, CombatantDefinition[] monsterData, CombatantLevel[] monsterStats)
         {
             var updatedCharactors = MergeDefinitions(charactors, characterData);
-            var updatedMonsters = MergeDefinitions(monsters, monsterData);
+            var updatedMonsters = (CombatantDefinition[])monsterData.Clone();
             var updatedCharacterLevels = (CombatantLevel[])characterStats.Clone();
             var updatedMonsterLevels = (CombatantLevel[])monsterStats.Clone();
 

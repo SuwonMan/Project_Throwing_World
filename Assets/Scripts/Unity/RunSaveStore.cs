@@ -15,6 +15,7 @@ namespace ThrowingWorld.Unity
 #endif
         private readonly string directory;
         private readonly int maxGold;
+        private readonly IReadOnlyList<string> monsterIds;
         private readonly Func<StageSaveData, StageStartSelection> restoreStage;
         private readonly Func<string, CharacterStatLevels, CharacterData> loadCharacter;
 
@@ -24,11 +25,12 @@ namespace ThrowingWorld.Unity
         private readonly Func<CharacterStatLevels> statCaps;
 
         public RunSaveStore(Func<StageSaveData, StageStartSelection> restoreStage,
-            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold,
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold, IReadOnlyList<string> monsterIds,
             Func<CharacterStatLevels> statCaps = null, RunMode mode = RunMode.Build)
         {
             if (maxGold < 0) throw new ArgumentOutOfRangeException(nameof(maxGold));
             this.maxGold = maxGold;
+            this.monsterIds = monsterIds ?? throw new ArgumentNullException(nameof(monsterIds));
             this.statCaps = statCaps;
             this.restoreStage = restoreStage;
             this.loadCharacter = loadCharacter;
@@ -48,7 +50,12 @@ namespace ThrowingWorld.Unity
                 foreach (string suffix in new[] { ".json", ".json.bak", ".json.tmp" })
                 {
                     string file = Path.Combine(directory, runId + suffix);
-                    if (File.Exists(file)) UpgradeLegacyFile(file, runId);
+                    if (!File.Exists(file)) continue;
+                    try { UpgradeLegacyFile(file, runId); }
+                    catch (IncompatibleRunMonsterException) when (suffix != ".json")
+                    {
+                        // A stale backup must not block an intact primary.
+                    }
                 }
             return LoadCurrent(runId, storage);
         }
@@ -70,17 +77,6 @@ namespace ThrowingWorld.Unity
             try { paths = Directory.GetFiles(directory, "*.json*"); }
             catch (DirectoryNotFoundException) { return null; }
 
-            // 구버전 원본·백업을 각각 검사합니다. 변환된 파일은 원래 시각을 유지해 이어하기 순서도 보존합니다.
-            if (statCaps != null)
-                foreach (var file in paths)
-                {
-                    string name = Path.GetFileName(file);
-                    int suffix = name.IndexOf(".json", StringComparison.Ordinal);
-                    if (suffix == 32 && Guid.TryParseExact(name.Substring(0, suffix), "N", out _) &&
-                        name.Substring(suffix) is ".json" or ".json.bak" or ".json.tmp")
-                        UpgradeLegacyFile(file, name.Substring(0, suffix));
-                }
-
             // RunTest has one resumable slot. The checkpoint files themselves are the index,
             // so a crash between initial save and opening the map cannot orphan a run.
             var files = new Dictionary<string, DateTime>(StringComparer.Ordinal);
@@ -100,7 +96,7 @@ namespace ThrowingWorld.Unity
                          .ThenByDescending(file => file.Key, StringComparer.Ordinal))
             {
                 RunCheckpoint checkpoint;
-                try { checkpoint = LoadCurrent(candidate.Key, ForRun(candidate.Key)); }
+                try { checkpoint = Load(candidate.Key); }
                 catch (Exception error) when (AtomicCheckpoint<RunCheckpoint>.IsInvalid(error))
                 {
                     Quarantine(candidate.Key);
@@ -129,13 +125,13 @@ namespace ThrowingWorld.Unity
             data.maxStaminaLevel = Math.Clamp(header.level, 1, caps.MaxStaminaLevel);
             data.staminaRegenLevel = Math.Clamp(header.level, 1, caps.StaminaRegenLevel);
             data.version = RunCheckpoint.CurrentVersion;
-            RunProgress.Validate(data, restoreStage, loadCharacter, maxGold);
+            RunProgress.Validate(data, restoreStage, loadCharacter, maxGold, monsterIds);
             data.MigrateRetiredSkills();
 
             // 별도 파일을 다시 읽어 검증한 뒤에만 기존 파일을 원자적으로 교체합니다.
             string temp = file + ".upgrade";
             var verified = new AtomicCheckpoint<RunCheckpoint>(temp, candidate =>
-                RunProgress.Validate(candidate, restoreStage, loadCharacter, maxGold));
+                RunProgress.Validate(candidate, restoreStage, loadCharacter, maxGold, monsterIds));
             try
             {
                 verified.Save(data);
@@ -172,7 +168,11 @@ namespace ThrowingWorld.Unity
             {
                 if (candidate == null || candidate.runId != runId)
                     throw new InvalidDataException("Checkpoint belongs to a different run.");
-                RunProgress.Validate(candidate, restoreStage, loadCharacter, maxGold);
+                // Incompatible version-1 backups are deliberately left in their original format.
+                if (candidate.version == 1 && !string.IsNullOrWhiteSpace(candidate.monsterId) &&
+                    !monsterIds.Contains(candidate.monsterId))
+                    throw new IncompatibleRunMonsterException(candidate.monsterId);
+                RunProgress.Validate(candidate, restoreStage, loadCharacter, maxGold, monsterIds);
             });
         }
     }

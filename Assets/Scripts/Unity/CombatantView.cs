@@ -13,9 +13,9 @@ namespace ThrowingWorld.Unity
         private static readonly int Idle = Animator.StringToHash("Base Layer.Idle");
         private static readonly int Hit = Animator.StringToHash("Base Layer.Hit");
         private static readonly int Death = Animator.StringToHash("Base Layer.Death");
-        private static readonly int Shoot = Animator.StringToHash("Base Layer.AttackShoot");
-        private static readonly int Slash = Animator.StringToHash("Base Layer.AttackSlash");
-        private static readonly int Magic = Animator.StringToHash("Base Layer.AttackMagic");
+        private static readonly int AttackLow = Animator.StringToHash("Base Layer.AttackLow");
+        private static readonly int AttackMiddle = Animator.StringToHash("Base Layer.AttackMiddle");
+        private static readonly int AttackHigh = Animator.StringToHash("Base Layer.AttackHigh");
 
         [SerializeField] private bool spriteFacesRight = true;
         [SerializeField] private Vector3 placementOffset;
@@ -28,7 +28,7 @@ namespace ThrowingWorld.Unity
         public string UnitId => State?.Id;
         public PixemCharacterData_SO Data { get; private set; }
 
-        internal string FindPrefabIssue()
+        public string FindPrefabIssue()
         {
             if (!gameObject.activeSelf || !enabled)
                 return "The prefab root and CombatantView must be active.";
@@ -80,9 +80,9 @@ namespace ThrowingWorld.Unity
 
             var motion = attack switch
             {
-                BattleAttack.Shoot => Shoot,
-                BattleAttack.Slash => Slash,
-                BattleAttack.Magic => Magic,
+                BattleAttack.Shoot => AttackLow,
+                BattleAttack.Slash => AttackMiddle,
+                BattleAttack.Magic => AttackHigh,
                 _ => throw new ArgumentOutOfRangeException(nameof(attack), attack, null)
             };
 
