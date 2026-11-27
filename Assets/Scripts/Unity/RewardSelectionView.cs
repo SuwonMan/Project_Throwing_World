@@ -93,8 +93,9 @@ namespace ThrowingWorld.Unity
             var label = Label(banner, text);
             // 글자 크기: maxFontSize가 가장 큰 크기이고, 글자가 띠보다 길면 자동으로 줄어듭니다.
             label.fontSize = maxFontSize;
+            label.fontStyle = FontStyle.Bold;
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 20;
+            label.resizeTextMinSize = 32;
             label.resizeTextMaxSize = maxFontSize;
             // 글자 칸의 크기와 위치: 노란 띠 안쪽에 맞춘 값입니다. 띠 가운데가 그림 가운데보다 약 21 위에 있습니다.
             label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, .54f);
@@ -134,6 +135,7 @@ namespace ThrowingWorld.Unity
                 // 수령 완료 글자 크기와 위치
                 var claimLabel = claim.GetComponentInChildren<Text>();
                 claimLabel.color = Color.black;
+                claimLabel.fontStyle = FontStyle.Bold;
                 claimLabel.fontSize = 36;
                 claimLabel.resizeTextForBestFit = true;
                 claimLabel.resizeTextMinSize = 18;

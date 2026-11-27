@@ -42,6 +42,11 @@ namespace ThrowingWorld.Unity
             return true;
         }
 
+        internal SkillResourceCatalog SkillResources => skillUI != null ? skillUI.SkillResources : null;
+        internal ProjectileResourceCatalog ProjectileResources => projectileResourceCatalog;
+        private BattleEffectPlayer effectPlayer;
+        internal BattleEffectPlayer EffectPlayer => effectPlayer != null ? effectPlayer : effectPlayer = BattleEffectPlayer.Create(this);
+
         internal float UpperLaneHeight => upperLaneHeight;
         internal float MiddleLaneHeight => middleLaneHeight;
         internal BattleFeedback NewFeedback(Transform parent) => Instantiate(feedbackPrefab, parent);

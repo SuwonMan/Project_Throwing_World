@@ -70,6 +70,12 @@ namespace ThrowingWorld.Unity
                 else if (projectiles.Contains(c.B) && c.B.Ready)
                 {
                     int before = c.A.CurrentDurability;
+                    // 내구도가 더 높은 투사체의 충돌음과 이펙트를 재생합니다. 같으면 나중에 발사한 쪽입니다.
+                    var stronger = c.A.CurrentDurability > c.B.CurrentDurability ||
+                        (c.A.CurrentDurability == c.B.CurrentDurability && c.A.Sequence > c.B.Sequence) ? c.A : c.B;
+                    var clashPoint = (c.A.After(c.Time) + c.B.After(c.Time)) * 0.5f;
+                    Initializer.EffectPlayer.PlayCollision(stronger.ProjectileId,
+                        new Vector3(clashPoint.x, clashPoint.y, c.A.transform.position.z), this);
                     c.A.Clash(c.B.CurrentDurability, c.Time);
                     c.B.Clash(before, c.Time);
                 }
