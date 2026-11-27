@@ -10,25 +10,43 @@ namespace ThrowingWorld.Unity
         [SerializeField] private CharacterSkillUI characterSkillUI;
         [SerializeField] private CombatantResourceUI characterResources;
         [SerializeField] private CombatantResourceUI monsterResources;
+        [SerializeField] private BattlePresentation presentation;
+        [SerializeField] private Camera battleCamera;
+        [SerializeField] private RectTransform leftBar, rightBar, bottomBar, topBar;
 
         internal SkillResourceCatalog SkillResources => characterSkillUI != null ? characterSkillUI.SkillResources : null;
 
         private BattleSessionInitializer session;
+        private Canvas canvas;
         private Rect lastSafeArea;
         private Vector2Int lastScreenSize;
+        private Rect viewport;
+        private float scale;
+        private Canvas testCanvas;
+        private RectTransform testArea;
+
+        internal RectTransform BattleArea => safeArea;
+
+        private void Awake()
+        {
+            canvas = GetComponent<Canvas>();
+            RefreshBattleArea();
+        }
+
+        private void LateUpdate() => RefreshBattleArea();
 
         internal void Bind(Combatant character, Combatant monster, SkillManager manager,
             SkillDefinition[] definitions, BattleSessionInitializer battleSession)
         {
-            if (safeArea == null || characterSkillUI == null || characterResources == null ||
-                monsterResources == null || characterResources == monsterResources)
-                throw new InvalidOperationException("Battle UI needs a Safe Area, character skill UI and two resource panels.");
+            if (presentation == null || battleCamera == null || safeArea == null || characterSkillUI == null ||
+                characterResources == null || monsterResources == null || characterResources == monsterResources)
+                throw new InvalidOperationException("Battle UI needs a presentation, camera, battle area, skill UI and two resource panels.");
 
             Unbind();
             session = battleSession;
             BindResources(characterResources, character);
             BindResources(monsterResources, monster);
-            characterSkillUI.Bind(manager, definitions, RequestSkillUse);
+            characterSkillUI.Bind(manager, definitions, RequestSkillUse, presentation);
             Refresh();
         }
 
@@ -41,10 +59,7 @@ namespace ThrowingWorld.Unity
 
         internal void Refresh()
         {
-            if (session == null) return;
-            RefreshSafeArea();
-            characterSkillUI.FitToWidth(safeArea.rect.width);
-            characterSkillUI.Refresh();
+            if (session != null) characterSkillUI.Refresh();
         }
 
         internal void Unbind()
@@ -53,6 +68,13 @@ namespace ThrowingWorld.Unity
             if (characterSkillUI != null) characterSkillUI.Unbind();
             UnbindResources(characterResources);
             UnbindResources(monsterResources);
+        }
+
+        internal void SetTestOverlay(Canvas overlay, RectTransform area)
+        {
+            testCanvas = overlay;
+            testArea = area;
+            if (testCanvas != null && scale > 0f) ApplyOverlay(testCanvas, testArea);
         }
 
         private static void BindResources(CombatantResourceUI panel, Combatant state)
@@ -68,20 +90,43 @@ namespace ThrowingWorld.Unity
             panel.gameObject.SetActive(false);
         }
 
-        private void RefreshSafeArea()
+        private void RefreshBattleArea()
         {
             var size = new Vector2Int(Screen.width, Screen.height);
-            if (size.x <= 0 || size.y <= 0) return;
-
             var area = Screen.safeArea;
-            if (lastSafeArea == area && lastScreenSize == size) return;
+            if (presentation == null || battleCamera == null || size.x <= 0 || size.y <= 0 ||
+                area.width <= 0f || area.height <= 0f || (lastSafeArea == area && lastScreenSize == size))
+                return;
 
             lastSafeArea = area;
             lastScreenSize = size;
-            safeArea.anchorMin = new Vector2(area.xMin / size.x, area.yMin / size.y);
-            safeArea.anchorMax = new Vector2(area.xMax / size.x, area.yMax / size.y);
-            safeArea.offsetMin = Vector2.zero;
-            safeArea.offsetMax = Vector2.zero;
+            var pixelRect = presentation.FitToSafeArea(area, out scale);
+            viewport = new Rect(pixelRect.x / size.x, pixelRect.y / size.y,
+                pixelRect.width / size.x, pixelRect.height / size.y);
+            battleCamera.rect = viewport;
+            battleCamera.aspect = presentation.Aspect;
+            ApplyOverlay(canvas, safeArea);
+            if (testCanvas != null) ApplyOverlay(testCanvas, testArea);
+
+            // Opaque overlay quads cover the portions the camera no longer clears.
+            SetBounds(leftBar, Vector2.zero, new Vector2(viewport.xMin, 1f));
+            SetBounds(rightBar, new Vector2(viewport.xMax, 0f), Vector2.one);
+            SetBounds(bottomBar, new Vector2(viewport.xMin, 0f), new Vector2(viewport.xMax, viewport.yMin));
+            SetBounds(topBar, new Vector2(viewport.xMin, viewport.yMax), new Vector2(viewport.xMax, 1f));
+        }
+
+        private void ApplyOverlay(Canvas overlay, RectTransform area)
+        {
+            // The Canvas accounts for all scaling. Normalized anchors locate the logical area.
+            overlay.scaleFactor = scale;
+            SetBounds(area, viewport.min, viewport.max);
+        }
+
+        private static void SetBounds(RectTransform rect, Vector2 min, Vector2 max)
+        {
+            rect.anchorMin = min;
+            rect.anchorMax = max;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
     }
 }

@@ -12,8 +12,8 @@ namespace ThrowingWorld.Editor
     public static class MonsterPatternImporter
     {
         public const string AssetPath = "Assets/Data/Generated/MonsterPatternCatalog.asset";
-        private const string Master = "Assets/Data/Pattern_Master.csv";
-        private const string Weights = "Assets/Data/Pattern_Weight.csv";
+        internal const string Master = "Assets/Data/Pattern_Master.csv";
+        internal const string Weights = "Assets/Data/Pattern_Weight.csv";
 
         private sealed class PatternRows
         {
@@ -28,43 +28,50 @@ namespace ThrowingWorld.Editor
 
         public static void ImportFiles(string masterPath, string weightPath)
         {
+            var monsters = CombatantCsvReader.ReadFile(CombatantDataImporter.MonsterCsvPath, true).Definitions;
+            var prepared = Prepare(masterPath, weightPath, CombatantDataImporter.MonsterCsvPath, monsters);
+            var assignments = monsters.ToDictionary(monster => monster.Id, monster => monster.PatternId);
+            var combatants = Require<CombatantCatalog>(CombatantDataImporter.AssetPath);
+            if (combatants.Monsters.Count != assignments.Count ||
+                combatants.Monsters.Any(monster => !assignments.ContainsKey(monster.Id)))
+                throw new InvalidOperationException("Monster.csv IDs differ from CombatantCatalog. Import Combatant CSV first.");
+
+            var catalog = Save(prepared);
+            combatants.SetMonsterPatterns(catalog, assignments);
+            EditorUtility.SetDirty(combatants);
+            AssetDatabase.SaveAssetIfDirty(combatants);
+        }
+
+        internal static (MonsterPattern[] Definitions, SkillCatalog Skills, ProjectileCatalog Projectiles,
+            ProjectileResourceCatalog Resources, MonsterPatternCatalog Existing) Prepare(
+            string masterPath, string weightPath, string monsterPath, IReadOnlyList<CombatantDefinition> monsters)
+        {
             var skills = Require<SkillCatalog>(SkillDataImporter.AssetPath);
             var projectiles = Require<ProjectileCatalog>(ProjectileDataImporter.AssetPath);
             var resources = Require<ProjectileResourceCatalog>(ProjectileDataImporter.ResourceAssetPath);
             var patterns = ReadMaster(masterPath);
-            ReadWeights(weightPath, patterns, skills, projectiles);
+            ReadWeights(weightPath, patterns, skills, projectiles, resources);
             var definitions = patterns.Select(pair => Finish(weightPath, pair.Key, pair.Value)).ToArray();
-            var monsters = CombatantCsvReader.ReadFile(CombatantDataImporter.MonsterCsvPath, true).Definitions;
-            var assignments = monsters.ToDictionary(monster => monster.Id, monster => monster.PatternId);
             foreach (var monster in monsters)
-            {
-                var id = MonsterPatternCatalog.EffectiveId(monster.PatternId);
-                if (!patterns.ContainsKey(id))
-                    throw new FormatException($"Monster.csv monster block [{monster.Id}]: missing pattern '{id}' in {masterPath}.");
-            }
+                if (!patterns.ContainsKey(monster.PatternId))
+                    throw new FormatException($"{monsterPath} [{monster.Id}]: missing pattern '{monster.PatternId}' in {masterPath}.");
 
             var existing = AssetDatabase.LoadMainAssetAtPath(AssetPath);
             if (existing != null && !(existing is MonsterPatternCatalog))
                 throw new InvalidOperationException("Unexpected asset type at " + AssetPath);
 
-            // Synchronize the monster assignments and preserve the combatants' presentation references.
-            var combatants = Require<CombatantCatalog>(CombatantDataImporter.AssetPath);
-            foreach (var monster in combatants.Monsters)
-                if (!assignments.ContainsKey(monster.Id))
-                    throw new FormatException($"Monster.csv monster block: missing CombatantCatalog ID {monster.Id}.");
-            if (combatants.Monsters.Count != assignments.Count)
-                throw new InvalidOperationException("Monster.csv monster block: import new monster IDs with Import Combatant CSV first: " +
-                    string.Join(", ", assignments.Keys.Except(combatants.Monsters.Select(monster => monster.Id))));
+            return (definitions, skills, projectiles, resources, existing as MonsterPatternCatalog);
+        }
 
-            var catalog = existing as MonsterPatternCatalog;
-            if (catalog == null) catalog = ScriptableObject.CreateInstance<MonsterPatternCatalog>();
-            catalog.SetImportedData(definitions, skills, projectiles, resources);
-            if (existing == null) AssetDatabase.CreateAsset(catalog, AssetPath);
-            combatants.SetMonsterPatterns(catalog, assignments);
+        internal static MonsterPatternCatalog Save((MonsterPattern[] Definitions, SkillCatalog Skills,
+            ProjectileCatalog Projectiles, ProjectileResourceCatalog Resources, MonsterPatternCatalog Existing) prepared)
+        {
+            var catalog = prepared.Existing ?? ScriptableObject.CreateInstance<MonsterPatternCatalog>();
+            catalog.SetImportedData(prepared.Definitions, prepared.Skills, prepared.Projectiles, prepared.Resources);
+            if (prepared.Existing == null) AssetDatabase.CreateAsset(catalog, AssetPath);
             EditorUtility.SetDirty(catalog);
-            EditorUtility.SetDirty(combatants);
             AssetDatabase.SaveAssetIfDirty(catalog);
-            AssetDatabase.SaveAssetIfDirty(combatants);
+            return catalog;
         }
 
         private static T Require<T>(string path) where T : UnityEngine.Object =>
@@ -116,7 +123,8 @@ namespace ThrowingWorld.Editor
             return result;
         }
 
-        private static void ReadWeights(string path, Dictionary<string, PatternRows> patterns, SkillCatalog skills, ProjectileCatalog projectiles)
+        private static void ReadWeights(string path, Dictionary<string, PatternRows> patterns, SkillCatalog skills,
+            ProjectileCatalog projectiles, ProjectileResourceCatalog resources)
         {
             foreach (var (line, fields) in Read(path, 3,
                 "pattern_id,slot_id,initial_weight,skill_id,,pattern_id,previous_slot_id,next_slot_id,weight"))
@@ -134,6 +142,10 @@ namespace ThrowingWorld.Editor
                         throw new FormatException($"{context}: missing skill definition.");
                     if (!projectiles.TryGetProjectile(definition.ProjectileId, out _))
                         throw new FormatException($"{context}: missing projectile '{definition.ProjectileId}'.");
+                    if (!resources.TryGetResource(definition.ProjectileId, out var resource) ||
+                        !float.IsFinite(resource.ProjectileSize) || resource.ProjectileSize <= 0 ||
+                        resources.GetProjectileSpriteOrDefault(definition.ProjectileId) == null)
+                        throw new FormatException($"{context}: missing or invalid projectile resource '{definition.ProjectileId}'.");
                     data.Slots.Add(new MonsterPatternSlot(slot, skill, Number(Cell(fields, 2), context, "initial_weight")));
                 }
                 if (fields.Skip(5).Any(cell => !string.IsNullOrWhiteSpace(cell)))

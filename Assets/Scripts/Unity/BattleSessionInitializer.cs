@@ -15,6 +15,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Transform enemySlot;
         [SerializeField] private BattleCharacterData previewCharacter;
         [SerializeField] private BattleMonsterData previewMonster;
+        [SerializeField] private string previewMonsterId;
         [SerializeField] private CharacterSkillLoadout characterSkillLoadout;
         [SerializeField] private UIManager skillUI;
         [SerializeField] private ProjectileCatalog projectileCatalog;
@@ -51,6 +52,7 @@ namespace ThrowingWorld.Unity
         internal BattleFeedback NewFeedback(Transform parent) => Instantiate(feedbackPrefab, parent);
         internal void RefreshUI() { if (skillUI != null) skillUI.Refresh(); }
 
+        internal UIManager BattleUI => skillUI;
         internal CharacterSkillLoadout DefaultSkillLoadout => characterSkillLoadout;
         internal CombatantCatalog Catalog => catalog;
         public CombatantView Character => Manager?.Character;
@@ -62,14 +64,18 @@ namespace ThrowingWorld.Unity
 
         private void Start()
         {
-            if (GameManager.Instance?.IsRunArena(gameObject.scene) == true ||
-                Manager != null || (previewCharacter == null && previewMonster == null))
+            var runManager = GameManager.Instance;
+            var scene = gameObject.scene;
+            bool isRunArena = runManager != null && runManager.IsRunArena(scene);
+            PrototypeBackgroundView.ShowInBattle(scene, isRunArena ? runManager.CurrentRun?.Floor ?? 1 : 1);
+
+            if (isRunArena || Manager != null || (previewCharacter == null && previewMonster == null && string.IsNullOrWhiteSpace(previewMonsterId)))
                 return;
 
             Validate();
             var hero = catalog.FindCharacter(previewCharacter);
             StartConfiguredSession(hero, catalog.GetInitialCharacterStatLevels(hero.Id), null,
-                catalog.FindMonster(previewMonster), 1);
+                FindPreviewMonster(), 1);
         }
 
         public void Initialize(string characterId, CharacterStatLevels levels, float? currentHp, string monsterId, int monsterLevel)
@@ -105,9 +111,13 @@ namespace ThrowingWorld.Unity
             return skills;
         }
 
+        private CombatantDefinition FindPreviewMonster() => string.IsNullOrWhiteSpace(previewMonsterId)
+            ? catalog.FindMonster(previewMonster)
+            : catalog.FindMonster(previewMonsterId);
+
         public void InitializePreview(RewardRun run, RewardCatalog rewards = null) =>
             Initialize(catalog.FindCharacter(previewCharacter).Id, 1, run.hp,
-                catalog.FindMonster(previewMonster).Id, 1, run, rewards);
+                FindPreviewMonster().Id, 1, run, rewards);
         internal void InitializeRun(BattleStartData entry, RewardCatalog rewards, Func<BattleResult, Action, bool> acceptResult)
         {
             EnsureNoSession();
@@ -127,7 +137,7 @@ namespace ThrowingWorld.Unity
             if (run?.IsActive != true || run.Character == null)
                 throw new InvalidOperationException("Run test battle requires active run character stats.");
             StartSession(catalog.FindCharacter(run.Character.CharacterId), run.Character,
-                catalog.FindMonster(previewMonster), 1, ResolveSlots(run.Slots, skills),
+                FindPreviewMonster(), 1, ResolveSlots(run.Slots, skills),
                 onPrepared: manager => manager.Result += onResult, shots: shots);
         }
 
@@ -140,11 +150,13 @@ namespace ThrowingWorld.Unity
             return definitions;
         }
 
-        internal void InitializeTestBattle(CharacterData hero, CombatantLevel enemy, SkillDefinition[] loadout)
+        internal void InitializeTestBattle(CharacterData hero, CombatantLevel enemy, SkillDefinition[] loadout,
+            GameObject monsterPreviewPrefab)
         {
             EnsureNoSession();
             Validate();
-            StartSession(catalog.FindCharacter(hero.CharacterId), hero, catalog.FindMonster(enemy.Id), enemy.Level, loadout);
+            StartSession(catalog.FindCharacter(hero.CharacterId), hero, catalog.FindMonster(enemy.Id), enemy.Level,
+                loadout, monsterPreviewPrefab: monsterPreviewPrefab);
         }
 
         public void Initialize(BattleCharacterData character, CharacterStatLevels levels, float? currentHp,
@@ -213,12 +225,13 @@ namespace ThrowingWorld.Unity
         private void StartSession(CombatantDefinition character, CharacterData characterData,
             CombatantDefinition monster, int monsterLevel, SkillDefinition[] testLoadout = null,
             BattleStartData entry = null, Func<BattleResult, Action, bool> acceptResult = null,
-            Action<BattleManager> onPrepared = null, ProjectileCatalog shots = null)
+            Action<BattleManager> onPrepared = null, ProjectileCatalog shots = null, GameObject monsterPreviewPrefab = null)
         {
             var heroContext = $"{catalog.Describe(CombatantCatalog.CharactorsList, character.Id)} / {HeroSlotName}";
             var enemyContext = $"{catalog.Describe(CombatantCatalog.MonstersList, monster.Id)} / {EnemySlotName}";
-            var heroPrefab = ValidateView(character, heroContext);
-            var enemyPrefab = ValidateView(monster, enemyContext);
+            var heroPrefab = ValidateView(character, character.BattleViewPrefab, heroContext);
+            var enemyPrefab = ValidateView(monster, monsterPreviewPrefab != null ? monsterPreviewPrefab : monster.BattleViewPrefab,
+                enemyContext);
             if (character.Id == monster.Id)
                 throw new InvalidOperationException($"{heroContext} and {enemyContext} share a unit ID.");
 
@@ -281,9 +294,8 @@ namespace ThrowingWorld.Unity
             return monsterSlots;
         }
 
-        private static CombatantView ValidateView(CombatantDefinition definition, string context)
+        internal static CombatantView ValidateView(CombatantDefinition definition, GameObject prefab, string context)
         {
-            var prefab = definition.BattleViewPrefab;
             if (prefab == null)
                 throw new InvalidOperationException($"{context}: missing Battle View Prefab.");
             if (!prefab.TryGetComponent<CombatantView>(out var view))

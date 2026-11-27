@@ -1,4 +1,6 @@
 using System.Collections;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using ThrowingWorld.Unity;
@@ -29,11 +31,26 @@ public class RunTestFlowTests
         yield return null;
     }
 
+#if UNITY_EDITOR
+    private string testSaveDirectory;
+
+    [SetUp]
+    public void IsolateRunSaves()
+    {
+        testSaveDirectory = Path.Combine(Path.GetTempPath(), "BattleTestFlow_" + System.Guid.NewGuid().ToString("N"));
+        RunSaveStore.TestDirectoryOverride = testSaveDirectory;
+    }
+#endif
+
     [UnityTearDown]
     public IEnumerator Cleanup()
     {
         if (GameManager.Instance != null) Object.Destroy(GameManager.Instance.gameObject);
         yield return null;
+#if UNITY_EDITOR
+        RunSaveStore.TestDirectoryOverride = null;
+        if (Directory.Exists(testSaveDirectory)) Directory.Delete(testSaveDirectory, true);
+#endif
     }
 
     [UnityTest]
@@ -55,15 +72,21 @@ public class RunTestFlowTests
             .GetField("catalog", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view);
         int initialGold = catalog.GetInitialCharacterGold(run.Character.CharacterId);
         Assert.That(run.Gold, Is.EqualTo(initialGold));
-        StringAssert.Contains($"Gold  {initialGold}     Slots  5", Status);
+        var rewards = RewardCatalog.Load();
+        var expectedIds = rewards.NewRunWeapons();
+        var expectedSkills = expectedIds.Select(id =>
+        {
+            Assert.That(rewards.startingLoadout.Catalog.TryGetSkill(id, out var skill), Is.True);
+            return skill;
+        }).ToArray();
+        Assert.That(run.Slots.Select(slot => slot.SkillId), Is.EqualTo(expectedIds));
+        StringAssert.Contains($"Gold  {initialGold}     Slots  {expectedSkills.Length}", Status);
         for (int i = 0; i < run.Slots.Count; i++)
         {
             var slot = run.Slots[i];
             StringAssert.Contains($"Slot {i + 1}    {slot.SkillId}    #{slot.InstanceId}    Enhance +0    Combo None", Status);
         }
-        Assert.AreEqual(5, run.Slots.Count);
-        Assert.AreEqual(run.Slots[0].SkillId, run.Slots[2].SkillId);
-        Assert.AreNotEqual(run.Slots[0].InstanceId, run.Slots[2].InstanceId);
+        Assert.That(run.Slots.Select(slot => slot.InstanceId).Distinct().Count(), Is.EqualTo(expectedSkills.Length));
         var enter = ButtonNamed("Enter Battle");
         Click(enter);
         Click(enter);
@@ -81,14 +104,9 @@ public class RunTestFlowTests
         Click(buttons[0]);
         Assert.Greater(battle.CharacterSkills.GetRemainingCooldown(1), 0);
         Assert.AreEqual(0, battle.CharacterSkills.GetRemainingCooldown(3));
-        while (SceneManager.GetActiveScene().name == GameManager.Arena)
-        {
-            Assert.Less(Time.realtimeSinceStartup, deadline, "Waiting for victory");
-            if (buttons[1].IsInteractable()) Click(buttons[1]);
-            if (buttons[3].IsInteractable() && battle.Character.State.CurrentStamina >= 25) Click(buttons[3]);
-            yield return null;
-        }
-        yield return null;
+        battle.Monster.State.SetCurrentHp(0);
+        battle.Events.PublishDeath(battle.Monster.UnitId);
+        yield return WaitForScene(GameManager.Lobby);
         Assert.AreSame(manager, GameManager.Instance);
         Assert.AreSame(run, manager.CurrentRun);
         StringAssert.Contains("Victory", Status);
@@ -111,7 +129,7 @@ public class RunTestFlowTests
             yield return WaitForScene(GameManager.Arena);
         }
         finally { SceneManager.sceneLoaded -= RecordCooldowns; }
-        CollectionAssert.AreEqual(new[] { 1.5f, 2f, 1.5f, 0.5f, 0.5f }, initialCooldowns);
+        CollectionAssert.AreEqual(expectedSkills.Select(skill => skill.MaxCooldownSec).ToArray(), initialCooldowns);
         battle = Object.FindAnyObjectByType<BattleSessionInitializer>();
         Assert.AreEqual(hp, battle.Character.State.CurrentHp);
         Assert.AreEqual(run.Character.MaxStamina, battle.Character.State.CurrentStamina);

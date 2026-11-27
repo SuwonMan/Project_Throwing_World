@@ -20,7 +20,7 @@ namespace ThrowingWorld.Editor
         private const string ConfigTable = "status_config";
         private static readonly string[] CharacterColumns =
             { "character_id", "name", "initial_level_max_hp", "initial_level_max_st", "initial_level_recovery_st", "initial_gold" };
-        private static readonly string[] MonsterColumns = { "monster_id", "name", "pattern_id" };
+        private static readonly string[] MonsterColumns = { "monster_id", "name", "pattern_id", "prefab_id" };
         private static readonly string[] ConfigColumns = { "max_level_max_hp", "max_level_max_st", "max_level_recovery_st" };
 
         public static CombatantTable ReadFile(string path, bool monster, int? maxGold = null)
@@ -51,7 +51,7 @@ namespace ThrowingWorld.Editor
             var definitionColumns = monster ? MonsterColumns : CharacterColumns;
             var statsColumns = new[] { kind + "_id", "level", "max_hp", "max_stamina", "stamina_recovery_per_sec" };
             layout.ValidateTable(kind, definitionsStart, definitionColumns,
-                monster ? new[] { "string", "string", "string" } : new[] { "string", "string", "int", "int", "int", "int" });
+                monster ? new[] { "string", "string", "string", "string" } : new[] { "string", "string", "int", "int", "int", "int" });
             layout.ValidateTable(statsTable, statsStart, statsColumns, new[] { "string", "int", "int", "int", "float" });
             if (configStart >= 0)
             {
@@ -85,8 +85,13 @@ namespace ThrowingWorld.Editor
                     if (string.IsNullOrWhiteSpace(name)) throw new FormatException($"{context}: missing display name.");
                     var initialLevels = monster ? default : ReadStatLevels(fields, definitionsStart + 2, CharacterColumns, 2, context);
                     var pattern = monster ? Cell(fields, definitionsStart + 2) : "";
+                    var prefabId = monster ? Cell(fields, definitionsStart + 3) : "";
+                    if (monster && string.IsNullOrWhiteSpace(pattern))
+                        throw new FormatException($"{context}: missing pattern_id.");
+                    if (monster && (string.IsNullOrWhiteSpace(prefabId) || prefabId.IndexOfAny(new[] { '/', '\\', '.' }) >= 0))
+                        throw new FormatException($"{context}: prefab_id must be a prefab name without a path or extension.");
                     int? initialGold = monster ? null : ReadInitialGold(fields, definitionsStart + 5, maxGold.Value, context);
-                    result.Definitions.Add(new CombatantDefinition(id, name, pattern, initialLevels, initialGold));
+                    result.Definitions.Add(new CombatantDefinition(id, name, pattern, initialLevels, initialGold, prefabId));
                 }
 
                 if (HasRecord(fields, statsStart, statsColumns.Length))
@@ -131,7 +136,7 @@ namespace ThrowingWorld.Editor
 
             if (!monster && !hasConfig) throw new FormatException($"{ConfigTable}: missing required record.");
             if (ids.Count == 0) throw new FormatException($"{kind}: empty definitions table.");
-            if (result.Levels.Count == 0) throw new FormatException($"{statsTable}: empty stats table.");
+            if (!monster && result.Levels.Count == 0) throw new FormatException($"{statsTable}: empty stats table.");
             foreach (var id in levelsById.Keys)
                 if (!ids.Contains(id)) throw new FormatException($"{statsTable} [{id}]: unknown stat reference.");
 

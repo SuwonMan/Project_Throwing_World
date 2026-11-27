@@ -62,7 +62,7 @@ namespace ThrowingWorld.Tests
             session.Events.EndBattle();
             SetReference(session, "feedbackPrefab", null);
             var error = Assert.Throws<System.InvalidOperationException>(
-                () => session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_gob_001", 1));
+                () => session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_gob_default", 1));
             Assert.That(error.Message, Does.Contain("feedbackPrefab"));
             Assert.That(session.Character, Is.Null);
             Assert.That(session.Monster, Is.Null);
@@ -89,7 +89,7 @@ namespace ThrowingWorld.Tests
         {
             session.DisposePartial();
             session.Events.BattleEnded += ReplaceBattle;
-            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_gob_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_gob_default", 1);
             var previous = session.Manager;
             session.Events.EndBattle();
             Assert.That(previous.Character, Is.Null);
@@ -100,11 +100,23 @@ namespace ThrowingWorld.Tests
             {
                 session.Events.BattleEnded -= ReplaceBattle;
                 session.DisposePartial();
-                session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 33f, "mon_gob_001", 1);
+                session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 33f, "mon_gob_default", 1);
             }
         }
 
-        private sealed class FryingPanRoll : System.Random
+        private void ForceMonsterRoll(System.Random random)
+        {
+            var decisions = session.MonsterPattern.CreateDecisions(random);
+            typeof(BattleManager).GetField("decisions",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(session.Manager, decisions);
+        }
+
+        private sealed class FirstSlotRoll : System.Random
+        {
+            public override double NextDouble() => 0;
+        }
+
+        private sealed class SecondSlotRoll : System.Random
         {
             public override double NextDouble() => 0.8;
         }
@@ -213,14 +225,12 @@ namespace ThrowingWorld.Tests
         }
 
         [UnityTest]
-        public IEnumerator OrcFryingPanPublishesSlashForMiddleLane()
+        public IEnumerator GoblinRustySwordPublishesSlashForMiddleLane()
         {
             session.Events.EndBattle();
-            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_orc_001", 1);
-            Assert.That(session.MonsterPattern.Id, Is.EqualTo("pat_orc_a"));
-            var decisions = session.MonsterPattern.CreateDecisions(new FryingPanRoll());
-            typeof(BattleManager).GetField("decisions",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(session.Manager, decisions);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_gob_default", 1);
+            Assert.That(session.MonsterPattern.Id, Is.EqualTo("pat_gob_a"));
+            ForceMonsterRoll(new SecondSlotRoll());
             var attacks = new List<BattleAttack>();
             session.Events.Attacked += (id, attack) =>
             {
@@ -231,13 +241,49 @@ namespace ThrowingWorld.Tests
             for (var frame = 0; frame < 20 && attacks.Count == 0; frame++) yield return null;
             Assert.That(attacks, Is.EqualTo(new[] { BattleAttack.Slash }));
             var shot = Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None).Single();
-            Assert.That(shot.SkillId, Is.EqualTo("SK_FRYINGPAN"));
+            Assert.That(shot.SkillId, Is.EqualTo("SK_RUSTYSWORD"));
             Assert.That(shot.LaneId, Is.EqualTo(2));
         }
 
-        [TestCase(1, BattleAttack.Magic, "AttackMagic")]
-        [TestCase(2, BattleAttack.Slash, "AttackSlash")]
-        [TestCase(3, BattleAttack.Shoot, "AttackShoot")]
+        [UnityTest]
+        public IEnumerator EveryCurrentMonsterLaunchesAndHitsWithItsFirstPatternSkill()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
+            foreach (var id in catalog.Monsters.Select(monster => monster.Id))
+            {
+                Time.timeScale = 0f;
+                session.DisposePartial();
+                yield return null;
+                session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, id, 1);
+                ForceMonsterRoll(new FirstSlotRoll());
+                var monster = session.Monster;
+                var expected = session.MonsterSkills[session.MonsterPattern.Slots[0].SlotId];
+                int impacts = 0;
+                void CheckHit(BattleProjectile shot, CombatantView owner, CombatantView target, SkillDefinition skill, int power, Vector2 point)
+                {
+                    Assert.That(owner, Is.SameAs(monster), id);
+                    Assert.That(target, Is.SameAs(session.Character), id);
+                    Assert.That(skill.Id, Is.EqualTo(expected.Skill.Id), id);
+                    Assert.That(shot.LaneId, Is.EqualTo(expected.Skill.LaneId), id);
+                    impacts++;
+                }
+
+                session.Events.ProjectileHit += CheckHit;
+                try
+                {
+                    Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None), Is.Empty, id);
+                    Time.timeScale = 1f;
+                    for (int frame = 0; frame < 24 && impacts == 0; frame++) yield return null;
+                    Assert.That(impacts, Is.EqualTo(1), id);
+                    Assert.That(session.Character.State.CurrentHp, Is.EqualTo(50 - expected.Skill.AttackPower), id);
+                }
+                finally { session.Events.ProjectileHit -= CheckHit; }
+            }
+        }
+
+        [TestCase(1, BattleAttack.Magic, "AttackHigh")]
+        [TestCase(2, BattleAttack.Slash, "AttackMiddle")]
+        [TestCase(3, BattleAttack.Shoot, "AttackLow")]
         public void SkillInFirstSlotPlaysItsLaneAttackOnce(int lane, BattleAttack expected, string motion)
         {
             Restart(lane, cooldown: 3f, projectileId: "PR_CARROT");
@@ -451,6 +497,7 @@ namespace ThrowingWorld.Tests
         public IEnumerator RestartDiscardsInFlightProjectilesAndZeroRotationKeepsTheTangent()
         {
             Restart(2);
+            ForceMonsterRoll(new FirstSlotRoll());
             SetProjectileCatalog(2f, rotationSpeed: 0f);
             SetProjectileResource(1f);
             FirstButton().onClick.Invoke();
@@ -462,6 +509,7 @@ namespace ThrowingWorld.Tests
             Assert.That(Mathf.DeltaAngle(view.transform.eulerAngles.z, angle), Is.EqualTo(0f).Within(0.001f));
             var oldMonster = session.Monster;
             Restart(2);
+            ForceMonsterRoll(new FirstSlotRoll());
             Assert.That(session.Monster, Is.Not.SameAs(oldMonster));
             Assert.That(shot.gameObject.activeSelf, Is.False);
             Assert.That(ActiveProjectiles(), Is.Empty);
@@ -479,6 +527,7 @@ namespace ThrowingWorld.Tests
             Restart(3);
             var hero = session.Character;
             var enemy = session.Monster;
+            ForceMonsterRoll(new FirstSlotRoll());
             var hp = hero.State.CurrentHp;
             var hitCount = 0;
             var motionCount = 0;
@@ -488,8 +537,8 @@ namespace ThrowingWorld.Tests
             {
                 Assert.That(id, Is.EqualTo(enemy.UnitId));
                 shot = Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None).Single();
-                Assert.That(shot.SkillId, Is.EqualTo("SK_CARROT"));
-                Assert.That(enemy.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0).IsName("Base Layer.AttackShoot"));
+                Assert.That(shot.SkillId, Is.EqualTo("SK_RUSTYDAGGER"));
+                Assert.That(enemy.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0).IsName("Base Layer.AttackLow"));
                 launches++;
             };
             session.Events.ProjectileHit += (p, owner, target, skill, power, point) =>
@@ -559,9 +608,10 @@ namespace ThrowingWorld.Tests
         }
 
         [UnityTest]
-        public IEnumerator OpposingCarrotsClashAndSurvivorHitsWithFullAttack()
+        public IEnumerator OpposingProjectilesClashAndSurvivorHitsWithFullAttack()
         {
-            Restart(3, projectileId: "PR_CARROT");
+            Restart(3, projectileId: "PR_RUSTYDAGGER");
+            ForceMonsterRoll(new FirstSlotRoll());
             BattleProjectile enemyShot = null;
             BattleProjectile heroShot = null;
             bool enemyHit = false;
@@ -746,7 +796,7 @@ namespace ThrowingWorld.Tests
             temporaryObjects.Add(catalog);
             var skills = NewAsset<SkillCatalog>();
             skills.SetImportedData(new[] { new SkillDefinition("AI_SHARED", "Test", 1, 4, 3, 3f, 7f, "PR_CARROT") });
-            var pattern = new MonsterPattern("pat_orc_a", 1, 1, 0f, 0.4f,
+            var pattern = new MonsterPattern("pat_gob_a", 1, 1, 0f, 0.4f,
                 new[] { new MonsterPatternSlot("slot_20", "AI_SHARED", 0f), new MonsterPatternSlot("slot_03", "AI_SHARED", 1f) },
                 new[]
                 {
@@ -761,7 +811,7 @@ namespace ThrowingWorld.Tests
                 AssetDatabase.LoadAssetAtPath<ProjectileResourceCatalog>("Assets/Data/Generated/ProjectileResourceCatalog.asset"));
             catalog.SetMonsterPatterns(patterns, catalog.Monsters.ToDictionary(m => m.Id, m => m.PatternId));
             session.SetCatalog(catalog);
-            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_orc_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_gob_default", 1);
         }
 
         private void Restart(int lane, float cooldown = 0f, string projectileId = ProjectileId)
@@ -776,7 +826,7 @@ namespace ThrowingWorld.Tests
             for (var i = 0; i < 3; i++) ids.GetArrayElementAtIndex(i).stringValue = "TEST_SKILL";
             loadoutData.ApplyModifiedPropertiesWithoutUndo();
             session.SetSkillLoadout(loadout);
-            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_gob_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, "mon_gob_default", 1);
             session.CharacterSkills.TickCooldowns(cooldown, Time.frameCount + 1);
             session.SetPaused(false);
         }

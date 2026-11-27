@@ -1,0 +1,12 @@
+,pool_master,,,,pool_items,,
+,pool_id,battle_type,area_id,,pool_id,mon_id,mon_level
+,string,string,string,,string,string,int
+,PLANE_NORMAL,NORMAL,PLANE,,PLANE_NORMAL,mon_gob_default,1
+,PLANE_ELITE,ELITE,PLANE,,PLANE_NORMAL,mon_kobold_default,1
+,PLANE_BOSS,BOSS,PLANE,,PLANE_NORMAL,mon_bandit_default,1
+,VALLEY_NORMAL,NORMAL,VALLEY,,PLANE_NORMAL,mon_gob_archer,1
+,VALLEY_ELITE,ELITE,VALLEY,,PLANE_NORMAL,mon_kobold_archer,1
+,VALLEY_BOSS,BOSS,VALLEY,,PLANE_NORMAL,mon_bandit_archer,1
+,VOLCANO_NORMAL,NORMAL,VOLCANO,,PLANE_ELITE,mon_troll_default,1
+,VOLCANO_ELITE,ELITE,VOLCANO,,PLANE_BOSS,mon_kinggob_default,1
+,VOLCANO_BOSS,BOSS,VOLCANO,,PLANE_BOSS,mon_devilsl_default,1

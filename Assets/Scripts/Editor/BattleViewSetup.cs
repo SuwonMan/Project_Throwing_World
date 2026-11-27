@@ -13,42 +13,96 @@ namespace ThrowingWorld.Editor
 {
     public static class BattleViewSetup
     {
-        private const string BattleScenePath = "Assets/Scenes/Battle.unity";
+        private const string BattleScenePath = BattlePresentationSetup.BattleScenePath;
+        private const string BuildBattleScenePath = BattlePresentationSetup.RunBattleScenePath;
+        private const string DefaultPreviewMonsterId = "mon_gob_default";
         private const string GroundSpritePath = "Assets/Scenes/BattleGround.png";
         private const string SpriteMaterialPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
         private const string LegacyControllerPath = "Assets/Pixem/Animation/PixemAnimator.controller";
         private const string ControllerPath = "Assets/Resources/Charactors/BattleView.controller";
-        private static readonly string[] OneShotStates = { "AttackShoot", "AttackSlash", "AttackMagic", "Hit" };
+        private static readonly string[] OneShotStates = { "AttackLow", "AttackMiddle", "AttackHigh", "Hit" };
         private static readonly EditorCurveBinding BodySpriteBinding =
             EditorCurveBinding.PPtrCurve("Model/Body", typeof(SpriteRenderer), "m_Sprite");
 
         [MenuItem("Tools/Throwing World/Configure Battle Views")]
         public static void Configure()
         {
-            var material = AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath) ??
-                throw new InvalidOperationException("Could not load the URP 2D sprite material.");
-            var controller = ConfigureController();
-            var hero = ConfigurePrefab<BattleCharacterData>("Hero_1", "pc_hero", material, controller, 22f);
-            var orc = ConfigurePrefab<BattleMonsterData>("Orc_1", "mon_orc_001", material, controller, 23f);
-            var goblin = ConfigurePrefab<BattleMonsterData>("Goblin_1", "mon_gob_001", material, controller, 21f);
-            ConfigureCatalog(hero, orc, goblin);
-            ConfigureScene(hero, orc, material);
+            var monsters = CombatantCsvReader.ReadFile(CombatantDataImporter.MonsterCsvPath, true);
+            ConfigureMonsterPrefabs(monsters.Definitions);
+            var catalog = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(CombatantDataImporter.AssetPath);
+            var hero = catalog?.Characters.SingleOrDefault(definition => definition.Id == "pc_hero");
+            if (hero != null && string.IsNullOrEmpty(hero.BattleKey) && hero.BattleViewPrefab == null && hero.AppearanceData == null)
+            {
+                var material = RequireSpriteMaterial();
+                var heroData = ConfigureHero(material, ConfigureController());
+                var serialized = new SerializedObject(catalog);
+                SeedCatalogEntry(serialized, "charactors", "pc_hero", "Hero_1", heroData);
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                ConfigureScene(heroData, material);
+                AssetDatabase.SaveAssetIfDirty(catalog);
+            }
+            else if (hero?.BattleViewPrefab != null && hero.BattleKey == "Hero_1")
+            {
+                ConfigurePrefabView(hero.BattleKey, RequireSpriteMaterial(), ConfigureController());
+            }
+
+            var configuredPaths = monsters.Definitions.Select(definition => CombatantDataImporter.MonsterPrefabPath(definition.PrefabId))
+                .ToHashSet();
+            configuredPaths.Add(CombatantDataImporter.MonsterPrefabPath("Hero_1"));
+            var additionalBattleViews = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" })
+                .Select(AssetDatabase.GUIDToAssetPath).Where(path => !configuredPaths.Contains(path))
+                .Select(AssetDatabase.LoadAssetAtPath<CombatantView>).Where(view => view != null);
+            foreach (var view in additionalBattleViews)
+                ConfigurePrefabView(view.name, RequireSpriteMaterial(), ConfigureController());
+
+            ConfigureMonsterPreviews();
             AssetDatabase.SaveAssets();
-            Debug.Log("Battle views configured for Hero_1, Orc_1 and Goblin_1.");
         }
 
-        private static T ConfigurePrefab<T>(string key, string unitId, Material material, AnimatorController controller,
-            float idleHeightPixels)
-            where T : PixemCharacterData_SO
+        internal static void ConfigureMonsterPrefabs(IReadOnlyList<CombatantDefinition> definitions)
         {
-            var path = $"Assets/Prefabs/{key}.prefab";
+            var material = RequireSpriteMaterial();
+            var controller = ConfigureController();
+            foreach (var group in definitions.GroupBy(definition => definition.PrefabId))
+            {
+                try { ConfigurePrefabView(group.Key, material, controller); }
+                catch (InvalidOperationException error)
+                {
+                    var ids = string.Join(", ", group.Select(definition => definition.Id));
+                    throw new InvalidOperationException($"{CombatantDataImporter.MonsterCsvPath} [{ids}]: {error.Message}", error);
+                }
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Configured {definitions.Select(definition => definition.PrefabId).Distinct().Count()} monster battle prefabs.");
+        }
+
+        private static Material RequireSpriteMaterial() =>
+            AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath) ??
+                throw new InvalidOperationException("Could not load the URP 2D sprite material.");
+
+        private static BattleCharacterData ConfigureHero(Material material, AnimatorController controller)
+        {
+            ConfigurePrefabView("Hero_1", material, controller);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Hero_1.prefab");
+            var data = ChangeDataType<BattleCharacterData>(prefab.GetComponent<PixemSaveCharacter>().CharacterData);
+            var serialized = new SerializedObject(data);
+            serialized.FindProperty("combatantId").stringValue = "pc_hero";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssetIfDirty(data);
+            return data;
+        }
+
+        private static void ConfigurePrefabView(string key, Material material, AnimatorController controller)
+        {
+            var path = CombatantDataImporter.MonsterPrefabPath(key);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             var pixem = prefab != null ? prefab.GetComponent<PixemSaveCharacter>() : null;
             if (pixem == null || pixem.CharacterData == null || pixem.CharacterAnimator == null || pixem.Body == null)
                 throw new InvalidOperationException($"{path} is missing a Pixem component or one of its references.");
 
-            var data = ChangeDataType<T>(pixem.CharacterData);
             var overrides = ConfigureOverrides(key, controller, out var idleSprite);
+            var scale = BattlePresentationSetup.LoadOrCreate().WorldSpriteScale(idleSprite.pixelsPerUnit);
+            ConfigureFrameImports(overrides, idleSprite, path);
 
             var contents = PrefabUtility.LoadPrefabContents(path);
             try
@@ -57,8 +111,7 @@ namespace ThrowingWorld.Editor
                 if (modified)
                     contents.AddComponent<CombatantView>();
 
-                ConfigureCombatantGeometry(contents, idleHeightPixels);
-                modified = true;
+                modified |= ConfigureCombatantGeometry(contents, scale);
 
                 var contentsPixem = contents.GetComponent<PixemSaveCharacter>();
                 if (contentsPixem.CharacterAnimator.runtimeAnimatorController != overrides)
@@ -79,46 +132,69 @@ namespace ThrowingWorld.Editor
                     modified = true;
                 }
 
-                if (modified)
-                    PrefabUtility.SaveAsPrefabAsset(contents, path);
+                if (modified && PrefabUtility.SaveAsPrefabAsset(contents, path) == null)
+                    throw new InvalidOperationException($"Could not save '{path}'.");
             }
             finally
             {
                 PrefabUtility.UnloadPrefabContents(contents);
             }
-
-            var serialized = new SerializedObject(data);
-            serialized.FindProperty("combatantId").stringValue = unitId;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            return data;
         }
 
-        private static void ConfigureCombatantGeometry(GameObject root, float idleHeightPixels)
+        private static void ConfigureFrameImports(AnimatorOverrideController controller, Sprite idleSprite, string prefabPath)
+        {
+            var textures = new HashSet<string> { AssetDatabase.GetAssetPath(idleSprite) };
+            foreach (var clip in controller.animationClips.Distinct())
+            {
+                var transformCurves = AnimationUtility.GetCurveBindings(clip);
+                if (transformCurves.Any(binding => binding.type == typeof(Transform) &&
+                    (binding.path is "" or "Model" or "Model/Body") &&
+                    binding.propertyName.StartsWith("m_LocalScale.", StringComparison.Ordinal)))
+                    throw new InvalidOperationException($"'{prefabPath}' clip '{clip.name}' overrides the battle sprite scale.");
+
+                var frames = AnimationUtility.GetObjectReferenceCurve(clip, BodySpriteBinding);
+                if (frames == null) continue;
+                foreach (var frame in frames)
+                {
+                    if (frame.value is not Sprite sprite) continue;
+                    if (!Mathf.Approximately(sprite.pixelsPerUnit, idleSprite.pixelsPerUnit))
+                        throw new InvalidOperationException($"'{prefabPath}' clip '{clip.name}' sprite '{sprite.name}' uses " +
+                            $"{sprite.pixelsPerUnit} PPU. Its Idle sprite uses {idleSprite.pixelsPerUnit} PPU.");
+                    if (sprite.rect.size == idleSprite.rect.size && (sprite.pivot - idleSprite.pivot).sqrMagnitude > 0.0001f)
+                        throw new InvalidOperationException($"'{prefabPath}' clip '{clip.name}' sprite '{sprite.name}' has a " +
+                            $"different foot pivot from '{idleSprite.name}'.");
+                    textures.Add(AssetDatabase.GetAssetPath(sprite));
+                }
+            }
+
+            foreach (var path in textures) BattlePixelSpriteImport.Configure(path);
+        }
+
+        private static bool ConfigureCombatantGeometry(GameObject root, float scale)
         {
             var model = root.transform.Find("Model");
-            if (model == null || model.Find("Body") == null)
+            var body = model != null ? model.Find("Body") : null;
+            if (body == null)
                 throw new InvalidOperationException($"{root.name} requires the existing Model/Body hierarchy.");
 
-            root.transform.localScale = Vector3.one;
-            // Measured Idle_0 opaque height at 32 PPU, scaled to a two-unit standing height.
-            model.localScale = Vector3.one * (64f / idleHeightPixels);
-            if (!root.TryGetComponent<BoxCollider2D>(out var hitbox))
-                hitbox = root.AddComponent<BoxCollider2D>();
-            hitbox.size = new Vector2(1f, 2f);
-            hitbox.offset = new Vector2(0f, 1f);
-            hitbox.isTrigger = true;
-            hitbox.enabled = true;
-        }
+            var size = new Vector2(1f, 2f);
+            var offset = new Vector2(0f, 1f);
+            var bodyScale = body.localScale;
+            var modelScale = new Vector3(scale / Mathf.Abs(bodyScale.x), scale / Mathf.Abs(bodyScale.y), model.localScale.z);
+            var hasHitbox = root.TryGetComponent<BoxCollider2D>(out var hitbox);
+            if (hasHitbox && root.transform.localScale == Vector3.one && model.localScale == modelScale &&
+                hitbox.size == size && hitbox.offset == offset) return false;
 
-        private static void ConfigureCatalog(BattleCharacterData hero, BattleMonsterData orc, BattleMonsterData goblin)
-        {
-            var catalog = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(CombatantDataImporter.AssetPath) ??
-                throw new InvalidOperationException("Battle requires the existing CombatantCatalog.");
-            var serialized = new SerializedObject(catalog);
-            SeedCatalogEntry(serialized, "charactors", "pc_hero", "Hero_1", hero);
-            SeedCatalogEntry(serialized, "monsters", "mon_orc_001", "Orc_1", orc);
-            SeedCatalogEntry(serialized, "monsters", "mon_gob_001", "Goblin_1", goblin);
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            root.transform.localScale = Vector3.one;
+            model.localScale = modelScale;
+            if (!hasHitbox)
+            {
+                hitbox = root.AddComponent<BoxCollider2D>();
+                hitbox.isTrigger = true;
+            }
+            hitbox.size = size;
+            hitbox.offset = offset;
+            return true;
         }
 
         private static void SeedCatalogEntry(SerializedObject catalog, string list, string id, string key, PixemCharacterData_SO data)
@@ -187,8 +263,12 @@ namespace ThrowingWorld.Editor
             idleSprite = null;
             foreach (var slot in controller.animationClips)
             {
-                var clipPath = $"{animationsPath}/{slot.name}_Modified.anim";
-                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath) ??
+                var usesBattleStateName = slot.name is "Idle" or "Death" || OneShotStates.Contains(slot.name);
+                var clipName = usesBattleStateName ? slot.name : slot.name + "_Modified";
+                var clipPath = $"{animationsPath}/{clipName}.anim";
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+                if (clip == null && !usesBattleStateName) continue;
+                if (clip == null)
                     throw new InvalidOperationException($"Missing battle animation at '{clipPath}'.");
                 var frames = AnimationUtility.GetObjectReferenceCurve(clip, BodySpriteBinding);
                 if (frames == null || frames.Length == 0 || frames.Any(frame =>
@@ -201,7 +281,7 @@ namespace ThrowingWorld.Editor
 
                 if (slot.name == "Idle")
                     idleSprite = (Sprite)frames[0].value;
-                if (slot.name == "Idle" || slot.name == "Death" || OneShotStates.Contains(slot.name))
+                if (usesBattleStateName)
                 {
                     var settings = AnimationUtility.GetAnimationClipSettings(clip);
                     var loop = slot.name == "Idle";
@@ -217,6 +297,15 @@ namespace ThrowingWorld.Editor
 
             if (idleSprite == null)
                 throw new InvalidOperationException($"No Idle sprite was assigned for '{key}'.");
+
+            if (overrides.runtimeAnimatorController == controller)
+            {
+                var current = new List<KeyValuePair<AnimationClip, AnimationClip>>();
+                overrides.GetOverrides(current);
+                var desired = clips.ToDictionary(clip => clip.Key, clip => clip.Value);
+                if (current.All(pair => pair.Value == desired.GetValueOrDefault(pair.Key)))
+                    return overrides;
+            }
 
             // Unity keeps mappings from the old base when its controller reference changes.
             var rebuilt = new AnimatorOverrideController(controller) { name = overrides.name };
@@ -253,6 +342,19 @@ namespace ThrowingWorld.Editor
             foreach (var child in machine.states)
             {
                 var state = child.state;
+                var stateName = state.name switch
+                {
+                    "AttackShoot" => "AttackLow",
+                    "AttackSlash" => "AttackMiddle",
+                    "AttackMagic" => "AttackHigh",
+                    _ => state.name
+                };
+                if (state.name != stateName)
+                {
+                    state.name = stateName;
+                    EditorUtility.SetDirty(state);
+                }
+
                 // Bind each slot to the sprite property without sharing any character artwork.
                 var slot = state.motion as AnimationClip;
                 if (slot == null || AssetDatabase.GetAssetPath(slot) != ControllerPath)
@@ -261,6 +363,11 @@ namespace ThrowingWorld.Editor
                     AssetDatabase.AddObjectToAsset(slot, controller);
                     state.motion = slot;
                     EditorUtility.SetDirty(state);
+                }
+                else if (slot.name != state.name)
+                {
+                    slot.name = state.name;
+                    EditorUtility.SetDirty(slot);
                 }
 
                 if (AnimationUtility.GetObjectReferenceCurve(slot, BodySpriteBinding) is not { Length: > 0 })
@@ -295,7 +402,47 @@ namespace ThrowingWorld.Editor
             return controller;
         }
 
-        private static void ConfigureScene(BattleCharacterData hero, BattleMonsterData monster, Material material)
+        internal static void ConfigureMonsterPreviews()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(CombatantDataImporter.AssetPath);
+            if (catalog == null || !catalog.Monsters.Any(definition => definition.Id == DefaultPreviewMonsterId))
+                return;
+
+            foreach (var path in new[] { BattleScenePath, BuildBattleScenePath })
+            {
+                var scene = SceneManager.GetSceneByPath(path);
+                var openedByTool = !scene.isLoaded;
+                if (openedByTool) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+                try
+                {
+                    var initializer = scene.GetRootGameObjects()
+                        .Select(root => root.GetComponent<BattleSessionInitializer>()).SingleOrDefault(item => item != null);
+                    if (initializer == null) continue;
+
+                    var serialized = new SerializedObject(initializer);
+                    var preview = serialized.FindProperty("previewMonster");
+                    var previewId = serialized.FindProperty("previewMonsterId");
+                    if (!string.IsNullOrEmpty(previewId.stringValue) ||
+                        preview.objectReferenceValue is not BattleMonsterData oldPreview ||
+                        oldPreview.CombatantId is not ("mon_gob_001" or "mon_orc_001"))
+                        continue;
+
+                    if (scene.isDirty)
+                        throw new InvalidOperationException($"'{path}' has unsaved changes. Save them before migrating the preview.");
+                    previewId.stringValue = DefaultPreviewMonsterId;
+                    preview.objectReferenceValue = null;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                    if (!EditorSceneManager.SaveScene(scene))
+                        throw new InvalidOperationException($"Could not save '{path}'.");
+                }
+                finally
+                {
+                    if (openedByTool) EditorSceneManager.CloseScene(scene, true);
+                }
+            }
+        }
+
+        private static void ConfigureScene(BattleCharacterData hero, Material material)
         {
             var scene = SceneManager.GetSceneByPath(BattleScenePath);
             var openedByTool = !scene.isLoaded;
@@ -315,8 +462,9 @@ namespace ThrowingWorld.Editor
                 if (newInitializer)
                     initializer = session.AddComponent<BattleSessionInitializer>();
 
-                var heroSlot = ConfigureSlot(session.transform, camera, "HeroSlot", 0.17f);
-                var enemySlot = ConfigureSlot(session.transform, camera, "EnemySlot", 0.84f);
+                var presentation = BattlePresentationSetup.LoadOrCreate();
+                var heroSlot = ConfigureSlot(session.transform, camera, "HeroSlot", presentation, presentation.HeroFootPosition);
+                var enemySlot = ConfigureSlot(session.transform, camera, "EnemySlot", presentation, presentation.MonsterFootPosition);
 
                 ConfigureGround(scene, camera, heroSlot.position.y, material);
 
@@ -329,7 +477,7 @@ namespace ThrowingWorld.Editor
                 if (newInitializer)
                 {
                     serialized.FindProperty("previewCharacter").objectReferenceValue = hero;
-                    serialized.FindProperty("previewMonster").objectReferenceValue = monster;
+                    serialized.FindProperty("previewMonsterId").stringValue = DefaultPreviewMonsterId;
                 }
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
@@ -390,24 +538,16 @@ namespace ThrowingWorld.Editor
             renderer.color = new Color32(57, 70, 58, 255);
         }
 
-        private static Transform ConfigureSlot(Transform parent, Camera camera, string name, float viewportX)
+        private static Transform ConfigureSlot(Transform parent, Camera camera, string name,
+            BattlePresentation presentation, Vector2 referencePosition)
         {
-            var existing = parent.Find(name);
-            if (existing != null)
+            var slot = parent.Find(name);
+            if (slot == null)
             {
-                existing.localScale = Vector3.one;
-                return existing;
+                slot = new GameObject(name).transform;
+                slot.SetParent(parent, false);
             }
-
-            const float referenceAspect = 1920f / 1080f;
-            const float groundY = 0.35f; // Viewport coordinates start at the bottom of the screen.
-            var slot = new GameObject(name).transform;
-            slot.SetParent(parent, false);
-            slot.position = camera.transform.position
-                + camera.transform.forward * -camera.transform.position.z
-                + camera.transform.right * ((2f * viewportX - 1f) * camera.orthographicSize * referenceAspect)
-                + camera.transform.up * ((2f * groundY - 1f) * camera.orthographicSize);
-            slot.localScale = Vector3.one;
+            BattlePresentationSetup.PlaceSlot(slot, camera, presentation, referencePosition);
             return slot;
         }
     }

@@ -99,11 +99,10 @@ namespace ThrowingWorld.Unity
         [SerializeField] private ProjectileCatalog projectiles;
         [SerializeField] private ProjectileResourceCatalog resources;
         public IReadOnlyList<MonsterPattern> Patterns => Array.AsReadOnly(patterns);
-        public static string EffectiveId(string id) => string.IsNullOrWhiteSpace(id) ? "pat_default" : id;
 
         public MonsterPattern Find(MonsterData monster)
         {
-            var id = EffectiveId(monster.PatternId);
+            var id = monster.PatternId;
             return Array.Find(patterns, item => item.Id == id) ??
                 throw new KeyNotFoundException($"Monster.csv [{monster.MonsterId}]: missing Pattern_Master.csv pattern '{id}'.");
         }
@@ -118,9 +117,13 @@ namespace ThrowingWorld.Unity
                     throw new InvalidOperationException($"{context}: missing SkillCatalog definition.");
                 if (projectiles == null || !projectiles.TryGetProjectile(skill.ProjectileId, out var projectile))
                     throw new InvalidOperationException($"{context}: missing projectile '{skill.ProjectileId}'.");
-                var size = resources != null && resources.TryGetResource(projectile.Id, out var resource) ? resource.ProjectileSize : 0f;
-                result.Add(slot.SlotId, new ResolvedMonsterSkill(skill, projectile,
-                    resources?.GetProjectileSpriteOrDefault(projectile.Id), size));
+                if (resources == null || !resources.TryGetResource(projectile.Id, out var resource) ||
+                    !float.IsFinite(resource.ProjectileSize) || resource.ProjectileSize <= 0)
+                    throw new InvalidOperationException($"{context}: missing or invalid projectile resource '{projectile.Id}'.");
+                var sprite = resources.GetProjectileSpriteOrDefault(projectile.Id);
+                if (sprite == null)
+                    throw new InvalidOperationException($"{context}: missing projectile sprite '{projectile.Id}'.");
+                result.Add(slot.SlotId, new ResolvedMonsterSkill(skill, projectile, sprite, resource.ProjectileSize));
             }
             return result;
         }

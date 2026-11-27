@@ -17,8 +17,8 @@ namespace ThrowingWorld.Tests
             public override int Next(int min, int max) => ChooseMaximum ? max - 1 : min;
         }
 
-        [TestCase("pat_orc_a", 0.6, 0, 0.6, 1)]
-        [TestCase("pat_orc_a", 0.8, 1, 0.6, 0)]
+        [TestCase("pat_kinggob_a", 0.7, 2, 0.6, 3)]
+        [TestCase("pat_kinggob_a", 0.95, 3, 0.61, 2)]
         [TestCase("pat_troll_a", 0.7, 2, 0.4, 1)]
         [TestCase("pat_troll_a", 0.2, 0, 0.75, 2)]
         public void ImportedPatternsUseInitialThenSuccessfulSlotRow(string id, double first, int a, double next, int b)
@@ -40,14 +40,14 @@ namespace ThrowingWorld.Tests
         }
 
         [TestCase(false, 30)]
-        [TestCase(true, 60)]
+        [TestCase(true, 120)]
         public void IntervalUsesInclusiveFramesAndLowStaminaCancelsPendingChoice(bool maximum, int frames)
         {
             var pattern = AssetDatabase.LoadAssetAtPath<MonsterPatternCatalog>("Assets/Data/Generated/MonsterPatternCatalog.asset")
                 .Patterns.Single(p => p.Id == "pat_gob_a");
             var rules = pattern.CreateDecisions(new FixedRandom { ChooseMaximum = maximum });
             var owner = new Combatant("test", 1, 1, 10, 1);
-            var skills = new SkillManager(owner, new[] { new SkillSlotSettings(0, 0) });
+            var skills = new SkillManager(owner, pattern.Slots.Select(_ => new SkillSlotSettings(0, 0)).ToArray());
             skills.StartBattle(0);
             bool Unexpected(int _) => throw new AssertionException("Early selection");
             rules.Tick((frames - 1) / 30d, owner, skills, Unexpected);

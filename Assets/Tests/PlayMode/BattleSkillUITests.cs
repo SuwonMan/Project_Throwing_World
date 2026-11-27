@@ -33,8 +33,7 @@ namespace ThrowingWorld.Tests
             var session = Object.FindFirstObjectByType<BattleSessionInitializer>();
             var ui = Object.FindFirstObjectByType<UIManager>();
             var scaler = ui.GetComponent<CanvasScaler>();
-            Assert.That(scaler.uiScaleMode, Is.EqualTo(CanvasScaler.ScaleMode.ScaleWithScreenSize));
-            Assert.That(scaler.referenceResolution, Is.EqualTo(new Vector2(1920, 1080)));
+            Assert.That(scaler.enabled, Is.False);
             var sample = AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>(SamplePath);
             Assert.That(sample, Is.Not.Null);
             Assert.That(session.CharacterSkills.IsRunning, Is.True);
@@ -50,25 +49,23 @@ namespace ThrowingWorld.Tests
                     SetCount(loadout, count);
                     Assert.That(Enumerable.Range(1, 5).Select(loadout.GetSkillId), Is.EqualTo(expected));
                     session.SetSkillLoadout(loadout);
-                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_orc_001", 1);
+                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_devilsl_default", 1);
                     yield return null;
                     AssertRow(ui, loadout, count);
                 }
 
                 var group = (RectTransform)GetButtons(ui)[0].transform.parent;
-                var safeArea = (RectTransform)group.parent;
-                Assert.That(safeArea.anchorMin.x, Is.EqualTo(Screen.safeArea.xMin / Screen.width).Within(0.001f));
-                Assert.That(safeArea.anchorMax.x, Is.EqualTo(Screen.safeArea.xMax / Screen.width).Within(0.001f));
-                var inset = new Vector2((safeArea.rect.width - 600f) / 2f, 0f);
-                safeArea.offsetMin += inset;
-                safeArea.offsetMax -= inset;
+                var battleArea = (RectTransform)group.parent;
                 Canvas.ForceUpdateCanvases();
-                yield return null;
-                yield return null;
-                Assert.That(group.localScale.x, Is.EqualTo(600f / 1352f).Within(0.001f));
-                Assert.That(group.localScale.y, Is.EqualTo(group.localScale.x));
-                Assert.That((GetButtons(ui)[1].transform.localPosition.x - GetButtons(ui)[0].transform.localPosition.x)
-                    * group.localScale.x, Is.EqualTo(280f * 600f / 1352f).Within(0.01f));
+                var corners = new Vector3[4];
+                battleArea.GetWorldCorners(corners);
+                var pixelRect = Camera.main.pixelRect;
+                Assert.That(corners[0].x, Is.EqualTo(pixelRect.xMin).Within(0.01f));
+                Assert.That(corners[0].y, Is.EqualTo(pixelRect.yMin).Within(0.01f));
+                Assert.That(corners[2].x, Is.EqualTo(pixelRect.xMax).Within(0.01f));
+                Assert.That(corners[2].y, Is.EqualTo(pixelRect.yMax).Within(0.01f));
+                Assert.That(ui.GetComponent<Canvas>().scaleFactor, Is.EqualTo(pixelRect.height / 1080f).Within(0.001f));
+                Assert.That(group.localScale, Is.EqualTo(Vector3.one));
             }
             finally
             {
@@ -86,6 +83,14 @@ namespace ThrowingWorld.Tests
             var session = Object.FindFirstObjectByType<BattleSessionInitializer>();
             var ui = Object.FindFirstObjectByType<UIManager>();
             var loadout = CreateLoadout(3f, out var catalog);
+            var skills = ui.GetComponentInChildren<CharacterSkillUI>();
+            var resources = ScriptableObject.CreateInstance<SkillResourceCatalog>();
+            var texture = new Texture2D(15, 12) { filterMode = FilterMode.Point };
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, 15f, 12f), new Vector2(0.5f, 0.5f));
+            resources.SetImportedData(new[] { new SkillResourceEntry("A", "TEST", "", "", "", "", sprite) }, null);
+            var skillData = new SerializedObject(skills);
+            skillData.FindProperty("skillResourceCatalog").objectReferenceValue = resources;
+            skillData.ApplyModifiedPropertiesWithoutUndo();
             try
             {
                 Restart(session, loadout);
@@ -96,10 +101,10 @@ namespace ThrowingWorld.Tests
                 var icon = SkillIcon(button);
                 var iconPosition = icon.rectTransform.anchoredPosition;
                 var iconSize = icon.rectTransform.rect.size;
-                var resources = AssetDatabase.LoadAssetAtPath<SkillResourceCatalog>(SkillResourcePath);
-                Assert.That(resources.DefaultProjectileSprite, Is.Not.Null);
-                Assert.That(icon.sprite, Is.SameAs(resources.DefaultProjectileSprite));
-                Assert.That(SkillIcon(buttons[1]).sprite, Is.SameAs(resources.DefaultProjectileSprite));
+                Assert.That(icon.sprite, Is.SameAs(sprite));
+                Assert.That(iconSize, Is.EqualTo(new Vector2(60f, 48f)));
+                Assert.That(SkillIcon(buttons[1]).enabled, Is.False);
+                Assert.That(Label(buttons[1], "SkillName").text, Is.EqualTo("냄비"));
                 Assert.That(cover.type, Is.EqualTo(Image.Type.Filled));
                 Assert.That(cover.fillMethod, Is.EqualTo(Image.FillMethod.Radial360));
                 Assert.That(cover.sprite, Is.Not.Null);
@@ -111,7 +116,6 @@ namespace ThrowingWorld.Tests
                 Assert.That(cover.transform.GetSiblingIndex(), Is.LessThan(seconds.transform.GetSiblingIndex()));
                 Assert.That(buttons[1].interactable, Is.True);
                 Assert.That(Label(buttons[1], "CooldownSeconds").enabled, Is.False);
-                Assert.That(SkillIcon(buttons[1]).enabled, Is.True);
                 Assert.That(Label(button, "StaminaCost").text, Is.EqualTo("3"));
 
                 session.SetPaused(true);
@@ -140,7 +144,7 @@ namespace ThrowingWorld.Tests
                 session.SetPaused(false);
                 yield return new WaitForSeconds(0.25f);
                 Assert.That(button.interactable && icon.enabled, Is.True);
-                Assert.That(icon.sprite, Is.SameAs(resources.DefaultProjectileSprite));
+                Assert.That(icon.sprite, Is.SameAs(sprite));
                 Assert.That(icon.rectTransform.anchoredPosition, Is.EqualTo(iconPosition));
                 Assert.That(icon.rectTransform.rect.size, Is.EqualTo(iconSize));
                 Assert.That(cover.enabled || seconds.enabled, Is.False);
@@ -150,6 +154,9 @@ namespace ThrowingWorld.Tests
                 session.Events.EndBattle();
                 Object.Destroy(loadout);
                 Object.Destroy(catalog);
+                Object.Destroy(resources);
+                Object.Destroy(sprite);
+                Object.Destroy(texture);
             }
         }
 
@@ -288,9 +295,9 @@ namespace ThrowingWorld.Tests
                 AssertBar(characterPanel, "HP", 23f, 50f);
                 characterPanel.gameObject.SetActive(true);
                 AssertBar(characterPanel, "HP", 19.5f, 50f);
-                AssertBar(monsterPanel, "HP", 80f, 80f);
-                monster.SetCurrentHp(64f);
-                AssertBar(monsterPanel, "HP", 64f, 80f);
+                AssertBar(monsterPanel, "HP", 50f, 50f);
+                monster.SetCurrentHp(40f);
+                AssertBar(monsterPanel, "HP", 40f, 50f);
                 AssertBar(characterPanel, "HP", 19.5f, 50f);
 
                 session.Events.EndBattle();
@@ -352,7 +359,7 @@ namespace ThrowingWorld.Tests
                 AssertBar(characterPanel, "Stamina", 49.4f, 50f);
                 AssertBar(monsterPanel, "Stamina", 48f, 50f);
                 AssertBar(characterPanel, "HP", 23f, 50f);
-                AssertBar(monsterPanel, "HP", 80f, 80f);
+                AssertBar(monsterPanel, "HP", 50f, 50f);
 
                 session.Events.PublishDeath(session.Monster.UnitId);
                 session.SetPaused(true);
@@ -408,7 +415,7 @@ namespace ThrowingWorld.Tests
                 session.Events.EndBattle();
                 session.SetSkillLoadout(loadout);
                 var error = Assert.Throws<InvalidOperationException>(() =>
-                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_orc_001", 1));
+                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_devilsl_default", 1));
                 Assert.That(error.Message, Does.Contain("Slot 1 (skill_id '')"));
                 Assert.That(error.Message, Does.Contain("Slot 2 (skill_id 'unknown-skill')"));
                 Assert.That(GetButtons(ui), Is.Empty);
@@ -434,10 +441,23 @@ namespace ThrowingWorld.Tests
             Assert.That(panel.GetComponentsInChildren<Graphic>(), Has.Length.EqualTo(6));
             Assert.That(panel.GetComponentsInChildren<Graphic>().All(graphic => !graphic.raycastTarget), Is.True);
 
+            Canvas.ForceUpdateCanvases();
             foreach (var barName in new[] { "HP", "Stamina" })
             {
                 var bar = (RectTransform)rect.Find(barName);
                 Assert.That(bar.rect.size, Is.EqualTo(new Vector2(428f, 26f)));
+                var label = bar.Find("Value").GetComponent<Text>();
+                Assert.That(label.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+                Assert.That(label.rectTransform.anchoredPosition, Is.EqualTo(Vector2.zero));
+                foreach (var scale in new[] { 0.5f, 1f })
+                {
+                    var settings = label.GetGenerationSettings(label.rectTransform.rect.size);
+                    settings.scaleFactor = scale;
+                    using var generator = new TextGenerator();
+                    generator.Populate(label.text, settings);
+                    Assert.That(generator.vertexCount, Is.GreaterThan(0),
+                        $"{panel.name}/{barName} value has no rendered glyphs at scale {scale}.");
+                }
                 var events = EventSystem.current;
                 var hits = new List<RaycastResult>();
                 var point = RectTransformUtility.WorldToScreenPoint(null, bar.TransformPoint(bar.rect.center));
@@ -450,7 +470,7 @@ namespace ThrowingWorld.Tests
         {
             AssertBar(character, "HP", hp, 50f);
             AssertBar(character, "Stamina", stamina, 50f);
-            AssertBar(monster, "HP", 80f, 80f);
+            AssertBar(monster, "HP", 50f, 50f);
             AssertBar(monster, "Stamina", 50f, 50f);
         }
 
@@ -469,32 +489,36 @@ namespace ThrowingWorld.Tests
 
         private static void AssertRow(UIManager ui, CharacterSkillLoadout loadout, int count)
         {
+            Canvas.ForceUpdateCanvases();
             var buttons = GetButtons(ui);
             var resources = AssetDatabase.LoadAssetAtPath<SkillResourceCatalog>(SkillResourcePath);
             Assert.That(resources, Is.Not.Null);
             Assert.That(buttons.Length, Is.EqualTo(count));
             var group = (RectTransform)buttons[0].transform.parent;
-            Assert.That(group.rect.width, Is.EqualTo(1352f));
+            Assert.That(group.rect.width, Is.EqualTo(192f * count + 32f * (count - 1)));
             Assert.That(group.anchorMin, Is.EqualTo(new Vector2(0.5f, 0f)));
-            Assert.That(group.anchoredPosition.y, Is.EqualTo(78f));
+            Assert.That(group.anchoredPosition.y, Is.EqualTo(32f));
             for (var i = 0; i < count; i++)
             {
                 var button = (RectTransform)buttons[i].transform;
-                Assert.That(button.rect.size, Is.EqualTo(Vector2.one * 232f));
-                Assert.That(button.anchoredPosition.x + 960f, Is.EqualTo(400f + 1120f * i / (count - 1)).Within(0.01f));
-                Assert.That(button.anchoredPosition.y + group.anchoredPosition.y + button.rect.height / 2f,
-                    Is.EqualTo(194f));
+                Assert.That(button.rect.size, Is.EqualTo(Vector2.one * 192f));
+                Assert.That(button.anchoredPosition.x + 960f - 96f,
+                    Is.EqualTo(640f - (count - 3) * 112f + i * 224f).Within(0.01f));
+                Assert.That(1080f - (button.anchoredPosition.y + group.anchoredPosition.y + button.rect.height),
+                    Is.EqualTo(856f));
                 var skillId = loadout.GetSkillId(i + 1);
                 Assert.That(loadout.Catalog.TryGetSkill(skillId, out var skill), Is.True);
                 Assert.That(resources.TryGetResource(skillId, out var resource), Is.True, skillId);
                 Assert.That(resource.ProjectileSprite, Is.Not.Null, skillId);
                 var icon = SkillIcon(buttons[i]);
-                Assert.That(icon.sprite, Is.SameAs(resource.ProjectileSprite), skillId);
-                Assert.That(icon.enabled && icon.preserveAspect && !icon.raycastTarget, Is.True);
-                Assert.That(button.Find("SkillName"), Is.Null);
+                Assert.That(icon.sprite, Is.Null, skillId);
+                Assert.That(icon.enabled, Is.False);
+                Assert.That(Label(buttons[i], "SkillName").text, Is.EqualTo(skill.DisplayName));
                 var lane = Label(buttons[i], "Lane");
                 Assert.That(lane.text, Is.EqualTo(new[] { "↑", "↗", "→" }[skill.LaneId - 1]));
                 Assert.That(lane.font.HasCharacter(lane.text[0]), Is.True);
+                Assert.That(lane.canvasRenderer.GetMesh().vertexCount, Is.GreaterThan(0));
+                Assert.That(Label(buttons[i], "StaminaCost").canvasRenderer.GetMesh().vertexCount, Is.GreaterThan(0));
                 Assert.That(Label(buttons[i], "SlotNumber").text, Is.EqualTo((i + 1).ToString()));
             }
         }
@@ -529,7 +553,7 @@ namespace ThrowingWorld.Tests
         {
             session.Events.EndBattle();
             session.SetSkillLoadout(loadout);
-            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_orc_001", 1);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_default", 1);
             Canvas.ForceUpdateCanvases();
         }
 
