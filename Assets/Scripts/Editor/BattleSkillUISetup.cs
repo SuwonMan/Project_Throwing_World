@@ -13,14 +13,11 @@ namespace ThrowingWorld.Editor
 {
     public static class BattleSkillUISetup
     {
-        private const string ScenePath = "Assets/Scenes/Battle.unity";
         private const string LoadoutPath = "Assets/Data/Generated/SampleCharacterSkillLoadout.asset";
         private const string PrefabPath = "Assets/Prefabs/BattleSkillButton.prefab";
+        private const string ButtonFramePath = "Assets/Art/BattleUI/BronzeSkillSlotFrame.png";
         private const string ResourcePrefabPath = "Assets/Prefabs/CombatantResourcePanel.prefab";
         private const string FontPath = "Assets/Fonts/NotoSansKR-Battle.ttf";
-        private const float ButtonSize = 232f;
-        private const float GroupWidth = 1352f;
-        private const float BottomMargin = 78f;
         private const float ResourceWidth = 428f;
         private const float BarHeight = 26f;
         private const float BarOffset = 40f;
@@ -35,18 +32,52 @@ namespace ThrowingWorld.Editor
             var font = RequireAsset<Font>(FontPath);
             var catalog = RequireAsset<SkillCatalog>(SkillDataImporter.AssetPath);
             var resourceCatalog = RequireAsset<SkillResourceCatalog>(SkillResourceImporter.AssetPath);
-            if (AssetDatabase.LoadAssetAtPath<BattleSkillButton>(PrefabPath) == null) CreateButton(font);
-            else ConfigureButtonPrefab();
+            var presentation = BattlePresentationSetup.LoadOrCreate();
+            ConfigureSkillIcons(resourceCatalog, presentation);
+            if (AssetDatabase.LoadAssetAtPath<BattleSkillButton>(PrefabPath) == null) CreateButton(font, presentation);
+            else ConfigureButtonPrefab(font, presentation);
             var prefab = RequireAsset<BattleSkillButton>(PrefabPath);
             var resourcePrefab = AssetDatabase.LoadAssetAtPath<CombatantResourceUI>(ResourcePrefabPath);
             if (resourcePrefab == null) resourcePrefab = CreateResourcePanel(font);
             var loadout = GetOrCreateSample(catalog);
 
-            var scene = SceneManager.GetSceneByPath(ScenePath);
+            ConfigureScene(BattlePresentationSetup.BattleScenePath, presentation, prefab, resourcePrefab, resourceCatalog, loadout);
+            ConfigureScene(BattlePresentationSetup.RunBattleScenePath, presentation, prefab, resourcePrefab, resourceCatalog, loadout);
+            BattleTestSceneSetup.ConfigurePresentation();
+            AssetDatabase.SaveAssets();
+        }
+
+        internal static void ConfigureSkillIcons(SkillResourceCatalog catalog, BattlePresentation presentation)
+        {
+            foreach (var group in catalog.Entries.Where(entry => entry?.ProjectileSprite != null)
+                         .GroupBy(entry => entry.ProjectileSprite))
+            {
+                var sprite = group.Key;
+                var path = AssetDatabase.GetAssetPath(sprite);
+                var size = sprite.rect.size;
+                if (AssetImporter.GetAtPath(path) is TextureImporter importer &&
+                    importer.spriteImportMode == SpriteImportMode.Single)
+                {
+                    importer.GetSourceTextureWidthAndHeight(out var width, out var height);
+                    size = new Vector2(width, height);
+                }
+                if (presentation.FitsSkillButton(presentation.IconSize(size)))
+                    BattlePixelSpriteImport.Configure(path);
+                else
+                    Debug.LogWarning($"Battle skill icon '{path}' ({size.x}×{size.y}) exceeds the 4× button limit for " +
+                        $"{string.Join(", ", group.Select(entry => entry.SkillId))}. The button uses the skill name.");
+            }
+        }
+
+        private static void ConfigureScene(string path, BattlePresentation presentation, BattleSkillButton prefab,
+            CombatantResourceUI resourcePrefab, SkillResourceCatalog resourceCatalog, CharacterSkillLoadout loadout)
+        {
+            var scene = SceneManager.GetSceneByPath(path);
             var openedHere = !scene.isLoaded;
-            if (openedHere) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            if (openedHere) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
             try
             {
+                if (scene.isDirty) throw new InvalidOperationException($"Save '{path}' before configuring its battle layout.");
                 var initializer = scene.GetRootGameObjects()
                     .SelectMany(root => root.GetComponentsInChildren<BattleSessionInitializer>(true)).Single();
                 var session = new SerializedObject(initializer);
@@ -58,12 +89,14 @@ namespace ThrowingWorld.Editor
                 {
                     ui = scene.GetRootGameObjects()
                         .SelectMany(root => root.GetComponentsInChildren<UIManager>(true)).SingleOrDefault();
-                    if (ui == null) ui = CreateUI(scene);
+                    if (ui == null) ui = CreateUI(scene, presentation, loadout.SlotCount);
                     uiProperty.objectReferenceValue = ui;
                 }
 
+                var slotCount = ((CharacterSkillLoadout)loadoutProperty.objectReferenceValue).SlotCount;
                 var changed = session.ApplyModifiedPropertiesWithoutUndo();
-                changed |= ConfigureViews(ui, prefab, resourcePrefab, resourceCatalog);
+                changed |= ConfigureViews(ui, prefab, resourcePrefab, resourceCatalog, presentation, slotCount);
+                changed |= BattlePresentationSetup.ConfigureScene(scene, initializer, ui, presentation);
 
                 if (!scene.GetRootGameObjects().Any(root => root.GetComponentInChildren<EventSystem>(true) != null))
                 {
@@ -76,11 +109,10 @@ namespace ThrowingWorld.Editor
                 {
                     EditorSceneManager.MarkSceneDirty(scene);
                     if (!EditorSceneManager.SaveScene(scene))
-                        throw new InvalidOperationException($"Could not save '{ScenePath}'.");
+                        throw new InvalidOperationException($"Could not save '{path}'.");
                 }
 
-                AssetDatabase.SaveAssets();
-                Debug.Log($"Battle UI configured for '{ScenePath}' using '{LoadoutPath}', '{PrefabPath}' and '{ResourcePrefabPath}'.");
+                Debug.Log($"Battle UI configured for '{path}' using '{LoadoutPath}', '{PrefabPath}' and '{ResourcePrefabPath}'.");
             }
             finally
             {
@@ -110,7 +142,7 @@ namespace ThrowingWorld.Editor
             return loadout;
         }
 
-        private static UIManager CreateUI(Scene scene)
+        private static UIManager CreateUI(Scene scene, BattlePresentation presentation, int slotCount)
         {
             var root = new GameObject("BattleSkillCanvas", typeof(RectTransform), typeof(Canvas),
                 typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(UIManager));
@@ -118,14 +150,14 @@ namespace ThrowingWorld.Editor
             root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.referenceResolution = presentation.ReferenceResolution;
             scaler.matchWidthOrHeight = 0.5f;
 
             var safeArea = AddRect("SafeArea", root.transform, Vector2.zero, Vector2.one);
             var group = AddRect("SkillButtons", safeArea, BottomCenter, BottomCenter);
             group.pivot = BottomCenter;
-            group.sizeDelta = new Vector2(GroupWidth, ButtonSize);
-            group.anchoredPosition = new Vector2(0, BottomMargin);
+            group.sizeDelta = new Vector2(presentation.SkillGroupWidth(slotCount), presentation.SkillButtonSize.y);
+            group.anchoredPosition = new Vector2(0, presentation.SkillButtonBottomMargin);
 
             var ui = root.GetComponent<UIManager>();
             var data = new SerializedObject(ui);
@@ -135,7 +167,7 @@ namespace ThrowingWorld.Editor
         }
 
         private static bool ConfigureViews(UIManager ui, BattleSkillButton buttonPrefab,
-            CombatantResourceUI resourcePrefab, SkillResourceCatalog resourceCatalog)
+            CombatantResourceUI resourcePrefab, SkillResourceCatalog resourceCatalog, BattlePresentation presentation, int slotCount)
         {
             var data = new SerializedObject(ui);
             var safeArea = (RectTransform)data.FindProperty("safeArea").objectReferenceValue;
@@ -157,6 +189,16 @@ namespace ThrowingWorld.Editor
             var catalogProperty = skillData.FindProperty("skillResourceCatalog");
             if (catalogProperty.objectReferenceValue == null) catalogProperty.objectReferenceValue = resourceCatalog;
             var changed = skillData.ApplyModifiedPropertiesWithoutUndo();
+            var rect = (RectTransform)skills.transform;
+            changed |= SetRect(rect, new Vector2(0f, presentation.SkillButtonBottomMargin),
+                new Vector2(presentation.SkillGroupWidth(slotCount), presentation.SkillButtonSize.y));
+            if (rect.anchorMin != BottomCenter || rect.anchorMax != BottomCenter || rect.pivot != BottomCenter ||
+                rect.localScale != Vector3.one)
+            {
+                rect.anchorMin = rect.anchorMax = rect.pivot = BottomCenter;
+                rect.localScale = Vector3.one;
+                changed = true;
+            }
 
             ConnectResourcePanel(data.FindProperty("characterResources"), safeArea, resourcePrefab,
                 "CharacterResources", new Vector2(0f, 1f), 76f);
@@ -237,44 +279,12 @@ namespace ThrowingWorld.Editor
             data.FindProperty(field + "Text").objectReferenceValue = label;
         }
 
-        private static void ConfigureButtonPrefab()
+        private static void ConfigureButtonPrefab(Font font, BattlePresentation presentation)
         {
             var root = PrefabUtility.LoadPrefabContents(PrefabPath);
             try
             {
-                var lane = (RectTransform)root.transform.Find("Lane");
-                var seconds = root.transform.Find("CooldownSeconds").GetComponent<Text>();
-                var lanePosition = new Vector2(lane.anchoredPosition.x, 82f);
-                var laneSize = new Vector2(lane.sizeDelta.x, 40f);
-                var timerSize = new Vector2(seconds.rectTransform.sizeDelta.x, 54f);
-                var changed = lane.anchoredPosition != lanePosition || lane.sizeDelta != laneSize ||
-                    seconds.rectTransform.sizeDelta != timerSize || seconds.fontSize != 48;
-                if (changed)
-                {
-                    lane.anchoredPosition = lanePosition;
-                    lane.sizeDelta = laneSize;
-                    seconds.rectTransform.sizeDelta = timerSize;
-                    seconds.fontSize = 48;
-                }
-
-                var data = new SerializedObject(root.GetComponent<BattleSkillButton>());
-                var iconProperty = data.FindProperty("skillIcon");
-                if (iconProperty.objectReferenceValue == null)
-                {
-                    var icon = AddSkillIcon((RectTransform)root.transform);
-                    icon.transform.SetAsFirstSibling();
-                    iconProperty.objectReferenceValue = icon;
-                    changed |= data.ApplyModifiedPropertiesWithoutUndo();
-                }
-
-                var oldLabel = root.transform.Find("SkillName");
-                if (oldLabel != null)
-                {
-                    UnityEngine.Object.DestroyImmediate(oldLabel.gameObject);
-                    changed = true;
-                }
-
-                if (changed && PrefabUtility.SaveAsPrefabAsset(root, PrefabPath) == null)
+                if (ConfigureButtonLayout(root, font, presentation) && PrefabUtility.SaveAsPrefabAsset(root, PrefabPath) == null)
                     throw new InvalidOperationException($"Could not save '{PrefabPath}'.");
             }
             finally
@@ -283,23 +293,129 @@ namespace ThrowingWorld.Editor
             }
         }
 
-        private static void CreateButton(Font font)
+        private static bool ConfigureButtonLayout(GameObject root, Font font, BattlePresentation presentation)
         {
-            var sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
-            if (sprite == null) throw new InvalidOperationException("Could not load the uGUI button sprite.");
+            var rect = (RectTransform)root.transform;
+            var changed = SetRect(rect, Vector2.zero, presentation.SkillButtonSize);
+            var image = root.GetComponent<Image>();
+            if (image.sprite != null)
+            {
+                var path = AssetDatabase.GetAssetPath(image.sprite);
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter) ||
+                    presentation.IconSize(image.sprite.rect.size) != presentation.SkillButtonSize)
+                {
+                    Debug.LogWarning($"Battle button background '{image.sprite.name}' requires a matching pixel-art sprite. Using a solid color.");
+                    image.sprite = null;
+                    changed = true;
+                }
+                else
+                {
+                    BattlePixelSpriteImport.Configure(path);
+                }
+            }
+            if (image.type != Image.Type.Simple)
+            {
+                image.type = Image.Type.Simple;
+                changed = true;
+            }
 
+            var data = new SerializedObject(root.GetComponent<BattleSkillButton>());
+            var spriteProperty = data.FindProperty("skillIcon");
+            var icon = spriteProperty.objectReferenceValue as Image;
+            if (icon == null)
+            {
+                icon = AddSkillIcon(rect);
+                icon.transform.SetAsFirstSibling();
+                spriteProperty.objectReferenceValue = icon;
+            }
+            changed |= SetRect(icon.rectTransform, Vector2.zero, Vector2.zero);
+
+            var nameProperty = data.FindProperty("skillNameFallback");
+            if (nameProperty.objectReferenceValue == null)
+            {
+                var label = root.transform.Find("SkillName")?.GetComponent<Text>();
+                if (label == null)
+                    label = AddLabel("SkillName", rect, font, 24, Color.white, TextAnchor.MiddleCenter,
+                        Vector2.zero, new Vector2(176f, 64f));
+                label.enabled = false;
+                label.transform.SetSiblingIndex(icon.transform.GetSiblingIndex() + 1);
+                nameProperty.objectReferenceValue = label;
+            }
+
+            changed |= PlaceLabel("Lane", -56, 64, 48, 40);
+            changed |= PlaceLabel("StaminaCost", 0, -64, 96, 40);
+            changed |= PlaceLabel("SlotNumber", 56, -64, 48, 40);
+            changed |= PlaceLabel("CooldownSeconds", 0, 0, 176, 56);
+            var cover = (Image)data.FindProperty("cooldownCover").objectReferenceValue;
+            if (cover.sprite != null)
+            {
+                cover.sprite = null;
+                changed = true;
+            }
+            changed |= ConfigureButtonFrame(rect, image, presentation);
+            return data.ApplyModifiedPropertiesWithoutUndo() || changed;
+
+            bool PlaceLabel(string name, float x, float y, float width, float height)
+            {
+                var label = root.transform.Find(name).GetComponent<Text>();
+                var resized = SetRect(label.rectTransform,
+                    new Vector2(presentation.SnapToGrid(x), presentation.SnapToGrid(y)),
+                    new Vector2(presentation.SnapToGrid(width), presentation.SnapToGrid(height)));
+                if (label.verticalOverflow == VerticalWrapMode.Overflow) return resized;
+                label.verticalOverflow = VerticalWrapMode.Overflow;
+                return true;
+            }
+        }
+
+        private static bool ConfigureButtonFrame(RectTransform button, Image background, BattlePresentation presentation)
+        {
+            if (AssetImporter.GetAtPath(ButtonFramePath) is not TextureImporter importer) return false;
+            if (importer.spriteImportMode != SpriteImportMode.Single)
+            {
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.SaveAndReimport();
+            }
+            BattlePixelSpriteImport.Configure(ButtonFramePath);
+            var sprite = RequireAsset<Sprite>(ButtonFramePath);
+            if (presentation.IconSize(sprite.rect.size) != presentation.SkillButtonSize)
+                throw new InvalidOperationException($"'{ButtonFramePath}' must match the skill button at {presentation.SourcePixelScale}×.");
+
+            var frame = button.Find("SkillFrame")?.GetComponent<Image>();
+            var added = frame == null;
+            if (added)
+            {
+                var rect = AddRect("SkillFrame", button, Vector2.zero, Vector2.one);
+                rect.SetAsFirstSibling();
+                frame = rect.gameObject.AddComponent<Image>();
+                frame.raycastTarget = false;
+                if (background.sprite == null && background.color == new Color32(45, 67, 59, 255))
+                    background.color = new Color32(25, 23, 24, 255);
+            }
+
+            if (frame.sprite == sprite) return added;
+            frame.sprite = sprite;
+            return true;
+        }
+
+        private static bool SetRect(RectTransform rect, Vector2 position, Vector2 size)
+        {
+            if (rect.anchoredPosition == position && rect.sizeDelta == size) return false;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            return true;
+        }
+
+        private static void CreateButton(Font font, BattlePresentation presentation)
+        {
             var root = new GameObject("BattleSkillButton", typeof(RectTransform), typeof(Image),
                 typeof(Button), typeof(BattleSkillButton));
             try
             {
                 var rect = (RectTransform)root.transform;
                 rect.anchorMin = rect.anchorMax = Center;
-                rect.sizeDelta = Vector2.one * ButtonSize;
+                rect.sizeDelta = presentation.SkillButtonSize;
 
                 var image = root.GetComponent<Image>();
-                image.sprite = sprite;
-                image.type = Image.Type.Sliced;
-                image.pixelsPerUnitMultiplier = 0.4f;
                 image.color = new Color32(45, 67, 59, 255);
 
                 var button = root.GetComponent<Button>();
@@ -322,7 +438,6 @@ namespace ThrowingWorld.Editor
                     new Vector2(77, -74), new Vector2(34, 44));
 
                 var cover = AddRect("CooldownCover", rect, Vector2.zero, Vector2.one).gameObject.AddComponent<Image>();
-                cover.sprite = sprite;
                 cover.type = Image.Type.Filled;
                 cover.fillMethod = Image.FillMethod.Radial360;
                 cover.fillOrigin = (int)Image.Origin360.Top;
@@ -345,6 +460,7 @@ namespace ThrowingWorld.Editor
                 data.FindProperty("cooldownSeconds").objectReferenceValue = seconds;
                 data.ApplyModifiedPropertiesWithoutUndo();
 
+                ConfigureButtonLayout(root, font, presentation);
                 if (PrefabUtility.SaveAsPrefabAsset(root, PrefabPath) == null)
                     throw new InvalidOperationException($"Could not save '{PrefabPath}'.");
             }
@@ -357,8 +473,6 @@ namespace ThrowingWorld.Editor
         private static Image AddSkillIcon(RectTransform parent)
         {
             var rect = AddRect("SkillIcon", parent, Center, Center);
-            rect.anchoredPosition = new Vector2(0f, 4f);
-            rect.sizeDelta = new Vector2(112f, 112f);
             var icon = rect.gameObject.AddComponent<Image>();
             icon.preserveAspect = true;
             icon.raycastTarget = false;

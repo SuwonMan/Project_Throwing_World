@@ -15,37 +15,30 @@ namespace ThrowingWorld.Unity
         private Func<int, SkillUseResult> requestSkill;
 
         internal void Bind(SkillManager manager, SkillDefinition[] definitions,
-            Func<int, SkillUseResult> request)
+            Func<int, SkillUseResult> request, BattlePresentation presentation)
         {
             group = (RectTransform)transform;
-            if (buttonPrefab == null || !(buttonPrefab.transform is RectTransform prefabRect) ||
-                prefabRect.rect.width <= 0f || group.rect.width <= 0f)
-                throw new InvalidOperationException("Character skill UI needs a valid group and button prefab.");
+            if (buttonPrefab == null) throw new InvalidOperationException("Character skill UI needs a button prefab.");
 
             skills = manager;
             requestSkill = request;
             buttons = new BattleSkillButton[definitions.Length];
-            var buttonWidth = prefabRect.rect.width;
-            var groupWidth = group.rect.width;
-            var gap = (groupWidth - buttons.Length * buttonWidth) / (buttons.Length - 1);
+            var buttonSize = presentation.SkillButtonSize;
+            var groupWidth = presentation.SkillGroupWidth(buttons.Length);
+            group.sizeDelta = new Vector2(groupWidth, buttonSize.y);
             for (var i = 0; i < buttons.Length; i++)
             {
                 var view = Instantiate(buttonPrefab, group);
                 buttons[i] = view;
-                ((RectTransform)view.transform).anchoredPosition =
-                    new Vector2((buttonWidth - groupWidth) / 2f + i * (buttonWidth + gap), 0f);
+                var rect = (RectTransform)view.transform;
+                rect.sizeDelta = buttonSize;
+                rect.anchoredPosition = new Vector2(
+                    (buttonSize.x - groupWidth) / 2f + i * (buttonSize.x + presentation.SkillButtonGap), 0f);
                 var skill = definitions[i];
-                var sprite = skillResourceCatalog != null ? skillResourceCatalog.GetProjectileSpriteOrDefault(skill.Id) : null;
-                view.Bind(i + 1, skill, sprite, HandleClick);
+                var sprite = skillResourceCatalog != null && skillResourceCatalog.TryGetResource(skill.Id, out var resource)
+                    ? resource.ProjectileSprite : null;
+                view.Bind(i + 1, skill, sprite, presentation, HandleClick);
             }
-        }
-
-        internal void FitToWidth(float availableWidth)
-        {
-            if (group == null) return;
-            var scale = Mathf.Clamp01(availableWidth / group.rect.width);
-            var targetScale = new Vector3(scale, scale, 1f);
-            if (group.localScale != targetScale) group.localScale = targetScale;
         }
 
         internal void Refresh()

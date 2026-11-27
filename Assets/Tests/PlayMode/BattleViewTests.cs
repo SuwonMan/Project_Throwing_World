@@ -58,12 +58,12 @@ namespace ThrowingWorld.Tests
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return null;
             var session = UnityEngine.Object.FindFirstObjectByType<BattleSessionInitializer>();
-            yield return AssertHitboxAcrossMotions(session.Character, 22f);
-            yield return AssertHitboxAcrossMotions(session.Monster, null);
+            yield return AssertHitboxAcrossMotions(session.Character);
+            yield return AssertHitboxAcrossMotions(session.Monster);
             session.Events.EndBattle();
             yield return null;
             session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_default", 1);
-            yield return AssertHitboxAcrossMotions(session.Monster, null);
+            yield return AssertHitboxAcrossMotions(session.Monster);
             session.Events.EndBattle();
         }
 
@@ -122,13 +122,11 @@ namespace ThrowingWorld.Tests
         }
 #endif
 
-        private static IEnumerator AssertHitboxAcrossMotions(CombatantView view, float? idleHeightPixels)
+        private static IEnumerator AssertHitboxAcrossMotions(CombatantView view)
         {
             var slot = view.transform.parent;
             Assert.That(slot.localScale, Is.EqualTo(Vector3.one));
             Assert.That(view.transform.localScale, Is.EqualTo(Vector3.one));
-            if (idleHeightPixels.HasValue)
-                Assert.That(view.transform.Find("Model").localScale, Is.EqualTo(Vector3.one * (64f / idleHeightPixels.Value)));
             Assert.That(view.GetComponents<BoxCollider2D>().Length, Is.EqualTo(1));
             var hitbox = view.GetComponent<BoxCollider2D>();
             Assert.That(hitbox.enabled && hitbox.isTrigger, Is.True);
@@ -137,7 +135,9 @@ namespace ThrowingWorld.Tests
             var animator = view.GetComponent<Animator>();
             var body = view.GetComponent<PixemSaveCharacter>().Body;
             var initialFlip = body.flipX;
-            foreach (var motion in new[] { "Idle", "AttackLow", "AttackMiddle", "AttackHigh" })
+            var foot = body.transform.position;
+            var pivot = body.sprite.pivot;
+            foreach (var motion in new[] { "Idle", "AttackLow", "AttackMiddle", "AttackHigh", "Hit", "Death" })
             {
                 foreach (var flip in new[] { false, true })
                 {
@@ -146,6 +146,11 @@ namespace ThrowingWorld.Tests
                     {
                         animator.Play("Base Layer." + motion, 0, frame / 12f);
                         animator.Update(0f);
+                        Assert.That(body.sprite.pivot.x, Is.EqualTo(pivot.x).Within(0.01f));
+                        Assert.That(body.sprite.pivot.y, Is.EqualTo(pivot.y).Within(0.01f));
+                        Assert.That(body.transform.position, Is.EqualTo(foot));
+                        Assert.That(body.transform.lossyScale.x * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(4f).Within(0.001f));
+                        Assert.That(body.transform.lossyScale.y * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(4f).Within(0.001f));
                         Physics2D.SyncTransforms();
                         var bounds = hitbox.bounds;
                         Assert.That(bounds.size.x, Is.EqualTo(1f).Within(0.01f));
@@ -175,11 +180,10 @@ namespace ThrowingWorld.Tests
             Assert.That(enemy.name, Is.EqualTo("Goblin_1(Clone)"));
             var enemySlot = enemy.transform.parent;
             var camera = Camera.main;
-            camera.aspect = 1920f / 1080;
             var heroSheet = LoadSheet("Hero_1/Character_2_Sheet");
             var enemySheet = LoadSheet("Goblin_1/Goblin_1_Sheet");
-            AssertView(hero, camera, "HeroSlot", 0.17f, true, heroSheet);
-            AssertView(enemy, camera, "EnemySlot", 0.84f, false, enemySheet);
+            AssertView(hero, camera, "HeroSlot", 278f, true, heroSheet);
+            AssertView(enemy, camera, "EnemySlot", 1630f, false, enemySheet);
 
             var events = initializer.Events;
             var heroAnimator = hero.GetComponent<Animator>();
@@ -244,7 +248,7 @@ namespace ThrowingWorld.Tests
             Assert.That(initializer.Monster.transform.parent, Is.SameAs(enemySlot));
             var goblinSheet = LoadSheet("Goblin_1/Goblin_1_Sheet");
             var goblinBody = initializer.Monster.GetComponent<PixemSaveCharacter>().Body;
-            AssertView(initializer.Monster, camera, "EnemySlot", 0.84f, false, goblinSheet);
+            AssertView(initializer.Monster, camera, "EnemySlot", 1630f, false, goblinSheet);
 
             events.PublishHit(initializer.Monster.UnitId);
             AssertMotion(initializer.Monster.GetComponent<Animator>(), "Hit");
@@ -277,9 +281,13 @@ namespace ThrowingWorld.Tests
             Assert.That(pixem.CharacterData, Is.SameAs(view.Data));
             AssertSpriteSheet(pixem.Body, expected);
             Assert.That(pixem.Body.flipX, Is.EqualTo(flip));
-            var point = camera.WorldToViewportPoint(pixem.Body.transform.position);
-            Assert.That(point.x, Is.EqualTo(x).Within(0.01f));
-            Assert.That(point.y, Is.EqualTo(0.35f).Within(0.01f));
+            var pixelRect = camera.pixelRect;
+            var point = camera.WorldToScreenPoint(pixem.Body.transform.position);
+            // Unity can round the center of a fractional render viewport to the nearest screen pixel.
+            Assert.That(point.x, Is.EqualTo(pixelRect.xMin + x / 1920f * pixelRect.width).Within(0.51f));
+            Assert.That(point.y, Is.EqualTo(pixelRect.yMax - 760f / 1080f * pixelRect.height).Within(0.51f));
+            var ground = GameObject.Find("BattleGround").GetComponent<SpriteRenderer>();
+            Assert.That(ground.bounds.max.y, Is.EqualTo(pixem.Body.transform.position.y).Within(0.0001f));
             AssertMotion(pixem.CharacterAnimator, "Idle");
             Assert.That(State(pixem.CharacterAnimator).loop, Is.True);
         }

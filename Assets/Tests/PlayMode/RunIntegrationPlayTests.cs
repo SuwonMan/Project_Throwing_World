@@ -1244,8 +1244,10 @@ public sealed class RunIntegrationPlayTests
         yield return WaitForScene(GameManager.MapScene);
         EnterNode(nextBattle);
         yield return WaitForScene(GameManager.Arena);
-        Assert.That(Object.FindObjectsByType<BattleSkillButton>(FindObjectsSortMode.None)
-            .Any(button => button.GetComponentsInChildren<Image>().Any(image => image.sprite == carrot)), Is.True);
+        var first = Object.FindObjectsByType<BattleSkillButton>(FindObjectsSortMode.None)
+            .Single(button => button.transform.Find("SlotNumber").GetComponent<Text>().text == "1");
+        Assert.That(first.transform.Find("SkillIcon").GetComponent<Image>().sprite, Is.Null);
+        Assert.That(first.transform.Find("SkillName").GetComponent<Text>().text, Is.EqualTo(expected.DisplayName));
         var deadline = Time.realtimeSinceStartup + 8;
         while (Battle.CharacterSkills.GetRemainingCooldown(1) > 0f)
         {

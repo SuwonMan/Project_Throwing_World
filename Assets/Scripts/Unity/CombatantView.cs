@@ -18,7 +18,6 @@ namespace ThrowingWorld.Unity
         private static readonly int AttackHigh = Animator.StringToHash("Base Layer.AttackHigh");
 
         [SerializeField] private bool spriteFacesRight = true;
-        [SerializeField] private Vector3 placementOffset;
 
         private readonly Queue<int> pendingAttacks = new();
         private Animator animator;
@@ -64,7 +63,7 @@ namespace ThrowingWorld.Unity
             animator = pixem.CharacterAnimator;
             pixem.CharacterData = data;
             pixem.Body.flipX = faceRight != spriteFacesRight;
-            transform.localPosition = placementOffset;
+            transform.localPosition = Vector3.zero;
             State = state;
             Data = data;
 

@@ -16,6 +16,7 @@ namespace ThrowingWorld.Unity
         private BattleSessionInitializer session;
         private CombatantCatalog catalog => session.Catalog;
         private Scene ownedScene;
+        [SerializeField] private RectTransform battleArea;
         [SerializeField] private Dropdown character;
         [SerializeField] private Dropdown maxHpLevel;
         [SerializeField] private Dropdown maxStaminaLevel;
@@ -66,6 +67,7 @@ namespace ThrowingWorld.Unity
             }
             // Let the original scene start its configured preview before reading its combatants.
             yield return null;
+            if (session != null && battleArea != null) session.BattleUI.SetTestOverlay(canvas, battleArea);
             canvas.enabled = true;
             if (session == null || session.Character == null || session.Monster == null)
             {
@@ -99,6 +101,7 @@ namespace ThrowingWorld.Unity
 
         private void OnDestroy()
         {
+            if (session != null && battleArea != null) session.BattleUI.SetTestOverlay(null, null);
             if (Application.isPlaying && ownedScene.isLoaded && SceneManager.sceneCount > 1)
                 SceneManager.UnloadSceneAsync(ownedScene);
         }

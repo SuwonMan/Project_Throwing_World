@@ -47,6 +47,7 @@ namespace ThrowingWorld.Unity
         internal BattleFeedback NewFeedback(Transform parent) => Instantiate(feedbackPrefab, parent);
         internal void RefreshUI() { if (skillUI != null) skillUI.Refresh(); }
 
+        internal UIManager BattleUI => skillUI;
         internal CharacterSkillLoadout DefaultSkillLoadout => characterSkillLoadout;
         internal CombatantCatalog Catalog => catalog;
         public CombatantView Character => Manager?.Character;

@@ -669,7 +669,7 @@ namespace ThrowingWorld.Unity
                         attempt == battleAttempt && HandleBattleResult(result, retry));
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                     if (HasRunTestTools)
-                        battleTestControls = RunBattleTestControls.Show(scene, () =>
+                        battleTestControls = RunBattleTestControls.Show(scene, initializer.BattleUI.BattleArea, () =>
                         {
                             if (!Busy && attempt == battleAttempt && IsRunArena(scene) &&
                                 CurrentRun?.Phase == RunPhase.Battle)
