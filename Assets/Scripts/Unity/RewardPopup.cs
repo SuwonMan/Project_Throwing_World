@@ -1,6 +1,5 @@
 using ThrowingWorld.Core;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace ThrowingWorld.Unity
 {
@@ -9,12 +8,8 @@ namespace ThrowingWorld.Unity
     {
         protected override void DrawHeading(RewardRun run, RewardCatalog catalog)
         {
-            // 명세의 좌상단 좌표를 1920×1080 Canvas 중앙 기준으로 환산합니다.
-            var banner = Box(transform, "Reward banner", -40, 208, 920, 184, Color.white);
-            banner.GetComponent<Image>().sprite = catalog.rewardBanner;
-            // Reward 글자 위치 조정
-            var rewardTitle = Label(banner, "Reward");
-            rewardTitle.rectTransform.anchoredPosition = new Vector2(0f, 20f);
+            // 제목 배너는 RewardSelectionView.DrawBanner가 그립니다. 둘째 값이 글자 최대 크기입니다.
+            DrawBanner(catalog, "Reward", 56);
         }
     }
 }
