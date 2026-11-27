@@ -10,6 +10,7 @@ namespace ThrowingWorld.Unity
     public sealed class CombatantView : MonoBehaviour
     {
         private const string BodyPath = "Model/Body";
+        private const float DefaultVisualScale = 2f;
         private static readonly int Idle = Animator.StringToHash("Base Layer.Idle");
         private static readonly int Hit = Animator.StringToHash("Base Layer.Hit");
         private static readonly int Death = Animator.StringToHash("Base Layer.Death");
@@ -18,10 +19,18 @@ namespace ThrowingWorld.Unity
         private static readonly int AttackHigh = Animator.StringToHash("Base Layer.AttackHigh");
 
         [SerializeField] private bool spriteFacesRight = true;
+        [SerializeField, Tooltip("기본 4배 표시에 곱하는 추가 배율입니다. 양수만 허용하며, 픽셀을 균일하게 표시하려면 정수 배율을 권장합니다.")]
+        private float visualScale = DefaultVisualScale;
 
         private readonly Queue<int> pendingAttacks = new();
         private Animator animator;
         private bool dead;
+        private Transform bodyTransform;
+        private BoxCollider2D hitbox;
+        private Vector3 baseBodyScale;
+        private Vector2 baseHitboxSize;
+        private Vector2 baseHitboxOffset;
+        private bool refreshVisualScale;
 
         public Combatant State { get; private set; }
         public string UnitId => State?.Id;
@@ -64,6 +73,7 @@ namespace ThrowingWorld.Unity
             pixem.CharacterData = data;
             pixem.Body.flipX = faceRight != spriteFacesRight;
             transform.localPosition = Vector3.zero;
+            ApplyVisualScale();
             State = state;
             Data = data;
 
@@ -107,11 +117,48 @@ namespace ThrowingWorld.Unity
 
         private bool CanPlay => State != null && !dead && isActiveAndEnabled && Application.isPlaying;
         private bool IsIdle => animator.GetCurrentAnimatorStateInfo(0).fullPathHash == Idle;
+        private float ValidVisualScale => visualScale > 0f && float.IsFinite(visualScale) ? visualScale : DefaultVisualScale;
+
+        private void OnEnable() => ApplyVisualScale();
+
+        private void OnValidate()
+        {
+            visualScale = ValidVisualScale;
+            refreshVisualScale = true;
+        }
 
         private void LateUpdate()
         {
+            if (refreshVisualScale) ApplyVisualScale();
             if (pendingAttacks.Count > 0 && IsIdle)
                 Play(pendingAttacks.Dequeue());
+        }
+
+        private void ApplyVisualScale()
+        {
+            refreshVisualScale = false;
+            if (bodyTransform == null)
+            {
+                var body = GetComponent<PixemSaveCharacter>().Body;
+                if (body == null) return;
+
+                // The parent Model already carries the authored 4x scale. The Body origin is the foot pivot.
+                bodyTransform = body.transform;
+                baseBodyScale = bodyTransform.localScale;
+                if (TryGetComponent(out hitbox))
+                {
+                    baseHitboxSize = hitbox.size;
+                    baseHitboxOffset = hitbox.offset;
+                }
+            }
+
+            var scale = ValidVisualScale;
+            bodyTransform.localScale = new Vector3(baseBodyScale.x * scale, baseBodyScale.y * scale, baseBodyScale.z);
+            if (hitbox == null) return;
+
+            // Scale the collider around the combatant root, which sits at the slot's ground point.
+            hitbox.size = baseHitboxSize * scale;
+            hitbox.offset = baseHitboxOffset * scale;
         }
 
         private void Play(int state)

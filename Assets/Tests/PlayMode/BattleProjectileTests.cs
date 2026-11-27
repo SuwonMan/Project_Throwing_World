@@ -319,11 +319,19 @@ namespace ThrowingWorld.Tests
                 Restart(lane, cooldown: 3f, projectileId: "PR_AXE");
                 var hero = session.Character;
                 var monster = session.Monster;
+                using (var settings = new SerializedObject(hero))
+                {
+                    settings.FindProperty("visualScale").floatValue = 1f;
+                    settings.ApplyModifiedPropertiesWithoutUndo();
+                }
+                yield return null;
                 // Deliberately move the hitbox within its view to distinguish bounds from slot or sprite coordinates.
                 var heroBox = hero.GetComponent<BoxCollider2D>();
                 heroBox.offset += new Vector2(0.2f, 0.3f);
                 var monsterBox = monster.GetComponent<BoxCollider2D>();
                 monsterBox.offset += new Vector2(-0.1f, 0.3f);
+                Assert.That(heroBox.size, Is.EqualTo(new Vector2(1f, 2f)));
+                Assert.That(monsterBox.size, Is.EqualTo(new Vector2(2f, 4f)));
                 monster.State.TrySpendStamina(monster.State.CurrentStamina);
                 var health = monster.State.CurrentHp;
                 var staminaBefore = hero.State.CurrentStamina;
@@ -380,6 +388,47 @@ namespace ThrowingWorld.Tests
             Assert.That(middlePoints[0].y, Is.GreaterThan(middlePoints[1].y));
             Assert.That(middlePoints[1].y, Is.GreaterThan(lineCenter.y));
             Assert.That(middlePoints[2].y, Is.EqualTo(lineCenter.y).Within(0.001f));
+        }
+
+        [TestCase(760)]
+        [TestCase(808)]
+        public void RestartAlignsHitboxesAndBothSidesOfEveryLaneToTheConfiguredGround(int groundY)
+        {
+            var presentation = NewAsset<BattlePresentation>();
+            using (var settings = new SerializedObject(presentation))
+            {
+                settings.FindProperty("groundY").intValue = groundY;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
+            SetReference(ui, "presentation", presentation);
+
+            var heroSlot = session.Character.transform.parent;
+            var monsterSlot = session.Monster.transform.parent;
+            heroSlot.position += new Vector3(0.25f, 1f);
+            monsterSlot.position += new Vector3(-0.25f, -0.5f);
+            float heroX = heroSlot.position.x;
+            float monsterX = monsterSlot.position.x;
+            Restart(3);
+
+            Physics2D.SyncTransforms();
+            var heroBounds = session.Character.GetComponent<BoxCollider2D>().bounds;
+            var monsterBounds = session.Monster.GetComponent<BoxCollider2D>().bounds;
+            var camera = Camera.main;
+            float groundViewportY = 1f - groundY / 1080f;
+            Assert.That(camera.WorldToViewportPoint(heroBounds.min).y, Is.EqualTo(groundViewportY).Within(0.0001f));
+            Assert.That(camera.WorldToViewportPoint(monsterBounds.min).y, Is.EqualTo(groundViewportY).Within(0.0001f));
+            Assert.That(heroBounds.center.x, Is.EqualTo(heroX).Within(0.0001f));
+            Assert.That(monsterBounds.center.x, Is.EqualTo(monsterX).Within(0.0001f));
+
+            for (int lane = 1; lane <= 3; lane++)
+            {
+                var heroShot = Launch(false, 4, 2f, lane);
+                var monsterShot = Launch(true, 4, 2f, lane);
+                Assert.That(heroShot.StartPoint.y, Is.EqualTo(heroBounds.center.y).Within(0.0001f));
+                Assert.That(heroShot.EndPoint.y, Is.EqualTo(monsterBounds.center.y).Within(0.0001f));
+                Assert.That(monsterShot.StartPoint.y, Is.EqualTo(monsterBounds.center.y).Within(0.0001f));
+                Assert.That(monsterShot.EndPoint.y, Is.EqualTo(heroBounds.center.y).Within(0.0001f));
+            }
         }
 
         [UnityTest]

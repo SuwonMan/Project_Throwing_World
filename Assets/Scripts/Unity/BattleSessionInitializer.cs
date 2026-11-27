@@ -245,6 +245,7 @@ namespace ThrowingWorld.Unity
             CombatantView enemy = null;
             try
             {
+                if (skillUI != null) skillUI.AlignCombatantSlotsToGround(heroSlot, enemySlot);
                 hero = CreateView(heroPrefab, character.AppearanceData, heroSlot, heroState, faceRight: false);
                 enemy = CreateView(enemyPrefab, monster.AppearanceData, enemySlot, enemyState, faceRight: true);
                 SkillManager skills = null;

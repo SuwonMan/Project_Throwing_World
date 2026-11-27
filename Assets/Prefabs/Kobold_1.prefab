@@ -86,6 +86,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.CombatantView
   spriteFacesRight: 1
+  visualScale: 2
 --- !u!61 &2266532470297310103
 BoxCollider2D:
   m_ObjectHideFlags: 0

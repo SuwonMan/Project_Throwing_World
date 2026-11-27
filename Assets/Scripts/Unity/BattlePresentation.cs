@@ -43,6 +43,12 @@ namespace ThrowingWorld.Unity
                 + cameraTransform.up * ((referenceResolution.y / 2f - fromTopLeft.y) * unitsPerPixel);
         }
 
+        internal Vector3 AlignToGround(Camera camera, Vector3 position)
+        {
+            var ground = ToWorld(camera, new Vector2(referenceResolution.x / 2f, groundY), position);
+            return position + Vector3.Project(ground - position, camera.transform.up);
+        }
+
         public float WorldSpriteScale(float pixelsPerUnit) =>
             sourcePixelScale * pixelsPerUnit * (2f * OrthographicSize / referenceResolution.y);
 

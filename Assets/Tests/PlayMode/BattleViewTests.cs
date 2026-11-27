@@ -69,6 +69,75 @@ namespace ThrowingWorld.Tests
 
 #if UNITY_EDITOR
         [UnityTest]
+        public IEnumerator InspectorScalesAreIndependentAndReactivationUsesBaseGeometry()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+
+            var session = UnityEngine.Object.FindFirstObjectByType<BattleSessionInitializer>();
+            var camera = Camera.main;
+            var hero = session.Character;
+            var enemy = session.Monster;
+            var target = new RenderTexture(1920, 1080, 0);
+            var previousViewport = camera.rect;
+            camera.targetTexture = target;
+            camera.rect = new Rect(0f, 0f, 1f, 1f);
+            try
+            {
+                Assert.That((camera.pixelWidth, camera.pixelHeight), Is.EqualTo((1920, 1080)));
+                SetVisualScale(hero, 1f);
+                yield return null;
+                AssertScaledGeometry(hero, camera, 1f);
+                AssertScaledGeometry(enemy, camera, 2f);
+
+                enemy.gameObject.SetActive(false);
+                SetVisualScale(enemy, 1.5f);
+                enemy.gameObject.SetActive(true);
+                AssertScaledGeometry(enemy, camera, 1.5f);
+                AssertScaledGeometry(hero, camera, 1f);
+
+                enemy.gameObject.SetActive(false);
+                enemy.gameObject.SetActive(true);
+                AssertScaledGeometry(enemy, camera, 1.5f);
+
+                SetVisualScale(hero, 0f);
+                SetVisualScale(enemy, -1f);
+                yield return null;
+                AssertScaledGeometry(hero, camera, 2f);
+                AssertScaledGeometry(enemy, camera, 2f);
+            }
+            finally
+            {
+                camera.targetTexture = null;
+                camera.rect = previousViewport;
+                UnityEngine.Object.Destroy(target);
+                session.Events.EndBattle();
+            }
+        }
+
+        private static void SetVisualScale(CombatantView view, float scale)
+        {
+            using var settings = new UnityEditor.SerializedObject(view);
+            settings.FindProperty("visualScale").floatValue = scale;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AssertScaledGeometry(CombatantView view, Camera camera, float scale)
+        {
+            var body = view.GetComponent<PixemSaveCharacter>().Body;
+            var foot = body.transform.position;
+            Assert.That(foot, Is.EqualTo(view.transform.parent.position));
+            var nextPixel = body.transform.TransformPoint(new Vector3(1f, 1f, 0f) / body.sprite.pixelsPerUnit);
+            var projected = camera.WorldToScreenPoint(nextPixel) - camera.WorldToScreenPoint(foot);
+            Assert.That(projected.x, Is.EqualTo(4f * scale).Within(0.002f));
+            Assert.That(projected.y, Is.EqualTo(4f * scale).Within(0.002f));
+
+            var hitbox = view.GetComponent<BoxCollider2D>();
+            Assert.That(hitbox.size, Is.EqualTo(new Vector2(scale, 2f * scale)));
+            Assert.That(hitbox.offset, Is.EqualTo(new Vector2(0f, scale)));
+        }
+
+        [UnityTest]
         public IEnumerator AllNineMonsterIdsSpawnWithTheirOwnPatternAndPlayBattleMotions()
         {
             yield return SceneManager.LoadSceneAsync("Battle");
@@ -92,7 +161,7 @@ namespace ThrowingWorld.Tests
                     Is.EqualTo((expected.MaxHp, expected.MaxStamina, expected.StaminaRegenPerSec)), id);
                 Assert.That(session.MonsterPattern.Id, Is.EqualTo(expected.PatternId));
                 Assert.That(session.MonsterSkills.Count, Is.EqualTo(session.MonsterPattern.Slots.Count));
-                Assert.That(monster.GetComponent<BoxCollider2D>().size, Is.EqualTo(new Vector2(1, 2)));
+                Assert.That(monster.GetComponent<BoxCollider2D>().size, Is.EqualTo(new Vector2(2, 4)));
 
                 var renderer = pixem.Body;
                 var sheet = renderer.sprite.texture;
@@ -130,8 +199,8 @@ namespace ThrowingWorld.Tests
             Assert.That(view.GetComponents<BoxCollider2D>().Length, Is.EqualTo(1));
             var hitbox = view.GetComponent<BoxCollider2D>();
             Assert.That(hitbox.enabled && hitbox.isTrigger, Is.True);
-            Assert.That(hitbox.size, Is.EqualTo(new Vector2(1f, 2f)));
-            Assert.That(hitbox.offset, Is.EqualTo(new Vector2(0f, 1f)));
+            Assert.That(hitbox.size, Is.EqualTo(new Vector2(2f, 4f)));
+            Assert.That(hitbox.offset, Is.EqualTo(new Vector2(0f, 2f)));
             var animator = view.GetComponent<Animator>();
             var body = view.GetComponent<PixemSaveCharacter>().Body;
             var initialFlip = body.flipX;
@@ -149,12 +218,12 @@ namespace ThrowingWorld.Tests
                         Assert.That(body.sprite.pivot.x, Is.EqualTo(pivot.x).Within(0.01f));
                         Assert.That(body.sprite.pivot.y, Is.EqualTo(pivot.y).Within(0.01f));
                         Assert.That(body.transform.position, Is.EqualTo(foot));
-                        Assert.That(body.transform.lossyScale.x * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(4f).Within(0.001f));
-                        Assert.That(body.transform.lossyScale.y * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(4f).Within(0.001f));
+                        Assert.That(body.transform.lossyScale.x * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(8f).Within(0.001f));
+                        Assert.That(body.transform.lossyScale.y * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(8f).Within(0.001f));
                         Physics2D.SyncTransforms();
                         var bounds = hitbox.bounds;
-                        Assert.That(bounds.size.x, Is.EqualTo(1f).Within(0.01f));
-                        Assert.That(bounds.size.y, Is.EqualTo(2f).Within(0.01f));
+                        Assert.That(bounds.size.x, Is.EqualTo(2f).Within(0.01f));
+                        Assert.That(bounds.size.y, Is.EqualTo(4f).Within(0.01f));
                         Assert.That(bounds.center.x, Is.EqualTo(slot.position.x).Within(0.01f));
                         Assert.That(bounds.min.y, Is.EqualTo(slot.position.y).Within(0.01f));
                         yield return null;
