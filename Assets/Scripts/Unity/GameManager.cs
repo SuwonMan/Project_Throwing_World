@@ -755,6 +755,7 @@ namespace ThrowingWorld.Unity
             if (fallbackEvent)
             {
                 var panel = Instantiate(panelPrefab);
+                GameFont.Apply(panel.gameObject);
                 SceneManager.MoveGameObjectToScene(panel.gameObject, scene);
                 panel.ShowNext(() => complete(ticket));
                 if (HasRunTestTools) panel.ShowStatTest(this, ticket);
@@ -770,6 +771,7 @@ namespace ThrowingWorld.Unity
             if (overlay == null)
             {
                 overlay = Instantiate(panelPrefab);
+                GameFont.Apply(overlay.gameObject);
                 overlay.name = "Run Overlay";
             }
             return overlay;

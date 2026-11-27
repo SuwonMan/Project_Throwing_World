@@ -106,6 +106,7 @@ namespace ThrowingWorld.Unity
 
             var confirmLabel = Label(confirm, "장착하기");   // 글자를 변수에 담아 둠
             confirmLabel.fontSize = 44;
+            confirmLabel.fontStyle = FontStyle.Bold;
             confirmLabel.rectTransform.anchoredPosition = new Vector2(0f, 6f);  // 글자만 위로 6 이동
 
             var confirmButton = confirm.gameObject.AddComponent<Button>();
@@ -118,6 +119,7 @@ namespace ThrowingWorld.Unity
             if (catalog.exitButton != null) Skin(close, catalog.exitButton, false);
             var closeLabel = Label(close, "X");
             closeLabel.color = Color.black;
+            closeLabel.fontStyle = FontStyle.Bold;
             closeLabel.fontSize = 44;
             closeLabel.rectTransform.anchoredPosition = new Vector2(0f, 4f);
             var closeButton = close.gameObject.AddComponent<Button>();
@@ -361,6 +363,9 @@ namespace ThrowingWorld.Unity
             // 넘기기 & 취소 버튼 글자 색, 크기 변경
             var label = button.GetComponentInChildren<Text>();
             label.color = Color.black;
+            label.fontStyle = FontStyle.Bold;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMaxSize = 54;
             label.rectTransform.anchoredPosition = Vector2.zero;
         }
     }

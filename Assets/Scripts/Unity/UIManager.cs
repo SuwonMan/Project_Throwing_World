@@ -11,6 +11,8 @@ namespace ThrowingWorld.Unity
         [SerializeField] private CombatantResourceUI characterResources;
         [SerializeField] private CombatantResourceUI monsterResources;
 
+        internal SkillResourceCatalog SkillResources => characterSkillUI != null ? characterSkillUI.SkillResources : null;
+
         private BattleSessionInitializer session;
         private Rect lastSafeArea;
         private Vector2Int lastScreenSize;
