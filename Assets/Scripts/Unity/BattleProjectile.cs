@@ -108,7 +108,7 @@ namespace ThrowingWorld.Unity
         // 비행 소리는 투사체가 날아가는 동안 반복합니다. 클립이 없으면 소리만 건너뜁니다.
         private void StartFlightSound()
         {
-            var clip = manager.Initializer.Presentation.FlightClip(ProjectileId);
+            var clip = manager.Initializer.EffectPlayer.FlightClip(ProjectileId);
             if (clip == null) return;
             if (flightSound == null)
             {

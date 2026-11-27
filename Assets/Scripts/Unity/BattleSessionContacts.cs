@@ -74,7 +74,7 @@ namespace ThrowingWorld.Unity
                     var stronger = c.A.CurrentDurability > c.B.CurrentDurability ||
                         (c.A.CurrentDurability == c.B.CurrentDurability && c.A.Sequence > c.B.Sequence) ? c.A : c.B;
                     var clashPoint = (c.A.After(c.Time) + c.B.After(c.Time)) * 0.5f;
-                    Initializer.Presentation.PlayCollision(stronger.ProjectileId,
+                    Initializer.EffectPlayer.PlayCollision(stronger.ProjectileId,
                         new Vector3(clashPoint.x, clashPoint.y, c.A.transform.position.z), this);
                     c.A.Clash(c.B.CurrentDurability, c.Time);
                     c.B.Clash(before, c.Time);

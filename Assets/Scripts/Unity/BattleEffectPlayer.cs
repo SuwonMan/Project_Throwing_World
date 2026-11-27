@@ -10,7 +10,7 @@ namespace ThrowingWorld.Unity
     ///   이펙트: Resources/VFX/{id}.png (가로로 이어진 정사각형 프레임 시트)
     /// 파일이 없거나 ID가 비어 있으면 경고를 한 번만 남기고 그 연출만 건너뜁니다. 전투 진행에는 영향을 주지 않습니다.
     /// </summary>
-    public sealed class BattlePresentation : MonoBehaviour
+    public sealed class BattleEffectPlayer : MonoBehaviour
     {
         internal const string NoEffectId = "VFX_CAST_NORMAL";
         private const string SoundFolder = "Audio/SFX/";
@@ -24,16 +24,16 @@ namespace ThrowingWorld.Unity
         private BattleSessionInitializer session;
         private AudioSource oneShot;
 
-        internal static BattlePresentation Create(BattleSessionInitializer owner)
+        internal static BattleEffectPlayer Create(BattleSessionInitializer owner)
         {
-            var go = new GameObject("BattlePresentation");
+            var go = new GameObject("BattleEffectPlayer");
             SceneManager.MoveGameObjectToScene(go, owner.gameObject.scene);
-            var presentation = go.AddComponent<BattlePresentation>();
-            presentation.session = owner;
-            presentation.oneShot = go.AddComponent<AudioSource>();
-            presentation.oneShot.playOnAwake = false;
-            presentation.oneShot.spatialBlend = 0f;
-            return presentation;
+            var effectPlayer = go.AddComponent<BattleEffectPlayer>();
+            effectPlayer.session = owner;
+            effectPlayer.oneShot = go.AddComponent<AudioSource>();
+            effectPlayer.oneShot.playOnAwake = false;
+            effectPlayer.oneShot.spatialBlend = 0f;
+            return effectPlayer;
         }
 
         internal AudioClip GetClip(string id)

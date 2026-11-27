@@ -43,8 +43,8 @@ namespace ThrowingWorld.Unity
 
         internal SkillResourceCatalog SkillResources => skillUI != null ? skillUI.SkillResources : null;
         internal ProjectileResourceCatalog ProjectileResources => projectileResourceCatalog;
-        private BattlePresentation presentation;
-        internal BattlePresentation Presentation => presentation != null ? presentation : presentation = BattlePresentation.Create(this);
+        private BattleEffectPlayer effectPlayer;
+        internal BattleEffectPlayer EffectPlayer => effectPlayer != null ? effectPlayer : effectPlayer = BattleEffectPlayer.Create(this);
 
         internal float UpperLaneHeight => upperLaneHeight;
         internal float MiddleLaneHeight => middleLaneHeight;

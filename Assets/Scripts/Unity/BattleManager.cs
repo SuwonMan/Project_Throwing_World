@@ -119,7 +119,7 @@ namespace ThrowingWorld.Unity
                 var attack = AttackForLane(prepared.LaneId);
                 // 시전 소리 → 시전 이펙트 → 투사체 사출 순서입니다.
                 var caster = enemy ? monsterHitbox : characterHitbox;
-                Initializer.Presentation.PlayCast(prepared.SkillId, caster.bounds.center, this);
+                Initializer.EffectPlayer.PlayCast(prepared.SkillId, caster.bounds.center, this);
                 prepared.Activate();
                 activated = true;
                 Events.PublishAttack(owner.UnitId, attack);
