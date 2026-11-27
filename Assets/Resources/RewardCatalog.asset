@@ -17,6 +17,7 @@ MonoBehaviour:
   coin: {fileID: 21300000, guid: 73f243115a964344eb292b8be0ece75b, type: 3}
   exitButton: {fileID: 21300000, guid: b58e8d5cad36a7b4694f68bfc988e6f6, type: 3}
   skillArt: {fileID: 11400000, guid: 013eac8e3f8c19941ad5bcdaceb6d4bf, type: 2}
+  equipmentArt: {fileID: 11400000, guid: 7e9fc9913c14c9543bc860c068a726c3, type: 2}
   startingLoadout: {fileID: 11400000, guid: 486cc5b005dbe1845a60084020286339, type: 2}
   projectiles: {fileID: 11400000, guid: b6b7a61cdb6865b4184007512cde956b, type: 2}
   gold:

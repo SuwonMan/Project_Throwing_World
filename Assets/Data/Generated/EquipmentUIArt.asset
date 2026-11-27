@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49ce93bf416ea3e45a559329d4eef1b2, type: 3}
+  m_Name: EquipmentUIArt
+  m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.EquipmentUIArt
+  windowPanel: {fileID: 21300000, guid: d87848bf25be9394fb5493bdc55c901f, type: 3}
+  windowTitle: {fileID: 21300000, guid: f1bec8c2ed25165439f1b267e12c0676, type: 3}
+  mainSlot: {fileID: 21300000, guid: a0fe9c03c48311c4d9c79c98163d0c9a, type: 3}
+  subSlot: {fileID: 21300000, guid: 08a5d6bb868e0ff468cd48ed7270c4f2, type: 3}
+  infoPanel: {fileID: 21300000, guid: 8a627f2a8caf43f468fe63ee641d22ac, type: 3}
+  confirmButton: {fileID: 21300000, guid: 98fda434b50ad034b88dc74afa1ffc4e, type: 3}
+  attackIcon: {fileID: 21300000, guid: a4632249c48bb5f47a6d605b50b40b7c, type: 3}
+  durabilityIcon: {fileID: 21300000, guid: a378725a8c3ea1e488985296dd64772e, type: 3}
+  cooldownIcon: {fileID: 21300000, guid: 2765d551c2e9e394882cde56d48fab8e, type: 3}
+  staminaIcon: {fileID: 21300000, guid: ae72b47d722d8a443a7496aa85d137dd, type: 3}
+  speedIcon: {fileID: 21300000, guid: 8621a1830ef29cc488b4489d44d588b4, type: 3}
+  laneUp: {fileID: 21300000, guid: a9db9717cdf6b804d9922411488365ae, type: 3}
+  laneMid: {fileID: 21300000, guid: b3550c7d83700b044b670add06faf0f6, type: 3}
+  laneDown: {fileID: 21300000, guid: d2ffd88257bef444ab3f4a8d48bbf95e, type: 3}

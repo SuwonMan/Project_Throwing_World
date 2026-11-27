@@ -8,6 +8,7 @@ namespace ThrowingWorld.Unity
     public sealed class RewardTestRoom : RewardCanvasView
     {
         public RewardCatalog catalog;
+        [SerializeField, Range(3, 5)] private int mainSlots = 3;
         [SerializeField, Range(3, 5)] private int subSlots = RunSkillData.DefaultSubSlots;
         public static Action<RewardRun, RewardCatalog> LaunchBattle { get; set; }
         private RewardSession session;
@@ -78,7 +79,8 @@ namespace ThrowingWorld.Unity
 
         private bool ConfigureSkills(RewardRun run)
         {
-            int mains = run.mainSlots > 0 ? run.mainSlots : catalog.startingLoadout.SlotCount;
+            // 인스펙터의 Main Slots 값이 항상 우선합니다. 저장된 세션이 있어도 이 값으로 바뀝니다.
+            int mains = mainSlots;
             bool changed = run.mainSlots != mains || run.subSlots != subSlots ||
                 run.capacity != RunSkillData.StorageSlots;
             run.mainSlots = mains;
@@ -87,7 +89,8 @@ namespace ThrowingWorld.Unity
             for (int main = 0; main < run.mainSlots; main++)
                 if (string.IsNullOrEmpty(run.At(main)))
                 {
-                    run.Equip(main, main == 0 ? "SK_CARROT" : catalog.startingLoadout.GetSkillId(main + 1));
+                    string id = main == 0 ? "SK_CARROT" : catalog.startingLoadout.GetSkillId(main + 1);
+                    run.Equip(main, string.IsNullOrEmpty(id) ? "SK_CARROT" : id);
                     changed = true;
                 }
             return changed;

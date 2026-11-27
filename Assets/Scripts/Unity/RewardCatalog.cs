@@ -11,6 +11,8 @@ namespace ThrowingWorld.Unity
     {
         public Sprite rewardBanner, rewardCard, coin, exitButton;
         public SkillResourceCatalog skillArt;
+        // 장비 장착 화면 스프라이트. Tools > Throwing World > Setup Equipment UI가 연결합니다.
+        public EquipmentUIArt equipmentArt;
         public CharacterSkillLoadout startingLoadout;
         public ProjectileCatalog projectiles;
         public GoldRule[] gold;
