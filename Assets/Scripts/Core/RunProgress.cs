@@ -12,6 +12,9 @@ namespace ThrowingWorld.Core
         private readonly Action<RunCheckpoint> write;
         private readonly Func<StageSaveData, StageStartSelection> restoreStage;
         private readonly Func<int, int> next;
+        private readonly Func<string, MonsterBattleType, (string Id, IReadOnlyList<MonsterPoolEntry> Items)> findMonsterPool;
+        private readonly Action<string, int> validateMonster;
+        private readonly Action<string> warnMonsterPool;
         private readonly Func<CharacterStatLevels> statCaps;
         private readonly Func<string, CharacterStatLevels, CharacterData> loadCharacter;
         private readonly int maxGold;
@@ -24,9 +27,12 @@ namespace ThrowingWorld.Core
         public bool HasPendingGoldChange { get; private set; }
 
         public RunProgress(Action<RunCheckpoint> write, Func<StageSaveData, StageStartSelection> restoreStage,
-            Func<int, int> next, Func<CharacterStatLevels> statCaps,
+            Func<int, int> next,
+            Func<string, MonsterBattleType, (string Id, IReadOnlyList<MonsterPoolEntry> Items)> findMonsterPool,
+            Action<string, int> validateMonster, Func<CharacterStatLevels> statCaps,
             Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold,
-            Func<int, StageContent, (string RuleId, int Amount)> rollBattleGold, ShopRules shopRules = null)
+            Func<int, StageContent, (string RuleId, int Amount)> rollBattleGold, ShopRules shopRules = null,
+            Action<string> warnMonsterPool = null)
         {
             this.rollBattleGold = rollBattleGold ?? throw new ArgumentNullException(nameof(rollBattleGold));
             if (maxGold < 0) throw new ArgumentOutOfRangeException(nameof(maxGold));
@@ -34,6 +40,9 @@ namespace ThrowingWorld.Core
             this.write = write;
             this.restoreStage = restoreStage;
             this.next = next;
+            this.findMonsterPool = findMonsterPool ?? throw new ArgumentNullException(nameof(findMonsterPool));
+            this.validateMonster = validateMonster ?? throw new ArgumentNullException(nameof(validateMonster));
+            this.warnMonsterPool = warnMonsterPool;
             this.statCaps = statCaps;
             this.loadCharacter = loadCharacter;
             this.shopRules = shopRules;
@@ -46,6 +55,7 @@ namespace ThrowingWorld.Core
             if (NeedsSave || Current?.IsActive == true) return false;
             if (initialGold < 0 || initialGold > maxGold)
                 throw new ArgumentOutOfRangeException(nameof(initialGold), $"Initial gold must be between 0 and {maxGold}.");
+            if (!RunStageRules.IsValidRoute(theme, regions)) throw new ArgumentException("Invalid run route.", nameof(regions));
             var caps = statCaps();
             if (levels.MaxHpLevel < 1 || levels.MaxHpLevel > caps.MaxHpLevel ||
                 levels.MaxStaminaLevel < 1 || levels.MaxStaminaLevel > caps.MaxStaminaLevel ||
@@ -67,11 +77,12 @@ namespace ThrowingWorld.Core
                 staminaRegen = hero.StaminaRegenPerSec,
                 rewardSubSlots = subSlots,
                 themeId = theme,
-                regionIds = regions
+                regionIds = (string[])regions.Clone()
             };
             first.themeId = theme;
             first.layer = 1;
             candidate.stages.Add(first);
+            PrepareMonsterPools(candidate);
             if (unlockedSkills != null)
                 candidate.initialUnlocks = unlockedSkills.Select(RunSkillData.CurrentSkillId).Distinct().ToList();
             PrepareShopFloor(candidate);
@@ -83,8 +94,10 @@ namespace ThrowingWorld.Core
         public void Restore(RunCheckpoint checkpoint)
         {
             if (NeedsSave) throw new InvalidOperationException("Retry the outstanding save first.");
-            Validate(checkpoint, restoreStage, loadCharacter, maxGold);
-            Publish(checkpoint);
+            Validate(checkpoint, restoreStage, loadCharacter, maxGold, validateMonster);
+            var restored = checkpoint.CopyForChange();
+            restored.monsterPools = checkpoint.monsterPools.ConvertAll(pool => pool.CopyForRestore());
+            Publish(restored);
         }
 
         public RunGoldChangeResult ChangeGold(RunContentTicket ticket, int delta)
@@ -245,8 +258,12 @@ namespace ThrowingWorld.Core
             };
             if (candidate.phase == RunPhase.Battle)
             {
-                candidate.monsterId = RunStageRules.ChooseMonster(next);
-                candidate.monsterLevel = 1;
+                var battleType = nodeType == StageContent.Boss ? MonsterBattleType.BOSS : MonsterBattleType.NORMAL;
+                int poolIndex = candidate.monsterPools.FindIndex(pool => pool.battleType == battleType);
+                var monster = RunStageRules.ChooseMonster(candidate.monsterPools[poolIndex], next, out var updated);
+                candidate.monsterPools[poolIndex] = updated;
+                candidate.monsterId = monster.MonsterId;
+                candidate.monsterLevel = monster.MonsterLevel;
                 candidate.entryHp = candidate.hp;
             }
             else if (candidate.phase == RunPhase.Shop)
@@ -291,7 +308,7 @@ namespace ThrowingWorld.Core
             return SaveReward(Saved.Ticket, reward);
         }
 
-        // Migrate a pending Reward from an earlier v2 save at its first successful write.
+        // Prepare gold when a pending reward checkpoint has no saved amount.
         public bool PrepareBattleGoldReward(RunContentTicket ticket)
         {
             if (NeedsSave || Saved?.phase != RunPhase.Reward || !Saved.Ticket.Equals(ticket) ||
@@ -388,6 +405,7 @@ namespace ThrowingWorld.Core
             nextStage.themeId = candidate.themeId;
             nextStage.layer = candidate.Floor + 1;
             candidate.stages.Add(nextStage);
+            PrepareMonsterPools(candidate);
             PrepareShopFloor(candidate);
             candidate.phase = RunPhase.Map;
             return Commit(candidate);
@@ -410,6 +428,10 @@ namespace ThrowingWorld.Core
             candidate.phase = RunPhase.Main;
             return Commit(candidate);
         }
+
+        private void PrepareMonsterPools(RunCheckpoint candidate) =>
+            candidate.monsterPools = RunStageRules.CreateMonsterPools(candidate.Stage.stageId, candidate.RegionId,
+                findMonsterPool, validateMonster, warnMonsterPool);
 
         private RunCheckpoint Copy() => Saved.CopyForChange();
 
@@ -437,7 +459,7 @@ namespace ThrowingWorld.Core
 
         private bool Commit(RunCheckpoint candidate, bool goldChange = false, bool shopPurchase = false)
         {
-            ValidateState(candidate, restoreStage);
+            ValidateState(candidate, restoreStage, validateMonster);
             pendingWrite = candidate;
             HasPendingGoldChange = goldChange;
             HasPendingShopPurchase = shopPurchase;
@@ -467,9 +489,9 @@ namespace ThrowingWorld.Core
         }
 
         public static void Validate(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage,
-            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold)
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold, Action<string, int> validateMonster)
         {
-            ValidateState(data, restoreStage);
+            ValidateState(data, restoreStage, validateMonster);
             if (data.gold > maxGold) throw new RunGoldLimitException(data.gold, maxGold);
             try
             {
@@ -483,7 +505,8 @@ namespace ThrowingWorld.Core
             }
         }
 
-        private static void ValidateState(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage)
+        private static void ValidateState(RunCheckpoint data, Func<StageSaveData, StageStartSelection> restoreStage,
+            Action<string, int> validateMonster)
         {
             if (data != null && data.version > 0 && data.version != RunCheckpoint.CurrentVersion)
                 throw new UnsupportedRunSaveVersionException(data.version);
@@ -539,6 +562,7 @@ namespace ThrowingWorld.Core
                 if (i < data.Floor - 1 && !selection.IsFinished)
                     throw new InvalidDataException("An earlier floor is incomplete.");
             }
+            RunStageRules.ValidateMonsterPools(data, validateMonster);
             ValidateShopState(data);
 
             bool terminal = data.phase is RunPhase.Ended or RunPhase.Main;
@@ -556,7 +580,7 @@ namespace ThrowingWorld.Core
                 bool battle = data.phase is RunPhase.Battle or RunPhase.Reward || defeat;
                 if (node == null || node.type != data.nodeType ||
                     (battle && ((node.type != StageContent.Battle && node.type != StageContent.Boss) ||
-                        !RunStageRules.IsPrototypeMonster(data.monsterId) || data.monsterLevel != 1 ||
+                        string.IsNullOrWhiteSpace(data.monsterId) || data.monsterLevel < 1 ||
                         !float.IsFinite(data.entryHp) || data.entryHp <= 0 || data.entryHp > data.maxHp)) ||
                     (data.phase == RunPhase.Battle && data.hp != data.entryHp) ||
                     (data.phase == RunPhase.Reward && data.lastBattle != "victory") ||
@@ -564,7 +588,20 @@ namespace ThrowingWorld.Core
                     (data.phase == RunPhase.Shop && node.type != StageContent.Shop) ||
                     (data.phase == RunPhase.Event && node.type != StageContent.Event))
                     throw new InvalidDataException("Invalid pending content.");
+                if (battle)
+                {
+                    RunStageRules.ValidateSavedMonster(data.monsterId, data.monsterLevel, validateMonster);
+                    var type = data.nodeType == StageContent.Boss ? MonsterBattleType.BOSS : MonsterBattleType.NORMAL;
+                    var pool = data.monsterPools.Find(item => item.battleType == type);
+                    var selected = new MonsterPoolEntry(data.monsterId, data.monsterLevel);
+                    if (!pool.original.Contains(selected) || pool.remaining.Contains(selected))
+                        throw new InvalidDataException("Saved encounter does not match the drawn monster pool.");
+                }
             }
+
+            if ((!pending || data.phase is RunPhase.Shop or RunPhase.Event) &&
+                (!string.IsNullOrEmpty(data.monsterId) || data.monsterLevel != 0))
+                throw new InvalidDataException("Unexpected saved monster outside a battle encounter.");
 
             var reward = data.pendingReward;
             if (!string.IsNullOrEmpty(reward?.node))

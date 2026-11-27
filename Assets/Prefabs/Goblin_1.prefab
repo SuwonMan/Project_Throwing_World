@@ -26,7 +26,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 3.047619, y: 3.047619, z: 3.047619}
+  m_LocalScale: {x: 1.1851852, y: 1.1851852, z: 2.2857144}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4736071897777351443}
@@ -113,7 +113,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 4723107735738678597, guid: d146cf568513c3642a44112203ef97b5, type: 3}
+  m_Sprite: {fileID: 159795660, guid: 2a147c1e76f7f264081e3ad1f4c5a573, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -152,7 +152,7 @@ Transform:
   m_GameObject: {fileID: 7937408261560475755}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -209,7 +209,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.CombatantView
   spriteFacesRight: 1
-  placementOffset: {x: 0, y: 0, z: 0}
 --- !u!61 &5178713234803428006
 BoxCollider2D:
   m_ObjectHideFlags: 0

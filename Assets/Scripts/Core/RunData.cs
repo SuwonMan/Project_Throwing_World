@@ -32,6 +32,7 @@ namespace ThrowingWorld.Core
         public string ThemeId { get; }
         public string RegionId { get; }
         public string StageId { get; }
+        private readonly IReadOnlyList<RunSavedMonsterPool> monsterPools;
         public int Floor { get; }
         public RunPhase Phase { get; }
         public RunOutcome Outcome { get; }
@@ -68,6 +69,7 @@ namespace ThrowingWorld.Core
             Floor = saved.Floor;
             RegionId = saved.RegionId;
             StageId = saved.Stage.stageId;
+            monsterPools = saved.monsterPools.AsReadOnly();
             Phase = saved.phase;
             Outcome = saved.outcome;
             Content = saved.Ticket;
@@ -76,6 +78,16 @@ namespace ThrowingWorld.Core
             Slots = Array.AsReadOnly(saved.slots.ConvertAll(slot =>
                 new SkillInstanceData(slot.skillId, slot.instanceId, slot.enhancementLevel, slot.combinationId, slot.source)).ToArray());
             LastVictory = saved.lastBattle == "victory" ? true : saved.lastBattle == "defeat" ? false : null;
+        }
+
+        public (string PoolId, IReadOnlyList<MonsterPoolEntry> Original, IReadOnlyList<MonsterPoolEntry> Remaining)?
+            GetMonsterPool(MonsterBattleType type)
+        {
+            if (monsterPools != null)
+                foreach (var pool in monsterPools)
+                    if (pool.battleType == type)
+                        return (pool.poolId, pool.original.AsReadOnly(), pool.remaining.AsReadOnly());
+            return null;
         }
 
         public void ApplyBattleResult(bool victory, float hp)

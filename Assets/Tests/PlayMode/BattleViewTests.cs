@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using ThrowingWorld.Core;
 using ThrowingWorld.Unity;
@@ -41,7 +42,7 @@ namespace ThrowingWorld.Tests
                 var player = session.Character.State;
                 Assert.That((player.MaxHp, player.CurrentHp, player.MaxStamina, player.CurrentStamina, player.StaminaRegenPerSec),
                     Is.EqualTo((75f, 75f, 70f, 70f, 16f)));
-                Assert.That(session.Monster.State.MaxHp, Is.EqualTo(80f));
+                Assert.That(session.Monster.State.MaxHp, Is.EqualTo(50f));
             }
             finally
             {
@@ -57,21 +58,75 @@ namespace ThrowingWorld.Tests
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return null;
             var session = UnityEngine.Object.FindFirstObjectByType<BattleSessionInitializer>();
-            yield return AssertHitboxAcrossMotions(session.Character, 22f);
-            yield return AssertHitboxAcrossMotions(session.Monster, 23f);
+            yield return AssertHitboxAcrossMotions(session.Character);
+            yield return AssertHitboxAcrossMotions(session.Monster);
             session.Events.EndBattle();
             yield return null;
-            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_001", 1);
-            yield return AssertHitboxAcrossMotions(session.Monster, 21f);
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_default", 1);
+            yield return AssertHitboxAcrossMotions(session.Monster);
             session.Events.EndBattle();
         }
 
-        private static IEnumerator AssertHitboxAcrossMotions(CombatantView view, float idleHeightPixels)
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator AllNineMonsterIdsSpawnWithTheirOwnPatternAndPlayBattleMotions()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            var session = UnityEngine.Object.FindFirstObjectByType<BattleSessionInitializer>();
+            var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
+            Assert.That(catalog.Monsters.Count, Is.EqualTo(9));
+            foreach (var id in catalog.Monsters.Select(monster => monster.Id))
+            {
+                session.DisposePartial();
+                yield return null;
+                session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, id, 1);
+                var definition = catalog.Monsters.Single(item => item.Id == id);
+                var expected = catalog.LoadMonster(id, 1);
+                var monster = session.Monster;
+                var pixem = monster.GetComponent<PixemSaveCharacter>();
+                Assert.That(monster.UnitId, Is.EqualTo(id));
+                Assert.That(monster.name, Is.EqualTo(definition.PrefabId + "(Clone)"));
+                Assert.That(pixem.CharacterData, Is.SameAs(definition.AppearanceData));
+                Assert.That((monster.State.CurrentHp, monster.State.CurrentStamina, monster.State.StaminaRegenPerSec),
+                    Is.EqualTo((expected.MaxHp, expected.MaxStamina, expected.StaminaRegenPerSec)), id);
+                Assert.That(session.MonsterPattern.Id, Is.EqualTo(expected.PatternId));
+                Assert.That(session.MonsterSkills.Count, Is.EqualTo(session.MonsterPattern.Slots.Count));
+                Assert.That(monster.GetComponent<BoxCollider2D>().size, Is.EqualTo(new Vector2(1, 2)));
+
+                var renderer = pixem.Body;
+                var sheet = renderer.sprite.texture;
+                var animator = pixem.CharacterAnimator;
+                AssertMotion(animator, "Idle");
+                session.Events.PublishAttack(id, BattleAttack.Shoot);
+                AssertMotion(animator, "AttackLow");
+                AssertSpriteSheet(renderer, sheet);
+                animator.Play("Base Layer.Idle");
+                animator.Update(0f);
+                session.Events.PublishAttack(id, BattleAttack.Slash);
+                AssertMotion(animator, "AttackMiddle");
+                AssertSpriteSheet(renderer, sheet);
+                animator.Play("Base Layer.Idle");
+                animator.Update(0f);
+                session.Events.PublishAttack(id, BattleAttack.Magic);
+                AssertMotion(animator, "AttackHigh");
+                AssertSpriteSheet(renderer, sheet);
+                session.Events.PublishHit(id);
+                AssertMotion(animator, "Hit");
+                AssertSpriteSheet(renderer, sheet);
+                session.Events.PublishDeath(id);
+                AssertMotion(animator, "Death");
+                AssertSpriteSheet(renderer, sheet);
+            }
+            session.DisposePartial();
+        }
+#endif
+
+        private static IEnumerator AssertHitboxAcrossMotions(CombatantView view)
         {
             var slot = view.transform.parent;
             Assert.That(slot.localScale, Is.EqualTo(Vector3.one));
             Assert.That(view.transform.localScale, Is.EqualTo(Vector3.one));
-            Assert.That(view.transform.Find("Model").localScale, Is.EqualTo(Vector3.one * (64f / idleHeightPixels)));
             Assert.That(view.GetComponents<BoxCollider2D>().Length, Is.EqualTo(1));
             var hitbox = view.GetComponent<BoxCollider2D>();
             Assert.That(hitbox.enabled && hitbox.isTrigger, Is.True);
@@ -80,7 +135,9 @@ namespace ThrowingWorld.Tests
             var animator = view.GetComponent<Animator>();
             var body = view.GetComponent<PixemSaveCharacter>().Body;
             var initialFlip = body.flipX;
-            foreach (var motion in new[] { "Idle", "AttackShoot", "AttackSlash", "AttackMagic" })
+            var foot = body.transform.position;
+            var pivot = body.sprite.pivot;
+            foreach (var motion in new[] { "Idle", "AttackLow", "AttackMiddle", "AttackHigh", "Hit", "Death" })
             {
                 foreach (var flip in new[] { false, true })
                 {
@@ -89,6 +146,11 @@ namespace ThrowingWorld.Tests
                     {
                         animator.Play("Base Layer." + motion, 0, frame / 12f);
                         animator.Update(0f);
+                        Assert.That(body.sprite.pivot.x, Is.EqualTo(pivot.x).Within(0.01f));
+                        Assert.That(body.sprite.pivot.y, Is.EqualTo(pivot.y).Within(0.01f));
+                        Assert.That(body.transform.position, Is.EqualTo(foot));
+                        Assert.That(body.transform.lossyScale.x * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(4f).Within(0.001f));
+                        Assert.That(body.transform.lossyScale.y * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(4f).Within(0.001f));
                         Physics2D.SyncTransforms();
                         var bounds = hitbox.bounds;
                         Assert.That(bounds.size.x, Is.EqualTo(1f).Within(0.01f));
@@ -114,15 +176,14 @@ namespace ThrowingWorld.Tests
             var enemy = initializer.Monster;
             Assert.That(hero.UnitId, Is.EqualTo("pc_hero"));
             Assert.That(hero.name, Is.EqualTo("Hero_1(Clone)"));
-            Assert.That(enemy.UnitId, Is.EqualTo("mon_orc_001"));
-            Assert.That(enemy.name, Is.EqualTo("Orc_1(Clone)"));
+            Assert.That(enemy.UnitId, Is.EqualTo("mon_gob_default"));
+            Assert.That(enemy.name, Is.EqualTo("Goblin_1(Clone)"));
             var enemySlot = enemy.transform.parent;
             var camera = Camera.main;
-            camera.aspect = 1920f / 1080;
             var heroSheet = LoadSheet("Hero_1/Character_2_Sheet");
-            var orcSheet = LoadSheet("Orc_1/Character_7_Sheet");
-            AssertView(hero, camera, "HeroSlot", 0.17f, true, heroSheet);
-            AssertView(enemy, camera, "EnemySlot", 0.84f, false, orcSheet);
+            var enemySheet = LoadSheet("Goblin_1/Goblin_1_Sheet");
+            AssertView(hero, camera, "HeroSlot", 278f, true, heroSheet);
+            AssertView(enemy, camera, "EnemySlot", 1630f, false, enemySheet);
 
             var events = initializer.Events;
             var heroAnimator = hero.GetComponent<Animator>();
@@ -133,21 +194,21 @@ namespace ThrowingWorld.Tests
             var enemyIdleFrame = enemyBody.sprite;
             yield return Until(() => heroBody.sprite != heroIdleFrame && enemyBody.sprite != enemyIdleFrame);
             AssertSpriteSheet(heroBody, heroSheet);
-            AssertSpriteSheet(enemyBody, orcSheet);
+            AssertSpriteSheet(enemyBody, enemySheet);
             AssertMotion(heroAnimator, "Idle");
             AssertMotion(enemyAnimator, "Idle");
             events.PublishAttack(hero.UnitId, BattleAttack.Shoot);
-            AssertMotion(heroAnimator, "AttackShoot");
+            AssertMotion(heroAnimator, "AttackLow");
             AssertSpriteSheet(heroBody, heroSheet);
             AssertMotion(enemyAnimator, "Idle");
 
             events.PublishAttack(hero.UnitId, BattleAttack.Shoot);
             yield return Until(() => State(heroAnimator).normalizedTime >= 0.5f);
-            yield return Until(() => IsMotion(heroAnimator, "AttackShoot") && State(heroAnimator).normalizedTime < 0.5f);
+            yield return Until(() => IsMotion(heroAnimator, "AttackLow") && State(heroAnimator).normalizedTime < 0.5f);
             yield return Until(() => IsMotion(heroAnimator, "Idle"));
 
             events.PublishAttack(hero.UnitId, BattleAttack.Slash);
-            AssertMotion(heroAnimator, "AttackSlash");
+            AssertMotion(heroAnimator, "AttackMiddle");
             AssertSpriteSheet(heroBody, heroSheet);
             events.PublishHit(hero.UnitId);
             AssertMotion(heroAnimator, "Hit");
@@ -157,8 +218,8 @@ namespace ThrowingWorld.Tests
             AssertMotion(heroAnimator, "Idle");
 
             events.PublishAttack(enemy.UnitId, BattleAttack.Magic);
-            AssertMotion(enemyAnimator, "AttackMagic");
-            AssertSpriteSheet(enemyBody, orcSheet);
+            AssertMotion(enemyAnimator, "AttackHigh");
+            AssertSpriteSheet(enemyBody, enemySheet);
             events.PublishAttack(enemy.UnitId, BattleAttack.Shoot);
             events.PublishDeath(enemy.UnitId);
             AssertMotion(enemyAnimator, "Death");
@@ -170,7 +231,7 @@ namespace ThrowingWorld.Tests
             var deathPose = enemy.GetComponent<PixemSaveCharacter>().Body.sprite;
             yield return new WaitForSeconds(0.15f);
             AssertMotion(enemyAnimator, "Death");
-            AssertSpriteSheet(enemyBody, orcSheet);
+            AssertSpriteSheet(enemyBody, enemySheet);
             Assert.That(enemy.GetComponent<PixemSaveCharacter>().Body.sprite, Is.SameAs(deathPose));
 
             events.EndBattle();
@@ -180,14 +241,14 @@ namespace ThrowingWorld.Tests
             yield return null;
             Assert.That(hero == null && enemy == null, Is.True);
 
-            initializer.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_001", 1);
+            initializer.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_kinggob_default", 1);
             Assert.That(initializer.Character.State.CurrentHp, Is.EqualTo(23));
-            Assert.That(initializer.Monster.UnitId, Is.EqualTo("mon_gob_001"));
+            Assert.That(initializer.Monster.UnitId, Is.EqualTo("mon_kinggob_default"));
             Assert.That(initializer.Monster.name, Is.EqualTo("Goblin_1(Clone)"));
             Assert.That(initializer.Monster.transform.parent, Is.SameAs(enemySlot));
-            var goblinSheet = LoadSheet("Goblin_1/Character_9_Sheet");
+            var goblinSheet = LoadSheet("Goblin_1/Goblin_1_Sheet");
             var goblinBody = initializer.Monster.GetComponent<PixemSaveCharacter>().Body;
-            AssertView(initializer.Monster, camera, "EnemySlot", 0.84f, false, goblinSheet);
+            AssertView(initializer.Monster, camera, "EnemySlot", 1630f, false, goblinSheet);
 
             events.PublishHit(initializer.Monster.UnitId);
             AssertMotion(initializer.Monster.GetComponent<Animator>(), "Hit");
@@ -220,9 +281,13 @@ namespace ThrowingWorld.Tests
             Assert.That(pixem.CharacterData, Is.SameAs(view.Data));
             AssertSpriteSheet(pixem.Body, expected);
             Assert.That(pixem.Body.flipX, Is.EqualTo(flip));
-            var point = camera.WorldToViewportPoint(pixem.Body.transform.position);
-            Assert.That(point.x, Is.EqualTo(x).Within(0.01f));
-            Assert.That(point.y, Is.EqualTo(0.35f).Within(0.01f));
+            var pixelRect = camera.pixelRect;
+            var point = camera.WorldToScreenPoint(pixem.Body.transform.position);
+            // Unity can round the center of a fractional render viewport to the nearest screen pixel.
+            Assert.That(point.x, Is.EqualTo(pixelRect.xMin + x / 1920f * pixelRect.width).Within(0.51f));
+            Assert.That(point.y, Is.EqualTo(pixelRect.yMax - 760f / 1080f * pixelRect.height).Within(0.51f));
+            var ground = GameObject.Find("BattleGround").GetComponent<SpriteRenderer>();
+            Assert.That(ground.bounds.max.y, Is.EqualTo(pixem.Body.transform.position.y).Within(0.0001f));
             AssertMotion(pixem.CharacterAnimator, "Idle");
             Assert.That(State(pixem.CharacterAnimator).loop, Is.True);
         }
@@ -238,6 +303,14 @@ namespace ThrowingWorld.Tests
 
         private static AnimatorStateInfo State(Animator animator) => animator.GetCurrentAnimatorStateInfo(0);
         private static bool IsMotion(Animator animator, string motion) => State(animator).IsName("Base Layer." + motion);
-        private static void AssertMotion(Animator animator, string motion) => Assert.That(IsMotion(animator, motion), Is.True, motion);
+        private static void AssertMotion(Animator animator, string motion)
+        {
+            Assert.That(IsMotion(animator, motion), Is.True, motion);
+            var clips = animator.GetCurrentAnimatorClipInfo(0);
+            Assert.That(clips, Has.Length.EqualTo(1), motion);
+            Assert.That(clips[0].clip.name, Is.EqualTo(motion));
+            var body = animator.GetComponent<PixemSaveCharacter>().Body;
+            Assert.That(body.sprite.name, Does.StartWith(motion + "_"));
+        }
     }
 }

@@ -12,6 +12,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private string id;
         [SerializeField] private string displayName;
         [SerializeField] private string patternId;
+        [SerializeField] private string prefabId;
         [SerializeField] private PixemCharacterData_SO appearanceData;
         [SerializeField] private GameObject battleViewPrefab;
         [SerializeField, Tooltip("Optional alias for existing battle configuration keys.")]
@@ -25,6 +26,7 @@ namespace ThrowingWorld.Unity
         public string Id => id;
         public string DisplayName => displayName;
         public string PatternId => patternId;
+        public string PrefabId => prefabId;
         public PixemCharacterData_SO AppearanceData => appearanceData;
         public GameObject BattleViewPrefab => battleViewPrefab;
         public string BattleKey => battleKey;
@@ -32,11 +34,12 @@ namespace ThrowingWorld.Unity
             new CharacterStatLevels(initialMaxHpLevel, initialMaxStaminaLevel, initialStaminaRegenLevel);
 
         public CombatantDefinition(string id, string displayName, string patternId, CharacterStatLevels initialStatLevels = default,
-            int? initialGold = null)
+            int? initialGold = null, string prefabId = null)
         {
             this.id = id;
             this.displayName = displayName;
             this.patternId = patternId;
+            this.prefabId = prefabId;
             initialMaxHpLevel = initialStatLevels.MaxHpLevel;
             initialMaxStaminaLevel = initialStatLevels.MaxStaminaLevel;
             initialStaminaRegenLevel = initialStatLevels.StaminaRegenLevel;
@@ -47,9 +50,15 @@ namespace ThrowingWorld.Unity
 #if UNITY_EDITOR
         internal void SetPatternId(string value) => patternId = value;
 
+        public void SetMonsterPresentation(GameObject prefab, PixemCharacterData_SO appearance)
+        {
+            battleViewPrefab = prefab;
+            appearanceData = appearance;
+        }
+
         internal CombatantDefinition WithBattlePresentationFrom(CombatantDefinition previous)
         {
-            return new CombatantDefinition(id, displayName, patternId, InitialStatLevels, InitialGold)
+            return new CombatantDefinition(id, displayName, patternId, InitialStatLevels, InitialGold, prefabId)
             {
                 appearanceData = previous.appearanceData,
                 battleViewPrefab = previous.battleViewPrefab,
@@ -156,7 +165,20 @@ namespace ThrowingWorld.Unity
         }
 
         internal CombatantDefinition FindCharacter(string key) => FindDefinition(charactors, CharactorsList, key);
-        internal CombatantDefinition FindMonster(string key) => FindDefinition(monsters, MonstersList, key);
+        internal CombatantDefinition FindMonster(string id) =>
+            Array.Find(monsters, definition => definition.Id == id) ??
+                throw new KeyNotFoundException($"{Describe(MonstersList, id)}: monster ID not found.");
+
+        public void ValidateEncounterMonster(string id, int level)
+        {
+            var definition = FindMonster(id);
+            var context = Describe(MonstersList, id);
+            var data = LoadMonster(definition, level);
+            if (string.IsNullOrWhiteSpace(data.PatternId) || MonsterPatterns == null)
+                throw new InvalidOperationException($"{context}: missing pattern ID or MonsterPatternCatalog.");
+            MonsterPatterns.ResolveSkills(MonsterPatterns.Find(data));
+            BattleSessionInitializer.ValidateView(definition, definition.BattleViewPrefab, context);
+        }
         internal CombatantDefinition FindCharacter(BattleCharacterData data) => FindDefinition(charactors, CharactorsList, data);
         internal CombatantDefinition FindMonster(BattleMonsterData data) => FindDefinition(monsters, MonstersList, data);
 
@@ -222,7 +244,7 @@ namespace ThrowingWorld.Unity
             CharacterStatLevels characterStatCaps, CombatantDefinition[] monsterData, CombatantLevel[] monsterStats)
         {
             var updatedCharactors = MergeDefinitions(charactors, characterData);
-            var updatedMonsters = MergeDefinitions(monsters, monsterData);
+            var updatedMonsters = (CombatantDefinition[])monsterData.Clone();
             var updatedCharacterLevels = (CombatantLevel[])characterStats.Clone();
             var updatedMonsterLevels = (CombatantLevel[])monsterStats.Clone();
 

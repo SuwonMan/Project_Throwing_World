@@ -15,21 +15,17 @@ namespace ThrowingWorld.Unity
 #endif
         private readonly string directory;
         private readonly int maxGold;
+        private readonly Action<string, int> validateMonster;
         private readonly Func<StageSaveData, StageStartSelection> restoreStage;
         private readonly Func<string, CharacterStatLevels, CharacterData> loadCharacter;
 
-        [Serializable]
-        private sealed class LegacyHeader { public int version; public int level; }
-
-        private readonly Func<CharacterStatLevels> statCaps;
-
         public RunSaveStore(Func<StageSaveData, StageStartSelection> restoreStage,
-            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold,
-            Func<CharacterStatLevels> statCaps = null, RunMode mode = RunMode.Build)
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold, Action<string, int> validateMonster,
+            RunMode mode = RunMode.Build)
         {
             if (maxGold < 0) throw new ArgumentOutOfRangeException(nameof(maxGold));
             this.maxGold = maxGold;
-            this.statCaps = statCaps;
+            this.validateMonster = validateMonster ?? throw new ArgumentNullException(nameof(validateMonster));
             this.restoreStage = restoreStage;
             this.loadCharacter = loadCharacter;
             directory = Path.Combine(Application.persistentDataPath, mode == RunMode.Test ? "RunProgressTest" : "RunProgress");
@@ -43,19 +39,7 @@ namespace ThrowingWorld.Unity
 
         public RunCheckpoint Load(string runId)
         {
-            var storage = ForRun(runId);
-            if (statCaps != null)
-                foreach (string suffix in new[] { ".json", ".json.bak", ".json.tmp" })
-                {
-                    string file = Path.Combine(directory, runId + suffix);
-                    if (File.Exists(file)) UpgradeLegacyFile(file, runId);
-                }
-            return LoadCurrent(runId, storage);
-        }
-
-        private RunCheckpoint LoadCurrent(string runId, AtomicCheckpoint<RunCheckpoint> storage)
-        {
-            var checkpoint = storage.Load(out bool recovered);
+            var checkpoint = ForRun(runId).Load(out bool recovered);
             if (recovered) Debug.LogWarning($"런 저장 복구: {runId}의 직전 정상 체크포인트를 사용합니다.");
             checkpoint?.MigrateRetiredSkills();
             return checkpoint;
@@ -69,17 +53,6 @@ namespace ThrowingWorld.Unity
             string[] paths;
             try { paths = Directory.GetFiles(directory, "*.json*"); }
             catch (DirectoryNotFoundException) { return null; }
-
-            // 구버전 원본·백업을 각각 검사합니다. 변환된 파일은 원래 시각을 유지해 이어하기 순서도 보존합니다.
-            if (statCaps != null)
-                foreach (var file in paths)
-                {
-                    string name = Path.GetFileName(file);
-                    int suffix = name.IndexOf(".json", StringComparison.Ordinal);
-                    if (suffix == 32 && Guid.TryParseExact(name.Substring(0, suffix), "N", out _) &&
-                        name.Substring(suffix) is ".json" or ".json.bak" or ".json.tmp")
-                        UpgradeLegacyFile(file, name.Substring(0, suffix));
-                }
 
             // RunTest has one resumable slot. The checkpoint files themselves are the index,
             // so a crash between initial save and opening the map cannot orphan a run.
@@ -100,7 +73,7 @@ namespace ThrowingWorld.Unity
                          .ThenByDescending(file => file.Key, StringComparer.Ordinal))
             {
                 RunCheckpoint checkpoint;
-                try { checkpoint = LoadCurrent(candidate.Key, ForRun(candidate.Key)); }
+                try { checkpoint = Load(candidate.Key); }
                 catch (Exception error) when (AtomicCheckpoint<RunCheckpoint>.IsInvalid(error))
                 {
                     Quarantine(candidate.Key);
@@ -112,45 +85,6 @@ namespace ThrowingWorld.Unity
             }
 
             return null;
-        }
-
-        private void UpgradeLegacyFile(string file, string runId)
-        {
-            string payload;
-            try { payload = AtomicCheckpoint<RunCheckpoint>.ReadVerifiedPayload(file); }
-            catch (Exception error) when (AtomicCheckpoint<RunCheckpoint>.IsInvalid(error)) { return; }
-            var header = JsonUtility.FromJson<LegacyHeader>(payload);
-            if (header == null || header.version != 1) return;
-
-            var data = JsonUtility.FromJson<RunCheckpoint>(payload);
-            if (data.runId != runId) throw new InvalidDataException("Legacy checkpoint ID mismatch.");
-            var caps = statCaps();
-            data.maxHpLevel = Math.Clamp(header.level, 1, caps.MaxHpLevel);
-            data.maxStaminaLevel = Math.Clamp(header.level, 1, caps.MaxStaminaLevel);
-            data.staminaRegenLevel = Math.Clamp(header.level, 1, caps.StaminaRegenLevel);
-            data.version = RunCheckpoint.CurrentVersion;
-            RunProgress.Validate(data, restoreStage, loadCharacter, maxGold);
-            data.MigrateRetiredSkills();
-
-            // 별도 파일을 다시 읽어 검증한 뒤에만 기존 파일을 원자적으로 교체합니다.
-            string temp = file + ".upgrade";
-            var verified = new AtomicCheckpoint<RunCheckpoint>(temp, candidate =>
-                RunProgress.Validate(candidate, restoreStage, loadCharacter, maxGold));
-            try
-            {
-                verified.Save(data);
-                var reread = verified.Load(out bool recovered);
-                if (recovered || reread?.runId != runId || reread.version != RunCheckpoint.CurrentVersion)
-                    throw new IOException("Could not verify the upgraded checkpoint.");
-                File.SetLastWriteTimeUtc(temp, File.GetLastWriteTimeUtc(file));
-                File.Replace(temp, file, null);
-            }
-            finally
-            {
-                File.Delete(temp);
-                File.Delete(temp + ".tmp");
-                File.Delete(temp + ".bak");
-            }
         }
 
         private void Quarantine(string runId)
@@ -172,7 +106,7 @@ namespace ThrowingWorld.Unity
             {
                 if (candidate == null || candidate.runId != runId)
                     throw new InvalidDataException("Checkpoint belongs to a different run.");
-                RunProgress.Validate(candidate, restoreStage, loadCharacter, maxGold);
+                RunProgress.Validate(candidate, restoreStage, loadCharacter, maxGold, validateMonster);
             });
         }
     }

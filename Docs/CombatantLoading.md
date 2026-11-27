@@ -6,44 +6,35 @@
 
 - `Core/CharacterData`, `MonsterData`: 조회한 레벨 능력치의 유효 데이터. 캐릭터 현재 HP는 호출자가 명시적으로 전달한다.
 - `Core/Combatant`: 각 전투원에 독립적으로 생성되는 초기 런타임 상태. 캐릭터 HP 보존, 몬스터 HP 최대치, 양측 스태미나 최대치로 초기화한다.
-- `Unity/CombatantCatalog`: CSV 식별 정보와 레벨별 능력치, Inspector에서 설정하는 전투 외형 참조를 저장하는 ScriptableObject.
+- `Unity/CombatantCatalog`는 CSV의 식별 정보와 레벨별 능력치, 프리팹·외형 참조를 저장한다.
 - `Unity/BattleSessionInitializer`: 데이터 SO와 양쪽 슬롯을 검증하고 `CombatantView` 프리팹을 생성한다. 종료된 세션의 뷰와 이벤트 구독을 정리한 뒤 다시 초기화할 수 있다.
 - `Editor/CombatantCsvReader`, `CombatantDataImporter`: CSV 전체 검증 후 카탈로그를 갱신한다.
 
-`Assets/Data/Generated/CombatantCatalog.asset`의 `Charactors`와 `Monsters`를 펼쳐 각 항목의 `Battle View Prefab`과 `Appearance Data`를 지정한다.
+`Assets/Data/Generated/CombatantCatalog.asset`의의 `Charactors`는 Inspector에서 프리팹과 외형을 연결한다. `Monsters`는 `Monster.csv`의 `prefab_id`를 `Assets/Prefabs/{prefab_id}.prefab`로 해석하고 프리팹의 `PixemSaveCharacter.CharacterData`를 사용한다. 일반 고블린과 킹 고블린은 `Goblin_1`을 공유하며 ID별 능력치와 패턴을 적용한다.
 
-| 목록 | ID | Battle View Prefab |
-| --- | --- | --- |
-| Charactors | `pc_hero` | `Assets/Prefabs/Hero_1.prefab` |
-| Monsters | `mon_orc_001` | `Assets/Prefabs/Orc_1.prefab` |
-| Monsters | `mon_gob_001` | `Assets/Prefabs/Goblin_1.prefab` |
-
-`Appearance Data`는 생성된 뷰의 `PixemSaveCharacter.CharacterData`에 전달된다. 항목에서 프리팹만 교체하면 해당 유닛의 ID, 레벨 능력치, 외형 SO 참조는 그대로 사용되며 화면에는 새 프리팹의 스프라이트·애니메이션이 표시된다.
-
-공통 전투 상태 그래프는 `Assets/Resources/Charactors/BattleView.controller`에 있다. 캐릭터별 `Animations/_Modified.controller`는 각 폴더의 `*_Modified.anim`을 이 그래프에 연결한다. 각 클립은 같은 캐릭터 폴더의 스프라이트를 `Model/Body`에 적용한다.
+공통 전투 상태 그래프는 `Assets/Resources/Charactors/BattleView.controller`에 있다. 캐릭터별 `Animations/_Modified.controller`는 같은 폴더의 `Idle.anim`, `AttackLow.anim`, `AttackMiddle.anim`, `AttackHigh.anim`, `Hit.anim`, `Death.anim`을 해당 상태에 연결한다. 각 클립은 `AttackLow_0`처럼 상태 이름과 프레임 번호가 붙은 스프라이트를 `Model/Body`에 적용한다.
 
 ## 데이터 변환
 
 `Tools > Throwing World > Import Combatant CSV`를 실행한다.
 
-- 입력: `Assets/Data/Charactor.csv`, `Assets/Data/Monster.csv`.
-- 출력: `Assets/Data/Generated/CombatantCatalog.asset`.
+- 원본은 `Charactor.csv`, `Monster.csv`, `Pattern_Master.csv`, `Pattern_Weight.csv`다.
+- `Assets/Data/Generated`의 `CombatantCatalog.asset`과 `MonsterPatternCatalog.asset`을 갱신한다.
 - 현재 원본은 CP949이다. 엄격한 UTF-8 해독이 실패하면 CP949로 읽으며, 원본을 재인코딩하지 않는다.
 - 각 파일의 1행은 표 이름, 2행은 컬럼명, 3행은 타입이다. 왼쪽 식별 정보와 오른쪽 레벨 표는 ID로 결합하며 행 순서로 결합하지 않는다.
 - 필수 스키마, 타입, 중복 ID/레벨, 알 수 없는 참조 ID, 범위 및 비유한 실수를 검증한다.
-- 두 파일의 검증이 모두 성공해야 저장한다. 기존 에셋을 갱신해 GUID를 유지하며, Inspector에서 설정한 프리팹·외형 SO·별칭은 유닛 ID로 보존한다.
+- 몬스터 레벨 1과 패턴, 스킬, 투사체, 프리팹·외형 참조를 모두 검증한 뒤 기존 에셋을 갱신한다. 캐릭터의 Inspector 연결은 ID로 보존하고, 몬스터 연결에는 현재 CSV를 적용한다.
 - 기존 ID 또는 레벨 행이 CSV에서 삭제되면 변환을 중단하고 보고한다. 카탈로그에서 자동 삭제하지 않는다.
 - `pc_hidden`은 레벨 정보가 없어 경고와 함께 정의만 보존한다. 생성 시 명확한 예외를 발생시키며 기본 능력치를 만들지 않는다.
 - `stamina_recovery_per_sec`는 기획서의 `StaminaRegenPerSec`로 매핑한다.
-- 고블린의 빈 `pattern_id`와 오크의 `pat_orc_a`는 보존한다. 패턴/스킬 테이블은 제공되지 않았으므로 관련 참조 검증과 동작은 후속 범위다.
+- 구형 몬스터 2종이 남아 있는 카탈로그는 **Tools > Throwing World > Migrate Prototype Monster Catalog**로 전환한다. 같은 메뉴에서 프리팹 설정과 독립 전투 미리보기도 갱신한다.
 
 ## 생성 호출
 
-`Assets/Scenes/Battle.unity`에서 Play를 누르면 Inspector에 연결된 `Hero_1`과 `Orc_1`이 레벨 1, 최대 HP로 소환된다. `BattleSession`의 `Preview Monster`에 `Goblin_1` 폴더의 SO를 연결하면 고블린을 확인할 수 있다. 운영 세션에서는 두 Preview 필드를 비우고 런 데이터에서 확정한 레벨과 현재 HP를 전달한다.
+`Assets/Scenes/Battle.unity`에서 Play를 누르면 `Hero_1`과 `mon_gob_default`가 최대 HP로 소환된다. `BattleSession`의 **Preview Monster Id**로 미리보기 대상을 바꾸거나 `BattleTest` 씬의 몬스터 드롭다운에서 선택할 수 있다. 런 전투는 저장된 몬스터 ID와 레벨을 사용한다.
 
 ~~~csharp
-initializer.Initialize("pc_hero", 1, 23f, "mon_gob_001", 1);
-// SO가 이미 있으면 Initialize(heroData, 1, 23f, monsterData, 1)
+initializer.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23f, "mon_gob_default", 1);
 var events = initializer.Events;
 events.PublishAttack(initializer.Character.UnitId, BattleAttack.Shoot);
 events.PublishHit(initializer.Monster.UnitId);
@@ -51,11 +42,11 @@ events.PublishDeath(initializer.Monster.UnitId);
 events.EndBattle();
 ~~~
 
-문자열 초기화는 카탈로그에서 유닛 ID 또는 `Battle Key` 별칭을 찾는다. SO를 전달하면 해당 목록의 `Appearance Data` 참조로 항목을 찾는다. `Resources/Charactors` 아래의 기존 SO는 카탈로그, 프리팹, 씬에서 직접 참조한다. 공격·피격·사망은 각각 실제 전투에서 해당 사건이 발생했을 때 발행한다. 마지막 사망 자세를 보여 준 뒤 세션을 닫을 때 `EndBattle()`을 호출한다.
+문자열 초기화에서 캐릭터는 ID 또는 `Battle Key`로, 몬스터는 ID로 조회한다. 몬스터 외형 SO가 여러 정의에 연결돼 있으면 명시적 ID가 필요하다. `Resources/Charactors` 아래의 기존 SO는 카탈로그, 프리팹, 씬에서 직접 참조한다. 공격·피격·사망은 각각 실제 전투에서 해당 사건이 발생했을 때 발행한다. 마지막 사망 자세를 보여 준 뒤 세션을 닫을 때 `EndBattle()`을 호출한다.
 
 ## 검증 실행
 
-- `Tools > Throwing World > Verify Combatant Creation`: 임시 GameObject에서 캐릭터 HP 23/50·스태미나 100/100, 고블린 HP 50/50·스태미나 50/50 및 양쪽 슬롯의 인스턴스를 확인하고 제거한다. 씬 저장은 하지 않는다.
+- **Tools > Throwing World > Verify Combatant Creation**에서 현재 몬스터 정의 전체를 순서대로 생성해 레벨 1 능력치와 패턴, 두 전투 슬롯을 확인한다.
 - Test Runner의 EditMode에서 `ThrowingWorld.Tests.CombatantTests`, PlayMode에서 `ThrowingWorld.Tests.BattleViewTests`를 실행한다.
 - 프리팹·SO·씬을 다시 구성할 때는 `Tools > Throwing World > Configure Battle Views`를 실행한다.
 - 배치 변환 및 생성 확인: `-batchmode -nographics -quit -projectPath <project> -executeMethod ThrowingWorld.Editor.CombatantDataImporter.ImportAndVerify -logFile <log>`.

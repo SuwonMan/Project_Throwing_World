@@ -35,6 +35,8 @@ namespace ThrowingWorld.Unity
         private int price, previousLevel;
         private bool open;
         private Texture2D[] icons;
+        private PrototypeBackgroundCatalog.Layers backgroundLayers;
+        private bool showBackgroundFloor;
 
         private void OnEnable()
         {
@@ -59,6 +61,7 @@ namespace ThrowingWorld.Unity
             if (manager.GetShopStock(current) == null)
                 throw new InvalidOperationException("상점 재고를 불러오지 못했습니다.");
 
+            backgroundLayers = PrototypeBackgroundCatalog.LoadForFloor(manager.CurrentRun.Floor, out showBackgroundFloor);
             icons = new[] { LoadIcon("Upgrade"), LoadIcon("Health"), LoadIcon("Stamina"), LoadIcon("Recovery") };
             ticket = current;
             page = Page.Select;
@@ -104,8 +107,10 @@ namespace ThrowingWorld.Unity
         {
             ClearView();
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
-            var background = Box(transform, "Shop backdrop", 0, 0, 0, 0, Backdrop);
-            Stretch(background, Vector2.zero, Vector2.one);
+            if (backgroundLayers != null)
+                PrototypeBackgroundView.AddLayers(transform, backgroundLayers, showBackgroundFloor);
+            else
+                Stretch(Box(transform, "Shop backdrop", 0, 0, 0, 0, Backdrop), Vector2.zero, Vector2.one);
             viewport = Box(transform, "Shop viewport", 0, 0, 0, 0, Color.clear);
             viewport.GetComponent<Image>().raycastTarget = false;
             FitViewport();

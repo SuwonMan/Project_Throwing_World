@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ThrowingWorld.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,8 +11,12 @@ namespace ThrowingWorld.Unity
         private const float CostHighlightSeconds = 0.2f;
         private static readonly Color CostHighlight = new Color32(255, 115, 104, 255);
 
+        private static readonly HashSet<Sprite> ReportedOversizedIcons = new();
+        private static Sprite cooldownMask;
+
         [SerializeField] private Button button;
         [SerializeField] private Image skillIcon;
+        [SerializeField] private Text skillNameFallback;
         [SerializeField] private Text lane;
         [SerializeField] private Text cost;
         [SerializeField] private Text slotNumber;
@@ -26,18 +31,36 @@ namespace ThrowingWorld.Unity
         private Color normalCostColor;
         private float costHighlightUntil;
 
-        internal void Bind(int id, SkillDefinition skill, Sprite sprite, Action<int> onClick)
+        internal void Bind(int id, SkillDefinition skill, Sprite sprite, BattlePresentation presentation, Action<int> onClick)
         {
             slotId = id;
             maxCooldown = skill.MaxCooldownSec;
-            skillIcon.sprite = sprite;
-            skillIcon.enabled = sprite != null;
+            BindIcon(skill, sprite, presentation);
+            if (cooldownMask == null)
+                cooldownMask = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 1f, 1f), Vector2.zero);
+            cooldownCover.sprite = cooldownMask;
             lane.text = skill.LaneId switch { 1 => "↑", 2 => "↗", 3 => "→", _ => "" };
             cost.text = Math.Round(skill.StaminaCost, MidpointRounding.AwayFromZero).ToString("0");
             slotNumber.text = id.ToString();
             normalCostColor = cost.color;
             clicked = onClick;
             button.onClick.AddListener(OnClick);
+        }
+
+        private void BindIcon(SkillDefinition skill, Sprite sprite, BattlePresentation presentation)
+        {
+            var size = sprite != null ? presentation.IconSize(sprite.rect.size) : Vector2.zero;
+            var showIcon = sprite != null && presentation.FitsSkillButton(size);
+            if (sprite != null && !showIcon && ReportedOversizedIcons.Add(sprite))
+                Debug.LogWarning($"Battle skill '{skill.Id}' icon '{sprite.name}' would measure {size.x}×{size.y} at " +
+                    $"{presentation.SourcePixelScale}× and exceeds the {presentation.SkillButtonSize.x}×{presentation.SkillButtonSize.y} button.",
+                    sprite);
+
+            skillIcon.sprite = showIcon ? sprite : null;
+            skillIcon.enabled = showIcon;
+            if (showIcon) skillIcon.rectTransform.sizeDelta = size;
+            skillNameFallback.enabled = !showIcon;
+            skillNameFallback.text = string.IsNullOrWhiteSpace(skill.DisplayName) ? skill.Id : skill.DisplayName;
         }
 
         internal bool TryLockRequest()

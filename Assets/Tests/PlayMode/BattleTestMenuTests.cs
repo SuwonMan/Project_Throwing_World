@@ -77,17 +77,18 @@ namespace ThrowingWorld.Tests
             Assert.That(fields["maxHpLevel"].options.Count, Is.EqualTo(5));
             Assert.That(fields["maxStaminaLevel"].options.Count, Is.EqualTo(5));
             Assert.That(fields["staminaRegenLevel"].options.Count, Is.EqualTo(5));
-            Assert.That(initial.UnitId, Is.EqualTo("mon_orc_001"));
+            Assert.That(initial.UnitId, Is.EqualTo("mon_gob_default"));
             var monster = fields["monster"];
+            Assert.That(monster.options.Count, Is.EqualTo(9));
             monster.Show();
             yield return null;
             var list = menu.GetComponentInParent<Canvas>().GetComponentsInChildren<Toggle>()
-                .First(t => t.name.StartsWith("Item 0:"));
+                .First(t => t.name.StartsWith("Item 1:"));
             list.isOn = true;
-            Assert.That(session.Monster.UnitId, Is.EqualTo("mon_gob_001"));
+            Assert.That(session.Monster.UnitId, Is.EqualTo("mon_kobold_default"));
             Assert.That(initial.gameObject.activeSelf, Is.False);
-            fields["monsterLevel"].value = 2;
-            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(100));
+            Assert.That(fields["monsterLevel"].options.Select(option => option.text), Is.EqualTo(new[] { "1" }));
+            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(60));
             fields["maxHpLevel"].value = 0;
             fields["maxStaminaLevel"].value = 1;
             fields["staminaRegenLevel"].value = 2;
@@ -102,9 +103,9 @@ namespace ThrowingWorld.Tests
             fields["maxHpLevel"].value = 4;
             Assert.That(session.Character.State.MaxHp, Is.EqualTo(150));
             Assert.That(GameObject.Find("Battle Test Input Error").GetComponent<Text>().text, Is.Empty);
-            monster.value = 1;
-            Assert.That(session.Monster.UnitId, Is.EqualTo("mon_orc_001"));
-            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(120));
+            monster.value = 7;
+            Assert.That(session.Monster.UnitId, Is.EqualTo("mon_kinggob_default"));
+            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(100));
             session.CharacterSkills.TickCooldowns(100, Time.frameCount + 1);
             Assert.That(Object.FindFirstObjectByType<UIManager>().RequestSkillUse(1),
                 Is.EqualTo(ThrowingWorld.Core.SkillUseResult.Success));

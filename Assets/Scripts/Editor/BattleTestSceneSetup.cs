@@ -11,7 +11,7 @@ namespace ThrowingWorld.Editor
 {
     public static class BattleTestSceneSetup
     {
-        private const string ScenePath = RunTestSceneSetup.TestFolder + "BattleTest.unity";
+        internal const string ScenePath = RunTestSceneSetup.TestFolder + "BattleTest.unity";
 
         [MenuItem("Tools/Throwing World/Configure Battle Test Stats")]
         public static void Configure()
@@ -26,6 +26,7 @@ namespace ThrowingWorld.Editor
                 var menu = scene.GetRootGameObjects()
                     .SelectMany(root => root.GetComponentsInChildren<BattleTestMenu>(true)).Single();
                 ConfigureMenu(menu);
+                BattlePresentationSetup.ConfigureTestOverlay(menu);
                 if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save " + ScenePath);
             }
             finally
@@ -35,6 +36,25 @@ namespace ThrowingWorld.Editor
                     if (previous.IsValid()) SceneManager.SetActiveScene(previous);
                     EditorSceneManager.CloseScene(scene, true);
                 }
+            }
+        }
+
+        internal static void ConfigurePresentation()
+        {
+            var scene = SceneManager.GetSceneByPath(ScenePath);
+            var openedHere = !scene.isLoaded;
+            if (openedHere) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                if (scene.isDirty) throw new InvalidOperationException($"Save '{ScenePath}' before configuring its battle area.");
+                var menu = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<BattleTestMenu>(true)).Single();
+                if (BattlePresentationSetup.ConfigureTestOverlay(menu) && !EditorSceneManager.SaveScene(scene))
+                    throw new InvalidOperationException($"Could not save '{ScenePath}'.");
+            }
+            finally
+            {
+                if (openedHere) EditorSceneManager.CloseScene(scene, true);
             }
         }
 
