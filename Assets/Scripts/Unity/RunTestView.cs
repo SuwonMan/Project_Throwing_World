@@ -22,6 +22,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private RunPrototypePanel prototypePanel;
         [SerializeField, Range(3, 5)] private int subSlots = ThrowingWorld.Core.RunSkillData.DefaultSubSlots;
         [SerializeField] private RunMode mode = RunMode.Test;
+        [SerializeField] private bool forceLandThemeForTesting = true;
         private Func<StageSaveData> prepareMap;
         private Func<StageSaveData, StageStartSelection> restoreMap;
         private GameManager manager;
@@ -52,7 +53,7 @@ namespace ThrowingWorld.Unity
                 resumeRun.onClick.AddListener(() => { manager.ResumeFullRun(); Refresh(); });
                 abandonRun.onClick.AddListener(manager.AskToAbandon);
                 manager.LobbyChanged += Refresh;
-                manager.ConfigureRun(catalog, goldCatalog, prepareMap, restoreMap, prototypePanel, mode);
+                manager.ConfigureRun(catalog, goldCatalog, prepareMap, restoreMap, prototypePanel, mode, forceLandThemeForTesting);
             }
             Refresh();
         }

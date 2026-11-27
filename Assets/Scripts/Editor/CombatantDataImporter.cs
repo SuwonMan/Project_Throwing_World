@@ -138,10 +138,11 @@ namespace ThrowingWorld.Editor
                 var levels = catalog.GetInitialCharacterStatLevels("pc_hero");
                 var hero = catalog.LoadCharacter("pc_hero", levels);
                 var currentHp = hero.MaxHp / 2;
-                foreach (var id in catalog.GetEncounterMonsterIds())
+                foreach (var entry in catalog.MonsterLevels)
                 {
-                    var monster = catalog.LoadMonster(id, RunStageRules.EncounterMonsterLevel);
-                    initializer.Initialize(hero.CharacterId, levels, currentHp, id, RunStageRules.EncounterMonsterLevel);
+                    var id = entry.Id;
+                    var monster = catalog.LoadMonster(id, entry.Level);
+                    initializer.Initialize(hero.CharacterId, levels, currentHp, id, entry.Level);
                     if (initializer.Character.State.CurrentHp != currentHp || initializer.Character.State.MaxHp != hero.MaxHp ||
                         initializer.Character.State.CurrentStamina != hero.MaxStamina ||
                         initializer.Character.State.StaminaRegenPerSec != hero.StaminaRegenPerSec ||

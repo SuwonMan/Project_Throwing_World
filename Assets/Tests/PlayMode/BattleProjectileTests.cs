@@ -249,7 +249,7 @@ namespace ThrowingWorld.Tests
         public IEnumerator EveryCurrentMonsterLaunchesAndHitsWithItsFirstPatternSkill()
         {
             var catalog = AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
-            foreach (var id in catalog.GetEncounterMonsterIds())
+            foreach (var id in catalog.Monsters.Select(monster => monster.Id))
             {
                 Time.timeScale = 0f;
                 session.DisposePartial();

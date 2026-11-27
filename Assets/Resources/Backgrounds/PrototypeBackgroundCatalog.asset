@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7285d8aa3730e04699e11adfb1289dd, type: 3}
+  m_Name: PrototypeBackgroundCatalog
+  m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.PrototypeBackgroundCatalog
+  showFloor: 0
+  floorLayers:
+  - panel: {fileID: 2800000, guid: 88a2f4ad067ebda4882ddadce84551c2, type: 3}
+    floor: {fileID: 2800000, guid: 057f8a1cd1d10db4198df5aca9b92ee3, type: 3}
+  - panel: {fileID: 2800000, guid: 16df97bcae141a34d8509349b07054f6, type: 3}
+    floor: {fileID: 2800000, guid: 8e0ecc38fb608d44e85801114dc39527, type: 3}
+  - panel: {fileID: 2800000, guid: e71bf504d6836fb498d7dd99ead9b3bd, type: 3}
+    floor: {fileID: 2800000, guid: bb6c3e54f6f3d484581e96617a831080, type: 3}

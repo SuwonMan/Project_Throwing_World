@@ -7,7 +7,7 @@ namespace ThrowingWorld.Core
     [Serializable]
     public sealed class RunCheckpoint
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
         public int version = CurrentVersion;
         public string runId;
         public string characterId;
@@ -23,6 +23,7 @@ namespace ThrowingWorld.Core
         public string themeId;
         public string[] regionIds;
         public List<StageSaveData> stages = new();
+        public List<RunSavedMonsterPool> monsterPools;
         public RunPhase phase;
         public RunOutcome outcome;
         public string contentSessionId;
@@ -66,7 +67,7 @@ namespace ThrowingWorld.Core
                 foreach (var sub in subs) run.Equip(sub.index, sub.skillId, sub.source);
             return run;
         }
-        // Earlier v2 saves omit these fields. A pending Reward with no rule is prepared on resume.
+        // A pending reward with no saved rule is prepared on resume.
         public string rewardGoldRuleId;
         public int rewardGold;
         public bool rewardGoldTaken;
@@ -82,6 +83,7 @@ namespace ThrowingWorld.Core
         {
             var copy = (RunCheckpoint)MemberwiseClone();
             copy.stages = new List<StageSaveData>(stages);
+            copy.monsterPools = new List<RunSavedMonsterPool>(monsterPools);
             return copy;
         }
 
@@ -92,11 +94,13 @@ namespace ThrowingWorld.Core
     public sealed class IncompatibleRunMonsterException : NotSupportedException
     {
         public string MonsterId { get; }
+        public int MonsterLevel { get; }
 
-        public IncompatibleRunMonsterException(string monsterId)
-            : base($"Saved monster '{monsterId}' is unavailable in the current catalog.")
+        public IncompatibleRunMonsterException(string monsterId, int level, Exception inner)
+            : base($"Saved monster '{monsterId}' level {level} is unavailable in the current catalog.", inner)
         {
             MonsterId = monsterId;
+            MonsterLevel = level;
         }
     }
 

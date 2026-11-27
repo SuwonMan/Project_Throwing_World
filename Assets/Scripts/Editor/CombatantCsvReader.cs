@@ -145,10 +145,6 @@ namespace ThrowingWorld.Editor
                 if (!monster)
                     ValidateInitialLevels(definition, result.CharacterStatCaps);
 
-                if (monster && (!levelsById.TryGetValue(definition.Id, out var monsterLevels) ||
-                    !monsterLevels.Contains(RunStageRules.EncounterMonsterLevel)))
-                    throw new FormatException($"{statsTable} [{definition.Id}]: missing level {RunStageRules.EncounterMonsterLevel}.");
-
                 if (!levelsById.TryGetValue(definition.Id, out var levels))
                 {
                     result.Warnings.Add($"{statsTable} [{definition.Id}]: no level stats; this ID cannot be spawned.");

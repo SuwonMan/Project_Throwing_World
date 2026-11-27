@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using ThrowingWorld.Core;
+using ThrowingWorld.Editor;
 using ThrowingWorld.StageMap;
 using ThrowingWorld.Unity;
 using UnityEditor;
@@ -22,34 +23,227 @@ public sealed class RunProgressTests
         catalog = AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
     }
 
-    private IReadOnlyList<string> MonsterIds => catalog.GetEncounterMonsterIds();
+    private MonsterPoolCatalog Pools => MonsterPoolCatalog.Load();
 
     [TestCase(1)]
     [TestCase(3)]
     [TestCase(9)]
     public void EveryRandomIndexSelectsOneMonsterId(int count)
     {
-        var ids = MonsterIds.Take(count).ToArray();
-        Assert.That(ids, Has.Length.EqualTo(count));
-        int calls = 0;
-        var selected = Enumerable.Range(0, count).Select(index => RunStageRules.ChooseMonster(ids, upper =>
+        var entries = catalog.Monsters.Take(count).Select(monster => new MonsterPoolEntry(monster.Id, 1)).ToList();
+        Assert.That(entries, Has.Count.EqualTo(count));
+        var pool = new RunSavedMonsterPool { original = entries, remaining = new List<MonsterPoolEntry>(entries) };
+        var selected = Enumerable.Range(0, count).Select(index => RunStageRules.ChooseMonster(pool, upper =>
         {
-            calls++;
             Assert.That(upper, Is.EqualTo(count));
             return index;
-        })).ToArray();
-        Assert.That(selected, Is.EqualTo(ids));
-        Assert.That(selected.Distinct().Count(), Is.EqualTo(count));
-        Assert.That(calls, Is.EqualTo(count));
+        }, out _)).ToArray();
+        Assert.That(selected, Is.EqualTo(entries));
+        Assert.That(pool.remaining, Is.EqualTo(entries));
     }
 
     [Test]
     public void InvalidEncounterCandidatesAndRandomIndexesAreReported()
     {
+        var pools = RunStageRules.CreateMonsterPools("stage", "PLANE", Pools.Find, catalog.ValidateEncounterMonster);
         Assert.Throws<InvalidOperationException>(() =>
-            RunStageRules.ChooseMonster(Array.Empty<string>(), _ => throw new AssertionException("Unexpected roll")));
-        Assert.Throws<ArgumentOutOfRangeException>(() => RunStageRules.ChooseMonster(MonsterIds, _ => -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => RunStageRules.ChooseMonster(MonsterIds, upper => upper));
+            RunStageRules.ChooseMonster(new RunSavedMonsterPool(), _ => throw new AssertionException("Unexpected roll"), out _));
+        Assert.Throws<ArgumentOutOfRangeException>(() => RunStageRules.ChooseMonster(pools[0], _ => -1, out _));
+        Assert.Throws<ArgumentOutOfRangeException>(() => RunStageRules.ChooseMonster(pools[0], upper => upper, out _));
+    }
+
+    [Test]
+    public void NoReplacementUntilExhaustionAndTheNextCycleMayRepeatTheLastPick()
+    {
+        var pools = RunStageRules.CreateMonsterPools("stage", "PLANE", Pools.Find, catalog.ValidateEncounterMonster);
+        var normal = pools.Single(pool => pool.battleType == MonsterBattleType.NORMAL);
+        var boss = pools.Single(pool => pool.battleType == MonsterBattleType.BOSS);
+        var elite = pools.Single(pool => pool.battleType == MonsterBattleType.ELITE);
+        var expected = normal.original.ToArray();
+        var selected = new List<MonsterPoolEntry>();
+        for (int i = 0; i < expected.Length; i++)
+        {
+            var prior = normal;
+            selected.Add(RunStageRules.ChooseMonster(prior, upper =>
+            {
+                Assert.That(upper, Is.EqualTo(expected.Length - i));
+                return 0;
+            }, out normal));
+            Assert.That(prior.remaining, Is.EqualTo(expected.Skip(i)));
+        }
+
+        Assert.That(selected, Is.EqualTo(expected));
+        Assert.That(normal.remaining, Is.Empty);
+        var repeat = RunStageRules.ChooseMonster(normal, upper =>
+        {
+            Assert.That(upper, Is.EqualTo(expected.Length));
+            return upper - 1;
+        }, out var refilled);
+        Assert.That(repeat, Is.EqualTo(selected.Last()));
+        Assert.That(refilled.remaining, Is.EqualTo(expected.Take(expected.Length - 1)));
+        var elitePick = RunStageRules.ChooseMonster(elite, _ => 0, out var usedElite);
+        Assert.That(elitePick.MonsterId, Is.EqualTo("mon_troll_default"));
+        Assert.That(usedElite.remaining, Is.Empty);
+        Assert.That(boss.remaining.Select(entry => entry.MonsterId), Is.EqualTo(new[] { "mon_kinggob_default", "mon_devilsl_default" }));
+        var bossPick = RunStageRules.ChooseMonster(boss, _ => 1, out var usedBoss);
+        Assert.That(bossPick.MonsterId, Is.EqualTo("mon_devilsl_default"));
+        Assert.That(usedBoss.remaining.Single().MonsterId, Is.EqualTo("mon_kinggob_default"));
+        Assert.That(refilled.remaining, Is.EqualTo(expected.Take(expected.Length - 1)));
+        Assert.That(Pools.Find("PLANE", MonsterBattleType.NORMAL).Items, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void EmptyAndMissingPoolsUseTheDefaultAndIdentifyTheReason()
+    {
+        var warnings = new List<string>();
+        var valley = RunStageRules.CreateMonsterPools("second", "VALLEY", Pools.Find,
+            catalog.ValidateEncounterMonster, warnings.Add);
+        var coast = RunStageRules.CreateMonsterPools("first", "coast", Pools.Find,
+            catalog.ValidateEncounterMonster, warnings.Add);
+
+        Assert.That(warnings.Count, Is.EqualTo(6));
+        foreach (var pool in valley.Concat(coast))
+        {
+            var fallback = new MonsterPoolEntry(RunStageRules.DefaultMonsterId, RunStageRules.DefaultMonsterLevel);
+            Assert.That(pool.original, Is.EqualTo(new[] { fallback }));
+            Assert.That(pool.remaining, Is.EqualTo(pool.original));
+            Assert.That(warnings.Any(message => message.Contains($"{pool.areaId}/{pool.battleType}") &&
+                message.Contains(pool.areaId == "VALLEY" ? "empty pool" : "missing pool")), Is.True);
+        }
+        Assert.That(valley.Select(pool => pool.poolId), Is.All.Not.Empty);
+        Assert.That(coast.Select(pool => pool.poolId), Is.All.Null);
+        Assert.Throws<KeyNotFoundException>(() => RunStageRules.CreateMonsterPools("stage", "PLANE", Pools.Find,
+            (_, _) => throw new KeyNotFoundException()));
+    }
+
+    [Test]
+    public void PoolCsvLevelReachesBattleStartAndRestoreKeepsTheExhaustedPool()
+    {
+        const string id = RunStageRules.DefaultMonsterId;
+        var testCatalog = UnityEngine.Object.Instantiate(catalog);
+        try
+        {
+            var monsterLevels = catalog.MonsterLevels.Append(new CombatantLevel(id, 2, 60, 50, 10)).ToArray();
+            testCatalog.SetImportedData(catalog.Characters.ToArray(), catalog.CharacterLevels.ToArray(),
+                catalog.GetMaxCharacterStatLevels(), catalog.Monsters.ToArray(), monsterLevels);
+            var definition = MonsterPoolImporter.Read(MonsterPoolImporterTests.Header + $"test,NORMAL,PLANE,,test,{id},2\n",
+                testCatalog.ValidateEncounterMonster).Single();
+            var progress = new RunProgress(_ => { }, RestoreStage, _ => 0, Find, testCatalog.ValidateEncounterMonster,
+                catalog.GetMaxCharacterStatLevels, LoadCharacter, MaxGold, FixtureBattleGold);
+            Start(progress);
+            var mapPool = progress.Current.GetMonsterPool(MonsterBattleType.NORMAL).Value;
+            Assert.That(progress.Enter(progress.Current.StageId, 1, 1), Is.True);
+            Assert.That(progress.BattleStart().MonsterLevel, Is.EqualTo(2));
+            Assert.That(mapPool.Remaining.Count, Is.EqualTo(1));
+            Assert.That(progress.Current.GetMonsterPool(MonsterBattleType.NORMAL).Value.Remaining, Is.Empty);
+
+            var snapshot = UnityEngine.JsonUtility.FromJson<RunCheckpoint>(UnityEngine.JsonUtility.ToJson(progress.Saved));
+            int draws = 0;
+            var restored = new RunProgress(_ => { }, RestoreStage, upper =>
+                {
+                    Assert.That(upper, Is.EqualTo(1));
+                    draws++;
+                    return 0;
+                },
+                (_, _) => throw new AssertionException("Unexpected catalog refresh"), testCatalog.ValidateEncounterMonster,
+                catalog.GetMaxCharacterStatLevels, LoadCharacter, MaxGold, FixtureBattleGold);
+            restored.Restore(snapshot);
+            var battle = restored.BattleStart();
+            Assert.That(battle.MonsterLevel, Is.EqualTo(2));
+            Assert.That(draws, Is.Zero);
+            var restoredPool = restored.Current.GetMonsterPool(MonsterBattleType.NORMAL).Value;
+            snapshot.monsterPools[0].original.Clear();
+            Assert.That(restoredPool.Original.Single().MonsterLevel, Is.EqualTo(2));
+            Assert.That(restoredPool.Remaining, Is.Empty);
+            Assert.Throws<NotSupportedException>(() => ((IList<MonsterPoolEntry>)restoredPool.Original).Clear());
+
+            Assert.That(restored.ApplyBattleResult(new BattleResult(battle.Ticket, true, 30)), Is.True);
+            Assert.That(restored.Complete(RunPhase.Reward, battle.Ticket), Is.True);
+            Assert.That(restored.Enter(restored.Current.StageId, 2, 1), Is.True);
+            Assert.That(restored.BattleStart().MonsterLevel, Is.EqualTo(2));
+            Assert.That(draws, Is.EqualTo(1));
+
+            (string, IReadOnlyList<MonsterPoolEntry>) Find(string area, MonsterBattleType type) =>
+                area == definition.AreaId && type == definition.BattleType ?
+                    (definition.Id, definition.Items) : Pools.Find(area, type);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(testCatalog);
+        }
+    }
+
+    [TestCase("missing pools")]
+    [TestCase("wrong stage")]
+    [TestCase("duplicate type")]
+    [TestCase("unknown remaining entry")]
+    [TestCase("drawn entry still remaining")]
+    [TestCase("wrong level")]
+    public void RejectsInvalidPoolCheckpoints(string damage)
+    {
+        var progress = CreateProgress(_ => { });
+        Start(progress);
+        Assert.That(progress.Enter(progress.Current.StageId, 1, 1), Is.True);
+        var checkpoint = UnityEngine.JsonUtility.FromJson<RunCheckpoint>(UnityEngine.JsonUtility.ToJson(progress.Saved));
+        var normal = checkpoint.monsterPools.Single(pool => pool.battleType == MonsterBattleType.NORMAL);
+        switch (damage)
+        {
+            case "missing pools": checkpoint.monsterPools.Clear(); break;
+            case "wrong stage": normal.stageId = "another floor"; break;
+            case "duplicate type": checkpoint.monsterPools[1].battleType = normal.battleType; break;
+            case "unknown remaining entry": normal.remaining.Add(new MonsterPoolEntry("unknown", 1)); break;
+            case "drawn entry still remaining": normal.remaining.Insert(0, normal.original[0]); break;
+            case "wrong level": checkpoint.monsterLevel = 999; break;
+        }
+        var restored = CreateProgress(_ => throw new AssertionException("Unexpected save"));
+        if (damage == "wrong level")
+            Assert.Throws<IncompatibleRunMonsterException>(() => restored.Restore(checkpoint));
+        else
+            Assert.Throws<InvalidDataException>(() => restored.Restore(checkpoint));
+    }
+
+    [TestCase(StageContent.Shop, RunPhase.Shop)]
+    [TestCase(StageContent.Event, RunPhase.Event)]
+    public void RewardAndNonBattleNodesPreserveAllThreePools(StageContent destination, RunPhase phase)
+    {
+        int draws = 0;
+        var progress = CreateProgress(_ => { }, _ => { draws++; return 0; });
+        Start(progress, destination: destination);
+        var stage = progress.Current.StageId;
+        Assert.That(progress.Enter(stage, 1, 1), Is.True);
+        var pools = progress.Current;
+        var ticket = pools.Content;
+        Assert.That(progress.ApplyBattleResult(new BattleResult(ticket, true, 30)), Is.True);
+        Assert.That(progress.Complete(RunPhase.Reward, ticket), Is.True);
+        Assert.That(progress.Enter(stage, 2, 1), Is.True);
+        Assert.That(progress.Current.Phase, Is.EqualTo(phase));
+        Assert.That(draws, Is.EqualTo(1));
+
+        foreach (MonsterBattleType type in Enum.GetValues(typeof(MonsterBattleType)))
+        {
+            var prior = pools.GetMonsterPool(type).Value;
+            var current = progress.Current.GetMonsterPool(type).Value;
+            Assert.That(current.PoolId, Is.EqualTo(prior.PoolId));
+            Assert.That(current.Original, Is.EqualTo(prior.Original));
+            Assert.That(current.Remaining, Is.EqualTo(prior.Remaining));
+        }
+    }
+
+    [Test]
+    public void LandRouteUsesCanonicalIdsAndOverrideLeavesNormalThemeSelectionAvailable()
+    {
+        var (theme, regions) = RunStageRules.ChooseTheme(_ => throw new AssertionException("Unexpected roll"), forceLand: true);
+        Assert.That(theme, Is.EqualTo("land"));
+        Assert.That(regions, Is.EqualTo(new[] { "PLANE", "VALLEY", "VOLCANO" }));
+        Assert.That(RunStageRules.IsValidRoute(theme, regions), Is.True);
+        Assert.That(RunStageRules.IsValidRoute(theme, new[] { "plains", "canyon", "volcano" }), Is.False);
+        Assert.That(RunStageRules.IsValidRoute(theme, new[] { "PLANE", "VALLEY", "VALCANO" }), Is.False);
+        var sea = RunStageRules.ChooseTheme(upper => { Assert.That(upper, Is.EqualTo(3)); return 1; });
+        var sky = RunStageRules.ChooseTheme(_ => 2, forceLand: false);
+        Assert.That(sea.themeId, Is.EqualTo("sea"));
+        Assert.That(sea.regionIds, Is.EqualTo(new[] { "coast", "ship", "pirate_island" }));
+        Assert.That(sky.themeId, Is.EqualTo("sky"));
+        Assert.That(sky.regionIds, Is.EqualTo(new[] { "jungle", "tower", "sky_island" }));
     }
 
     [TestCase(RunPhase.Battle)]
@@ -59,10 +253,10 @@ public sealed class RunProgressTests
     {
         InTestStore((directory, store) =>
         {
-            var progress = CreateProgress(store.Save, _ => MonsterIds.ToList().IndexOf("mon_kinggob_default"));
+            var progress = CreateProgress(store.Save, _ => 1);
             Start(progress);
             Assert.That(progress.Enter(progress.Current.StageId, 1, 1), Is.True);
-            Assert.That(progress.BattleStart().MonsterId, Is.EqualTo("mon_kinggob_default"));
+            Assert.That(progress.BattleStart().MonsterId, Is.EqualTo("mon_kobold_default"));
             if (phase != RunPhase.Battle)
                 Assert.That(progress.ApplyBattleResult(new BattleResult(progress.Current.Content,
                     phase == RunPhase.Reward, phase == RunPhase.Reward ? 23 : 0)), Is.True);
@@ -70,8 +264,10 @@ public sealed class RunProgressTests
                 _ => throw new AssertionException("Unexpected roll"));
             restored.Restore(store.LoadLatest());
             Assert.That(restored.Saved.phase, Is.EqualTo(phase));
-            Assert.That(restored.Saved.monsterId, Is.EqualTo("mon_kinggob_default"));
+            Assert.That(restored.Saved.monsterId, Is.EqualTo("mon_kobold_default"));
             Assert.That(restored.Saved.monsterLevel, Is.EqualTo(1));
+            Assert.That(restored.Current.GetMonsterPool(MonsterBattleType.NORMAL).Value.Remaining,
+                Is.EqualTo(progress.Current.GetMonsterPool(MonsterBattleType.NORMAL).Value.Remaining));
 
             var retired = store.LoadLatest();
             retired.monsterId = "mon_orc_001";
@@ -136,12 +332,20 @@ public sealed class RunProgressTests
         Assert.That(failedEntry.Stage.mapScrollPosition, Is.EqualTo(.37f));
         Assert.That(progress.Current, Is.SameAs(original));
         Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Map));
+        var originalPool = original.GetMonsterPool(MonsterBattleType.NORMAL).Value;
+        Assert.That(originalPool.Remaining, Is.EqualTo(originalPool.Original));
         Assert.That(progress.Enter(stage, 1, 2), Is.False);
         Assert.That(draws, Is.EqualTo(1));
 
         fail = false;
         Assert.That(progress.Retry(), Is.True);
         Assert.That(written, Is.SameAs(failedEntry));
+        Assert.That(progress.Enter(stage, 1, 1), Is.False);
+        var updatedPool = progress.Current.GetMonsterPool(MonsterBattleType.NORMAL).Value;
+        Assert.That(updatedPool.Original, Is.EqualTo(originalPool.Original));
+        Assert.That(updatedPool.Remaining, Is.EqualTo(originalPool.Original.Skip(1)));
+        Assert.That(originalPool.Remaining, Is.EqualTo(originalPool.Original));
+        Assert.That(draws, Is.EqualTo(1));
         var entry = progress.BattleStart();
         Assert.That(entry.MonsterId, Is.EqualTo("mon_gob_default"));
         Assert.That(entry.MonsterLevel, Is.EqualTo(1));
@@ -172,7 +376,7 @@ public sealed class RunProgressTests
         Assert.That(progress.Complete(RunPhase.Reward, entry.Ticket), Is.False);
 
         Assert.That(progress.Enter(stage, 2, 1), Is.True);
-        Assert.That(progress.BattleStart().MonsterId, Is.EqualTo("mon_kobold_default"));
+        Assert.That(progress.BattleStart().MonsterId, Is.EqualTo("mon_bandit_default"));
         Assert.That(progress.BattleStart().Character.CurrentHp, Is.EqualTo(33));
         Assert.That(progress.ApplyBattleResult(result), Is.False);
     }
@@ -275,7 +479,7 @@ public sealed class RunProgressTests
         RunSaveStore.TestDirectoryOverride = directory;
         try
         {
-            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, MonsterIds);
+            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, catalog.ValidateEncounterMonster);
             var progress = CreateProgress(store.Save);
             Start(progress);
             var old = progress.Saved;
@@ -315,7 +519,7 @@ public sealed class RunProgressTests
         RunSaveStore.TestDirectoryOverride = directory;
         try
         {
-            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, MonsterIds);
+            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, catalog.ValidateEncounterMonster);
             var progress = CreateProgress(store.Save, _ => 1);
             Start(progress);
             var stage = progress.Current.StageId;
@@ -343,7 +547,7 @@ public sealed class RunProgressTests
         RunSaveStore.TestDirectoryOverride = directory;
         try
         {
-            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, MonsterIds);
+            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, catalog.ValidateEncounterMonster);
             var progress = CreateProgress(store.Save);
             Start(progress);
             string path = Path.Combine(directory, progress.Current.RunId + ".json");
@@ -472,7 +676,7 @@ public sealed class RunProgressTests
     public void ClampUsesTheSelectedCapAndExtremeDeltasAndSkipsNoOpWrites()
     {
         int writes = 0;
-        var progress = new RunProgress(_ => writes++, RestoreStage, _ => 0, MonsterIds, () => new CharacterStatLevels(3, 4, 5), LoadCharacter, MaxGold, FixtureBattleGold);
+        var progress = new RunProgress(_ => writes++, RestoreStage, _ => 0, Pools.Find, catalog.ValidateEncounterMonster, () => new CharacterStatLevels(3, 4, 5), LoadCharacter, MaxGold, FixtureBattleGold);
         EnterGrowthContent(progress, new CharacterStatLevels(2, 2, 3), StageContent.Event, 40f);
         int before = writes;
 
@@ -635,7 +839,7 @@ public sealed class RunProgressTests
             string path = Path.Combine(directory, run.RunId + ".json");
             string primary = File.ReadAllText(path);
             string backup = File.ReadAllText(path + ".bak");
-            var lowered = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold - 1, MonsterIds);
+            var lowered = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold - 1, catalog.ValidateEncounterMonster);
 
             Assert.Throws<RunGoldLimitException>(() => lowered.LoadLatest());
             Assert.That(File.ReadAllText(path), Is.EqualTo(primary));
@@ -795,34 +999,19 @@ public sealed class RunProgressTests
         });
     }
 
-    [TestCase(0, 1, 1, 1)]
-    [TestCase(4, 2, 3, 4)]
-    public void LegacyFilesAreReplacedWithVerifiedCurrentCheckpoints(int level, int hp, int stamina, int regen)
+    [TestCase(1)]
+    [TestCase(2)]
+    public void LegacyCheckpointsAreRejectedAndNeverRewritten(int version)
     {
-        InTestStore((directory, _) =>
+        InTestStore((directory, store) =>
         {
-            var store = new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, MonsterIds, () => new CharacterStatLevels(2, 3, 4));
-            var progress = CreateProgress(store.Save);
-            Start(progress);
-            var old = UnityEngine.JsonUtility.FromJson<LegacyCheckpoint>(UnityEngine.JsonUtility.ToJson(progress.Saved));
-            old.version = 1;
-            old.level = level;
-            old.slots[0].skillId = "SK_SWEETPOTATO";
+            var old = new LegacyCheckpoint { runId = Guid.NewGuid().ToString("N"), version = version };
             string path = Path.Combine(directory, old.runId + ".json");
-            foreach (string suffix in new[] { "", ".bak", ".tmp" })
-                new AtomicCheckpoint<LegacyCheckpoint>(path + suffix, value => { }).Save(old);
+            new AtomicCheckpoint<LegacyCheckpoint>(path, _ => { }).Save(old);
+            var bytes = File.ReadAllBytes(path);
 
-            var current = store.LoadLatest();
-            progress.Restore(current);
-            Assert.That(current.StatLevels, Is.EqualTo(new CharacterStatLevels(hp, stamina, regen)));
-            foreach (string suffix in new[] { "", ".bak", ".tmp" })
-            {
-                var saved = new AtomicCheckpoint<RunCheckpoint>(path + suffix, value => { }).Load(out bool recovered);
-                Assert.That(recovered, Is.False);
-                Assert.That(saved.version, Is.EqualTo(RunCheckpoint.CurrentVersion));
-                Assert.That(saved.slots[0].skillId, Is.EqualTo("SK_POTATO"));
-                Assert.That(saved.gold, Is.EqualTo(old.gold));
-            }
+            Assert.That(Assert.Throws<UnsupportedRunSaveVersionException>(() => store.LoadLatest()).Version, Is.EqualTo(version));
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(bytes));
         });
     }
 
@@ -888,10 +1077,11 @@ public sealed class RunProgressTests
             if (fail) throw new IOException("Injected write error");
         }, shop: MakeShop());
         progress.Restore(old.Saved);
+        var restored = progress.Saved;
         Assert.That(progress.NeedsShopPreparation, Is.True);
         Assert.Throws<IOException>(() => progress.PrepareRestoredShop());
         var candidate = attempted;
-        Assert.That(progress.Saved, Is.SameAs(old.Saved));
+        Assert.That(progress.Saved, Is.SameAs(restored));
         Assert.That(progress.PrepareRestoredShop(), Is.False);
         fail = false;
         Assert.That(progress.Retry(), Is.True);
@@ -1009,7 +1199,7 @@ public sealed class RunProgressTests
         var prices = Enumerable.Repeat(new ShopPrice { amount = 10 }, 3).ToArray();
         var rules = new ShopRules(candidates, prices, prices, _ => 1, new Random(17));
         var progress = new RunProgress(_ => { }, snapshot => StageStartSelection.Restore(graph, snapshot),
-            _ => 0, MonsterIds, catalog.GetMaxCharacterStatLevels, LoadCharacter, MaxGold, FixtureBattleGold, rules);
+            _ => 0, Pools.Find, catalog.ValidateEncounterMonster, catalog.GetMaxCharacterStatLevels, LoadCharacter, MaxGold, FixtureBattleGold, rules);
         var unlocks = new List<string> { "UNLOCKED" };
         var (theme, regions) = RunStageRules.ChooseTheme(_ => 0);
         Assert.That(progress.Start("pc_hero", StartingLevels, 100, new[] { "SK_RUSTYDAGGER" },
@@ -1083,7 +1273,7 @@ public sealed class RunProgressTests
     {
         string directory = Path.Combine(Path.GetTempPath(), "RunStore_" + Guid.NewGuid().ToString("N"));
         RunSaveStore.TestDirectoryOverride = directory;
-        try { test(directory, new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, MonsterIds)); }
+        try { test(directory, new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, catalog.ValidateEncounterMonster)); }
         finally
         {
             RunSaveStore.TestDirectoryOverride = null;
@@ -1111,7 +1301,7 @@ public sealed class RunProgressTests
     private RunProgress CreateProgress(Action<RunCheckpoint> write, Func<int, int> next = null,
         Func<string, CharacterStatLevels, CharacterData> load = null,
         Func<int, StageContent, (string RuleId, int Amount)> roll = null, ShopRules shop = null) =>
-        new(write, RestoreStage, next ?? (_ => 0), MonsterIds, catalog.GetMaxCharacterStatLevels, load ?? LoadCharacter,
+        new(write, RestoreStage, next ?? (_ => 0), Pools.Find, catalog.ValidateEncounterMonster, catalog.GetMaxCharacterStatLevels, load ?? LoadCharacter,
             MaxGold, roll ?? FixtureBattleGold, shop);
 
     private static (string RuleId, int Amount) FixtureBattleGold(int floor, StageContent node) =>

@@ -20,6 +20,7 @@ namespace ThrowingWorld.Unity
 
         public static GameManager Instance { get; private set; }
         public RunMode Mode { get; private set; }
+        public bool ForceLandThemeForTesting { get; private set; }
         public bool HasRunTestTools
         {
             get
@@ -58,7 +59,7 @@ namespace ThrowingWorld.Unity
         private SkillCatalog legacySkillCatalog;
         private RunProgress progress;
         private CombatantCatalog runCatalog;
-        private IReadOnlyList<string> monsterIds;
+        private MonsterPoolCatalog monsterPoolCatalog;
         private GoldCatalog goldCatalog;
         private RewardCatalog rewardCatalog;
         private ShopCatalog shopCatalog;
@@ -105,7 +106,7 @@ namespace ThrowingWorld.Unity
 
         public void ConfigureRun(CombatantCatalog catalog, GoldCatalog gold, Func<StageSaveData> prepare,
             Func<StageSaveData, StageStartSelection> restore, RunPrototypePanel prototypePanel,
-            RunMode mode = RunMode.Build)
+            RunMode mode = RunMode.Build, bool forceLandThemeForTesting = false)
         {
             if (Mode != mode)
             {
@@ -120,6 +121,7 @@ namespace ThrowingWorld.Unity
                 retryWork = null;
             }
             Mode = mode;
+            ForceLandThemeForTesting = mode == RunMode.Test && forceLandThemeForTesting;
             scenes = mode == RunMode.Test ? RunScenes.Test : RunScenes.Build;
             runCatalog = catalog;
             goldCatalog = gold;
@@ -151,9 +153,12 @@ namespace ThrowingWorld.Unity
             }
             try
             {
-                monsterIds = runCatalog.GetEncounterMonsterIds();
+                monsterPoolCatalog = MonsterPoolCatalog.Load();
+                if (monsterPoolCatalog == null)
+                    throw new InvalidOperationException("몬스터 풀 CSV를 임포트하세요.");
+                runCatalog.ValidateEncounterMonster(RunStageRules.DefaultMonsterId, RunStageRules.DefaultMonsterLevel);
             }
-            catch (Exception error) when (error is InvalidOperationException or KeyNotFoundException)
+            catch (Exception error) when (error is InvalidOperationException or KeyNotFoundException or ArgumentException)
             {
                 available = null;
                 lobbyLoadFailed = true;
@@ -163,8 +168,8 @@ namespace ThrowingWorld.Unity
             }
             try
             {
-                store = new RunSaveStore(restoreStage, loadRunCharacter, goldCatalog.MaxGold, monsterIds,
-                    runCatalog.GetMaxCharacterStatLevels, Mode);
+                store = new RunSaveStore(restoreStage, loadRunCharacter, goldCatalog.MaxGold,
+                    runCatalog.ValidateEncounterMonster, Mode);
                 available = store.LoadLatest(out bool quarantined);
                 lobbyLoadFailed = false;
                 RunLoadMessage = quarantined ? "손상된 런 저장 파일을 격리했습니다." : null;
@@ -173,7 +178,7 @@ namespace ThrowingWorld.Unity
             {
                 available = null;
                 lobbyLoadFailed = false;
-                RunLoadMessage = $"현재 몬스터 목록과 호환되지 않는 런 저장입니다 ({error.MonsterId}). 새 런을 시작하세요.";
+                RunLoadMessage = $"현재 몬스터 목록과 호환되지 않는 런 저장입니다 ({error.MonsterId}, 레벨 {error.MonsterLevel}). 새 런을 시작하세요.";
             }
             catch (UnsupportedRunSaveVersionException error)
             {
@@ -198,8 +203,9 @@ namespace ThrowingWorld.Unity
         }
 
         private RunProgress NewProgress() => new(store.Save, restoreStage, upper => UnityEngine.Random.Range(0, upper),
-            monsterIds, runCatalog.GetMaxCharacterStatLevels, loadRunCharacter, goldCatalog.MaxGold, RollBattleGold,
-            shopCatalog.CreateRules(goldCatalog, shopRandom));
+            monsterPoolCatalog.Find, runCatalog.ValidateEncounterMonster, runCatalog.GetMaxCharacterStatLevels,
+            loadRunCharacter, goldCatalog.MaxGold, RollBattleGold, shopCatalog.CreateRules(goldCatalog, shopRandom),
+            message => Debug.LogWarning(message, this));
 
         private (string RuleId, int Amount) RollBattleGold(int floor, StageContent node)
         {
@@ -211,7 +217,7 @@ namespace ThrowingWorld.Unity
             int subSlots = RunSkillData.DefaultSubSlots, IEnumerable<string> unlockedSkills = null)
         {
             if (!CanStartFullRun) return;
-            var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper));
+            var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper), ForceLandThemeForTesting);
             void StartPrepared()
             {
                 var id = runCatalog.FindCharacter(hero).Id;

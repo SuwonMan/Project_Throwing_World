@@ -58,8 +58,12 @@ namespace ThrowingWorld.Unity
 
         private void Start()
         {
-            if (GameManager.Instance?.IsRunArena(gameObject.scene) == true ||
-                Manager != null || (previewCharacter == null && previewMonster == null && string.IsNullOrWhiteSpace(previewMonsterId)))
+            var runManager = GameManager.Instance;
+            var scene = gameObject.scene;
+            bool isRunArena = runManager != null && runManager.IsRunArena(scene);
+            PrototypeBackgroundView.ShowInBattle(scene, isRunArena ? runManager.CurrentRun?.Floor ?? 1 : 1);
+
+            if (isRunArena || Manager != null || (previewCharacter == null && previewMonster == null && string.IsNullOrWhiteSpace(previewMonsterId)))
                 return;
 
             Validate();

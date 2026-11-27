@@ -425,7 +425,7 @@ namespace ThrowingWorld.Tests
             Assert.That(serialized.FindProperty("monsters").displayName, Is.EqualTo("Monsters"));
 
             AssertCatalogLink(saved.Characters.Single(entry => entry.Id == "pc_hero"), "Hero_1");
-            Assert.That(saved.GetEncounterMonsterIds(), Is.EqualTo(catalog.Monsters.Select(d => d.Id)));
+            Assert.That(saved.Monsters.Select(d => d.Id), Is.EqualTo(catalog.Monsters.Select(d => d.Id)));
             Assert.That(saved.Monsters.Count, Is.EqualTo(9));
             var rows = File.ReadLines("Assets/Data/Pattern_Weight.csv").Skip(3).Select(row => row.Split(',')).ToArray();
             foreach (var expected in catalog.Monsters)
@@ -743,12 +743,12 @@ namespace ThrowingWorld.Tests
         {
             var table = CombatantCsvReader.Parse(MonsterHeader +
                 "goblin,Goblin,pat_gob_a,Goblin_1,,goblin,1,50,50,10\n" +
-                "king,King,pat_kinggob_a,Goblin_1,,king,1,100,70,14\n", true);
+                "king,King,pat_kinggob_a,Goblin_1,,king,2,100,70,14\n", true);
             Assert.That(table.Definitions.Select(d => (d.Id, d.PatternId, d.PrefabId)), Is.EqualTo(new[]
             {
                 ("goblin", "pat_gob_a", "Goblin_1"), ("king", "pat_kinggob_a", "Goblin_1")
             }));
-            Assert.That(table.Levels.Select(row => row.Level), Is.EqualTo(new[] { 1, 1 }));
+            Assert.That(table.Levels.Select(row => row.Level), Is.EqualTo(new[] { 1, 2 }));
         }
 
         private const string MonsterHeader =
@@ -759,7 +759,6 @@ namespace ThrowingWorld.Tests
         [TestCase("goblin,Goblin,pat_gob_a,,,goblin,1,50,50,10", "prefab_id")]
         [TestCase("goblin,Goblin,,Goblin_1,,goblin,1,50,50,10", "pattern_id")]
         [TestCase("goblin,Goblin,pat_gob_a,Goblin_1.prefab,,goblin,1,50,50,10", "prefab_id")]
-        [TestCase("goblin,Goblin,pat_gob_a,Goblin_1,,goblin,2,50,50,10", "missing level 1")]
         [TestCase("goblin,Goblin,pat_gob_a,Goblin_1,,goblin,1,50,50,10\ngoblin,King,pat_gob_a,Goblin_1", "duplicate ID")]
         public void MonsterCsvRejectsInvalidRequiredData(string row, string cause)
         {

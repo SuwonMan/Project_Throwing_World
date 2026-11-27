@@ -8,7 +8,9 @@
 
 상점과 이벤트는 씬이 활성화된 뒤 노드 진입을 저장한다. 이벤트 구독자가 없으면 **다음** 버튼이 노드를 완료한다.
 
-일반 전투와 보스 노드는 카탈로그의 몬스터 ID 전체에서 균등하게 레벨 1 몬스터를 한 번 선택하고 저장한다. 이어하기는 저장된 대상을 사용한다. 현재 카탈로그에 없는 몬스터 ID를 담은 저장은 로비에서 호환 오류를 표시하며 새 런을 시작할 수 있다.
+일반 전투는 현재 지역의 `NORMAL` 풀을, 보스 전투는 `BOSS` 풀을 사용한다. `ELITE` 풀도 계층마다 준비하며 이벤트는 몬스터를 추첨하지 않는다. 전투 노드 입장 확정 시 남은 항목에서 같은 확률로 한 마리를 뽑고 몬스터 ID와 레벨, 차감된 풀을 함께 저장한다. 소진된 풀은 해당 계층 진입 시 저장한 원본 목록으로 다시 채운다. 빈 풀과 누락된 풀은 `mon_gob_default` 레벨 1로 시작한다. 이어하기는 저장된 풀과 몬스터를 사용하며, 현재 카탈로그에서 필요한 몬스터나 레벨을 읽을 수 없으면 로비에서 새 런을 안내한다.
+
+풀 원본은 [MosterPool.csv](../Assets/Data/MosterPool.csv)다. **Tools → Throwing World → Import Monster Pools**에서 `pool_id`로 두 테이블을 연결해 카탈로그를 갱신한다. **RunTestView** 인스펙터에서 **Force Land Theme For Testing**을 끄면 테스트 런도 기존 테마 선택 규칙을 사용한다. 현재 테스트 구성은 이 옵션을 켜며 육지 경로는 `PLANE → VALLEY → VOLCANO`다.
 
 독립 `Battle` 미리보기는 카탈로그의 초기 세 레벨과 최대 HP로 시작한다. `Assets/Scenes/Tests/BattleTest.unity`에서는 **HP level**, **Stamina level**, **Regen level**을 각각 선택할 수 있으며, 카탈로그 검증 오류는 전투 테스트 메뉴에 표시된다.
 
@@ -109,6 +111,14 @@ sequenceDiagram
 
 `Battle` 저장에서 재개하면 같은 티켓·몬스터·입장 HP로 전투를 다시 시작한다. 이전 전투의 투사체, 쿨타임, 소모 스태미나는 이어지지 않는다. `Reward` 저장에서 재개하면 새 전투를 만들지 않고 오버레이를 띄운다. 승리 직후에는 노드가 진행 중이며, 보상 완료를 저장해야 다음 노드를 선택할 수 있다. 패배는 해당 노드를 완료 처리하지 않고 런을 종료한다. 맵 복귀 시에는 입장 직전 스크롤 위치를 복원한다. [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [GameManager](../Assets/Scripts/Unity/GameManager.cs) · [StageStartSelectionView](../Assets/02.Scripts/StageStartSelectionView.cs)
 
+## 전투·상점 임시 배경
+
+프로토타입에서는 현재 런의 계층으로 배경을 선택한다. 1계층은 `PLANE`, 2계층은 `VALLEY`, 3계층은 `VOLCANO`다. CSV의 지역 ID는 `VOLCANO`이며 이미지 ID는 기존 `PANEL_VALCANO`와 `FLOOR_VALCANO`를 사용한다. 런 없이 실행한 전투 씬은 1계층 배경을 표시한다.
+
+전투와 상점은 화면 전체에 패널을 표시하고 그 위에 기존 게임 콘텐츠를 그린다. 바닥을 켜면 패널과 기존 게임 콘텐츠 사이에 표시된다. 원본 매핑은 [Backgrounds.csv](../Assets/Data/Backgrounds.csv)에 있다. 매핑을 변경한 뒤 Unity의 **Tools → Throwing World → Import Prototype Backgrounds**에서 배경 카탈로그를 갱신한다.
+
+[PrototypeBackgroundCatalog](../Assets/Resources/Backgrounds/PrototypeBackgroundCatalog.asset)의 인스펙터에서 **Show Floor**를 켜면 다음 전투·상점 진입부터 바닥이 표시된다. 기본값은 끔이다.
+
 ## 담당자별 연결
 
 | 담당 | 현재 진입점 | 구현할 연결 |
@@ -123,7 +133,7 @@ sequenceDiagram
 2. **씬 안에서 이어지는 조작**은 저장 성공 후 현재 화면을 갱신한다. `GameManager.ChangeStatLevel(ticket, sourceScene, stat, delta)`에는 진입 이벤트의 티켓과 요청을 만든 컨트롤러의 씬을 전달한다. 지연 콜백은 요청을 시작할 때 두 값을 캡처한다. 첫 저장과 재시도 모두 저장 성공 후 `RunStatsChanged`를 발행한다. 가격이 있는 구매에는 골드 차감과 성장 적용을 하나의 저장 후보로 묶는다. 노드 완료는 `RunProgress.Complete`를 재사용하고 저장 성공 후 라우팅한다.
 3. 골드·HP·장비 변경과 해당 조작의 처리 기록을 한 `RunCheckpoint` 후보에 넣는다. 최종 확정에서는 같은 후보에 노드 완료도 함께 넣는다. `CopyForChange()`는 현재 `stages` 목록만 별도로 복사하므로, 새 조작에서 수정할 `RunSavedSlot`, 슬롯 목록, 콘텐츠별 목록·객체는 함께 복사한다. `Saved`, 원본 SO 및 이전 스냅샷에서 읽은 항목은 읽기 전용으로 취급한다.
 4. 단계 변경 후에는 이전 티켓을 거부한다. 같은 단계에서 반복 가능한 구매나 수령은 티켓과 함께 상품 ID 및 거래 ID 또는 저장된 수령 상태를 검사한다. 저장 실패 시 새로 계산하거나 추첨하지 않고 `pendingWrite`의 동일 후보를 재시도한다. 씬을 떠나면 구독을 해제하고, 같은 티켓으로 재개될 때 이전 씬의 비동기 콜백도 취소한다.
-5. 새 저장 필드의 초기값과 복원 규칙을 정의한다. 현재 버전 2는 세 능력치 레벨과 계산된 수치를 보존한다. 버전 1은 파일을 보존한 채 새 런 시작을 안내한다. 골드 보상 필드가 없는 기존 버전 2의 `Reward` 체크포인트는 처음 보상 화면을 열 때 추첨 결과를 저장한다. [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [RunCheckpoint](../Assets/Scripts/Core/RunCheckpoint.cs) · [GameManager](../Assets/Scripts/Unity/GameManager.cs)
+5. 새 저장 필드의 초기값과 복원 규칙을 정의한다. 현재 버전 3은 세 능력치 레벨과 계산된 수치, 현재 계층의 몬스터 풀을 보존한다. 버전 1과 2를 발견하면 새 런 시작을 안내한다. [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [RunCheckpoint](../Assets/Scripts/Core/RunCheckpoint.cs) · [GameManager](../Assets/Scripts/Unity/GameManager.cs)
 
 ### 상점 담당자
 

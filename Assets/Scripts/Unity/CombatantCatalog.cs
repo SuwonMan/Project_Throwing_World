@@ -169,27 +169,15 @@ namespace ThrowingWorld.Unity
             Array.Find(monsters, definition => definition.Id == id) ??
                 throw new KeyNotFoundException($"{Describe(MonstersList, id)}: monster ID not found.");
 
-        public IReadOnlyList<string> GetEncounterMonsterIds()
+        public void ValidateEncounterMonster(string id, int level)
         {
-            if (monsters.Length == 0)
-                throw new InvalidOperationException($"Catalog '{name}': no monsters are available for run encounters.");
-
-            var ids = new string[monsters.Length];
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            for (int i = 0; i < monsters.Length; i++)
-            {
-                var definition = monsters[i];
-                var context = Describe(MonstersList, definition.Id);
-                if (string.IsNullOrWhiteSpace(definition.Id) || !seen.Add(definition.Id))
-                    throw new InvalidOperationException($"{context}: missing or duplicate monster ID.");
-                var data = LoadMonster(definition, RunStageRules.EncounterMonsterLevel);
-                if (string.IsNullOrWhiteSpace(data.PatternId) || MonsterPatterns == null)
-                    throw new InvalidOperationException($"{context}: missing pattern ID or MonsterPatternCatalog.");
-                MonsterPatterns.ResolveSkills(MonsterPatterns.Find(data));
-                BattleSessionInitializer.ValidateView(definition, definition.BattleViewPrefab, context);
-                ids[i] = definition.Id;
-            }
-            return Array.AsReadOnly(ids);
+            var definition = FindMonster(id);
+            var context = Describe(MonstersList, id);
+            var data = LoadMonster(definition, level);
+            if (string.IsNullOrWhiteSpace(data.PatternId) || MonsterPatterns == null)
+                throw new InvalidOperationException($"{context}: missing pattern ID or MonsterPatternCatalog.");
+            MonsterPatterns.ResolveSkills(MonsterPatterns.Find(data));
+            BattleSessionInitializer.ValidateView(definition, definition.BattleViewPrefab, context);
         }
         internal CombatantDefinition FindCharacter(BattleCharacterData data) => FindDefinition(charactors, CharactorsList, data);
         internal CombatantDefinition FindMonster(BattleMonsterData data) => FindDefinition(monsters, MonstersList, data);
