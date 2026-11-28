@@ -27,7 +27,7 @@ MonoBehaviour:
     projectileRotationSpeed: 0
   - id: PR_POTATO
     projectileArrivalTime: 1
-    projectileRotationSpeed: 0
+    projectileRotationSpeed: 1
   - id: PR_FRYINGPAN
     projectileArrivalTime: 1.6
     projectileRotationSpeed: 3
