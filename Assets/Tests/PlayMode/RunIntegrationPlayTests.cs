@@ -1246,8 +1246,13 @@ public sealed class RunIntegrationPlayTests
         yield return WaitForScene(GameManager.Arena);
         var first = Object.FindObjectsByType<BattleSkillButton>(FindObjectsSortMode.None)
             .Single(button => button.transform.Find("SlotNumber").GetComponent<Text>().text == "1");
-        Assert.That(first.transform.Find("SkillIcon").GetComponent<Image>().sprite, Is.Null);
-        Assert.That(first.transform.Find("SkillName").GetComponent<Text>().text, Is.EqualTo(expected.DisplayName));
+        var iconCatalog = AssetDatabase.LoadAssetAtPath<SkillResourceCatalog>(
+            "Assets/Data/Generated/SkillResourceCatalog.asset");
+        Assert.That(iconCatalog.TryGetResource(expected.Id, out var iconResource), Is.True);
+        var firstIcon = first.transform.Find("SkillIcon").GetComponent<Image>();
+        Assert.That(firstIcon.enabled, Is.True);
+        Assert.That(firstIcon.sprite, Is.SameAs(iconResource.ProjectileSprite));
+        Assert.That(first.transform.Find("SkillName").GetComponent<Text>().enabled, Is.False);
         var deadline = Time.realtimeSinceStartup + 8;
         while (Battle.CharacterSkills.GetRemainingCooldown(1) > 0f)
         {
@@ -1390,6 +1395,21 @@ public sealed class RunIntegrationPlayTests
         yield return WaitForScene(build.Battle);
         Assert.That(Battle.Manager, Is.Not.Null);
         Assert.That(GameObject.Find("몬스터 즉시 처치"), Is.Null);
+        var presentation = AssetDatabase.LoadAssetAtPath<BattlePresentation>("Assets/Data/Generated/BattlePresentation.asset");
+        var camera = Camera.main;
+        var groundY = 1f - (float)presentation.GroundY / presentation.ReferenceResolution.y;
+        Physics2D.SyncTransforms();
+        Assert.That(camera.WorldToViewportPoint(Battle.Character.GetComponent<BoxCollider2D>().bounds.min).y,
+            Is.EqualTo(groundY).Within(0.0001f));
+        Assert.That(camera.WorldToViewportPoint(Battle.Monster.GetComponent<BoxCollider2D>().bounds.min).y,
+            Is.EqualTo(groundY).Within(0.0001f));
+        AssertFixedHitboxes(Battle);
+        var firstBattle = Battle;
+        yield return Resume(RunMode.Build);
+        yield return WaitForScene(build.Battle);
+        Assert.That(Battle, Is.Not.SameAs(firstBattle));
+        Assert.That(Battle.Manager, Is.Not.Null);
+        AssertFixedHitboxes(Battle);
         Battle.Character.State.SetCurrentHp(0);
         Battle.Events.PublishDeath(Battle.Character.UnitId);
         yield return WaitForScene(build.Intermission);
@@ -1413,6 +1433,20 @@ public sealed class RunIntegrationPlayTests
         Assert.That(GameObject.Find("Run Stat Test"), Is.Null);
         Click(Next);
         yield return WaitForScene(RunScenes.Build.Map);
+    }
+
+    private static void AssertFixedHitboxes(BattleSessionInitializer session)
+    {
+        Physics2D.SyncTransforms();
+        foreach (var view in new[] { session.Character, session.Monster })
+        {
+            var slot = view.transform.parent.position;
+            var bounds = view.GetComponent<BoxCollider2D>().bounds;
+            Assert.That(bounds.size.x, Is.EqualTo(1f).Within(0.0001f), view.name);
+            Assert.That(bounds.size.y, Is.EqualTo(2f).Within(0.0001f), view.name);
+            Assert.That(bounds.center.x, Is.EqualTo(slot.x).Within(0.0001f), view.name);
+            Assert.That(bounds.min.y, Is.EqualTo(slot.y).Within(0.0001f), view.name);
+        }
     }
 
     private static Button ShopButton(string name) =>

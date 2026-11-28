@@ -49,6 +49,9 @@ namespace ThrowingWorld.Editor
 
         internal static void ConfigureSkillIcons(SkillResourceCatalog catalog, BattlePresentation presentation)
         {
+            // Fitted icons accept any size and leave the weapon imports, shared with projectiles, unchanged.
+            if (presentation.FitSkillIcons) return;
+
             foreach (var group in catalog.Entries.Where(entry => entry?.ProjectileSprite != null)
                          .GroupBy(entry => entry.ProjectileSprite))
             {
@@ -342,7 +345,14 @@ namespace ThrowingWorld.Editor
                 nameProperty.objectReferenceValue = label;
             }
 
-            changed |= PlaceLabel("Lane", -56, 64, 48, 40);
+            changed |= PlaceLabel("Lane", -64, 64, 32, 40);
+            // The arrow glyph can be wider than its rectangle, depending on the font.
+            var arrow = root.transform.Find("Lane").GetComponent<Text>();
+            if (arrow.horizontalOverflow != HorizontalWrapMode.Overflow)
+            {
+                arrow.horizontalOverflow = HorizontalWrapMode.Overflow;
+                changed = true;
+            }
             changed |= PlaceLabel("StaminaCost", 0, -64, 96, 40);
             changed |= PlaceLabel("SlotNumber", 56, -64, 48, 40);
             changed |= PlaceLabel("CooldownSeconds", 0, 0, 176, 56);

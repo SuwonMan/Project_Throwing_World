@@ -40,7 +40,11 @@ namespace ThrowingWorld.Unity
                 var skill = definitions[i];
                 var sprite = skillResourceCatalog != null && skillResourceCatalog.TryGetResource(skill.Id, out var resource)
                     ? resource.ProjectileSprite : null;
-                view.Bind(i + 1, skill, sprite, presentation, HandleClick);
+                // The projectile fallback is a black block, never a button icon.
+                if (sprite != null && sprite == skillResourceCatalog.DefaultProjectileSprite) sprite = null;
+                SkillSpriteSilhouette silhouette = null;
+                if (sprite != null) skillResourceCatalog.TryGetSilhouette(sprite, out silhouette);
+                view.Bind(i + 1, skill, sprite, silhouette, presentation, HandleClick);
             }
         }
 

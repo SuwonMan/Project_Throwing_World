@@ -35,6 +35,14 @@ namespace ThrowingWorld.Unity
 
         private void LateUpdate() => RefreshBattleArea();
 
+        internal void AlignCombatantSlotsToGround(Transform heroSlot, Transform enemySlot)
+        {
+            if (presentation == null || battleCamera == null) return;
+
+            heroSlot.position = presentation.AlignToGround(battleCamera, heroSlot.position);
+            enemySlot.position = presentation.AlignToGround(battleCamera, enemySlot.position);
+        }
+
         internal void Bind(Combatant character, Combatant monster, SkillManager manager,
             SkillDefinition[] definitions, BattleSessionInitializer battleSession)
         {

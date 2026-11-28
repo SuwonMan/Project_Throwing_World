@@ -24,11 +24,11 @@ namespace ThrowingWorld.Editor
         private static readonly EditorCurveBinding BodySpriteBinding =
             EditorCurveBinding.PPtrCurve("Model/Body", typeof(SpriteRenderer), "m_Sprite");
 
+        // 플레이어와 BattleTest 레거시 미리보기에 쓰는 기존 시트 방식만 설정합니다.
+        // 몬스터의 SPUM 외형은 SpumMonsterSetup이 담당합니다.
         [MenuItem("Tools/Throwing World/Configure Battle Views")]
         public static void Configure()
         {
-            var monsters = CombatantCsvReader.ReadFile(CombatantDataImporter.MonsterCsvPath, true);
-            ConfigureMonsterPrefabs(monsters.Definitions);
             var catalog = AssetDatabase.LoadAssetAtPath<CombatantCatalog>(CombatantDataImporter.AssetPath);
             var hero = catalog?.Characters.SingleOrDefault(definition => definition.Id == "pc_hero");
             if (hero != null && string.IsNullOrEmpty(hero.BattleKey) && hero.BattleViewPrefab == null && hero.AppearanceData == null)
@@ -46,34 +46,15 @@ namespace ThrowingWorld.Editor
                 ConfigurePrefabView(hero.BattleKey, RequireSpriteMaterial(), ConfigureController());
             }
 
-            var configuredPaths = monsters.Definitions.Select(definition => CombatantDataImporter.MonsterPrefabPath(definition.PrefabId))
-                .ToHashSet();
-            configuredPaths.Add(CombatantDataImporter.MonsterPrefabPath("Hero_1"));
-            var additionalBattleViews = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" })
-                .Select(AssetDatabase.GUIDToAssetPath).Where(path => !configuredPaths.Contains(path))
+            var heroPath = SpumMonsterSetup.LegacyPrefabPath("Hero_1");
+            var legacyBattleViews = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" })
+                .Select(AssetDatabase.GUIDToAssetPath).Where(path => path != heroPath)
                 .Select(AssetDatabase.LoadAssetAtPath<CombatantView>).Where(view => view != null);
-            foreach (var view in additionalBattleViews)
+            foreach (var view in legacyBattleViews)
                 ConfigurePrefabView(view.name, RequireSpriteMaterial(), ConfigureController());
 
             ConfigureMonsterPreviews();
             AssetDatabase.SaveAssets();
-        }
-
-        internal static void ConfigureMonsterPrefabs(IReadOnlyList<CombatantDefinition> definitions)
-        {
-            var material = RequireSpriteMaterial();
-            var controller = ConfigureController();
-            foreach (var group in definitions.GroupBy(definition => definition.PrefabId))
-            {
-                try { ConfigurePrefabView(group.Key, material, controller); }
-                catch (InvalidOperationException error)
-                {
-                    var ids = string.Join(", ", group.Select(definition => definition.Id));
-                    throw new InvalidOperationException($"{CombatantDataImporter.MonsterCsvPath} [{ids}]: {error.Message}", error);
-                }
-            }
-            AssetDatabase.SaveAssets();
-            Debug.Log($"Configured {definitions.Select(definition => definition.PrefabId).Distinct().Count()} monster battle prefabs.");
         }
 
         private static Material RequireSpriteMaterial() =>
@@ -94,7 +75,7 @@ namespace ThrowingWorld.Editor
 
         private static void ConfigurePrefabView(string key, Material material, AnimatorController controller)
         {
-            var path = CombatantDataImporter.MonsterPrefabPath(key);
+            var path = SpumMonsterSetup.LegacyPrefabPath(key);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             var pixem = prefab != null ? prefab.GetComponent<PixemSaveCharacter>() : null;
             if (pixem == null || pixem.CharacterData == null || pixem.CharacterAnimator == null || pixem.Body == null)
