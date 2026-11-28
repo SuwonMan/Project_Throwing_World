@@ -13,8 +13,15 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Vector2Int skillButtonSize = new(192, 192);
         [SerializeField] private int skillButtonGap = 32;
         [SerializeField] private int skillButtonBottomMargin = 32;
+        // Prototype rule: contain each weapon silhouette in the icon area. Turn off for the 4× pixel-art rule.
+        [SerializeField] private bool fitSkillIcons = true;
+        [SerializeField] private Vector2Int skillIconAreaSize = new(112, 104);
+        [SerializeField] private Vector2Int skillIconAreaCenter = new(0, 8);
 
         public const float OrthographicSize = 5f;
+        public bool FitSkillIcons => fitSkillIcons;
+        public Vector2 SkillIconAreaSize => skillIconAreaSize;
+        public Vector2 SkillIconAreaCenter => skillIconAreaCenter;
         public Vector2Int ReferenceResolution => referenceResolution;
         public int SourcePixelScale => sourcePixelScale;
         public float Aspect => (float)referenceResolution.x / referenceResolution.y;
@@ -58,6 +65,16 @@ namespace ThrowingWorld.Unity
         public float SnapToGrid(float value) => Mathf.Round(value / uiGridSize) * uiGridSize;
 
         public Vector2 IconSize(Vector2 sourceSize) => sourceSize * sourcePixelScale;
+
+        // silhouette is a bottom-left based 0..1 area of the sprite frame and must not be empty.
+        // size and position describe the whole frame, relative to the button center.
+        public void FitSkillIcon(Vector2 frameSize, Rect silhouette, out Vector2 size, out Vector2 position)
+        {
+            var visible = Vector2.Scale(frameSize, silhouette.size);
+            var scale = Mathf.Min(skillIconAreaSize.x / visible.x, skillIconAreaSize.y / visible.y);
+            size = frameSize * scale;
+            position = SkillIconAreaCenter - Vector2.Scale(silhouette.center - Vector2.one * 0.5f, size);
+        }
 
         public bool FitsSkillButton(Vector2 iconSize) =>
             iconSize.x <= skillButtonSize.x && iconSize.y <= skillButtonSize.y;

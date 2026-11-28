@@ -31,11 +31,12 @@ namespace ThrowingWorld.Unity
         private Color normalCostColor;
         private float costHighlightUntil;
 
-        internal void Bind(int id, SkillDefinition skill, Sprite sprite, BattlePresentation presentation, Action<int> onClick)
+        internal void Bind(int id, SkillDefinition skill, Sprite sprite, SkillSpriteSilhouette silhouette,
+            BattlePresentation presentation, Action<int> onClick)
         {
             slotId = id;
             maxCooldown = skill.MaxCooldownSec;
-            BindIcon(skill, sprite, presentation);
+            BindIcon(skill, sprite, silhouette, presentation);
             if (cooldownMask == null)
                 cooldownMask = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 1f, 1f), Vector2.zero);
             cooldownCover.sprite = cooldownMask;
@@ -47,18 +48,37 @@ namespace ThrowingWorld.Unity
             button.onClick.AddListener(OnClick);
         }
 
-        private void BindIcon(SkillDefinition skill, Sprite sprite, BattlePresentation presentation)
+        private void BindIcon(SkillDefinition skill, Sprite sprite, SkillSpriteSilhouette silhouette,
+            BattlePresentation presentation)
         {
-            var size = sprite != null ? presentation.IconSize(sprite.rect.size) : Vector2.zero;
-            var showIcon = sprite != null && presentation.FitsSkillButton(size);
-            if (sprite != null && !showIcon && ReportedOversizedIcons.Add(sprite))
-                Debug.LogWarning($"Battle skill '{skill.Id}' icon '{sprite.name}' would measure {size.x}×{size.y} at " +
-                    $"{presentation.SourcePixelScale}× and exceeds the {presentation.SkillButtonSize.x}×{presentation.SkillButtonSize.y} button.",
-                    sprite);
+            var size = Vector2.zero;
+            var position = Vector2.zero;
+            var showIcon = false;
+            if (sprite != null && presentation.FitSkillIcons)
+            {
+                showIcon = silhouette == null || !silhouette.IsTransparent;
+                // An unmeasured Sprite is fitted by its whole frame.
+                if (showIcon)
+                    presentation.FitSkillIcon(sprite.rect.size, silhouette?.Area ?? new Rect(0f, 0f, 1f, 1f),
+                        out size, out position);
+            }
+            else if (sprite != null)
+            {
+                size = presentation.IconSize(sprite.rect.size);
+                showIcon = presentation.FitsSkillButton(size);
+                if (!showIcon && ReportedOversizedIcons.Add(sprite))
+                    Debug.LogWarning($"Battle skill '{skill.Id}' icon '{sprite.name}' would measure {size.x}×{size.y} at " +
+                        $"{presentation.SourcePixelScale}× and exceeds the {presentation.SkillButtonSize.x}×{presentation.SkillButtonSize.y} button.",
+                        sprite);
+            }
 
             skillIcon.sprite = showIcon ? sprite : null;
             skillIcon.enabled = showIcon;
-            if (showIcon) skillIcon.rectTransform.sizeDelta = size;
+            if (showIcon)
+            {
+                skillIcon.rectTransform.sizeDelta = size;
+                skillIcon.rectTransform.anchoredPosition = position;
+            }
             skillNameFallback.enabled = !showIcon;
             skillNameFallback.text = string.IsNullOrWhiteSpace(skill.DisplayName) ? skill.Id : skill.DisplayName;
         }

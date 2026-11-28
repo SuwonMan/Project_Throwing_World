@@ -83,14 +83,11 @@ namespace ThrowingWorld.Tests
             var session = Object.FindFirstObjectByType<BattleSessionInitializer>();
             var ui = Object.FindFirstObjectByType<UIManager>();
             var loadout = CreateLoadout(3f, out var catalog);
-            var skills = ui.GetComponentInChildren<CharacterSkillUI>();
             var resources = ScriptableObject.CreateInstance<SkillResourceCatalog>();
             var texture = new Texture2D(15, 12) { filterMode = FilterMode.Point };
             var sprite = Sprite.Create(texture, new Rect(0f, 0f, 15f, 12f), new Vector2(0.5f, 0.5f));
             resources.SetImportedData(new[] { new SkillResourceEntry("A", "TEST", "", "", "", "", sprite) }, null);
-            var skillData = new SerializedObject(skills);
-            skillData.FindProperty("skillResourceCatalog").objectReferenceValue = resources;
-            skillData.ApplyModifiedPropertiesWithoutUndo();
+            UseResources(ui, resources);
             try
             {
                 Restart(session, loadout);
@@ -102,7 +99,10 @@ namespace ThrowingWorld.Tests
                 var iconPosition = icon.rectTransform.anchoredPosition;
                 var iconSize = icon.rectTransform.rect.size;
                 Assert.That(icon.sprite, Is.SameAs(sprite));
-                Assert.That(iconSize, Is.EqualTo(new Vector2(60f, 48f)));
+                // No silhouette record: the whole 15×12 frame is contained in the 112×104 area.
+                Assert.That(iconSize.x, Is.EqualTo(112f).Within(0.001f));
+                Assert.That(iconSize.y, Is.EqualTo(89.6f).Within(0.001f));
+                Assert.That(iconPosition, Is.EqualTo(new Vector2(0f, 8f)));
                 Assert.That(SkillIcon(buttons[1]).enabled, Is.False);
                 Assert.That(Label(buttons[1], "SkillName").text, Is.EqualTo("냄비"));
                 Assert.That(cover.type, Is.EqualTo(Image.Type.Filled));
@@ -155,6 +155,129 @@ namespace ThrowingWorld.Tests
                 Object.Destroy(loadout);
                 Object.Destroy(catalog);
                 Object.Destroy(resources);
+                Object.Destroy(sprite);
+                Object.Destroy(texture);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator UnusableIconsShowTheNameOrId()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+
+            var session = Object.FindFirstObjectByType<BattleSessionInitializer>();
+            var ui = Object.FindFirstObjectByType<UIManager>();
+            var loadout = CreateLoadout(0f, out var catalog);
+            catalog.SetImportedData(new[]
+            {
+                new SkillDefinition("A", "당근", 1, 1, 1, 0f, 0f, "PR_CARROT"),
+                new SkillDefinition("B", "냄비", 1, 1, 2, 0f, 0f, "PR_COOKINGPOT"),
+                new SkillDefinition("C", "나무", 1, 1, 3, 0f, 0f, "PR_WOODLOG")
+            });
+            var texture = new Texture2D(15, 12);
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, 15f, 12f), new Vector2(0.5f, 0.5f));
+            var fallback = Sprite.Create(texture, new Rect(0f, 0f, 15f, 12f), new Vector2(0.5f, 0.5f));
+            var resources = ScriptableObject.CreateInstance<SkillResourceCatalog>();
+            // A is fully transparent, B has no resource and C points at the projectile fallback.
+            resources.SetImportedData(new[] { Entry("A", sprite), Entry("C", fallback) }, fallback,
+                new[] { new SkillSpriteSilhouette(sprite, Rect.zero) });
+            UseResources(ui, resources);
+            try
+            {
+                Restart(session, loadout);
+                var buttons = GetButtons(ui);
+                var names = new[] { "당근", "냄비", "나무" };
+                for (var i = 0; i < names.Length; i++)
+                {
+                    Assert.That(SkillIcon(buttons[i]).enabled, Is.False, names[i]);
+                    Assert.That(SkillIcon(buttons[i]).sprite, Is.Null, names[i]);
+                    var label = Label(buttons[i], "SkillName");
+                    Assert.That(label.enabled, Is.True, names[i]);
+                    Assert.That(label.text, Is.EqualTo(names[i]));
+                }
+
+                // Loadout validation rejects an empty name, so bind that definition to a button directly.
+                var view = buttons[2].GetComponent<BattleSkillButton>();
+                var bindIcon = typeof(BattleSkillButton).GetMethod("BindIcon",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var presentation = new SerializedObject(ui).FindProperty("presentation").objectReferenceValue;
+                bindIcon.Invoke(view, new object[]
+                    { new SkillDefinition("C", "", 1, 1, 3, 0f, 0f), null, null, presentation });
+                Assert.That(Label(buttons[2], "SkillName").text, Is.EqualTo("C"));
+            }
+            finally
+            {
+                session.Events.EndBattle();
+                Object.Destroy(loadout);
+                Object.Destroy(catalog);
+                Object.Destroy(resources);
+                Object.Destroy(sprite);
+                Object.Destroy(fallback);
+                Object.Destroy(texture);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DuplicateSlotsShareTheIconAndModesDoNotKeepEachOthersLayout()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+
+            var session = Object.FindFirstObjectByType<BattleSessionInitializer>();
+            var ui = Object.FindFirstObjectByType<UIManager>();
+            var loadout = CreateLoadout(3f, out var catalog);
+            var loadoutData = new SerializedObject(loadout);
+            loadoutData.FindProperty("skillIds").GetArrayElementAtIndex(1).stringValue = "A";
+            loadoutData.ApplyModifiedPropertiesWithoutUndo();
+            var texture = new Texture2D(15, 12);
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, 15f, 12f), new Vector2(0.5f, 0.5f));
+            var resources = ScriptableObject.CreateInstance<SkillResourceCatalog>();
+            // A 6×3 silhouette in the lower left of the 15×12 frame.
+            resources.SetImportedData(new[] { Entry("A", sprite) }, null,
+                new[] { new SkillSpriteSilhouette(sprite, new Rect(0f, 0f, 0.4f, 0.25f)) });
+            UseResources(ui, resources);
+            var fitted = new SerializedObject(ui).FindProperty("presentation").objectReferenceValue;
+            var pixelArt = Object.Instantiate((BattlePresentation)fitted);
+            var pixelData = new SerializedObject(pixelArt);
+            pixelData.FindProperty("fitSkillIcons").boolValue = false;
+            pixelData.ApplyModifiedPropertiesWithoutUndo();
+            try
+            {
+                Restart(session, loadout);
+                var buttons = GetButtons(ui);
+                foreach (var button in new[] { buttons[0], buttons[1] })
+                {
+                    var icon = SkillIcon(button);
+                    Assert.That(icon.sprite, Is.SameAs(sprite));
+                    // Scale 112/6 applies to the whole frame, which is larger than the button.
+                    Assert.That(icon.rectTransform.rect.size.x, Is.EqualTo(280f).Within(0.001f));
+                    Assert.That(icon.rectTransform.rect.size.y, Is.EqualTo(224f).Within(0.001f));
+                    Assert.That(icon.rectTransform.anchoredPosition.x, Is.EqualTo(84f).Within(0.001f));
+                    Assert.That(icon.rectTransform.anchoredPosition.y, Is.EqualTo(92f).Within(0.001f));
+                }
+
+                session.CharacterSkills.TickCooldowns(3f, Time.frameCount + 1);
+                Assert.That(ui.RequestSkillUse(1), Is.EqualTo(SkillUseResult.Success));
+                Assert.That(session.CharacterSkills.GetRemainingCooldown(1), Is.GreaterThan(0f));
+                Assert.That(session.CharacterSkills.GetRemainingCooldown(2), Is.Zero);
+                Assert.That(Label(buttons[0], "CooldownSeconds").enabled, Is.True);
+                Assert.That(Label(buttons[1], "CooldownSeconds").enabled, Is.False);
+
+                SetPresentation(ui, pixelArt);
+                Restart(session, loadout);
+                var pixelIcon = SkillIcon(GetButtons(ui)[0]);
+                Assert.That(pixelIcon.rectTransform.rect.size, Is.EqualTo(new Vector2(60f, 48f)));
+                Assert.That(pixelIcon.rectTransform.anchoredPosition, Is.EqualTo(Vector2.zero));
+            }
+            finally
+            {
+                session.Events.EndBattle();
+                SetPresentation(ui, fitted);
+                Object.Destroy(loadout);
+                Object.Destroy(catalog);
+                Object.Destroy(resources);
+                Object.Destroy(pixelArt);
                 Object.Destroy(sprite);
                 Object.Destroy(texture);
             }
@@ -510,17 +633,79 @@ namespace ThrowingWorld.Tests
                 Assert.That(loadout.Catalog.TryGetSkill(skillId, out var skill), Is.True);
                 Assert.That(resources.TryGetResource(skillId, out var resource), Is.True, skillId);
                 Assert.That(resource.ProjectileSprite, Is.Not.Null, skillId);
-                var icon = SkillIcon(buttons[i]);
-                Assert.That(icon.sprite, Is.Null, skillId);
-                Assert.That(icon.enabled, Is.False);
-                Assert.That(Label(buttons[i], "SkillName").text, Is.EqualTo(skill.DisplayName));
+                AssertFittedIcon(buttons[i], resources, resource.ProjectileSprite);
+                Assert.That(Label(buttons[i], "SkillName").enabled, Is.False, skillId);
                 var lane = Label(buttons[i], "Lane");
                 Assert.That(lane.text, Is.EqualTo(new[] { "↑", "↗", "→" }[skill.LaneId - 1]));
                 Assert.That(lane.font.HasCharacter(lane.text[0]), Is.True);
                 Assert.That(lane.canvasRenderer.GetMesh().vertexCount, Is.GreaterThan(0));
+                Assert.That(lane.font, Is.SameAs(GameFont.Current));
+                Assert.That(lane.rectTransform.anchoredPosition, Is.EqualTo(new Vector2(-64f, 64f)));
+                Assert.That(lane.rectTransform.rect.size, Is.EqualTo(new Vector2(32f, 40f)));
+                Assert.That(lane.horizontalOverflow, Is.EqualTo(HorizontalWrapMode.Overflow));
+                Assert.That(lane.preferredWidth, Is.LessThanOrEqualTo(32f), lane.text);
                 Assert.That(Label(buttons[i], "StaminaCost").canvasRenderer.GetMesh().vertexCount, Is.GreaterThan(0));
                 Assert.That(Label(buttons[i], "SlotNumber").text, Is.EqualTo((i + 1).ToString()));
             }
+        }
+
+        private static void AssertFittedIcon(Button button, SkillResourceCatalog resources, Sprite sprite)
+        {
+            var icon = SkillIcon(button);
+            Assert.That(icon.enabled, Is.True, sprite.name);
+            Assert.That(icon.sprite, Is.SameAs(sprite));
+            Assert.That(icon.type, Is.EqualTo(Image.Type.Simple));
+            Assert.That(icon.preserveAspect, Is.True);
+            Assert.That(icon.raycastTarget, Is.False);
+            Assert.That(resources.TryGetSilhouette(sprite, out var silhouette), Is.True, sprite.name);
+            Assert.That(silhouette.IsTransparent, Is.False, sprite.name);
+
+            var size = icon.rectTransform.rect.size;
+            Assert.That(size.x / size.y, Is.EqualTo(sprite.rect.width / sprite.rect.height).Within(0.001f));
+            var shownSize = Vector2.Scale(size, silhouette.Area.size);
+            var center = icon.rectTransform.anchoredPosition +
+                Vector2.Scale(silhouette.Area.center - Vector2.one * 0.5f, size);
+            Assert.That(center.x, Is.EqualTo(0f).Within(0.01f), sprite.name);
+            Assert.That(center.y, Is.EqualTo(8f).Within(0.01f), sprite.name);
+            Assert.That(shownSize.x, Is.LessThanOrEqualTo(112.01f), sprite.name);
+            Assert.That(shownSize.y, Is.LessThanOrEqualTo(104.01f), sprite.name);
+            Assert.That(Mathf.Max(shownSize.x / 112f, shownSize.y / 104f), Is.EqualTo(1f).Within(0.001f));
+
+            var shown = new Rect(center - shownSize / 2f, shownSize);
+            foreach (var name in new[] { "Lane", "StaminaCost", "SlotNumber" })
+            {
+                var label = Label(button, name).rectTransform;
+                var bounds = new Rect(label.anchoredPosition - label.rect.size / 2f, label.rect.size);
+                if (name == "Lane")
+                {
+                    // The centered icon area reaches into the arrow's rectangle, so compare the drawn glyph.
+                    var glyph = Label(button, name).canvasRenderer.GetMesh().bounds;
+                    bounds = new Rect(label.anchoredPosition + (Vector2)glyph.min, glyph.size);
+                }
+                // Touching edges are allowed, including float error at a shared edge.
+                bounds.xMin += 0.01f;
+                bounds.xMax -= 0.01f;
+                bounds.yMin += 0.01f;
+                bounds.yMax -= 0.01f;
+                Assert.That(shown.Overlaps(bounds), Is.False, $"{sprite.name} overlaps {name}");
+            }
+        }
+
+        private static SkillResourceEntry Entry(string skillId, Sprite sprite) =>
+            new(skillId, "TEST", "", "", "", "", sprite);
+
+        private static void UseResources(UIManager ui, SkillResourceCatalog resources)
+        {
+            var data = new SerializedObject(ui.GetComponentInChildren<CharacterSkillUI>(true));
+            data.FindProperty("skillResourceCatalog").objectReferenceValue = resources;
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetPresentation(UIManager ui, Object presentation)
+        {
+            var data = new SerializedObject(ui);
+            data.FindProperty("presentation").objectReferenceValue = presentation;
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static CharacterSkillLoadout CreateLoadout(float cooldown, out SkillCatalog catalog)

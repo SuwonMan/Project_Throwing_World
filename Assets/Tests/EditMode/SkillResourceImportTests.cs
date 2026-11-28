@@ -287,6 +287,138 @@ namespace ThrowingWorld.Tests
             }
         }
 
+        [Test]
+        public void SilhouetteIgnoresFaintPixelsAndUsesBottomLeftOrigin()
+        {
+            // 10×8 image, rows listed from the bottom. Alpha 8 is noise and alpha 9 is visible.
+            var pixels = new Color32[80];
+            pixels[0] = pixels[79] = new Color32(255, 255, 255, SkillResourceImporter.SilhouetteAlphaThreshold);
+            pixels[5 * 10 + 2] = new Color32(0, 0, 0, 9);
+            pixels[6 * 10 + 4] = new Color32(0, 0, 0, 255);
+
+            var area = SkillResourceImporter.MeasureSilhouette(pixels, 10, 8);
+
+            AssertArea(area, new Rect(0.2f, 0.625f, 0.3f, 0.25f));
+        }
+
+        [Test]
+        public void ImportStoresSilhouettesWithoutChangingTheImportAndRefreshesThemOnReimport()
+        {
+            // Visible pixels sit near the top left of the PNG, which is a high Y in Unity.
+            WriteSpritePng(spritePath, 64, 16, new RectInt(8, 10, 24, 4));
+            var importer = (TextureImporter)AssetImporter.GetAtPath(spritePath);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.maxTextureSize = 32;
+            importer.SaveAndReimport();
+            var meta = File.ReadAllText(spritePath + ".meta");
+            var png = File.ReadAllBytes(spritePath);
+
+            var catalog = Import(Header + ValidRow);
+
+            var sprite = FindEntry(catalog, "SK_A").ProjectileSprite;
+            Assert.That(sprite.rect.size, Is.EqualTo(new Vector2(32f, 8f)), "The imported Sprite should be downscaled.");
+            Assert.That(catalog.TryGetSilhouette(sprite, out var silhouette), Is.True);
+            Assert.That(silhouette.IsTransparent, Is.False);
+            AssertArea(silhouette.Area, new Rect(0.125f, 0.625f, 0.375f, 0.25f));
+            Assert.That(((TextureImporter)AssetImporter.GetAtPath(spritePath)).isReadable, Is.False);
+            Assert.That(File.ReadAllText(spritePath + ".meta"), Is.EqualTo(meta));
+            Assert.That(File.ReadAllBytes(spritePath), Is.EqualTo(png));
+
+            var guid = AssetDatabase.AssetPathToGUID(catalogPath);
+            WriteSpritePng(spritePath, 64, 16, new RectInt(32, 0, 32, 8));
+            catalog = Import(Header + ValidRow);
+            Assert.That(catalog.TryGetSilhouette(FindEntry(catalog, "SK_A").ProjectileSprite, out silhouette), Is.True);
+            AssertArea(silhouette.Area, new Rect(0.5f, 0f, 0.5f, 0.5f));
+            Assert.That(AssetDatabase.AssetPathToGUID(catalogPath), Is.EqualTo(guid));
+        }
+
+        [Test]
+        public void FullyTransparentRecordDiffersFromAMissingRecord()
+        {
+            WriteSpritePng(spritePath, 4, 4, new RectInt(0, 0, 4, 4), SkillResourceImporter.SilhouetteAlphaThreshold);
+
+            var catalog = Import(Header + ValidRow);
+
+            var sprite = FindEntry(catalog, "SK_A").ProjectileSprite;
+            Assert.That(catalog.TryGetSilhouette(sprite, out var silhouette), Is.True);
+            Assert.That(silhouette.IsTransparent, Is.True);
+            Assert.That(catalog.TryGetSilhouette(catalog.DefaultProjectileSprite, out silhouette), Is.False);
+            Assert.That(silhouette, Is.Null);
+            catalog.SetImportedData(new[] { FindEntry(catalog, "SK_A") }, catalog.DefaultProjectileSprite);
+            Assert.That(catalog.TryGetSilhouette(sprite, out _), Is.False);
+        }
+
+        [Test]
+        public void ProjectCatalogSilhouettesMatchTheCurrentWeaponPngs()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<SkillResourceCatalog>(SkillResourceImporter.AssetPath);
+            foreach (var entry in catalog.Entries)
+            {
+                // Missing links are covered by the reference test above and use the skill name.
+                if (entry.ProjectileSprite == null) continue;
+                Assert.That(catalog.TryGetSilhouette(entry.ProjectileSprite, out var silhouette), Is.True, entry.SkillId);
+                var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                try
+                {
+                    var path = AssetDatabase.GetAssetPath(entry.ProjectileSprite);
+                    Assert.That(texture.LoadImage(File.ReadAllBytes(path)), Is.True, path);
+                    AssertArea(silhouette.Area,
+                        SkillResourceImporter.MeasureSilhouette(texture.GetPixels32(), texture.width, texture.height));
+                }
+                finally
+                {
+                    Object.DestroyImmediate(texture);
+                }
+            }
+
+            var aliases = ShopCatalog.Load();
+            Assert.That(aliases, Is.Not.Null);
+            var checkedAliases = 0;
+            foreach (var entry in catalog.Entries)
+            {
+                foreach (var candidate in aliases.Aliases)
+                {
+                    if (candidate.sourceSkillId != entry.SkillId) continue;
+                    var resource = FindEntry(catalog, candidate.skillId);
+                    if (resource.ProjectileSprite == null) continue;
+                    Assert.That(catalog.TryGetSilhouette(resource.ProjectileSprite, out var aliasArea), Is.True);
+                    Assert.That(catalog.TryGetSilhouette(entry.ProjectileSprite, out var sourceArea), Is.True);
+                    Assert.That(aliasArea, Is.SameAs(sourceArea), candidate.skillId);
+                    checkedAliases++;
+                }
+            }
+            Assert.That(checkedAliases, Is.GreaterThan(0));
+        }
+
+        private static void AssertArea(Rect actual, Rect expected)
+        {
+            Assert.That(actual.x, Is.EqualTo(expected.x).Within(0.00001f));
+            Assert.That(actual.y, Is.EqualTo(expected.y).Within(0.00001f));
+            Assert.That(actual.width, Is.EqualTo(expected.width).Within(0.00001f));
+            Assert.That(actual.height, Is.EqualTo(expected.height).Within(0.00001f));
+        }
+
+        private static void WriteSpritePng(string path, int width, int height, RectInt visible, byte alpha = 255)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            try
+            {
+                var pixels = new Color32[width * height];
+                for (var y = visible.yMin; y < visible.yMax; y++)
+                    Array.Fill(pixels, new Color32(255, 255, 255, alpha), y * width + visible.xMin, visible.width);
+                texture.SetPixels32(pixels);
+                texture.Apply();
+                File.WriteAllBytes(path, texture.EncodeToPNG());
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
+            }
+
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+        }
+
         private SkillResourceCatalog ImportWithSprite()
         {
             WriteSpritePng(spritePath);
