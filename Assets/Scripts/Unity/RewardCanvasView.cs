@@ -37,7 +37,9 @@ namespace ThrowingWorld.Unity
             var text = go.GetComponent<Text>();
             if (!font)
             {
-                font = labelFont;
+                // 게임 공통 글꼴(GameFont)이 우선이고, 없을 때만 인스펙터 글꼴과 OS 글꼴을 씁니다.
+                font = GameFont.Current;
+                if (!font) font = labelFont;
                 if (!font) font = Font.CreateDynamicFontFromOSFont(new[] {"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans CJK KR Regular","Droid Sans Fallback"}, 16);
                 if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }

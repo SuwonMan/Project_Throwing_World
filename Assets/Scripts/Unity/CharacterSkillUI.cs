@@ -9,6 +9,8 @@ namespace ThrowingWorld.Unity
         [SerializeField] private BattleSkillButton buttonPrefab;
         [SerializeField] private SkillResourceCatalog skillResourceCatalog;
 
+        internal SkillResourceCatalog SkillResources => skillResourceCatalog;
+
         private RectTransform group;
         private SkillManager skills;
         private BattleSkillButton[] buttons;
@@ -29,6 +31,7 @@ namespace ThrowingWorld.Unity
             for (var i = 0; i < buttons.Length; i++)
             {
                 var view = Instantiate(buttonPrefab, group);
+                GameFont.Apply(view.gameObject);
                 buttons[i] = view;
                 var rect = (RectTransform)view.transform;
                 rect.sizeDelta = buttonSize;

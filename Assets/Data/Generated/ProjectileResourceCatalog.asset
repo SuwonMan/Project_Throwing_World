@@ -15,133 +15,133 @@ MonoBehaviour:
   entries:
   - projectileId: PR_CARROT
     projectileSpriteId: SPR_CARROT
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_WOOD
     flightSoundId: SFX_FLY_S
     collisionSoundId: SFX_CLASH_WOOD
     projectileSprite: {fileID: 21300000, guid: 66ef447fe2985f74a9f8b5e61e7e0669, type: 3}
   - projectileId: PR_RADISH
     projectileSpriteId: SPR_RADISH
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_WOOD
     flightSoundId: SFX_FLY_S
     collisionSoundId: SFX_CLASH_WOOD
     projectileSprite: {fileID: 21300000, guid: 3608180598dd4a04bab2eade2ae424ce, type: 3}
   - projectileId: PR_DAGGER
     projectileSpriteId: SPR_DAGGER
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_METAL
     flightSoundId: SFX_FLY_S
     collisionSoundId: SFX_CLASH_METAL
     projectileSprite: {fileID: 21300000, guid: 68ccfb9af9dc9514c953164f983f366e, type: 3}
   - projectileId: PR_SHORTSWORD
     projectileSpriteId: SPR_SHORTSWORD
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_METAL
     flightSoundId: SFX_FLY_S
     collisionSoundId: SFX_CLASH_METAL
     projectileSprite: {fileID: 21300000, guid: 7b62de34ea6de3d47b3fff4f93e355b2, type: 3}
   - projectileId: PR_POTATO
     projectileSpriteId: SPR_POTATO
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_WOOD
     flightSoundId: SFX_FLY_S
     collisionSoundId: SFX_CLASH_WOOD
     projectileSprite: {fileID: 21300000, guid: da7448e95281ff5429e36ebbbb34312b, type: 3}
   - projectileId: PR_FRYINGPAN
     projectileSpriteId: SPR_FRYINGPAN
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_METAL
     flightSoundId: SFX_FLY_M
     collisionSoundId: SFX_CLASH_METAL
     projectileSprite: {fileID: 21300000, guid: 7fa5e594510376c48b08d02855ed111b, type: 3}
   - projectileId: PR_COOKINGPOT
     projectileSpriteId: SPR_COOKINGPOT
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_METAL
     flightSoundId: SFX_FLY_M
     collisionSoundId: SFX_CLASH_METAL
     projectileSprite: {fileID: 21300000, guid: 7a67a234698297a4f88ac4e0e8944927, type: 3}
   - projectileId: PR_SWORD
     projectileSpriteId: SPR_SWORD
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_METAL
     flightSoundId: SFX_FLY_M
     collisionSoundId: SFX_CLASH_METAL
     projectileSprite: {fileID: 21300000, guid: a8becf9811cd5524584602ce4592e9be, type: 3}
   - projectileId: PR_AXE
     projectileSpriteId: SPR_AXE
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_METAL
     flightSoundId: SFX_FLY_M
     collisionSoundId: SFX_CLASH_METAL
     projectileSprite: {fileID: 21300000, guid: 8f2a89b21d86ef942a26efc84ea51fff, type: 3}
   - projectileId: PR_POTLID
     projectileSpriteId: SPR_POTLID
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_METAL
     flightSoundId: SFX_FLY_M
     collisionSoundId: SFX_CLASH_METAL
     projectileSprite: {fileID: 21300000, guid: 4dd38af92f2aaed4b893e3addcfcf061, type: 3}
   - projectileId: PR_WOODLOG
     projectileSpriteId: SPR_WOODLOG
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_WOOD
     flightSoundId: SFX_FLY_L
     collisionSoundId: SFX_CLASH_WOOD
     projectileSprite: {fileID: 21300000, guid: 55ff0e418c2288f4dba712c846330dfe, type: 3}
   - projectileId: PR_SHRUB
     projectileSpriteId: SPR_SHRUB
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_WOOD
     flightSoundId: SFX_FLY_L
     collisionSoundId: SFX_CLASH_WOOD
     projectileSprite: {fileID: 21300000, guid: daf5f9a24cf5c4a47ad2d05bf64d92d8, type: 3}
   - projectileId: PR_CLUB
     projectileSpriteId: SPR_CLUB
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_WOOD
     flightSoundId: SFX_FLY_L
     collisionSoundId: SFX_CLASH_WOOD
     projectileSprite: {fileID: 21300000, guid: 58056605ed5de36478ccc015d6121c85, type: 3}
   - projectileId: PR_SPIKEDCLUB
     projectileSpriteId: SPR_SPIKEDCLUB
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_WOOD
     flightSoundId: SFX_FLY_L
     collisionSoundId: SFX_CLASH_WOOD
     projectileSprite: {fileID: 21300000, guid: 279face2034167c41ac553548a5661d5, type: 3}
   - projectileId: PR_BRANCH
     projectileSpriteId: SPR_BRANCH
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_WOOD
     flightSoundId: SFX_FLY_L
     collisionSoundId: SFX_CLASH_WOOD
     projectileSprite: {fileID: 21300000, guid: 6ce5c341febbaf54ca1727acb0ed4b46, type: 3}
   - projectileId: PR_RUSTYDAGGER
     projectileSpriteId: SPR_RUSTYDAGGER
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_METAL
     flightSoundId: SFX_FLY_S
     collisionSoundId: SFX_CLASH_METAL
     projectileSprite: {fileID: 21300000, guid: 6d541574adb55c54ab5c05dea525edd1, type: 3}
   - projectileId: PR_RUSTYSWORD
     projectileSpriteId: SPR_RUSTYSWORD
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_METAL
     flightSoundId: SFX_FLY_M
     collisionSoundId: SFX_CLASH_METAL
     projectileSprite: {fileID: 21300000, guid: 03c69d3fce83d9643ab97787099c3a07, type: 3}
   - projectileId: PR_OLDCLUB
     projectileSpriteId: SPR_OLDCLUB
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_METAL
     flightSoundId: SFX_FLY_L
     collisionSoundId: SFX_CLASH_WOOD
     projectileSprite: {fileID: 21300000, guid: 7194d561a1cd2ad46877d7880d699dfe, type: 3}
   - projectileId: PR_HOLYRADISH
     projectileSpriteId: SPR_HOLYRADISH
-    projectileSize: 1
+    projectileSize: 2
     collisionEffectId: VFX_CLASH_WOOD
     flightSoundId: SFX_FLY_HOLY
     collisionSoundId: SFX_CLASH_WOOD

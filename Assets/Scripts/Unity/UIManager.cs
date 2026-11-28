@@ -14,6 +14,8 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Camera battleCamera;
         [SerializeField] private RectTransform leftBar, rightBar, bottomBar, topBar;
 
+        internal SkillResourceCatalog SkillResources => characterSkillUI != null ? characterSkillUI.SkillResources : null;
+
         private BattleSessionInitializer session;
         private Canvas canvas;
         private Rect lastSafeArea;
