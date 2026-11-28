@@ -26,10 +26,7 @@ namespace ThrowingWorld.Unity
         private Animator animator;
         private bool dead;
         private Transform bodyTransform;
-        private BoxCollider2D hitbox;
         private Vector3 baseBodyScale;
-        private Vector2 baseHitboxSize;
-        private Vector2 baseHitboxOffset;
         private bool refreshVisualScale;
 
         public Combatant State { get; private set; }
@@ -145,20 +142,10 @@ namespace ThrowingWorld.Unity
                 // The parent Model already carries the authored 4x scale. The Body origin is the foot pivot.
                 bodyTransform = body.transform;
                 baseBodyScale = bodyTransform.localScale;
-                if (TryGetComponent(out hitbox))
-                {
-                    baseHitboxSize = hitbox.size;
-                    baseHitboxOffset = hitbox.offset;
-                }
             }
 
             var scale = ValidVisualScale;
             bodyTransform.localScale = new Vector3(baseBodyScale.x * scale, baseBodyScale.y * scale, baseBodyScale.z);
-            if (hitbox == null) return;
-
-            // Scale the collider around the combatant root, which sits at the slot's ground point.
-            hitbox.size = baseHitboxSize * scale;
-            hitbox.offset = baseHitboxOffset * scale;
         }
 
         private void Play(int state)

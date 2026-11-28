@@ -132,9 +132,39 @@ namespace ThrowingWorld.Tests
             Assert.That(projected.x, Is.EqualTo(4f * scale).Within(0.002f));
             Assert.That(projected.y, Is.EqualTo(4f * scale).Within(0.002f));
 
-            var hitbox = view.GetComponent<BoxCollider2D>();
-            Assert.That(hitbox.size, Is.EqualTo(new Vector2(scale, 2f * scale)));
-            Assert.That(hitbox.offset, Is.EqualTo(new Vector2(0f, scale)));
+            AssertFixedHitbox(view);
+        }
+
+        [UnityTest]
+        public IEnumerator HitboxesIgnoreVisualScalePositionFacingAndAnimationAcrossReentry()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+            var session = UnityEngine.Object.FindFirstObjectByType<BattleSessionInitializer>();
+
+            for (var entry = 0; entry < 2; entry++)
+            {
+                if (entry > 0)
+                {
+                    session.Events.EndBattle();
+                    yield return null;
+                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_default", 1);
+                }
+
+                var views = new[] { session.Character, session.Monster };
+                foreach (var view in views) AssertFixedHitbox(view);
+                foreach (var scale in new[] { 1f, 1.5f, 2f })
+                {
+                    foreach (var view in views)
+                    {
+                        SetVisualScale(view, scale);
+                        view.transform.Find("Model").localPosition = new Vector3(0.4f * scale, -0.3f, 0f);
+                    }
+                    yield return null;
+                    foreach (var view in views) yield return AssertHitboxAcrossMotions(view, scale);
+                }
+            }
+            session.Events.EndBattle();
         }
 
         [UnityTest]
@@ -161,7 +191,7 @@ namespace ThrowingWorld.Tests
                     Is.EqualTo((expected.MaxHp, expected.MaxStamina, expected.StaminaRegenPerSec)), id);
                 Assert.That(session.MonsterPattern.Id, Is.EqualTo(expected.PatternId));
                 Assert.That(session.MonsterSkills.Count, Is.EqualTo(session.MonsterPattern.Slots.Count));
-                Assert.That(monster.GetComponent<BoxCollider2D>().size, Is.EqualTo(new Vector2(2, 4)));
+                AssertFixedHitbox(monster);
 
                 var renderer = pixem.Body;
                 var sheet = renderer.sprite.texture;
@@ -191,16 +221,27 @@ namespace ThrowingWorld.Tests
         }
 #endif
 
-        private static IEnumerator AssertHitboxAcrossMotions(CombatantView view)
+        private static void AssertFixedHitbox(CombatantView view)
         {
             var slot = view.transform.parent;
-            Assert.That(slot.localScale, Is.EqualTo(Vector3.one));
-            Assert.That(view.transform.localScale, Is.EqualTo(Vector3.one));
-            Assert.That(view.GetComponents<BoxCollider2D>().Length, Is.EqualTo(1));
+            Assert.That(slot.lossyScale, Is.EqualTo(Vector3.one));
+            Assert.That(view.transform.lossyScale, Is.EqualTo(Vector3.one));
+            Assert.That(view.GetComponentsInChildren<Collider2D>(true), Has.Length.EqualTo(1));
             var hitbox = view.GetComponent<BoxCollider2D>();
             Assert.That(hitbox.enabled && hitbox.isTrigger, Is.True);
-            Assert.That(hitbox.size, Is.EqualTo(new Vector2(2f, 4f)));
-            Assert.That(hitbox.offset, Is.EqualTo(new Vector2(0f, 2f)));
+            Assert.That(hitbox.size, Is.EqualTo(new Vector2(1f, 2f)));
+            Assert.That(hitbox.offset, Is.EqualTo(new Vector2(0f, 1f)));
+            Physics2D.SyncTransforms();
+            var bounds = hitbox.bounds;
+            Assert.That(bounds.size.x, Is.EqualTo(1f).Within(0.0001f));
+            Assert.That(bounds.size.y, Is.EqualTo(2f).Within(0.0001f));
+            Assert.That(bounds.center.x, Is.EqualTo(slot.position.x).Within(0.0001f));
+            Assert.That(bounds.min.y, Is.EqualTo(slot.position.y).Within(0.0001f));
+        }
+
+        private static IEnumerator AssertHitboxAcrossMotions(CombatantView view, float scale = 2f)
+        {
+            AssertFixedHitbox(view);
             var animator = view.GetComponent<Animator>();
             var body = view.GetComponent<PixemSaveCharacter>().Body;
             var initialFlip = body.flipX;
@@ -218,14 +259,9 @@ namespace ThrowingWorld.Tests
                         Assert.That(body.sprite.pivot.x, Is.EqualTo(pivot.x).Within(0.01f));
                         Assert.That(body.sprite.pivot.y, Is.EqualTo(pivot.y).Within(0.01f));
                         Assert.That(body.transform.position, Is.EqualTo(foot));
-                        Assert.That(body.transform.lossyScale.x * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(8f).Within(0.001f));
-                        Assert.That(body.transform.lossyScale.y * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(8f).Within(0.001f));
-                        Physics2D.SyncTransforms();
-                        var bounds = hitbox.bounds;
-                        Assert.That(bounds.size.x, Is.EqualTo(2f).Within(0.01f));
-                        Assert.That(bounds.size.y, Is.EqualTo(4f).Within(0.01f));
-                        Assert.That(bounds.center.x, Is.EqualTo(slot.position.x).Within(0.01f));
-                        Assert.That(bounds.min.y, Is.EqualTo(slot.position.y).Within(0.01f));
+                        Assert.That(body.transform.lossyScale.x * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(4f * scale).Within(0.001f));
+                        Assert.That(body.transform.lossyScale.y * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(4f * scale).Within(0.001f));
+                        AssertFixedHitbox(view);
                         yield return null;
                     }
                 }
