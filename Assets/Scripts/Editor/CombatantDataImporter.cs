@@ -50,13 +50,7 @@ namespace ThrowingWorld.Editor
             var patterns = MonsterPatternImporter.Prepare(MonsterPatternImporter.Master, MonsterPatternImporter.Weights,
                 monsterCsvPath, monsters.Definitions);
             foreach (var definition in monsters.Definitions)
-                LinkMonsterPrefab(monsterCsvPath, definition, requireBattleView: !migratePrototype);
-            if (migratePrototype)
-            {
-                BattleViewSetup.ConfigureMonsterPrefabs(monsters.Definitions);
-                foreach (var definition in monsters.Definitions)
-                    LinkMonsterPrefab(monsterCsvPath, definition, requireBattleView: true);
-            }
+                LinkMonsterPrefab(monsterCsvPath, definition);
             foreach (var warning in characters.Warnings) Debug.LogWarning($"{characterCsvPath}: {warning}");
             var isNew = catalog == null;
             if (isNew)
@@ -77,25 +71,21 @@ namespace ThrowingWorld.Editor
             Debug.Log($"Combatant import complete: {characters.Definitions.Count} characters / {characters.Levels.Count} levels; {monsters.Definitions.Count} monsters / {monsters.Levels.Count} levels.");
         }
 
-        internal static string MonsterPrefabPath(string prefabId) => $"Assets/Prefabs/{prefabId}.prefab";
-
-        private static void LinkMonsterPrefab(string csvPath, CombatantDefinition definition, bool requireBattleView)
+        // 전투 몬스터는 SPUM 외형만 사용합니다. 기존 시트 프리팹은 BattleTest의 레거시 미리보기 전용입니다.
+        private static void LinkMonsterPrefab(string csvPath, CombatantDefinition definition)
         {
-            var path = MonsterPrefabPath(definition.PrefabId);
+            var path = SpumMonsterSetup.PrefabPath(definition.PrefabId);
             var context = $"{csvPath} [{definition.Id}] prefab_id '{definition.PrefabId}' ({path})";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (prefab == null)
                 throw new FormatException($"{context}: prefab not found.");
-            var pixem = prefab.GetComponent<PixemSaveCharacter>();
-            if (pixem == null || pixem.CharacterData == null)
-                throw new FormatException($"{context}: missing PixemSaveCharacter.CharacterData appearance reference.");
-            if (requireBattleView)
-            {
-                var view = prefab.GetComponent<CombatantView>();
-                var issue = view == null ? "missing root CombatantView" : view.FindPrefabIssue();
-                if (issue != null) throw new FormatException($"{context}: {issue}");
-            }
-            definition.SetMonsterPresentation(prefab, pixem.CharacterData);
+            if (!prefab.TryGetComponent<SpumCombatantVisual>(out _))
+                throw new FormatException($"{context}: missing SpumCombatantVisual. Monster prefabs must use the SPUM view.");
+            var view = prefab.GetComponent<CombatantView>();
+            var issue = view == null ? "missing root CombatantView" : view.FindPrefabIssue();
+            if (issue != null) throw new FormatException($"{context}: {issue}");
+            // SPUM 외형은 Pixem AppearanceData를 사용하지 않습니다.
+            definition.SetMonsterPresentation(prefab, null);
         }
 
         private static bool IsReplacedPrototypeId(string id) => id is "mon_gob_001" or "mon_orc_001";

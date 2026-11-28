@@ -305,7 +305,9 @@ namespace ThrowingWorld.Unity
             var issue = view.FindPrefabIssue();
             if (issue != null)
                 throw new InvalidOperationException($"{context}, prefab '{prefab.name}': {issue}");
-            if (definition.AppearanceData == null)
+            // SPUM 외형은 AppearanceData가 필요 없습니다. Pixem은 카탈로그나 프리팹 중 한 곳에 있어야 합니다.
+            if (definition.AppearanceData == null && prefab.TryGetComponent<PixemSaveCharacter>(out var pixem) &&
+                pixem.CharacterData == null)
                 throw new InvalidOperationException($"{context}: missing Appearance Data.");
             return view;
         }

@@ -41,9 +41,9 @@ MonoBehaviour:
   - id: mon_gob_default
     displayName: "\uACE0\uBE14\uB9B0"
     patternId: pat_gob_a
-    prefabId: Goblin_1
-    appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
-    battleViewPrefab: {fileID: 7937408261560475755, guid: a03364fd28949fb4fa02c17dc115d41a, type: 3}
+    prefabId: SPUM_Goblin_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 8626398618937965502, guid: 511fe69a1ee4fa4499fb04d7e22f2a32, type: 3}
     battleKey: 
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0
@@ -53,9 +53,9 @@ MonoBehaviour:
   - id: mon_kobold_default
     displayName: "\uCF54\uBCFC\uD2B8"
     patternId: pat_kobold_a
-    prefabId: Kobold_1
-    appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
-    battleViewPrefab: {fileID: 2970836627570002502, guid: 642bf59f12a83164db78fd06c43f7014, type: 3}
+    prefabId: SPUM_Kobold_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 8551169902394326404, guid: 9228e2ff8259fde4b85a4002b21842ea, type: 3}
     battleKey: 
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0
@@ -65,9 +65,9 @@ MonoBehaviour:
   - id: mon_bandit_default
     displayName: "\uB3C4\uC801"
     patternId: pat_bandit_a
-    prefabId: Bandit_1
-    appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
-    battleViewPrefab: {fileID: 6401764028465220127, guid: 9eff3b9105403ad49bc858f0d6f76e0d, type: 3}
+    prefabId: SPUM_Bandit_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 4972430880465952626, guid: f20ac14dde73e6b49ba1d4b252d4b1a2, type: 3}
     battleKey: 
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0
@@ -77,9 +77,9 @@ MonoBehaviour:
   - id: mon_gob_archer
     displayName: "\uACE0\uBE14\uB9B0 \uAD81\uC218"
     patternId: pat_gob_b
-    prefabId: GoblinArcher_1
-    appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
-    battleViewPrefab: {fileID: 8741052078250438396, guid: 9f8d7df40bd45b344a98e45ef6fa6352, type: 3}
+    prefabId: SPUM_Goblin_Archer
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 5118420274996844210, guid: bfe072989165a0d4c877541417e64462, type: 3}
     battleKey: 
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0
@@ -89,9 +89,9 @@ MonoBehaviour:
   - id: mon_kobold_archer
     displayName: "\uCF54\uBCFC\uD2B8 \uAD81\uC218"
     patternId: pat_kobold_b
-    prefabId: KoboldArcher_1
-    appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
-    battleViewPrefab: {fileID: 7390026874144522827, guid: bc5e093dec504974bb23aebcade40368, type: 3}
+    prefabId: SPUM_Kobold_Archer
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 2932408240875473775, guid: ca8d49fb38a9c664e948829304b067b7, type: 3}
     battleKey: 
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0
@@ -101,9 +101,9 @@ MonoBehaviour:
   - id: mon_bandit_archer
     displayName: "\uB9C8\uC801"
     patternId: pat_bandit_b
-    prefabId: BanditArcher_1
-    appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
-    battleViewPrefab: {fileID: 5491483313095703581, guid: 2092bd977fa20244e9561be98b65d6df, type: 3}
+    prefabId: SPUM_Bandit_Archer
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 2494122047573376919, guid: 22e94666258c1c147b880d5e54658927, type: 3}
     battleKey: 
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0
@@ -113,9 +113,9 @@ MonoBehaviour:
   - id: mon_troll_default
     displayName: "\uD2B8\uB864"
     patternId: pat_troll_a
-    prefabId: Troll_1
-    appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
-    battleViewPrefab: {fileID: 5693824461463175454, guid: 22249393bc169ed408f10e215af20982, type: 3}
+    prefabId: SPUM_Troll_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 5569319482885852900, guid: 60f7a7d0055da0a40ac58d97ef7e5b35, type: 3}
     battleKey: 
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0
@@ -125,9 +125,9 @@ MonoBehaviour:
   - id: mon_kinggob_default
     displayName: "\uD0B9 \uACE0\uBE14\uB9B0"
     patternId: pat_kinggob_a
-    prefabId: Goblin_1
-    appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
-    battleViewPrefab: {fileID: 7937408261560475755, guid: a03364fd28949fb4fa02c17dc115d41a, type: 3}
+    prefabId: SPUM_Goblin_King
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 6197068909537155355, guid: b3c12ba01cea15042999693a774bcf05, type: 3}
     battleKey: 
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0
@@ -137,9 +137,9 @@ MonoBehaviour:
   - id: mon_devilsl_default
     displayName: "\uB9C8\uC871 \uC815\uCC30\uB300\uC7A5"
     patternId: pat_devilsl_a
-    prefabId: DevilSL_1
-    appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
-    battleViewPrefab: {fileID: 7075832450991319658, guid: a69de3a994ba66547afd6e2c9803b556, type: 3}
+    prefabId: SPUM_DevilSL_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 9064532682655548309, guid: 4ec760c464f58184daae9f3b6c4a3cf5, type: 3}
     battleKey: 
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0

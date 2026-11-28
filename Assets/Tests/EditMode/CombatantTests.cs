@@ -227,7 +227,7 @@ namespace ThrowingWorld.Tests
             session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_gob_default", 1);
             Assert.That(session.MonsterPattern.Id, Is.EqualTo("pat_gob_a"));
             Assert.That(session.MonsterSkills.Count, Is.EqualTo(2));
-            var appearance = session.Monster.Data;
+            Assert.That(session.Monster.Data, Is.Null, "SPUM monsters do not use Pixem appearance data.");
             var state = session.Monster.State;
             Assert.That(state.MaxHp, Is.EqualTo(50));
             state.ApplyDamage(10);
@@ -242,12 +242,8 @@ namespace ThrowingWorld.Tests
             Assert.That((pattern.MinSelectionIntervalFrames, pattern.MaxSelectionIntervalFrames), Is.EqualTo((30, 120)));
             Assert.That((pattern.RecoveryEnterRatio, pattern.RecoveryExitRatio), Is.EqualTo((0.2f, 0.4f)));
             session.DisposePartial();
-            var hero = (BattleCharacterData)battleCatalog.Characters[0].AppearanceData;
-            Assert.That(Assert.Throws<InvalidOperationException>(() => session.Initialize(hero,
-                new CharacterStatLevels(1, 1, 1), 23, (BattleMonsterData)appearance, 1)).Message,
-                Does.Contain("mon_gob_default").And.Contain("is shared").And.Contain("Use a unit ID"));
             session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_kinggob_default", 1);
-            Assert.That(session.Monster.Data, Is.SameAs(appearance));
+            Assert.That(session.Monster.name, Is.EqualTo("SPUM_Goblin_King(Clone)"));
             Assert.That(session.Monster.State, Is.Not.SameAs(state));
             Assert.That(session.Monster.State.CurrentHp, Is.EqualTo(100));
             Assert.That(session.Monster.State.CurrentStamina, Is.EqualTo(60));
@@ -424,7 +420,10 @@ namespace ThrowingWorld.Tests
             Assert.That(serialized.FindProperty("charactors").displayName, Is.EqualTo("Charactors"));
             Assert.That(serialized.FindProperty("monsters").displayName, Is.EqualTo("Monsters"));
 
-            AssertCatalogLink(saved.Characters.Single(entry => entry.Id == "pc_hero"), "Hero_1");
+            var savedHero = saved.Characters.Single(entry => entry.Id == "pc_hero");
+            Assert.That(AssetDatabase.GetAssetPath(savedHero.BattleViewPrefab), Is.EqualTo("Assets/Prefabs/Hero_1.prefab"));
+            Assert.That(savedHero.AppearanceData,
+                Is.SameAs(savedHero.BattleViewPrefab.GetComponent<PixemSaveCharacter>().CharacterData));
             Assert.That(saved.Monsters.Select(d => d.Id), Is.EqualTo(catalog.Monsters.Select(d => d.Id)));
             Assert.That(saved.Monsters.Count, Is.EqualTo(9));
             var rows = File.ReadLines("Assets/Data/Pattern_Weight.csv").Skip(3).Select(row => row.Split(',')).ToArray();
@@ -458,11 +457,10 @@ namespace ThrowingWorld.Tests
 
             var enemy = initializer.Monster;
             Assert.That(enemy.transform.parent, Is.SameAs(enemySlot));
-            Assert.That(enemy.name, Is.EqualTo("Goblin_1(Clone)"));
-            Assert.That(enemy.UnitId, Is.EqualTo("mon_devilsl_default"));
+            Assert.That(enemy.name, Is.EqualTo("SPUM_Goblin_Default(Clone)"));
+            Assert.That(enemy.UnitId, Is.EqualTo(savedMonster.Id));
             Assert.That(enemy.State.MaxHp, Is.EqualTo(80));
-            Assert.That(enemy.Data, Is.SameAs(savedMonster.AppearanceData));
-            Assert.That(enemy.GetComponent<PixemSaveCharacter>().CharacterData, Is.SameAs(savedMonster.AppearanceData));
+            Assert.That(enemy.Data, Is.Null);
         }
 
         [TestCase(false)]
@@ -501,7 +499,6 @@ namespace ThrowingWorld.Tests
                 var testPrefab = stored.Monsters.Single(entry => entry.Id == "mon_devilsl_default").BattleViewPrefab;
                 var goblin = stored.Monsters.Single(entry => entry.Id == "mon_gob_default");
                 var expectedPrefab = goblin.BattleViewPrefab;
-                var expectedAppearance = goblin.AppearanceData;
                 var patterns = stored.MonsterPatterns;
                 var monsterEntry = GetCatalogEntry(serialized, "monsters", goblin.Id);
                 monsterEntry.FindPropertyRelative("battleViewPrefab").objectReferenceValue = testPrefab;
@@ -529,8 +526,8 @@ namespace ThrowingWorld.Tests
                 Assert.That(imported.GetInitialCharacterGold("ManualHero"), Is.EqualTo(37));
                 var importedGoblin = imported.Monsters.Single(entry => entry.Id == goblin.Id);
                 Assert.That(importedGoblin.BattleViewPrefab, Is.SameAs(expectedPrefab));
-                Assert.That(importedGoblin.AppearanceData, Is.SameAs(expectedAppearance));
-                Assert.That(importedGoblin.PrefabId, Is.EqualTo("Goblin_1"));
+                Assert.That(importedGoblin.AppearanceData, Is.Null);
+                Assert.That(importedGoblin.PrefabId, Is.EqualTo("SPUM_Goblin_Default"));
 
                 var initial = imported.GetInitialCharacterStatLevels("ManualHero");
                 Assert.That(LevelTuple(initial), Is.EqualTo((2, 1, 3)));
@@ -602,8 +599,8 @@ namespace ThrowingWorld.Tests
         }
 
         [TestCase("pat_gob_a", "pat_missing", "missing pattern")]
-        [TestCase("Goblin_1", "MissingPrefab_1", "prefab not found")]
-        [TestCase("Goblin_1", "BattleFeedback", "CharacterData")]
+        [TestCase("SPUM_Goblin_Default", "MissingPrefab_1", "prefab not found")]
+        [TestCase("SPUM_Goblin_Default", "Goblin_1", "prefab not found")]
         public void BrokenMonsterReferencesPreserveBothCatalogs(string source, string replacement, string cause)
         {
             var monsterPath = Path.GetTempFileName();
@@ -657,8 +654,9 @@ namespace ThrowingWorld.Tests
 
         private static void AssertCatalogLink(CombatantDefinition definition, string prefabName)
         {
-            Assert.That(AssetDatabase.GetAssetPath(definition.BattleViewPrefab), Is.EqualTo($"Assets/Prefabs/{prefabName}.prefab"));
-            Assert.That(definition.AppearanceData, Is.SameAs(definition.BattleViewPrefab.GetComponent<PixemSaveCharacter>().CharacterData));
+            Assert.That(AssetDatabase.GetAssetPath(definition.BattleViewPrefab), Is.EqualTo($"Assets/SpumBattle/{prefabName}.prefab"));
+            Assert.That(definition.BattleViewPrefab.GetComponent<SpumCombatantVisual>(), Is.Not.Null);
+            Assert.That(definition.AppearanceData, Is.Null);
         }
 
         private const string Header = "character,,,,,,,character_status_by_level,,,,,,status_config,,\n" +

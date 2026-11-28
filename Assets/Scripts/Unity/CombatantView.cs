@@ -6,7 +6,6 @@ using UnityEngine;
 namespace ThrowingWorld.Unity
 {
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(Animator), typeof(PixemSaveCharacter))]
     public sealed class CombatantView : MonoBehaviour
     {
         private const string BodyPath = "Model/Body";
@@ -25,8 +24,10 @@ namespace ThrowingWorld.Unity
         private readonly Queue<int> pendingAttacks = new();
         private Animator animator;
         private bool dead;
-        private Transform bodyTransform;
-        private Vector3 baseBodyScale;
+        private Transform scaleTarget;
+        private Vector3 baseScale;
+        // SPUM은 여러 부위를 함께 뒤집으므로 표시 배율의 X 부호로 방향을 유지합니다. Pixem은 flipX를 사용합니다.
+        private float facingSign = 1f;
         private bool refreshVisualScale;
 
         public Combatant State { get; private set; }
@@ -38,9 +39,13 @@ namespace ThrowingWorld.Unity
             if (!gameObject.activeSelf || !enabled)
                 return "The prefab root and CombatantView must be active.";
 
-            var pixem = GetComponent<PixemSaveCharacter>();
-            if (pixem == null || !pixem.enabled)
-                return "Missing or disabled root PixemSaveCharacter.";
+            var hasPixem = TryGetComponent<PixemSaveCharacter>(out var pixem);
+            if (TryGetComponent<SpumCombatantVisual>(out var spum))
+                return hasPixem
+                    ? "Use either PixemSaveCharacter or SpumCombatantVisual on the prefab root, not both."
+                    : spum.FindIssue();
+            if (!hasPixem || !pixem.enabled)
+                return "Missing or disabled root PixemSaveCharacter (SPUM prefabs require a root SpumCombatantVisual).";
 
             var rootAnimator = GetComponent<Animator>();
             if (rootAnimator == null || !rootAnimator.enabled || pixem.CharacterAnimator != rootAnimator)
@@ -63,12 +68,26 @@ namespace ThrowingWorld.Unity
         {
             if (State != null) throw new InvalidOperationException("CombatantView is already initialized.");
             if (state == null) throw new ArgumentNullException(nameof(state));
-            if (data == null) throw new ArgumentNullException(nameof(data));
 
-            var pixem = GetComponent<PixemSaveCharacter>();
-            animator = pixem.CharacterAnimator;
-            pixem.CharacterData = data;
-            pixem.Body.flipX = faceRight != spriteFacesRight;
+            var flip = faceRight != spriteFacesRight;
+            if (TryGetComponent<SpumCombatantVisual>(out var spum))
+            {
+                // AppearanceData는 Pixem 전용입니다. 전달되어도 보관만 하고 SPUM 외형에는 주입하지 않습니다.
+                var issue = spum.FindIssue();
+                if (issue != null) throw new InvalidOperationException($"'{name}': {issue}");
+                animator = spum.Animator;
+                facingSign = flip ? -1f : 1f;
+            }
+            else
+            {
+                // 카탈로그에 외형 데이터가 없는 레거시 미리보기는 프리팹에 저장된 데이터를 사용합니다.
+                var pixem = GetComponent<PixemSaveCharacter>();
+                if (data == null) data = pixem.CharacterData;
+                if (data == null) throw new ArgumentNullException(nameof(data));
+                animator = pixem.CharacterAnimator;
+                pixem.CharacterData = data;
+                pixem.Body.flipX = flip;
+            }
             transform.localPosition = Vector3.zero;
             ApplyVisualScale();
             State = state;
@@ -134,18 +153,23 @@ namespace ThrowingWorld.Unity
         private void ApplyVisualScale()
         {
             refreshVisualScale = false;
-            if (bodyTransform == null)
+            if (scaleTarget == null)
             {
-                var body = GetComponent<PixemSaveCharacter>().Body;
-                if (body == null) return;
-
-                // The parent Model already carries the authored 4x scale. The Body origin is the foot pivot.
-                bodyTransform = body.transform;
-                baseBodyScale = bodyTransform.localScale;
+                // The parent Model already carries the authored 4x scale. The target origin is the foot pivot.
+                var target = FindScaleTarget();
+                if (target == null) return;
+                scaleTarget = target;
+                baseScale = target.localScale;
             }
 
             var scale = ValidVisualScale;
-            bodyTransform.localScale = new Vector3(baseBodyScale.x * scale, baseBodyScale.y * scale, baseBodyScale.z);
+            scaleTarget.localScale = new Vector3(baseScale.x * scale * facingSign, baseScale.y * scale, baseScale.z);
+        }
+
+        private Transform FindScaleTarget()
+        {
+            if (TryGetComponent<SpumCombatantVisual>(out var spum)) return spum.ScaleRoot;
+            return TryGetComponent<PixemSaveCharacter>(out var pixem) && pixem.Body != null ? pixem.Body.transform : null;
         }
 
         private void Play(int state)

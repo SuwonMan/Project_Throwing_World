@@ -645,7 +645,7 @@ namespace ThrowingWorld.Tests
                 Assert.That(id, Is.EqualTo(enemy.UnitId));
                 shot = Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None).Single();
                 Assert.That(shot.SkillId, Is.EqualTo("SK_RUSTYDAGGER"));
-                Assert.That(enemy.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0).IsName("Base Layer.AttackLow"));
+                Assert.That(enemy.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(0).IsName("Base Layer.AttackLow"));
                 launches++;
             };
             session.Events.ProjectileHit += (p, owner, target, skill, power, point) =>

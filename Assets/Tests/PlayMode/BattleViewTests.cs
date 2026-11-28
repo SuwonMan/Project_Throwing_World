@@ -122,17 +122,39 @@ namespace ThrowingWorld.Tests
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // 1920×1080에서 원본 1픽셀은 두 외형 모두 4 × visualScale 화면 픽셀이고, 발 기준점은 슬롯에 있습니다.
         private static void AssertScaledGeometry(CombatantView view, Camera camera, float scale)
         {
-            var body = view.GetComponent<PixemSaveCharacter>().Body;
-            var foot = body.transform.position;
-            Assert.That(foot, Is.EqualTo(view.transform.parent.position));
-            var nextPixel = body.transform.TransformPoint(new Vector3(1f, 1f, 0f) / body.sprite.pixelsPerUnit);
-            var projected = camera.WorldToScreenPoint(nextPixel) - camera.WorldToScreenPoint(foot);
-            Assert.That(projected.x, Is.EqualTo(4f * scale).Within(0.002f));
-            Assert.That(projected.y, Is.EqualTo(4f * scale).Within(0.002f));
+            var (texel, sourceUnit) = Texel(view);
+            var foot = texel.position;
+            var projected = camera.WorldToScreenPoint(foot + new Vector3(sourceUnit.x, sourceUnit.y, 0f)) -
+                camera.WorldToScreenPoint(foot);
+            Assert.That(Mathf.Abs(projected.x), Is.EqualTo(4f * scale).Within(0.002f));
+            Assert.That(Mathf.Abs(projected.y), Is.EqualTo(4f * scale).Within(0.002f));
+            if (view.TryGetComponent<PixemSaveCharacter>(out _))
+                Assert.That(foot, Is.EqualTo(view.transform.parent.position));
+            else
+                Assert.That(view.GetComponent<SpumCombatantVisual>().ScaleRoot.position, Is.EqualTo(view.transform.parent.position));
 
             AssertFixedHitbox(view);
+        }
+
+        // 원본 1픽셀의 월드 크기를 구합니다. SPUM은 캐릭터 Root의 크기를 사용합니다.
+        private static (Transform transform, Vector2 pixel) Texel(CombatantView view)
+        {
+            if (view.TryGetComponent<PixemSaveCharacter>(out var pixem))
+            {
+                var body = pixem.Body;
+                return (body.transform, (Vector2)body.transform.lossyScale / body.sprite.pixelsPerUnit);
+            }
+
+            var animator = view.GetComponent<SpumCombatantVisual>().Animator;
+            var root = animator.GetComponentsInChildren<Transform>(true).Single(part => part.name == "Root");
+            var part = root.GetComponentsInChildren<SpriteRenderer>(true)
+                .Single(renderer => renderer.name == "Body" && renderer.sprite != null);
+            var scaleRoot = view.GetComponent<SpumCombatantVisual>().ScaleRoot;
+            var fixedScale = scaleRoot.lossyScale * 0.8f;
+            return (scaleRoot, new Vector2(fixedScale.x, fixedScale.y) / part.sprite.pixelsPerUnit);
         }
 
         [UnityTest]
@@ -183,39 +205,28 @@ namespace ThrowingWorld.Tests
                 var definition = catalog.Monsters.Single(item => item.Id == id);
                 var expected = catalog.LoadMonster(id, 1);
                 var monster = session.Monster;
-                var pixem = monster.GetComponent<PixemSaveCharacter>();
                 Assert.That(monster.UnitId, Is.EqualTo(id));
                 Assert.That(monster.name, Is.EqualTo(definition.PrefabId + "(Clone)"));
-                Assert.That(pixem.CharacterData, Is.SameAs(definition.AppearanceData));
+                Assert.That(monster.GetComponent<PixemSaveCharacter>(), Is.Null, id);
                 Assert.That((monster.State.CurrentHp, monster.State.CurrentStamina, monster.State.StaminaRegenPerSec),
                     Is.EqualTo((expected.MaxHp, expected.MaxStamina, expected.StaminaRegenPerSec)), id);
                 Assert.That(session.MonsterPattern.Id, Is.EqualTo(expected.PatternId));
                 Assert.That(session.MonsterSkills.Count, Is.EqualTo(session.MonsterPattern.Slots.Count));
                 AssertFixedHitbox(monster);
 
-                var renderer = pixem.Body;
-                var sheet = renderer.sprite.texture;
-                var animator = pixem.CharacterAnimator;
+                var animator = AnimatorOf(monster);
                 AssertMotion(animator, "Idle");
                 session.Events.PublishAttack(id, BattleAttack.Shoot);
                 AssertMotion(animator, "AttackLow");
-                AssertSpriteSheet(renderer, sheet);
-                animator.Play("Base Layer.Idle");
-                animator.Update(0f);
                 session.Events.PublishAttack(id, BattleAttack.Slash);
                 AssertMotion(animator, "AttackMiddle");
-                AssertSpriteSheet(renderer, sheet);
-                animator.Play("Base Layer.Idle");
-                animator.Update(0f);
                 session.Events.PublishAttack(id, BattleAttack.Magic);
                 AssertMotion(animator, "AttackHigh");
-                AssertSpriteSheet(renderer, sheet);
                 session.Events.PublishHit(id);
                 AssertMotion(animator, "Hit");
-                AssertSpriteSheet(renderer, sheet);
                 session.Events.PublishDeath(id);
                 AssertMotion(animator, "Death");
-                AssertSpriteSheet(renderer, sheet);
+                AssertFixedHitbox(monster);
             }
             session.DisposePartial();
         }
@@ -242,31 +253,40 @@ namespace ThrowingWorld.Tests
         private static IEnumerator AssertHitboxAcrossMotions(CombatantView view, float scale = 2f)
         {
             AssertFixedHitbox(view);
-            var animator = view.GetComponent<Animator>();
-            var body = view.GetComponent<PixemSaveCharacter>().Body;
-            var initialFlip = body.flipX;
-            var foot = body.transform.position;
-            var pivot = body.sprite.pivot;
+            var animator = AnimatorOf(view);
+            view.TryGetComponent<PixemSaveCharacter>(out var pixem);
+            var body = pixem != null ? pixem.Body : null;
+            var visual = pixem != null ? null : view.GetComponent<SpumCombatantVisual>().ScaleRoot;
+            var initialFlip = body != null && body.flipX;
+            var initialScale = visual != null ? visual.localScale : Vector3.one;
+            var foot = Texel(view).transform.position;
+            var pivot = body != null ? body.sprite.pivot : Vector2.zero;
             foreach (var motion in new[] { "Idle", "AttackLow", "AttackMiddle", "AttackHigh", "Hit", "Death" })
             {
                 foreach (var flip in new[] { false, true })
                 {
-                    body.flipX = flip;
+                    if (body != null) body.flipX = flip;
+                    else visual.localScale = new Vector3(Mathf.Abs(initialScale.x) * (flip ? -1f : 1f), initialScale.y, initialScale.z);
                     for (var frame = 0; frame < 12; frame++)
                     {
                         animator.Play("Base Layer." + motion, 0, frame / 12f);
                         animator.Update(0f);
-                        Assert.That(body.sprite.pivot.x, Is.EqualTo(pivot.x).Within(0.01f));
-                        Assert.That(body.sprite.pivot.y, Is.EqualTo(pivot.y).Within(0.01f));
-                        Assert.That(body.transform.position, Is.EqualTo(foot));
-                        Assert.That(body.transform.lossyScale.x * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(4f * scale).Within(0.001f));
-                        Assert.That(body.transform.lossyScale.y * 108f / body.sprite.pixelsPerUnit, Is.EqualTo(4f * scale).Within(0.001f));
+                        if (body != null)
+                        {
+                            Assert.That(body.sprite.pivot.x, Is.EqualTo(pivot.x).Within(0.01f));
+                            Assert.That(body.sprite.pivot.y, Is.EqualTo(pivot.y).Within(0.01f));
+                        }
+                        var (texel, pixel) = Texel(view);
+                        Assert.That(texel.position, Is.EqualTo(foot));
+                        Assert.That(Mathf.Abs(pixel.x) * 108f, Is.EqualTo(4f * scale).Within(0.001f));
+                        Assert.That(Mathf.Abs(pixel.y) * 108f, Is.EqualTo(4f * scale).Within(0.001f));
                         AssertFixedHitbox(view);
                         yield return null;
                     }
                 }
             }
-            body.flipX = initialFlip;
+            if (body != null) body.flipX = initialFlip;
+            else visual.localScale = initialScale;
         }
 
         [UnityTest]
@@ -282,24 +302,24 @@ namespace ThrowingWorld.Tests
             Assert.That(hero.UnitId, Is.EqualTo("pc_hero"));
             Assert.That(hero.name, Is.EqualTo("Hero_1(Clone)"));
             Assert.That(enemy.UnitId, Is.EqualTo("mon_gob_default"));
-            Assert.That(enemy.name, Is.EqualTo("Goblin_1(Clone)"));
+            Assert.That(enemy.name, Is.EqualTo("SPUM_Goblin_Default(Clone)"));
             var enemySlot = enemy.transform.parent;
             var camera = Camera.main;
             var heroSheet = LoadSheet("Hero_1/Character_2_Sheet");
-            var enemySheet = LoadSheet("Goblin_1/Goblin_1_Sheet");
-            AssertView(hero, camera, "HeroSlot", 278f, true, heroSheet);
-            AssertView(enemy, camera, "EnemySlot", 1630f, false, enemySheet);
+            var heroBody = hero.GetComponent<PixemSaveCharacter>().Body;
+            AssertView(hero, camera, "HeroSlot", true, heroBody.transform);
+            AssertSpriteSheet(heroBody, heroSheet);
+            Assert.That(heroBody.flipX, Is.True);
+            AssertView(enemy, camera, "EnemySlot", false, enemy.GetComponent<SpumCombatantVisual>().ScaleRoot);
+            // SPUM 원본은 왼쪽(플레이어 쪽)을 보므로 몬스터는 반전하지 않습니다.
+            Assert.That(enemy.GetComponent<SpumCombatantVisual>().ScaleRoot.localScale.x, Is.GreaterThan(0f));
 
             var events = initializer.Events;
-            var heroAnimator = hero.GetComponent<Animator>();
-            var enemyAnimator = enemy.GetComponent<Animator>();
-            var heroBody = hero.GetComponent<PixemSaveCharacter>().Body;
-            var enemyBody = enemy.GetComponent<PixemSaveCharacter>().Body;
+            var heroAnimator = AnimatorOf(hero);
+            var enemyAnimator = AnimatorOf(enemy);
             var heroIdleFrame = heroBody.sprite;
-            var enemyIdleFrame = enemyBody.sprite;
-            yield return Until(() => heroBody.sprite != heroIdleFrame && enemyBody.sprite != enemyIdleFrame);
+            yield return Until(() => heroBody.sprite != heroIdleFrame);
             AssertSpriteSheet(heroBody, heroSheet);
-            AssertSpriteSheet(enemyBody, enemySheet);
             AssertMotion(heroAnimator, "Idle");
             AssertMotion(enemyAnimator, "Idle");
             events.PublishAttack(hero.UnitId, BattleAttack.Shoot);
@@ -324,7 +344,6 @@ namespace ThrowingWorld.Tests
 
             events.PublishAttack(enemy.UnitId, BattleAttack.Magic);
             AssertMotion(enemyAnimator, "AttackHigh");
-            AssertSpriteSheet(enemyBody, enemySheet);
             events.PublishAttack(enemy.UnitId, BattleAttack.Shoot);
             events.PublishDeath(enemy.UnitId);
             AssertMotion(enemyAnimator, "Death");
@@ -333,11 +352,10 @@ namespace ThrowingWorld.Tests
             AssertMotion(enemyAnimator, "Death");
 
             yield return Until(() => State(enemyAnimator).normalizedTime >= 1f);
-            var deathPose = enemy.GetComponent<PixemSaveCharacter>().Body.sprite;
+            var deathPose = Pose(enemy);
             yield return new WaitForSeconds(0.15f);
             AssertMotion(enemyAnimator, "Death");
-            AssertSpriteSheet(enemyBody, enemySheet);
-            Assert.That(enemy.GetComponent<PixemSaveCharacter>().Body.sprite, Is.SameAs(deathPose));
+            Assert.That(Pose(enemy), Is.EqualTo(deathPose));
 
             events.EndBattle();
             Assert.That(initializer.Character, Is.Null);
@@ -349,20 +367,22 @@ namespace ThrowingWorld.Tests
             initializer.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_kinggob_default", 1);
             Assert.That(initializer.Character.State.CurrentHp, Is.EqualTo(23));
             Assert.That(initializer.Monster.UnitId, Is.EqualTo("mon_kinggob_default"));
-            Assert.That(initializer.Monster.name, Is.EqualTo("Goblin_1(Clone)"));
+            Assert.That(initializer.Monster.name, Is.EqualTo("SPUM_Goblin_King(Clone)"));
             Assert.That(initializer.Monster.transform.parent, Is.SameAs(enemySlot));
-            var goblinSheet = LoadSheet("Goblin_1/Goblin_1_Sheet");
-            var goblinBody = initializer.Monster.GetComponent<PixemSaveCharacter>().Body;
-            AssertView(initializer.Monster, camera, "EnemySlot", 1630f, false, goblinSheet);
+            AssertView(initializer.Monster, camera, "EnemySlot", false,
+                initializer.Monster.GetComponent<SpumCombatantVisual>().ScaleRoot);
 
             events.PublishHit(initializer.Monster.UnitId);
-            AssertMotion(initializer.Monster.GetComponent<Animator>(), "Hit");
-            AssertSpriteSheet(goblinBody, goblinSheet);
+            AssertMotion(AnimatorOf(initializer.Monster), "Hit");
             events.PublishDeath(initializer.Monster.UnitId);
-            AssertMotion(initializer.Monster.GetComponent<Animator>(), "Death");
-            AssertSpriteSheet(goblinBody, goblinSheet);
+            AssertMotion(AnimatorOf(initializer.Monster), "Death");
             events.EndBattle();
         }
+
+        private static Animator AnimatorOf(CombatantView view) => view.GetComponentInChildren<Animator>();
+
+        private static string Pose(CombatantView view) => string.Join("\n", view.GetComponentsInChildren<Transform>(true)
+            .Select(part => $"{part.name} {part.localPosition:F4} {part.localEulerAngles:F2} {part.localScale:F4}"));
 
         private static Texture2D LoadSheet(string path)
         {
@@ -378,23 +398,23 @@ namespace ThrowingWorld.Tests
                 $"Expected {expected.name} on {body.transform.root.name}, but rendered {body.sprite.texture.name}.");
         }
 
-        private static void AssertView(CombatantView view, Camera camera, string slot, float x, bool flip, Texture2D expected)
+        private static void AssertView(CombatantView view, Camera camera, string slot, bool hero, Transform footPivot)
         {
             Assert.That(view.transform.parent.name, Is.EqualTo(slot));
             Assert.That(view.transform.localPosition, Is.EqualTo(Vector3.zero));
-            var pixem = view.GetComponent<PixemSaveCharacter>();
-            Assert.That(pixem.CharacterData, Is.SameAs(view.Data));
-            AssertSpriteSheet(pixem.Body, expected);
-            Assert.That(pixem.Body.flipX, Is.EqualTo(flip));
+            // 화면 좌표는 전투 표현 설정을 기준으로 확인합니다.
+            var presentation = UnityEditor.AssetDatabase.LoadAssetAtPath<BattlePresentation>(
+                "Assets/Data/Generated/BattlePresentation.asset");
+            var expected = hero ? presentation.HeroFootPosition : presentation.MonsterFootPosition;
             var pixelRect = camera.pixelRect;
-            var point = camera.WorldToScreenPoint(pixem.Body.transform.position);
+            var point = camera.WorldToScreenPoint(footPivot.position);
             // Unity can round the center of a fractional render viewport to the nearest screen pixel.
-            Assert.That(point.x, Is.EqualTo(pixelRect.xMin + x / 1920f * pixelRect.width).Within(0.51f));
-            Assert.That(point.y, Is.EqualTo(pixelRect.yMax - 760f / 1080f * pixelRect.height).Within(0.51f));
+            Assert.That(point.x, Is.EqualTo(pixelRect.xMin + expected.x / 1920f * pixelRect.width).Within(0.51f));
+            Assert.That(point.y, Is.EqualTo(pixelRect.yMax - expected.y / 1080f * pixelRect.height).Within(0.51f));
             var ground = GameObject.Find("BattleGround").GetComponent<SpriteRenderer>();
-            Assert.That(ground.bounds.max.y, Is.EqualTo(pixem.Body.transform.position.y).Within(0.0001f));
-            AssertMotion(pixem.CharacterAnimator, "Idle");
-            Assert.That(State(pixem.CharacterAnimator).loop, Is.True);
+            Assert.That(ground.bounds.max.y, Is.EqualTo(footPivot.position.y).Within(0.0001f));
+            AssertMotion(AnimatorOf(view), "Idle");
+            Assert.That(State(AnimatorOf(view)).loop, Is.True);
         }
 
         private static IEnumerator Until(Func<bool> condition)
@@ -413,8 +433,14 @@ namespace ThrowingWorld.Tests
             Assert.That(IsMotion(animator, motion), Is.True, motion);
             var clips = animator.GetCurrentAnimatorClipInfo(0);
             Assert.That(clips, Has.Length.EqualTo(1), motion);
+            var view = animator.GetComponentInParent<CombatantView>();
+            if (view.TryGetComponent<SpumCombatantVisual>(out var spum))
+            {
+                Assert.That(clips[0].clip, Is.SameAs(spum.ClipFor(motion)));
+                return;
+            }
             Assert.That(clips[0].clip.name, Is.EqualTo(motion));
-            var body = animator.GetComponent<PixemSaveCharacter>().Body;
+            var body = view.GetComponent<PixemSaveCharacter>().Body;
             Assert.That(body.sprite.name, Does.StartWith(motion + "_"));
         }
     }

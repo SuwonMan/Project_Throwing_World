@@ -86,7 +86,7 @@ namespace ThrowingWorld.Unity
             if (additionalMonsterPreviews.Length > 0)
             {
                 previewMonsterData = catalog.FindMonster(session.Monster.UnitId);
-                monster.AddOptions(additionalMonsterPreviews.Select(prefab => prefab.name).ToList());
+                monster.AddOptions(additionalMonsterPreviews.Select(PreviewLabel).ToList());
             }
             PopulateCharacterLevels();
             enemyLevels = PopulateLevels(monsterLevel, catalog.MonsterLevels, monsters[monster.value].Id, 1);
@@ -106,10 +106,13 @@ namespace ThrowingWorld.Unity
                 SceneManager.UnloadSceneAsync(ownedScene);
         }
 
+        private static string PreviewLabel(GameObject prefab) =>
+            prefab.TryGetComponent<PixemSaveCharacter>(out _) ? "[Legacy] " + prefab.name : prefab.name;
+
         private static CombatantDefinition[] PopulateUnits(Dropdown field, IReadOnlyList<CombatantDefinition> definitions,
             IReadOnlyList<CombatantLevel> levels, string current)
         {
-            var entries = definitions.Where(d => d.AppearanceData != null && d.BattleViewPrefab != null &&
+            var entries = definitions.Where(d => d.BattleViewPrefab != null &&
                 levels.Any(row => row.Id == d.Id)).ToArray();
             field.ClearOptions();
             field.AddOptions(entries.Select(d => string.IsNullOrWhiteSpace(d.DisplayName) ? d.Id : d.DisplayName).ToList());
