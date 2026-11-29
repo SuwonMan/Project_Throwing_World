@@ -264,7 +264,8 @@ namespace ThrowingWorld.Unity
                 sessionProjectiles = shots;
                 Manager = new BattleManager(this, hero, enemy, skills, definitions, pattern, slots,
                     aiSlots, cooldowns, pattern.CreateDecisions(new System.Random()), entry, acceptResult);
-                if (skillUI != null) skillUI.Bind(heroState, enemyState, skills, definitions, this);
+                if (skillUI != null)
+                    skillUI.Bind(heroState, character.DisplayName, enemyState, monster.DisplayName, skills, definitions, this);
                 onPrepared?.Invoke(Manager);
                 Manager.Begin();
             }

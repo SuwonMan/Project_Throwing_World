@@ -37,9 +37,10 @@ namespace ThrowingWorld.Tests
             var sample = AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>(SamplePath);
             Assert.That(sample, Is.Not.Null);
             Assert.That(session.CharacterSkills.IsRunning, Is.True);
-            AssertRow(ui, sample, sample.SlotCount);
 
+            // 저장된 장착은 수동 테스트로 바뀔 수 있으므로 카탈로그만 빌리고 장착은 테스트에서 고정합니다.
             var loadout = Object.Instantiate(sample);
+            SetSkills(loadout, "SK_RADISH", "SK_POTATO", "SK_RADISH", "SK_POTLID", "SK_CARROT");
             try
             {
                 var expected = Enumerable.Range(1, 5).Select(loadout.GetSkillId).ToArray();
@@ -442,6 +443,79 @@ namespace ThrowingWorld.Tests
         }
 
         [UnityTest]
+        public IEnumerator NameLabelsFollowTheAssignedCombatantsAcrossBattles()
+        {
+            yield return SceneManager.LoadSceneAsync("Battle");
+            yield return null;
+
+            var session = Object.FindFirstObjectByType<BattleSessionInitializer>();
+            var ui = Object.FindFirstObjectByType<UIManager>();
+            var panels = ui.GetComponentsInChildren<CombatantResourceUI>();
+            var characterPanel = panels.Single(panel => panel.name == "CharacterResources");
+            var monsterPanel = panels.Single(panel => panel.name == "MonsterResources");
+            var combatants = AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
+            var heroName = combatants.Characters.Single(entry => entry.Id == "pc_hero").DisplayName;
+            var characterLabel = characterPanel.transform.Find("Name").GetComponent<Text>();
+            var monsterLabel = monsterPanel.transform.Find("Name").GetComponent<Text>();
+            try
+            {
+                foreach (var monster in combatants.Monsters)
+                {
+                    session.Events.EndBattle();
+                    Assert.That(characterLabel.text, Is.Empty);
+                    Assert.That(monsterLabel.text, Is.Empty);
+
+                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, monster.Id, 1);
+                    Canvas.ForceUpdateCanvases();
+                    Assert.That(session.Monster.UnitId, Is.EqualTo(monster.Id));
+                    Assert.That(monster.DisplayName, Is.Not.Empty);
+                    AssertName(characterLabel, heroName);
+                    AssertName(monsterLabel, monster.DisplayName);
+                }
+
+                // 표시 이름이 비어 있으면 이전 이름을 남기지 않습니다.
+                foreach (var empty in new[] { "", null })
+                {
+                    monsterPanel.Bind(session.Monster.State, "이전 이름");
+                    monsterPanel.Bind(session.Monster.State, empty);
+                    Assert.That(monsterLabel.text, Is.Empty);
+                }
+            }
+            finally
+            {
+                session.Events.EndBattle();
+            }
+        }
+
+        private static void AssertName(Text label, string expected)
+        {
+            Assert.That(label.text, Is.EqualTo(expected));
+            Assert.That(label.fontSize, Is.EqualTo(40));
+            Assert.That(label.resizeTextForBestFit, Is.False);
+            Assert.That(label.alignment, Is.EqualTo(TextAnchor.MiddleLeft));
+            Assert.That(label.font,
+                Is.SameAs(AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/PFStardust-ExtraBold.ttf")));
+            Assert.That(label.color, Is.EqualTo(Color.black));
+
+            var rect = label.rectTransform;
+            var panel = (RectTransform)rect.parent;
+            Assert.That(rect.rect.size, Is.EqualTo(new Vector2(panel.rect.width, 56f)));
+            Assert.That(panel.InverseTransformPoint(rect.TransformPoint(new Vector3(0f, rect.rect.yMin))).y,
+                Is.EqualTo(panel.rect.yMax).Within(0.01f));
+
+            foreach (var character in expected.Where(character => !char.IsWhiteSpace(character)))
+                Assert.That(label.font.HasCharacter(character), Is.True, $"'{label.font.name}' lacks '{character}'.");
+
+            var settings = label.GetGenerationSettings(rect.rect.size);
+            settings.scaleFactor = 1f;
+            using var generator = new TextGenerator();
+            Assert.That(generator.Populate(expected, settings), Is.True);
+            var left = generator.verts.Min(vertex => vertex.position.x);
+            Assert.That(left, Is.EqualTo(rect.rect.xMin).Within(6f), $"'{expected}' does not start at the left edge.");
+            Assert.That(generator.verts.Max(vertex => vertex.position.x), Is.LessThanOrEqualTo(rect.rect.xMax));
+        }
+
+        [UnityTest]
         public IEnumerator BothSidesRecoverOnFixedStepsAndKeepProgressThroughPause()
         {
             yield return SceneManager.LoadSceneAsync("Battle");
@@ -561,7 +635,7 @@ namespace ThrowingWorld.Tests
             Assert.That(rect.anchoredPosition, Is.EqualTo(new Vector2(x, -194f)));
             Assert.That(((RectTransform)rect.Find("HP")).anchoredPosition.y, Is.Zero);
             Assert.That(((RectTransform)rect.Find("Stamina")).anchoredPosition.y, Is.EqualTo(-40f));
-            Assert.That(panel.GetComponentsInChildren<Graphic>(), Has.Length.EqualTo(6));
+            Assert.That(panel.GetComponentsInChildren<Graphic>(), Has.Length.EqualTo(7));
             Assert.That(panel.GetComponentsInChildren<Graphic>().All(graphic => !graphic.raycastTarget), Is.True);
 
             Canvas.ForceUpdateCanvases();
@@ -725,6 +799,15 @@ namespace ThrowingWorld.Tests
                 ids.GetArrayElementAtIndex(i).stringValue = catalog.Skills[i].Id;
             data.ApplyModifiedPropertiesWithoutUndo();
             return loadout;
+        }
+
+        private static void SetSkills(CharacterSkillLoadout loadout, params string[] skillIds)
+        {
+            var data = new SerializedObject(loadout);
+            var ids = data.FindProperty("skillIds");
+            for (var i = 0; i < skillIds.Length; i++)
+                ids.GetArrayElementAtIndex(i).stringValue = skillIds[i];
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void SetCount(CharacterSkillLoadout loadout, int count)

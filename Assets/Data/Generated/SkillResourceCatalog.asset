@@ -148,7 +148,7 @@ MonoBehaviour:
     skillDescription: "\uC131\uC9C0\uC5D0 \uB18D\uC7A5\uC744 \uC9C0\uC73C\uBA74 \uC5B4\uB5BB\uAC8C
       \uB418\uB294\uAC00?\uC5D0 \uB300\uD55C \uB2F5\uBCC0. \uB208\uC774 \uBD80\uC2E4
       \uC815\uB3C4\uB85C \uD558\uC597\uB2E4."
-    projectileSprite: {fileID: 0}
+    projectileSprite: {fileID: 21300000, guid: aa8644ac2807b614a813f1073676909a, type: 3}
   defaultProjectileSprite: {fileID: 21300000, guid: 8ff82007db4d6cb4b9ec0f9145bb8eb3, type: 3}
   silhouettes:
   - sprite: {fileID: 21300000, guid: 66ef447fe2985f74a9f8b5e61e7e0669, type: 3}
@@ -277,3 +277,10 @@ MonoBehaviour:
       y: 0.21517931
       width: 0.5259146
       height: 0.5963303
+  - sprite: {fileID: 21300000, guid: aa8644ac2807b614a813f1073676909a, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.083333336
+      y: 0.29166666
+      width: 0.8333333
+      height: 0.3125
