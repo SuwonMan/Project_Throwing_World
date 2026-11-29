@@ -1269,6 +1269,73 @@ public sealed class RunProgressTests
         public int gold;
     }
 
+    [Test]
+    public void DeletingARunRemovesAllThreeFilesAndLeavesOtherRuns()
+    {
+        InTestStore((directory, store) =>
+        {
+            string runId = Guid.NewGuid().ToString("N");
+            Assert.DoesNotThrow(() => store.Delete(runId));
+            var paths = WriteSaveFiles(directory, runId);
+            var other = WriteSaveFiles(directory, Guid.NewGuid().ToString("N"));
+
+            store.Delete(runId);
+
+            Assert.That(paths.Any(File.Exists), Is.False);
+            Assert.That(other.All(File.Exists), Is.True);
+            Assert.DoesNotThrow(() => store.Delete(runId));
+            Assert.Throws<ArgumentException>(() => store.Delete("../outside"));
+        });
+    }
+
+    // 파일 순서는 .tmp → .bak → 본 파일이며, 잠긴 파일에서 멈춥니다.
+    [Test]
+    public void DeleteFailureStopsBeforeLaterFilesAndCanBeRetried([Values(0, 1, 2)] int locked)
+    {
+        InTestStore((directory, store) =>
+        {
+            string runId = Guid.NewGuid().ToString("N");
+            var paths = WriteSaveFiles(directory, runId);
+            using (File.Open(paths[locked], FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.Catch<IOException>(() => store.Delete(runId));
+            for (int i = 0; i < paths.Length; i++)
+                Assert.That(File.Exists(paths[i]), Is.EqualTo(i >= locked), paths[i]);
+
+            store.Delete(runId);
+            Assert.That(paths.Any(File.Exists), Is.False);
+        });
+    }
+
+    [Test]
+    public void DeletingABuildRunKeepsTheTestSaveWithTheSameId()
+    {
+        InTestStore((directory, store) =>
+        {
+            string runId = Guid.NewGuid().ToString("N");
+            var build = WriteSaveFiles(directory, runId);
+            var test = WriteSaveFiles(Path.Combine(directory, "Test"), runId);
+
+            store.Delete(runId);
+            Assert.That(build.Any(File.Exists), Is.False);
+            Assert.That(test.All(File.Exists), Is.True);
+
+            build = WriteSaveFiles(directory, runId);
+            new RunSaveStore(RestoreStage, LoadCharacter, MaxGold, catalog.ValidateEncounterMonster, RunMode.Test)
+                .Delete(runId);
+            Assert.That(test.Any(File.Exists), Is.False);
+            Assert.That(build.All(File.Exists), Is.True);
+        });
+    }
+
+    private static string[] WriteSaveFiles(string directory, string runId)
+    {
+        Directory.CreateDirectory(directory);
+        var paths = new[] { ".json.tmp", ".json.bak", ".json" }
+            .Select(suffix => Path.Combine(directory, runId + suffix)).ToArray();
+        foreach (var path in paths) File.WriteAllText(path, "fixture");
+        return paths;
+    }
+
     private void InTestStore(Action<string, RunSaveStore> test)
     {
         string directory = Path.Combine(Path.GetTempPath(), "RunStore_" + Guid.NewGuid().ToString("N"));

@@ -40,6 +40,16 @@ namespace ThrowingWorld.Unity
         public bool CanStartFullRun => CanStart && !lobbyLoadFailed &&
             (available == null || available.phase == RunPhase.Main) && prepareStage != null;
         public bool CanRetryRunLoad => CanStart && lobbyLoadFailed;
+        // 결과가 남은 런은 이어갈 수 있어도 진행 중으로 보지 않습니다.
+        public bool HasRunInProgress => available != null && available.phase != RunPhase.Main &&
+            available.outcome == RunOutcome.None;
+        public string RunInProgressId => HasRunInProgress ? available.runId : null;
+        public bool CanStartNewGame => CanStart && !lobbyLoadFailed && prepareStage != null;
+
+        public const string RunFailureMessage = "런 진행을 완료하지 못했습니다.\n다시 시도해 주세요.";
+        public const string DeleteFailureMessage = "저장을 삭제하지 못했습니다.\n다시 시도해 주세요.";
+        // 메인 화면이 구독하는 동안의 실패는 메인 화면 팝업이 표시하고, 그 외에는 RunPrototypePanel이 표시합니다.
+        public event Action<string> MainScreenFailed;
         public bool CanChangeStatLevels => !Busy &&
             progress?.Current is { IsActive: true, Phase: RunPhase.Shop or RunPhase.Event } run &&
             IsCurrentContent(run.Content);
@@ -108,18 +118,7 @@ namespace ThrowingWorld.Unity
             Func<StageSaveData, StageStartSelection> restore, RunPrototypePanel prototypePanel,
             RunMode mode = RunMode.Build, bool forceLandThemeForTesting = false)
         {
-            if (Mode != mode)
-            {
-                if (legacyBattle != null) legacyBattle.Result -= HandleLegacyResult;
-                legacyBattle = null;
-                legacyRun = null;
-                progress = null;
-                LastStatLevelChange = null;
-                contentAttempt = null;
-                battleAttempt = null;
-                pendingContentEntry = null;
-                retryWork = null;
-            }
+            if (Mode != mode) ClearRunReferences();
             Mode = mode;
             ForceLandThemeForTesting = mode == RunMode.Test && forceLandThemeForTesting;
             scenes = mode == RunMode.Test ? RunScenes.Test : RunScenes.Build;
@@ -130,6 +129,20 @@ namespace ThrowingWorld.Unity
             restoreStage = restore;
             panelPrefab = prototypePanel;
             ReadAvailable();
+        }
+
+        private void ClearRunReferences()
+        {
+            if (legacyBattle != null) legacyBattle.Result -= HandleLegacyResult;
+            legacyBattle = null;
+            legacyRun = null;
+            progress = null;
+            available = null;
+            LastStatLevelChange = null;
+            contentAttempt = null;
+            battleAttempt = null;
+            pendingContentEntry = null;
+            retryWork = null;
         }
 
         public void RetryRunLoad()
@@ -166,13 +179,14 @@ namespace ThrowingWorld.Unity
                 LobbyChanged?.Invoke();
                 return;
             }
+            bool quarantined = false;
             try
             {
                 store = new RunSaveStore(restoreStage, loadRunCharacter, goldCatalog.MaxGold,
                     runCatalog.ValidateEncounterMonster, Mode);
-                available = store.LoadLatest(out bool quarantined);
+                available = store.LoadLatest(out quarantined);
                 lobbyLoadFailed = false;
-                RunLoadMessage = quarantined ? "손상된 런 저장 파일을 격리했습니다." : null;
+                RunLoadMessage = null;
             }
             catch (IncompatibleRunMonsterException error)
             {
@@ -199,6 +213,10 @@ namespace ThrowingWorld.Unity
                 RunLoadMessage = "런 저장을 읽지 못했습니다. 다시 읽기 버튼을 눌러 재시도하세요.";
                 Debug.LogWarning("런 저장 읽기 오류: " + error.Message, this);
             }
+            // 격리 뒤에 다른 후보에서 실패해도 격리 사실은 이번 읽기에서 함께 알립니다.
+            if (quarantined)
+                RunLoadMessage = "손상된 런 저장 파일을 격리했습니다." +
+                    (RunLoadMessage == null ? "" : "\n" + RunLoadMessage);
             LobbyChanged?.Invoke();
         }
 
@@ -216,7 +234,44 @@ namespace ThrowingWorld.Unity
         public void StartFullRun(BattleCharacterData hero, CharacterSkillLoadout loadout,
             int subSlots = RunSkillData.DefaultSubSlots, IEnumerable<string> unlockedSkills = null)
         {
-            if (!CanStartFullRun) return;
+            if (CanStartFullRun) BeginFullRun(hero, loadout, subSlots, unlockedSkills);
+        }
+
+        /// <summary>
+        /// 진행 중인 런이 있으면 초기화를 확인받은 런 ID가 현재 런과 같아야 저장을 지우고 시작합니다.
+        /// 종료 결과가 남은 런 위에서는 이전 저장을 남긴 채 시작합니다.
+        /// </summary>
+        public bool StartNewGame(BattleCharacterData hero, CharacterSkillLoadout loadout,
+            int subSlots = RunSkillData.DefaultSubSlots, string confirmedResetRunId = null)
+        {
+            if (!CanStartNewGame) return false;
+            if (!HasRunInProgress)
+            {
+                BeginFullRun(hero, loadout, subSlots, null);
+                return true;
+            }
+            if (confirmedResetRunId != available.runId) return false;
+            void ResetAndStart()
+            {
+                try { store.Delete(confirmedResetRunId); }
+                catch (Exception error)
+                {
+                    retryWork = ResetAndStart;
+                    ShowFailure(error, mainMessage: DeleteFailureMessage);
+                    return;
+                }
+                // 삭제한 런이 메모리의 체크포인트에서 다시 저장되지 않게 합니다.
+                ClearRunReferences();
+                // 여기부터의 재시도는 새 런 시작만 다시 처리하고 삭제는 반복하지 않습니다.
+                BeginFullRun(hero, loadout, subSlots, null);
+            }
+            ResetAndStart();
+            return true;
+        }
+
+        private void BeginFullRun(BattleCharacterData hero, CharacterSkillLoadout loadout, int subSlots,
+            IEnumerable<string> unlockedSkills)
+        {
             var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper), ForceLandThemeForTesting);
             void StartPrepared()
             {
@@ -475,9 +530,15 @@ namespace ThrowingWorld.Unity
             }
         }
 
-        private void ShowFailure(Exception error, Action goBack = null, string backLabel = "메인으로")
+        private void ShowFailure(Exception error, Action goBack = null, string backLabel = "메인으로",
+            string mainMessage = RunFailureMessage)
         {
             Debug.LogWarning("런 진행 오류: " + error.Message, this);
+            if (MainScreenFailed != null)
+            {
+                MainScreenFailed(mainMessage);
+                return;
+            }
             if (progress?.NeedsSave == true) goBack = null;
             if (panelPrefab == null)
             {

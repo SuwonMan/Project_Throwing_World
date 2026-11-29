@@ -34,21 +34,23 @@ public static class RunIntegrationSceneSetup
 
         var sourceScenes = RunScenes.Test.InBuildOrder();
         var buildScenes = RunScenes.Build.InBuildOrder();
-        for (int i = 0; i < buildScenes.Length; i++)
+        // 빌드는 BuildRun이 메인 화면을 겸하므로 테스트의 RunMain에 대응하는 빌드 씬이 없습니다.
+        var test = RunScenes.Test;
+        var build = RunScenes.Build;
+        var copies = new[]
         {
-            string source = RunScenes.TestPath(sourceScenes[i]);
-            string destination = BuildPath(buildScenes[i]);
+            (test.Lobby, build.Lobby), (test.Map, build.Map), (test.Battle, build.Battle),
+            (test.Shop, build.Shop), (test.Event, build.Event), (test.Intermission, build.Intermission)
+        };
+        foreach (var (testScene, buildScene) in copies)
+        {
+            string source = RunScenes.TestPath(testScene);
+            string destination = BuildPath(buildScene);
             if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(destination) && !AssetDatabase.CopyAsset(source, destination))
                 throw new InvalidOperationException($"Could not copy {source} to {destination}.");
         }
 
-        EditScene(BuildPath(RunScenes.Build.Lobby), () =>
-        {
-            var lobby = new SerializedObject(FindInScene<RunTestView>());
-            lobby.FindProperty("mode").intValue = (int)RunMode.Build;
-            lobby.ApplyModifiedPropertiesWithoutUndo();
-        });
-        EditScene(BuildPath(RunScenes.Build.Main), () => ConfigureScreen(panel, "Run"));
+        EditScene(BuildPath(RunScenes.Build.Lobby), MainMenuSetup.ConfigureActiveScene);
 
         // Keep the existing standalone scene entries available for their own workflows.
         var retained = EditorBuildSettings.scenes.Where(scene =>
@@ -68,7 +70,9 @@ public static class RunIntegrationSceneSetup
     {
         "Assets/Scenes/Tests/RunShopTest.unity",
         "Assets/Scenes/Tests/RunEventTest.unity",
-        "Assets/Scenes/Tests/RunRewardTest.unity"
+        "Assets/Scenes/Tests/RunRewardTest.unity",
+        // 씬 파일은 남기지만 메인 화면이 BuildRun으로 옮겨져 빌드에서 제외합니다.
+        "Assets/Scenes/RunBuild/BuildRunMain.unity"
     };
 
     private static void EditScene(string path, Action edit)

@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 #if UNITY_EDITOR
@@ -10,8 +11,9 @@ namespace ThrowingWorld.Unity
 
     public sealed class RunScenes
     {
+        // 빌드는 첫 화면인 BuildRun이 로비와 메인 화면을 겸합니다.
         public static readonly RunScenes Build = new("BuildRun", "BuildRunMap", "BuildRunBattle", "BuildRunShop",
-            "BuildRunEvent", "BuildRunIntermission", "BuildRunMain");
+            "BuildRunEvent", "BuildRunIntermission", "BuildRun");
         public static readonly RunScenes Test = new(GameManager.Lobby, GameManager.MapScene, GameManager.Arena,
             GameManager.ShopScene, GameManager.EventScene, GameManager.Intermission, GameManager.Main);
 
@@ -34,7 +36,8 @@ namespace ThrowingWorld.Unity
             Main = main;
         }
 
-        public string[] InBuildOrder() => new[] { Lobby, Map, Battle, Shop, Event, Intermission, Main };
+        public string[] InBuildOrder() =>
+            new[] { Lobby, Map, Battle, Shop, Event, Intermission, Main }.Distinct().ToArray();
 
 #if UNITY_EDITOR
         public const string BuildFolder = "Assets/Scenes/RunBuild/";

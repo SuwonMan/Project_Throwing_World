@@ -24,9 +24,6 @@ EditorBuildSettings:
     path: Assets/Scenes/RunBuild/BuildRunIntermission.unity
     guid: e4d36402bce09f94987d6f20168dceb8
   - enabled: 1
-    path: Assets/Scenes/RunBuild/BuildRunMain.unity
-    guid: f15865b21d30ece47b0cef0363a74372
-  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
   - enabled: 1

@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-public sealed class RunIntegrationPlayTests
+public sealed partial class RunIntegrationPlayTests
 {
     private string directory;
     private string saveRoot;
@@ -1369,6 +1369,10 @@ public sealed class RunIntegrationPlayTests
             Is.EqualTo(RunScenes.BuildFolder + build.Lobby + ".unity"));
         Assert.That(EditorBuildSettings.scenes.Any(scene => scene.enabled && scene.path == RunScenes.TestPath(RunScenes.Test.Lobby)),
             Is.False);
+        Assert.That(EditorBuildSettings.scenes.Select(scene => scene.path), Is.Unique);
+        Assert.That(EditorBuildSettings.scenes.Any(scene => scene.path.EndsWith("/BuildRunMain.unity")), Is.False);
+        Assert.That(build.InBuildOrder(), Is.Unique.And.Length.EqualTo(6));
+        Assert.That(RunScenes.Test.InBuildOrder(), Has.Length.EqualTo(7));
         var (fixture, node) = SeedMap(1, StageContent.Shop, 100, needsNextBattle: true, mode: RunMode.Build);
         var route = fixture.Stage.routes.First(item =>
             item.columns[node.row - 1] == node.col &&
@@ -1415,9 +1419,10 @@ public sealed class RunIntegrationPlayTests
         yield return WaitForScene(build.Intermission);
         Click(Next);
         yield return WaitForScene(build.Main);
-        Click(Next);
-        yield return WaitForScene(build.Lobby);
+        Assert.That(Object.FindAnyObjectByType<BuildMainView>(), Is.Not.Null);
+        Assert.That(Object.FindAnyObjectByType<RunPrototypePanel>(), Is.Null);
         Assert.That(GameObject.Find("Battle Test Start"), Is.Null);
+        Assert.That(ButtonNamed("Continue").interactable, Is.False);
         Assert.That(Manager.CurrentRun.Outcome, Is.EqualTo(RunOutcome.Defeat));
     }
 
@@ -1646,7 +1651,16 @@ public sealed class RunIntegrationPlayTests
         if (Manager != null) Object.Destroy(Manager.gameObject);
         yield return null;
         yield return Load(mode == RunMode.Test ? RunScenes.Test.Lobby : RunScenes.Build.Lobby);
-        Click(ButtonNamed("Resume Run"));
+        // 빌드 메인 화면은 첫 입력이 선택, 둘째 입력이 실행입니다.
+        if (mode == RunMode.Build) ClickTwice("Continue");
+        else Click(ButtonNamed("Resume Run"));
+    }
+
+    private static void ClickTwice(string name)
+    {
+        var button = ButtonNamed(name);
+        Click(button);
+        Click(button);
     }
 
     private static IEnumerator Load(string scene)

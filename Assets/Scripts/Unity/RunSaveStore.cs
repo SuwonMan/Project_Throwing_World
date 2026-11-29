@@ -45,6 +45,18 @@ namespace ThrowingWorld.Unity
             return checkpoint;
         }
 
+        // 본 파일을 먼저 지우면 남은 백업이 이전 체크포인트로 이어지므로 이 순서를 지킵니다.
+        // 없는 파일은 삭제된 것으로 보며, 실패하면 예외를 던지고 뒤 순서의 파일은 남깁니다.
+        public void Delete(string runId)
+        {
+            if (!Guid.TryParseExact(runId, "N", out _)) throw new ArgumentException("Invalid run ID.", nameof(runId));
+            foreach (string suffix in new[] { ".json.tmp", ".json.bak", ".json" })
+            {
+                try { File.Delete(Path.Combine(directory, runId + suffix)); }
+                catch (DirectoryNotFoundException) { }
+            }
+        }
+
         public RunCheckpoint LoadLatest() => LoadLatest(out _);
 
         public RunCheckpoint LoadLatest(out bool quarantined)
