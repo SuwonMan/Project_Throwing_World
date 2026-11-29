@@ -19,8 +19,11 @@ namespace ThrowingWorld.Editor
         private const string ResourcePrefabPath = "Assets/Prefabs/CombatantResourcePanel.prefab";
         private const string FontPath = "Assets/Fonts/NotoSansKR-Battle.ttf";
         private const float ResourceWidth = 428f;
+        private const string NameFontPath = "Assets/Fonts/PFStardust-ExtraBold.ttf";
         private const float BarHeight = 26f;
         private const float BarOffset = 40f;
+        private const float NameHeight = 56f;
+        private const int NameFontSize = 40;
         private static readonly Vector2 BottomCenter = new(0.5f, 0f);
         private static readonly Vector2 Center = new(0.5f, 0.5f);
         private static readonly string[] SampleSkills =
@@ -39,6 +42,7 @@ namespace ThrowingWorld.Editor
             var prefab = RequireAsset<BattleSkillButton>(PrefabPath);
             var resourcePrefab = AssetDatabase.LoadAssetAtPath<CombatantResourceUI>(ResourcePrefabPath);
             if (resourcePrefab == null) resourcePrefab = CreateResourcePanel(font);
+            else ConfigureResourcePanelPrefab();
             var loadout = GetOrCreateSample(catalog);
 
             ConfigureScene(BattlePresentationSetup.BattleScenePath, presentation, prefab, resourcePrefab, resourceCatalog, loadout);
@@ -246,12 +250,71 @@ namespace ThrowingWorld.Editor
                 AddResourceBar(data, rect, font, "HP", "hp", 0f, new Color32(203, 58, 60, 255));
                 AddResourceBar(data, rect, font, "Stamina", "stamina", BarOffset, new Color32(36, 112, 204, 255));
                 data.ApplyModifiedPropertiesWithoutUndo();
+                ConfigureNameLabel(root);
                 return PrefabUtility.SaveAsPrefabAsset(root, ResourcePrefabPath).GetComponent<CombatantResourceUI>();
             }
             finally
             {
                 UnityEngine.Object.DestroyImmediate(root);
             }
+        }
+
+        // 씬의 전투 HUD는 이 프리팹의 인스턴스이므로 프리팹만 갱신하면 됩니다.
+        [MenuItem("Tools/Throwing World/Configure Combatant Name Labels")]
+        public static void ConfigureResourcePanelPrefab()
+        {
+            var root = PrefabUtility.LoadPrefabContents(ResourcePrefabPath);
+            try
+            {
+                if (ConfigureNameLabel(root) &&
+                    PrefabUtility.SaveAsPrefabAsset(root, ResourcePrefabPath) == null)
+                    throw new InvalidOperationException($"Could not save '{ResourcePrefabPath}'.");
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static bool ConfigureNameLabel(GameObject root)
+        {
+            var font = RequireAsset<Font>(NameFontPath);
+            var data = new SerializedObject(root.GetComponent<CombatantResourceUI>());
+            var property = data.FindProperty("nameText");
+            var label = property.objectReferenceValue as Text;
+            var changed = false;
+            if (label == null)
+            {
+                label = root.transform.Find("Name")?.GetComponent<Text>();
+                if (label == null)
+                {
+                    // 바 그룹 바로 위, 바와 같은 폭. 패널 루트와 기존 바의 배치는 바꾸지 않습니다.
+                    var rect = AddRect("Name", root.transform, new Vector2(0f, 1f), Vector2.one);
+                    rect.pivot = new Vector2(0.5f, 0f);
+                    rect.sizeDelta = new Vector2(0f, NameHeight);
+                    rect.anchoredPosition = Vector2.zero;
+                    label = rect.gameObject.AddComponent<Text>();
+                    label.fontSize = NameFontSize;
+                    label.alignment = TextAnchor.MiddleLeft;
+                    label.resizeTextForBestFit = false;
+                    label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    label.verticalOverflow = VerticalWrapMode.Overflow;
+                    label.raycastTarget = false;
+                    label.supportRichText = false;
+                    label.text = string.Empty;
+                }
+                property.objectReferenceValue = label;
+                changed = true;
+            }
+
+            if (label.font != font || label.color != Color.black)
+            {
+                label.font = font;
+                label.color = Color.black;
+                changed = true;
+            }
+            data.FindProperty("nameFont").objectReferenceValue = font;
+            return data.ApplyModifiedPropertiesWithoutUndo() || changed;
         }
 
         private static void AddResourceBar(SerializedObject data, RectTransform panel, Font font,

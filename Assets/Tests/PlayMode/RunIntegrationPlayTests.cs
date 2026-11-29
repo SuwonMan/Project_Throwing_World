@@ -1519,7 +1519,8 @@ public sealed class RunIntegrationPlayTests
         float hp = 42, bool legacyShopData = false, bool needsNextBattle = false, RunMode mode = RunMode.Test)
     {
         var catalog = LoadCatalog();
-        var loadout = AssetDatabase.LoadAssetAtPath<CharacterSkillLoadout>("Assets/Data/Generated/SampleCharacterSkillLoadout.asset");
+        // 저장된 장착 에셋은 수동 테스트로 바뀔 수 있으므로 시드 장착은 여기서 고정합니다.
+        var seedSkills = new[] { "SK_RADISH", "SK_POTATO", "SK_RADISH", "SK_POTLID", "SK_CARROT" };
         var levels = catalog.GetInitialCharacterStatLevels("pc_hero");
         var hero = catalog.LoadCharacter("pc_hero", levels, hp);
         var (theme, regions) = RunStageRules.ChooseTheme(_ => 0);
@@ -1538,8 +1539,8 @@ public sealed class RunIntegrationPlayTests
             themeId = theme,
             regionIds = regions
         };
-        for (int slotId = 1; slotId <= loadout.SlotCount; slotId++)
-            checkpoint.slots.Add(new RunSavedSlot { skillId = loadout.GetSkillId(slotId), instanceId = slotId });
+        for (int slotId = 1; slotId <= seedSkills.Length; slotId++)
+            checkpoint.slots.Add(new RunSavedSlot { skillId = seedSkills[slotId - 1], instanceId = slotId });
         StageSavedContent target = null;
         for (int index = 1; index <= floor; index++)
         {

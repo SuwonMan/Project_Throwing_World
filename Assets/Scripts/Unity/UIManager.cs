@@ -43,8 +43,8 @@ namespace ThrowingWorld.Unity
             enemySlot.position = presentation.AlignToGround(battleCamera, enemySlot.position);
         }
 
-        internal void Bind(Combatant character, Combatant monster, SkillManager manager,
-            SkillDefinition[] definitions, BattleSessionInitializer battleSession)
+        internal void Bind(Combatant character, string characterName, Combatant monster, string monsterName,
+            SkillManager manager, SkillDefinition[] definitions, BattleSessionInitializer battleSession)
         {
             if (presentation == null || battleCamera == null || safeArea == null || characterSkillUI == null ||
                 characterResources == null || monsterResources == null || characterResources == monsterResources)
@@ -52,8 +52,8 @@ namespace ThrowingWorld.Unity
 
             Unbind();
             session = battleSession;
-            BindResources(characterResources, character);
-            BindResources(monsterResources, monster);
+            BindResources(characterResources, character, characterName);
+            BindResources(monsterResources, monster, monsterName);
             characterSkillUI.Bind(manager, definitions, RequestSkillUse, presentation);
             Refresh();
         }
@@ -85,10 +85,10 @@ namespace ThrowingWorld.Unity
             if (testCanvas != null && scale > 0f) ApplyOverlay(testCanvas, testArea);
         }
 
-        private static void BindResources(CombatantResourceUI panel, Combatant state)
+        private static void BindResources(CombatantResourceUI panel, Combatant state, string displayName)
         {
             panel.gameObject.SetActive(true);
-            panel.Bind(state);
+            panel.Bind(state, displayName);
         }
 
         private static void UnbindResources(CombatantResourceUI panel)
