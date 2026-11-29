@@ -316,7 +316,10 @@ namespace ThrowingWorld.Tests
             for (var lane = 1; lane <= 3; lane++)
             {
                 Time.timeScale = 0f;
-                Restart(lane, cooldown: 3f, projectileId: "PR_AXE");
+                // 투사체 CSV 조정에 영향받지 않도록 도달 시간과 크기를 테스트에서 정합니다.
+                Restart(lane, cooldown: 3f);
+                SetProjectileCatalog(2f, rotationSpeed: 0f);
+                SetProjectileResource(2.5f);
                 var hero = session.Character;
                 var monster = session.Monster;
                 using (var settings = new SerializedObject(hero))
@@ -355,7 +358,7 @@ namespace ThrowingWorld.Tests
                 Assert.That(shot.Owner, Is.SameAs(hero));
                 Assert.That(shot.Target, Is.SameAs(monster));
                 Assert.That(shot.SkillId, Is.EqualTo("TEST_SKILL"));
-                Assert.That(shot.ProjectileId, Is.EqualTo("PR_AXE"));
+                Assert.That(shot.ProjectileId, Is.EqualTo(ProjectileId));
                 Assert.That(shot.LaneId, Is.EqualTo(lane));
                 Assert.That(shot.AttackPower, Is.EqualTo(19));
                 Assert.That(shot.InitialDurability, Is.EqualTo(4));
@@ -534,7 +537,10 @@ namespace ThrowingWorld.Tests
             var root = shot.transform;
             var view = root.Find("ProjectileView").GetComponent<SpriteRenderer>();
             var initialAngle = view.transform.eulerAngles.z;
-            var expectedAngle = Mathf.Atan2(12f + shot.EndPoint.y - shot.StartPoint.y,
+            // 상단 레인 높이는 씬에서 조정하는 값이므로 현재 설정을 읽어 기대 궤적을 계산합니다.
+            using var sessionSettings = new SerializedObject(session);
+            var laneHeight = sessionSettings.FindProperty("upperLaneHeight").floatValue;
+            var expectedAngle = Mathf.Atan2(4f * laneHeight + shot.EndPoint.y - shot.StartPoint.y,
                 shot.EndPoint.x - shot.StartPoint.x) * Mathf.Rad2Deg;
             Assert.That(Mathf.DeltaAngle(initialAngle, expectedAngle), Is.EqualTo(0f).Within(0.001f));
             Assert.That(view.sprite, Is.SameAs(fallback));
@@ -561,7 +567,7 @@ namespace ThrowingWorld.Tests
             session.SetPaused(false);
             yield return WaitForElapsed(shot, 1f);
             Assert.That(root.position.x, Is.EqualTo((shot.StartPoint.x + shot.EndPoint.x) / 2f).Within(0.001f));
-            Assert.That(root.position.y, Is.EqualTo((shot.StartPoint.y + shot.EndPoint.y) / 2f + 3f).Within(0.001f));
+            Assert.That(root.position.y, Is.EqualTo((shot.StartPoint.y + shot.EndPoint.y) / 2f + laneHeight).Within(0.001f));
             yield return WaitForElapsed(shot, 2f);
             Assert.That((Vector2)root.position, Is.EqualTo(shot.EndPoint));
             Assert.That(root.gameObject.activeSelf, Is.False);
