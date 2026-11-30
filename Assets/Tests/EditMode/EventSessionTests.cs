@@ -41,6 +41,10 @@ public sealed class EventSessionTests
         s.SetEntryHp(10);
         Assert.That(s.CanChoose(2), Is.False);
         Assert.That(s.CanChoose(3), Is.True);
+        // 체력이 1 미만이어도 비용 없는 선택지(떠나기)는 고를 수 있어 이벤트를 끝낼 수 있습니다.
+        s.SetEntryHp(0.5f);
+        Assert.That(s.CanChoose(2), Is.False);
+        Assert.That(s.CanChoose(3), Is.True);
         Assert.Throws<InvalidOperationException>(() => s.Choose(2, 0));
         s.Choose(3, 0);
         Assert.Throws<InvalidOperationException>(() => s.SetEntryHp(50));

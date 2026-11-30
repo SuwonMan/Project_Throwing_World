@@ -68,8 +68,10 @@ namespace ThrowingWorld.Core
         public bool CanChoose(int index)
         {
             var rule = choiceRules[Index(index)];
+            int hpCost = ChoiceHpCost(index);
+            // 체력 비용이 있는 선택지만 "내고 나서 1 이상"을 봅니다. 비용 없는 선택지(떠나기 등)는 체력과 무관합니다.
             return Result == null && !IsCompleted && (rule == null || rule.CanAfford(EntryGold)) &&
-                EntryHp - ChoiceHpCost(index) >= 1;
+                (hpCost == 0 || EntryHp - hpCost >= 1);
         }
 
         // 선택지의 체력 비용입니다. 결과마다 다르면 가장 큰 값을 기준으로 판정합니다.
