@@ -34,6 +34,6 @@ public static class StageMapProgressPreview
         view.ConfirmSaved(target.row, target.col);
         view.BeginPreparedContent(target.row, target.col);
         if (view.CompleteSavedContent(target.row, target.col))
-            Debug.Log($"[테스트 신호] {target.row}행 {target.col}열 완료. 실제 저장·콘텐츠·보상은 실행하지 않았습니다.", view);
+            Debug.Log($"[테스트 신호] {target.row}행 {target.col}열 완료. 스테이지 저장은 수행했으며 콘텐츠·보상은 테스트 신호입니다.", view);
     }
 }

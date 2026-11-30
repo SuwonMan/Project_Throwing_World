@@ -66,6 +66,7 @@ public sealed class StageResumeController : MonoBehaviour
     public void AcceptResume()
     {
         if (State != "Prompt") return;
+        if (GetComponent<StageRunController>()?.HandleResume() == true) return;
         bool battle = save.Data.hasPending && content.TryGetValue((save.Data.pending.row, save.Data.pending.col), out var type)
             && (type == StageContent.Battle || type == StageContent.Boss);
         var action = StageResumeRules.Decide(save.Data, battle);
@@ -125,6 +126,15 @@ public sealed class StageResumeController : MonoBehaviour
     public void ReturnedToMap()
     {
         State = "Idle"; map.LockInput(false);
+        GetComponent<StageRunController>()?.HandleResume();
+    }
+
+    public void ShowRunMessage(string state, string text, string accept, Action action,
+        string secondary = null, Action secondaryAction = null)
+    {
+        State = state; map.LockInput(true);
+        Show(text, accept, action, secondary, secondaryAction);
+        if (secondary != null) no.GetComponent<Button>().interactable = secondaryAction != null;
     }
 
     public void ShowDefeat()
@@ -174,6 +184,7 @@ public sealed class StageResumeController : MonoBehaviour
         acceptRect.anchorMin = new Vector2(0.25f, 0.3f); acceptRect.anchorMax = new Vector2(0.48f, 0.42f);
         acceptRect.offsetMin = acceptRect.offsetMax = Vector2.zero;
         yes.GetComponent<Button>().interactable = true;
+        no.GetComponent<Button>().interactable = true;
         message.text = text; yesAction = onAccept; noAction = onDecline;
         yes.SetActive(accept != null); no.SetActive(decline != null);
         yes.GetComponentInChildren<Text>().text = accept; no.GetComponentInChildren<Text>().text = decline;

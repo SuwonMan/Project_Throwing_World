@@ -32,6 +32,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Tests/StageSystem_Test.unity
     guid: f1120f1f3f97c534e87b7022d62e7fb1
+  - enabled: 1
+    path: Assets/Scenes/CommonEvent.unity
+    guid: 480ce1035b69bc84e96ce2cb56fe8f59
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

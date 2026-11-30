@@ -327,7 +327,9 @@ namespace ThrowingWorld.Core
 
         private void SetBattleGoldReward(RunCheckpoint candidate)
         {
-            var (ruleId, amount) = rollBattleGold(candidate.Floor, candidate.nodeType);
+            // 이벤트 전투는 이벤트 전투 규칙이 생기기 전까지 일반 전투 보상을 받습니다.
+            var rewardNode = candidate.nodeType == StageContent.Event ? StageContent.Battle : candidate.nodeType;
+            var (ruleId, amount) = rollBattleGold(candidate.Floor, rewardNode);
             if (string.IsNullOrWhiteSpace(ruleId) || amount < 0)
                 throw new InvalidOperationException("Invalid battle gold reward.");
             candidate.rewardGoldRuleId = ruleId;
@@ -455,6 +457,7 @@ namespace ThrowingWorld.Core
             candidate.rewardGold = 0;
             candidate.rewardGoldTaken = false;
             candidate.nodeType = default;
+            ClearEventResult(candidate);
         }
 
         private bool Commit(RunCheckpoint candidate, bool goldChange = false, bool shopPurchase = false)
@@ -564,6 +567,7 @@ namespace ThrowingWorld.Core
             }
             RunStageRules.ValidateMonsterPools(data, validateMonster);
             ValidateShopState(data);
+            ValidateEventResult(data);
 
             bool terminal = data.phase is RunPhase.Ended or RunPhase.Main;
             bool defeat = data.outcome == RunOutcome.Defeat;
@@ -579,7 +583,8 @@ namespace ThrowingWorld.Core
                 var node = current.content.Find(item => item.row == current.pending.row && item.col == current.pending.col);
                 bool battle = data.phase is RunPhase.Battle or RunPhase.Reward || defeat;
                 if (node == null || node.type != data.nodeType ||
-                    (battle && ((node.type != StageContent.Battle && node.type != StageContent.Boss) ||
+                    // 이벤트 노드도 결과가 전투면 같은 노드에서 일반 전투·보상 단계를 거칩니다(RunProgress.Event).
+                    (battle && ((node.type != StageContent.Battle && node.type != StageContent.Boss && node.type != StageContent.Event) ||
                         string.IsNullOrWhiteSpace(data.monsterId) || data.monsterLevel < 1 ||
                         !float.IsFinite(data.entryHp) || data.entryHp <= 0 || data.entryHp > data.maxHp)) ||
                     (data.phase == RunPhase.Battle && data.hp != data.entryHp) ||

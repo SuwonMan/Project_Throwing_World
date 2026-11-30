@@ -773,6 +773,222 @@ public sealed class RunProgressTests
         Assert.That(writes, Is.EqualTo(beforeWrites + 2));
     }
 
+    // 이벤트 골드와 노드 완료는 한 번에 저장되어, 저장 전 상태로 재개하면 효과가 없고 저장 후에는 다시 반영되지 않습니다.
+    [TestCase(-15, InitialGold - 15)]
+    [TestCase(20, InitialGold + 20)]
+    [TestCase(-100, 0)]
+    [TestCase(1000, MaxGold)]
+    [TestCase(0, InitialGold)]
+    public void EventCompletionSavesGoldAndCompletionTogetherOnce(int delta, int expected)
+    {
+        var writes = new System.Collections.Generic.List<RunCheckpoint>();
+        var progress = CreateProgress(writes.Add);
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        int before = writes.Count;
+        var stale = new RunContentTicket(ticket.RunId, "previous", ticket.NodeId, ticket.NodeType);
+
+        Assert.That(progress.CompleteEvent(stale, delta), Is.False);
+        Assert.That(progress.Current.Gold, Is.EqualTo(InitialGold));
+        Assert.That(progress.CompleteEvent(ticket, delta), Is.True);
+        Assert.That(writes.Count, Is.EqualTo(before + 1), "Gold and completion are one write.");
+        Assert.That(writes.Last().gold, Is.EqualTo(expected));
+        Assert.That(writes.Last().phase, Is.EqualTo(RunPhase.Map));
+        Assert.That(progress.Current.Gold, Is.EqualTo(expected));
+        Assert.That(progress.Current.CompletedNodeIds.Last(), Is.EqualTo(ticket.NodeId));
+
+        Assert.That(progress.CompleteEvent(ticket, delta), Is.False, "A repeated completion has no second effect.");
+        Assert.That(progress.Current.Gold, Is.EqualTo(expected));
+        Assert.That(writes.Count, Is.EqualTo(before + 1));
+    }
+
+    [Test]
+    public void EventCompletionSaveFailureKeepsStateAndRetriesTheSameCandidate()
+    {
+        bool fail = false;
+        var progress = CreateProgress(_ => { if (fail) throw new IOException("Injected event save failure."); });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var before = progress.Current;
+        fail = true;
+        Assert.Throws<IOException>(() => progress.CompleteEvent(before.Content, -10));
+        Assert.That(progress.Current, Is.SameAs(before));
+        Assert.That(progress.CompleteEvent(before.Content, -10), Is.False);
+        fail = false;
+        Assert.That(progress.Retry(), Is.True);
+        Assert.That(progress.Current.Gold, Is.EqualTo(InitialGold - 10));
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Map));
+    }
+
+    [Test]
+    public void EventCompletionAppliesHpCostAndRejectsALethalCost()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        Assert.That(progress.CompleteEvent(ticket, 0, -37), Is.False, "The choice check keeps at least 1 HP.");
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Event));
+        Assert.That(progress.CompleteEvent(ticket, -10, -10), Is.True);
+        Assert.That(progress.Saved.hp, Is.EqualTo(27f));
+        Assert.That(progress.Saved.gold, Is.EqualTo(InitialGold - 10));
+    }
+
+    [Test]
+    public void EventCompletionHealingNeverExceedsMaxHp()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        Assert.That(progress.CompleteEvent(progress.Current.Content, 0, 1000), Is.True);
+        Assert.That(progress.Saved.hp, Is.EqualTo(progress.Saved.maxHp));
+    }
+
+    [Test]
+    public void EventWeaponIsEquippedAsARewardWithGoldAndCompletionInOneWrite()
+    {
+        var writes = new List<RunCheckpoint>();
+        var progress = CreateProgress(writes.Add);
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        int slot = 0;
+        var replaced = progress.Saved.slots[slot].skillId;
+        int before = writes.Count;
+
+        Assert.That(progress.CompleteEvent(ticket, -10, 0, "EVENT_WEAPON", RunSkillData.StorageSlots), Is.False, "Invalid slot.");
+        Assert.That(writes.Count, Is.EqualTo(before));
+        Assert.That(progress.CompleteEvent(ticket, -10, -10, "EVENT_WEAPON", slot), Is.True);
+        Assert.That(writes.Count, Is.EqualTo(before + 1));
+        var saved = progress.Saved;
+        Assert.That(saved.slots[slot].skillId, Is.EqualTo("EVENT_WEAPON"));
+        Assert.That(saved.slots[slot].source, Is.EqualTo(SkillAcquisition.BattleReward));
+        Assert.That(saved.slots[slot].instanceId, Is.GreaterThan(saved.slots.Where((_, i) => i != slot).Max(s => s.instanceId)));
+        Assert.That(saved.acquiredRewards, Does.Contain("EVENT_WEAPON"));
+        if (!RunSkillData.IsStartingWeapon(replaced)) Assert.That(saved.acquiredRewards, Does.Contain(replaced));
+        Assert.That(saved.gold, Is.EqualTo(InitialGold - 10));
+        Assert.That(saved.hp, Is.EqualTo(27f));
+        Assert.That(saved.phase, Is.EqualTo(RunPhase.Map));
+        // 획득 기록(acquiredRewards)에 남아 다음 보상 추첨에서 제외됩니다.
+    }
+
+    [Test]
+    public void EventStatLevelUpUsesTheLevelTableAndKeepsCurrentHp()
+    {
+        var writes = new List<RunCheckpoint>();
+        var progress = CreateProgress(writes.Add);
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        var expected = LoadCharacter("pc_hero", new CharacterStatLevels(2, 1, 1));
+        int before = writes.Count;
+        Assert.That(progress.CompleteEvent(ticket, -10, statLevelUp: CharacterStat.MaxHp), Is.True);
+        Assert.That(writes.Count, Is.EqualTo(before + 1), "Gold, level and completion are one write.");
+        Assert.That(progress.Saved.StatLevels, Is.EqualTo(new CharacterStatLevels(2, 1, 1)));
+        Assert.That(progress.Saved.maxHp, Is.EqualTo(expected.MaxHp));
+        Assert.That(progress.Saved.hp, Is.EqualTo(37f), "Event growth keeps the current HP.");
+        Assert.That(progress.Saved.gold, Is.EqualTo(InitialGold - 10));
+        Assert.That(progress.Current.Character.MaxHp, Is.EqualTo(expected.MaxHp));
+    }
+
+    [Test]
+    public void EventStatLevelUpAtTheCapStillCompletesWithoutChange()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        Assert.That(progress.ChangeStatLevel(CharacterStat.MaxHp, 100).Status, Is.EqualTo(StatLevelChangeStatus.Applied));
+        var capped = progress.Saved;
+        Assert.That(progress.CompleteEvent(ticket, 0, statLevelUp: CharacterStat.MaxHp), Is.True);
+        Assert.That(progress.Saved.maxHpLevel, Is.EqualTo(capped.maxHpLevel));
+        Assert.That(progress.Saved.maxHp, Is.EqualTo(capped.maxHp));
+        Assert.That(progress.Saved.phase, Is.EqualTo(RunPhase.Map));
+    }
+
+    [Test]
+    public void EventResultIsSavedOnceSurvivesRestoreAndClearsOnCompletion()
+    {
+        var writes = new List<RunCheckpoint>();
+        var progress = CreateProgress(writes.Add);
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        int before = writes.Count;
+
+        Assert.That(progress.RecordEventResult(ticket, "M_EV_S_01", -12, "EVENT_WEAPON"), Is.True);
+        Assert.That(writes.Count, Is.EqualTo(before + 1));
+        Assert.That(progress.RecordEventResult(ticket, "M_EV_S_01", -12, "EVENT_WEAPON"), Is.True, "Same result is not rewritten.");
+        Assert.That(progress.RecordEventResult(ticket, "M_EV_S_03", 0, null), Is.False, "A saved result cannot change.");
+        Assert.That(writes.Count, Is.EqualTo(before + 1));
+        Assert.That(progress.Current.Gold, Is.EqualTo(InitialGold), "Recording does not apply effects.");
+
+        var json = UnityEngine.JsonUtility.ToJson(progress.Saved);
+        var restored = CreateProgress(_ => { });
+        restored.Restore(UnityEngine.JsonUtility.FromJson<RunCheckpoint>(json));
+        Assert.That((restored.Saved.eventResultId, restored.Saved.eventResultGold, restored.Saved.eventResultWeapon),
+            Is.EqualTo(("M_EV_S_01", -12, "EVENT_WEAPON")));
+
+        Assert.That(progress.CompleteEvent(ticket, -12), Is.True);
+        Assert.That(progress.Saved.eventResultId, Is.Null.Or.Empty);
+        Assert.That(progress.Saved.eventResultWeapon, Is.Null.Or.Empty);
+        Assert.That(progress.Saved.eventResultGold, Is.Zero);
+    }
+
+    [Test]
+    public void EventResultOutsideAnEventIsRejectedOnRestore()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Shop, 37);
+        var broken = UnityEngine.JsonUtility.FromJson<RunCheckpoint>(UnityEngine.JsonUtility.ToJson(progress.Saved));
+        broken.eventResultId = "M_EV_S_01";
+        Assert.Throws<InvalidDataException>(() => CreateProgress(_ => { }).Restore(broken));
+    }
+
+    [Test]
+    public void EventBattleUsesANormalMonsterAndTheNormalBattleReward()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        Assert.That(progress.RecordEventResult(ticket, "M_EV_S_02", 0, null), Is.True);
+        Assert.That(progress.StartEventBattle(ticket), Is.True);
+
+        var saved = progress.Saved;
+        Assert.That(saved.phase, Is.EqualTo(RunPhase.Battle));
+        Assert.That(saved.nodeType, Is.EqualTo(StageContent.Event), "The node keeps its identity.");
+        Assert.That(saved.Ticket, Is.EqualTo(ticket));
+        Assert.That(saved.entryHp, Is.EqualTo(37f));
+        Assert.That(saved.eventResultId, Is.Null.Or.Empty);
+        var normal = saved.monsterPools.Find(pool => pool.battleType == MonsterBattleType.NORMAL);
+        Assert.That(normal.original, Does.Contain(new MonsterPoolEntry(saved.monsterId, saved.monsterLevel)));
+        Assert.That(progress.BattleStart().Ticket, Is.EqualTo(ticket));
+        Assert.That(progress.StartEventBattle(ticket), Is.False, "Already in battle.");
+
+        Assert.That(progress.ApplyBattleResult(new BattleResult(ticket, true, 30)), Is.True);
+        Assert.That(progress.Saved.phase, Is.EqualTo(RunPhase.Reward));
+        Assert.That(progress.Saved.rewardGoldRuleId, Is.EqualTo($"fixture-{progress.Saved.Floor}-{StageContent.Battle}"));
+        Assert.That(progress.Complete(RunPhase.Reward, ticket), Is.True);
+        Assert.That(progress.Saved.phase, Is.EqualTo(RunPhase.Map));
+        Assert.That(progress.Current.CompletedNodeIds.Last(), Is.EqualTo(ticket.NodeId));
+        Assert.That(progress.Current.Character.CurrentHp, Is.EqualTo(30f));
+    }
+
+    [Test]
+    public void EventBattleDefeatEndsTheRun()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        Assert.That(progress.StartEventBattle(ticket), Is.True);
+        Assert.That(progress.ApplyBattleResult(new BattleResult(ticket, false, 0)), Is.True);
+        Assert.That(progress.Saved.phase, Is.EqualTo(RunPhase.Ended));
+        Assert.That(progress.Saved.outcome, Is.EqualTo(RunOutcome.Defeat));
+    }
+
+    [Test]
+    public void EventCompletionIsRejectedOutsideTheEventPhase()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Shop, 37);
+        Assert.That(progress.CompleteEvent(progress.Current.Content, 10), Is.False);
+        Assert.That(progress.Current.Gold, Is.EqualTo(InitialGold));
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Shop));
+    }
+
     [TestCase(10, InitialGold + 10)]
     [TestCase(0, InitialGold)]
     public void GoldSaveRetriesTheSameCandidateAndKeepsPublicStateUntilCommit(int delta, int expected)

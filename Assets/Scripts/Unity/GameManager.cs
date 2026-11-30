@@ -372,6 +372,43 @@ namespace ThrowingWorld.Unity
         public void CompleteShop(RunContentTicket ticket) => CompleteContent(RunPhase.Shop, ticket);
         public void CompleteEvent(RunContentTicket ticket) => CompleteContent(RunPhase.Event, ticket);
 
+        // 이벤트 결과의 골드·현재 체력·무기와 노드 완료를 한 번에 저장합니다. 오래된 티켓이나 중복 호출은 무시합니다.
+        public void CompleteEvent(RunContentTicket ticket, int goldDelta, float hpDelta = 0, string weapon = null, int weaponSlot = -1,
+            CharacterStat? statLevelUp = null)
+        {
+            if (IsCurrentContent(ticket))
+                Change(() => progress.CompleteEvent(ticket, goldDelta, hpDelta, weapon, weaponSlot, statLevelUp));
+        }
+
+        // 이벤트 무기 추첨과 장착 화면에 쓰는 현재 장비·획득 기록입니다(저장된 상태 기준).
+        internal RewardRun EventRewardSnapshot => progress.Saved.RewardSnapshot();
+
+        // 저장된 이벤트 결과입니다. 결과 전이면 null입니다.
+        internal (string ResultId, int Gold, string Weapon)? SavedEventResult =>
+            progress?.Saved is { phase: RunPhase.Event } saved && !string.IsNullOrEmpty(saved.eventResultId)
+                ? (saved.eventResultId, saved.eventResultGold, saved.eventResultWeapon)
+                : null;
+
+        // 결과가 정해지면 바로 저장해, 결과 확인 전에 종료해도 재개 시 같은 결과창을 보여 줍니다.
+        // 저장에 실패하면 공통 재시도 화면을 띄우고, 재시도가 성공하면 이벤트 화면을 다시 열어 저장된 결과를 보여 줍니다.
+        public bool RecordEventResult(RunContentTicket ticket, string resultId, int goldDelta, string weapon)
+        {
+            if (Busy || progress == null || !IsCurrentContent(ticket)) return false;
+            bool saved = false;
+            Execute(() =>
+            {
+                saved = progress.RecordEventResult(ticket, resultId, goldDelta, weapon);
+                if (saved) available = progress.Saved;
+            }, Retry);
+            return saved;
+        }
+
+        // 결과가 전투인 이벤트를 같은 노드의 일반 전투로 잇습니다. 이후 승리·보상·패배는 일반 전투와 같습니다.
+        public void StartEventBattle(RunContentTicket ticket)
+        {
+            if (IsCurrentContent(ticket)) Change(() => progress.StartEventBattle(ticket));
+        }
+
         internal RewardCatalog ShopPresentation => rewardCatalog;
         internal RunSkillData ShopLoadout => progress.Saved.RewardSnapshot();
         internal bool ShopPurchasePending => progress?.HasPendingShopPurchase == true;
@@ -581,7 +618,10 @@ namespace ThrowingWorld.Unity
                         if (progress.Current.Phase == RunPhase.Reward) ShowReward(progress.Current.Content);
                         RunGoldChanged?.Invoke(progress.Current);
                     }
-                    else if (previous != null && !previous.StatLevels.Equals(progress.Current.StatLevels))
+                    // 능력치만 바뀐 저장(상점·테스트 성장)은 같은 화면을 갱신합니다.
+                    // 이벤트 완료처럼 단계까지 바뀐 저장은 아래 RouteCurrent로 다음 화면에 보냅니다.
+                    else if (previous != null && previous.Phase == progress.Current.Phase &&
+                        !previous.StatLevels.Equals(progress.Current.StatLevels))
                     {
                         if (LastStatLevelChange is { Status: StatLevelChangeStatus.SaveFailed } failed)
                             LastStatLevelChange = new StatLevelChangeResult(failed.Stat, failed.RequestedDelta,

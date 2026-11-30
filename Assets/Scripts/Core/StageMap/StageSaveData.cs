@@ -16,15 +16,30 @@ namespace ThrowingWorld.StageMap
         public int col;
         public StageContent type;
     }
+    [Serializable] public sealed class StageSavedEvent
+    {
+        public int row, col;
+        public string eventId;
+    }
     [Serializable] public sealed class StageSaveData
     {
         public int version = 1;
         public string stageId;
-        // Normalized vertical map position at the last content entry. Zero is the map's initial bottom position.
+        // Normalized vertical map position at the last content entry.
         public float mapScrollPosition;
-        // The current test generator does not select a theme or layer yet. Do not invent them.
+        // Legacy snapshots have no runId; they remain single-map saves.
         public string themeId;
         public int layer;
+        public string runId;
+        public string profileId;
+        public List<StageSavedEvent> events = new List<StageSavedEvent>();
+        public string themeName;
+        public string[] regionIds;
+        public string[] regionNames;
+        public int completedLayers;
+        public bool nextLayerConfirmed;
+        public string runOutcome;
+        public List<StageSavedRoute> nextRoutes = new List<StageSavedRoute>();
         public List<StageSavedRoute> routes = new List<StageSavedRoute>();
         public List<StageSavedContent> content = new List<StageSavedContent>();
         public List<StageSavedCoordinate> completed = new List<StageSavedCoordinate>();
