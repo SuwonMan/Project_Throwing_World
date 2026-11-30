@@ -15,6 +15,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Transform enemySlot;
         [SerializeField] private BattleCharacterData previewCharacter;
         [SerializeField] private BattleMonsterData previewMonster;
+        [SerializeField] private string previewMonsterId;
         [SerializeField] private CharacterSkillLoadout characterSkillLoadout;
         [SerializeField] private UIManager skillUI;
         [SerializeField] private ProjectileCatalog projectileCatalog;
@@ -26,24 +27,32 @@ namespace ThrowingWorld.Unity
         [SerializeField] private BattleFeedback feedbackPrefab;
         public BattleManager Manager { get; private set; }
         internal BattleProjectile ProjectilePrefab => projectilePrefab;
+        private ProjectileCatalog sessionProjectiles;
         internal bool TryResolveProjectile(string id, out ProjectileDefinition definition, out Sprite sprite, out float size)
         {
             definition = default;
             sprite = null;
             size = 0f;
-            if (projectileCatalog == null || projectileResourceCatalog == null ||
-                !projectileCatalog.TryGetProjectile(id, out definition) ||
+            var shots = sessionProjectiles != null ? sessionProjectiles : projectileCatalog;
+            if (shots == null || projectileResourceCatalog == null ||
+                !shots.TryGetProjectile(id, out definition) ||
                 !projectileResourceCatalog.TryGetResource(id, out var resource)) return false;
             sprite = projectileResourceCatalog.GetProjectileSpriteOrDefault(id);
             size = resource.ProjectileSize;
             return true;
         }
 
+        internal SkillResourceCatalog SkillResources => skillUI != null ? skillUI.SkillResources : null;
+        internal ProjectileResourceCatalog ProjectileResources => projectileResourceCatalog;
+        private BattleEffectPlayer effectPlayer;
+        internal BattleEffectPlayer EffectPlayer => effectPlayer != null ? effectPlayer : effectPlayer = BattleEffectPlayer.Create(this);
+
         internal float UpperLaneHeight => upperLaneHeight;
         internal float MiddleLaneHeight => middleLaneHeight;
         internal BattleFeedback NewFeedback(Transform parent) => Instantiate(feedbackPrefab, parent);
         internal void RefreshUI() { if (skillUI != null) skillUI.Refresh(); }
 
+        internal UIManager BattleUI => skillUI;
         internal CharacterSkillLoadout DefaultSkillLoadout => characterSkillLoadout;
         internal CombatantCatalog Catalog => catalog;
         public CombatantView Character => Manager?.Character;
@@ -55,39 +64,81 @@ namespace ThrowingWorld.Unity
 
         private void Start()
         {
-            if (GameManager.Instance?.IsRunArena(gameObject.scene) == true ||
-                Manager != null || (previewCharacter == null && previewMonster == null))
+            var runManager = GameManager.Instance;
+            var scene = gameObject.scene;
+            bool isRunArena = runManager != null && runManager.IsRunArena(scene);
+            PrototypeBackgroundView.ShowInBattle(scene, isRunArena ? runManager.CurrentRun?.Floor ?? 1 : 1);
+
+            if (isRunArena || Manager != null || (previewCharacter == null && previewMonster == null && string.IsNullOrWhiteSpace(previewMonsterId)))
                 return;
 
-            // The scene preview starts at level one with full HP. Live sessions supply the run's HP.
             Validate();
-            StartSession(catalog.FindCharacter(previewCharacter), 1, null, catalog.FindMonster(previewMonster), 1);
+            var hero = catalog.FindCharacter(previewCharacter);
+            StartConfiguredSession(hero, catalog.GetInitialCharacterStatLevels(hero.Id), null,
+                FindPreviewMonster(), 1);
         }
 
-        public void Initialize(string characterId, int characterLevel, float currentHp, string monsterId, int monsterLevel)
+        public void Initialize(string characterId, CharacterStatLevels levels, float? currentHp, string monsterId, int monsterLevel)
         {
             EnsureNoSession();
             Validate();
-            StartSession(catalog.FindCharacter(characterId), characterLevel, currentHp,
+            StartConfiguredSession(catalog.FindCharacter(characterId), levels, currentHp,
                 catalog.FindMonster(monsterId), monsterLevel);
         }
 
-        internal void InitializeRun(BattleStartData entry, Func<BattleResult, Action, bool> acceptResult)
+        // 런에서 확정한 장착만 읽습니다. 보상 화면의 미리보기는 전투에 전달하지 않습니다.
+        public void Initialize(string characterId, int characterLevel, float currentHp, string monsterId,
+            int monsterLevel, RunSkillData runSkills, RewardCatalog rewards = null)
         {
             EnsureNoSession();
             Validate();
-            StartSession(catalog.FindCharacter(entry.Character.CharacterId), entry.CharacterLevel, entry.Character.CurrentHp,
-                catalog.FindMonster(entry.MonsterId), entry.MonsterLevel,
-                ResolveSlots(entry.Slots, characterSkillLoadout.Catalog), entry.Character, entry, acceptResult);
+            if (runSkills == null || runSkills.mainSlots < 3 || runSkills.mainSlots > 5 ||
+                runSkills.subSlots < 3 || runSkills.subSlots > 5)
+                throw new ArgumentException("Invalid run skill slot count.", nameof(runSkills));
+            var loadout = rewards != null ? rewards.startingLoadout : characterSkillLoadout;
+            var shots = rewards != null ? rewards.projectiles : projectileCatalog;
+            if (loadout == null || loadout.Catalog == null || shots == null)
+                throw new InvalidOperationException("A skill and projectile catalog is required.");
+            StartSession(catalog.FindCharacter(characterId), catalog.LoadCharacter(characterId, new CharacterStatLevels(characterLevel, characterLevel, characterLevel), currentHp),
+                catalog.FindMonster(monsterId), monsterLevel, ResolveCombination(runSkills, loadout.Catalog, shots), shots: shots);
         }
 
-        internal void InitializeRunTest(RunData run, SkillCatalog skills, Action<BattleManager, bool, float> onResult)
+        private static SkillDefinition[] ResolveCombination(RunSkillData runSkills, SkillCatalog definitions, ProjectileCatalog shots)
+        {
+            var skills = new SkillDefinition[runSkills.mainSlots];
+            for (int main = 0; main < skills.Length; main++)
+                skills[main] = SkillCombination.Resolve(runSkills, main, definitions, shots);
+            return skills;
+        }
+
+        private CombatantDefinition FindPreviewMonster() => string.IsNullOrWhiteSpace(previewMonsterId)
+            ? catalog.FindMonster(previewMonster)
+            : catalog.FindMonster(previewMonsterId);
+
+        public void InitializePreview(RewardRun run, RewardCatalog rewards = null) =>
+            Initialize(catalog.FindCharacter(previewCharacter).Id, 1, run.hp,
+                FindPreviewMonster().Id, 1, run, rewards);
+        internal void InitializeRun(BattleStartData entry, RewardCatalog rewards, Func<BattleResult, Action, bool> acceptResult)
         {
             EnsureNoSession();
             Validate();
-            StartSession(catalog.FindCharacter(run.Character.CharacterId), run.Level, run.Character.CurrentHp,
-                catalog.FindMonster(previewMonster), 1, ResolveSlots(run.Slots, skills), run.Character,
-                onPrepared: manager => manager.Result += onResult);
+            if (entry?.Character == null) throw new InvalidOperationException("Run battle requires saved character stats.");
+            StartSession(catalog.FindCharacter(entry.Character.CharacterId), entry.Character,
+                catalog.FindMonster(entry.MonsterId), entry.MonsterLevel,
+                entry.Loadout == null ? ResolveSlots(entry.Slots, rewards.startingLoadout.Catalog) :
+                    ResolveCombination(entry.Loadout, rewards.startingLoadout.Catalog, rewards.projectiles),
+                entry, acceptResult, shots: rewards.projectiles);
+        }
+
+        internal void InitializeRunTest(RunData run, SkillCatalog skills, Action<BattleManager, bool, float> onResult, ProjectileCatalog shots = null)
+        {
+            EnsureNoSession();
+            Validate();
+            if (run?.IsActive != true || run.Character == null)
+                throw new InvalidOperationException("Run test battle requires active run character stats.");
+            StartSession(catalog.FindCharacter(run.Character.CharacterId), run.Character,
+                FindPreviewMonster(), 1, ResolveSlots(run.Slots, skills),
+                onPrepared: manager => manager.Result += onResult, shots: shots);
         }
 
         private static SkillDefinition[] ResolveSlots(IReadOnlyList<SkillInstanceData> slots, SkillCatalog skills)
@@ -99,20 +150,21 @@ namespace ThrowingWorld.Unity
             return definitions;
         }
 
-        internal void InitializeTestBattle(CombatantLevel hero, CombatantLevel enemy, SkillDefinition[] loadout)
+        internal void InitializeTestBattle(CharacterData hero, CombatantLevel enemy, SkillDefinition[] loadout,
+            GameObject monsterPreviewPrefab)
         {
             EnsureNoSession();
             Validate();
-            StartSession(catalog.FindCharacter(hero.Id), hero.Level, hero.MaxHp,
-                catalog.FindMonster(enemy.Id), enemy.Level, loadout);
+            StartSession(catalog.FindCharacter(hero.CharacterId), hero, catalog.FindMonster(enemy.Id), enemy.Level,
+                loadout, monsterPreviewPrefab: monsterPreviewPrefab);
         }
 
-        public void Initialize(BattleCharacterData character, int characterLevel, float currentHp,
+        public void Initialize(BattleCharacterData character, CharacterStatLevels levels, float? currentHp,
             BattleMonsterData monster, int monsterLevel)
         {
             EnsureNoSession();
             Validate();
-            StartSession(catalog.FindCharacter(character), characterLevel, currentHp,
+            StartConfiguredSession(catalog.FindCharacter(character), levels, currentHp,
                 catalog.FindMonster(monster), monsterLevel);
         }
 
@@ -166,26 +218,31 @@ namespace ThrowingWorld.Unity
                 throw new InvalidOperationException($"{HeroSlotName} and {EnemySlotName} must be different Transforms.");
         }
 
-        private void StartSession(CombatantDefinition character, int characterLevel, float? currentHp,
+        private void StartConfiguredSession(CombatantDefinition character, CharacterStatLevels levels, float? currentHp,
+            CombatantDefinition monster, int monsterLevel) =>
+            StartSession(character, catalog.LoadCharacter(character.Id, levels, currentHp), monster, monsterLevel);
+
+        private void StartSession(CombatantDefinition character, CharacterData characterData,
             CombatantDefinition monster, int monsterLevel, SkillDefinition[] testLoadout = null,
-            CharacterData runCharacter = null, BattleStartData entry = null, Func<BattleResult, Action, bool> acceptResult = null,
-            Action<BattleManager> onPrepared = null)
+            BattleStartData entry = null, Func<BattleResult, Action, bool> acceptResult = null,
+            Action<BattleManager> onPrepared = null, ProjectileCatalog shots = null, GameObject monsterPreviewPrefab = null)
         {
             var heroContext = $"{catalog.Describe(CombatantCatalog.CharactorsList, character.Id)} / {HeroSlotName}";
             var enemyContext = $"{catalog.Describe(CombatantCatalog.MonstersList, monster.Id)} / {EnemySlotName}";
-            var heroPrefab = ValidateView(character, heroContext);
-            var enemyPrefab = ValidateView(monster, enemyContext);
+            var heroPrefab = ValidateView(character, character.BattleViewPrefab, heroContext);
+            var enemyPrefab = ValidateView(monster, monsterPreviewPrefab != null ? monsterPreviewPrefab : monster.BattleViewPrefab,
+                enemyContext);
             if (character.Id == monster.Id)
                 throw new InvalidOperationException($"{heroContext} and {enemyContext} share a unit ID.");
 
-            var heroState = (runCharacter ?? catalog.LoadCharacter(character, characterLevel, currentHp)).CreateCombatant();
+            var heroState = characterData.CreateCombatant();
             var monsterData = catalog.LoadMonster(monster, monsterLevel);
             var enemyState = monsterData.CreateCombatant();
             if (catalog.MonsterPatterns == null)
                 throw new InvalidOperationException($"Monster.csv [{monster.Id}]: missing MonsterPatternCatalog.");
             var pattern = catalog.MonsterPatterns.Find(monsterData);
             var slots = catalog.MonsterPatterns.ResolveSkills(pattern);
-            if (skillUI != null && characterSkillLoadout == null)
+            if (skillUI != null && testLoadout == null && characterSkillLoadout == null)
                 throw new InvalidOperationException("Battle skill UI requires a CharacterSkillLoadout.");
 
             var definitions = testLoadout ?? characterSkillLoadout?.ResolveSkills();
@@ -193,6 +250,7 @@ namespace ThrowingWorld.Unity
             CombatantView enemy = null;
             try
             {
+                if (skillUI != null) skillUI.AlignCombatantSlotsToGround(heroSlot, enemySlot);
                 hero = CreateView(heroPrefab, character.AppearanceData, heroSlot, heroState, faceRight: false);
                 enemy = CreateView(enemyPrefab, monster.AppearanceData, enemySlot, enemyState, faceRight: true);
                 SkillManager skills = null;
@@ -203,9 +261,11 @@ namespace ThrowingWorld.Unity
                 }
                 var aiSlots = ResolveMonsterSlots(pattern, slots, out var settings);
                 var cooldowns = new SkillManager(enemyState, settings);
+                sessionProjectiles = shots;
                 Manager = new BattleManager(this, hero, enemy, skills, definitions, pattern, slots,
                     aiSlots, cooldowns, pattern.CreateDecisions(new System.Random()), entry, acceptResult);
-                if (skillUI != null) skillUI.Bind(heroState, enemyState, skills, definitions, this);
+                if (skillUI != null)
+                    skillUI.Bind(heroState, character.DisplayName, enemyState, monster.DisplayName, skills, definitions, this);
                 onPrepared?.Invoke(Manager);
                 Manager.Begin();
             }
@@ -236,9 +296,8 @@ namespace ThrowingWorld.Unity
             return monsterSlots;
         }
 
-        private static CombatantView ValidateView(CombatantDefinition definition, string context)
+        internal static CombatantView ValidateView(CombatantDefinition definition, GameObject prefab, string context)
         {
-            var prefab = definition.BattleViewPrefab;
             if (prefab == null)
                 throw new InvalidOperationException($"{context}: missing Battle View Prefab.");
             if (!prefab.TryGetComponent<CombatantView>(out var view))
@@ -247,7 +306,9 @@ namespace ThrowingWorld.Unity
             var issue = view.FindPrefabIssue();
             if (issue != null)
                 throw new InvalidOperationException($"{context}, prefab '{prefab.name}': {issue}");
-            if (definition.AppearanceData == null)
+            // SPUM 외형은 AppearanceData가 필요 없습니다. Pixem은 카탈로그나 프리팹 중 한 곳에 있어야 합니다.
+            if (definition.AppearanceData == null && prefab.TryGetComponent<PixemSaveCharacter>(out var pixem) &&
+                pixem.CharacterData == null)
                 throw new InvalidOperationException($"{context}: missing Appearance Data.");
             return view;
         }

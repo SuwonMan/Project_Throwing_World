@@ -14,14 +14,24 @@ namespace ThrowingWorld.Unity
         public static string TestDirectoryOverride;
 #endif
         private readonly string directory;
+        private readonly int maxGold;
+        private readonly Action<string, int> validateMonster;
         private readonly Func<StageSaveData, StageStartSelection> restoreStage;
+        private readonly Func<string, CharacterStatLevels, CharacterData> loadCharacter;
 
-        public RunSaveStore(Func<StageSaveData, StageStartSelection> restoreStage)
+        public RunSaveStore(Func<StageSaveData, StageStartSelection> restoreStage,
+            Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold, Action<string, int> validateMonster,
+            RunMode mode = RunMode.Build)
         {
+            if (maxGold < 0) throw new ArgumentOutOfRangeException(nameof(maxGold));
+            this.maxGold = maxGold;
+            this.validateMonster = validateMonster ?? throw new ArgumentNullException(nameof(validateMonster));
             this.restoreStage = restoreStage;
-            directory = Path.Combine(Application.persistentDataPath, "RunProgress");
+            this.loadCharacter = loadCharacter;
+            directory = Path.Combine(Application.persistentDataPath, mode == RunMode.Test ? "RunProgressTest" : "RunProgress");
 #if UNITY_EDITOR
-            if (!string.IsNullOrEmpty(TestDirectoryOverride)) directory = TestDirectoryOverride;
+            if (!string.IsNullOrEmpty(TestDirectoryOverride))
+                directory = mode == RunMode.Test ? Path.Combine(TestDirectoryOverride, "Test") : TestDirectoryOverride;
 #endif
         }
 
@@ -31,7 +41,20 @@ namespace ThrowingWorld.Unity
         {
             var checkpoint = ForRun(runId).Load(out bool recovered);
             if (recovered) Debug.LogWarning($"런 저장 복구: {runId}의 직전 정상 체크포인트를 사용합니다.");
+            checkpoint?.MigrateRetiredSkills();
             return checkpoint;
+        }
+
+        // 본 파일을 먼저 지우면 남은 백업이 이전 체크포인트로 이어지므로 이 순서를 지킵니다.
+        // 없는 파일은 삭제된 것으로 보며, 실패하면 예외를 던지고 뒤 순서의 파일은 남깁니다.
+        public void Delete(string runId)
+        {
+            if (!Guid.TryParseExact(runId, "N", out _)) throw new ArgumentException("Invalid run ID.", nameof(runId));
+            foreach (string suffix in new[] { ".json.tmp", ".json.bak", ".json" })
+            {
+                try { File.Delete(Path.Combine(directory, runId + suffix)); }
+                catch (DirectoryNotFoundException) { }
+            }
         }
 
         public RunCheckpoint LoadLatest() => LoadLatest(out _);
@@ -93,8 +116,9 @@ namespace ThrowingWorld.Unity
             if (!Guid.TryParseExact(runId, "N", out _)) throw new ArgumentException("Invalid run ID.", nameof(runId));
             return new AtomicCheckpoint<RunCheckpoint>(Path.Combine(directory, runId + ".json"), candidate =>
             {
-                RunProgress.Validate(candidate, restoreStage);
-                if (candidate.runId != runId) throw new InvalidDataException("Checkpoint belongs to a different run.");
+                if (candidate == null || candidate.runId != runId)
+                    throw new InvalidDataException("Checkpoint belongs to a different run.");
+                RunProgress.Validate(candidate, restoreStage, loadCharacter, maxGold, validateMonster);
             });
         }
     }

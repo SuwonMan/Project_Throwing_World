@@ -1,0 +1,164 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: edb92def9e7a20041a35facb714183c7, type: 3}
+  m_Name: ShopCatalog
+  m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.ShopCatalog
+  candidates:
+  - floor: 1
+    skillId: SK_CARROT
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_RADISH
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_DAGGER
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_SHORTSWORD
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_POTATO
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_FRYINGPAN
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_COOKINGPOT
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_SWORD
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_AXE
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_POTLID
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_WOODLOG
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_SHRUB
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_CLUB
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_SPIKEDCLUB
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_BRANCH
+    rarity: 1
+    needsUnlock: 0
+  - floor: 1
+    skillId: SK_HOLYRADISH
+    rarity: 1
+    needsUnlock: 1
+  - floor: 2
+    skillId: SK_SHOP_TMP_F2_01
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_SHOP_TMP_F2_02
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_SHOP_TMP_F2_03
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_SHOP_TMP_F2_04
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_SHOP_TMP_F2_05
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    skillId: SK_SHOP_TMP_F3_01
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    skillId: SK_SHOP_TMP_F3_02
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    skillId: SK_SHOP_TMP_F3_03
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    skillId: SK_SHOP_TMP_F3_04
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    skillId: SK_SHOP_TMP_F3_05
+    rarity: 3
+    needsUnlock: 0
+  aliases:
+  - skillId: SK_SHOP_TMP_F2_01
+    sourceSkillId: SK_CARROT
+    displayName: "tmp_2\uCE35 \uAE30\uBCF8 \uB4DC\uB78D_1"
+  - skillId: SK_SHOP_TMP_F2_02
+    sourceSkillId: SK_CARROT
+    displayName: "tmp_2\uCE35 \uAE30\uBCF8 \uB4DC\uB78D_2"
+  - skillId: SK_SHOP_TMP_F2_03
+    sourceSkillId: SK_CARROT
+    displayName: "tmp_2\uCE35 \uAE30\uBCF8 \uB4DC\uB78D_3"
+  - skillId: SK_SHOP_TMP_F2_04
+    sourceSkillId: SK_CARROT
+    displayName: "tmp_2\uCE35 \uAE30\uBCF8 \uB4DC\uB78D_4"
+  - skillId: SK_SHOP_TMP_F2_05
+    sourceSkillId: SK_CARROT
+    displayName: "tmp_2\uCE35 \uAE30\uBCF8 \uB4DC\uB78D_5"
+  - skillId: SK_SHOP_TMP_F3_01
+    sourceSkillId: SK_CARROT
+    displayName: "tmp_3\uCE35 \uAE30\uBCF8 \uB4DC\uB78D_1"
+  - skillId: SK_SHOP_TMP_F3_02
+    sourceSkillId: SK_CARROT
+    displayName: "tmp_3\uCE35 \uAE30\uBCF8 \uB4DC\uB78D_2"
+  - skillId: SK_SHOP_TMP_F3_03
+    sourceSkillId: SK_CARROT
+    displayName: "tmp_3\uCE35 \uAE30\uBCF8 \uB4DC\uB78D_3"
+  - skillId: SK_SHOP_TMP_F3_04
+    sourceSkillId: SK_CARROT
+    displayName: "tmp_3\uCE35 \uAE30\uBCF8 \uB4DC\uB78D_4"
+  - skillId: SK_SHOP_TMP_F3_05
+    sourceSkillId: SK_CARROT
+    displayName: "tmp_3\uCE35 \uAE30\uBCF8 \uB4DC\uB78D_5"
+  weaponPrices:
+  - amount: 50
+    variance: 10
+  - amount: 100
+    variance: 20
+  - amount: 200
+    variance: 30
+  statPrices:
+  - amount: 100
+    variance: 0
+  - amount: 100
+    variance: 0
+  - amount: 100
+    variance: 0

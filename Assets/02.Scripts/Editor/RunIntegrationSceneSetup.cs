@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using ThrowingWorld.Editor;
 using ThrowingWorld.Unity;
@@ -22,63 +21,62 @@ public static class RunIntegrationSceneSetup
         var active = SceneManager.GetActiveScene();
         if (Application.isBatchMode && string.IsNullOrEmpty(active.path) && !active.isDirty)
             EditorSceneManager.OpenScene(RunTestSceneSetup.ScenesFolder + "SampleScene.unity");
-        MoveTestScenes();
         RunTestSceneSetup.Create();
+        RunTestSceneSetup.CreateContentScenes();
         var panel = MakePanel();
-        EditScene(GameManager.Lobby, () => ConfigureLobby(panel));
-        if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(RunTestSceneSetup.StageTestScenePath))
-            throw new InvalidOperationException("Missing shared stage map scene: " + RunTestSceneSetup.StageTestScenePath);
-        EditScene(GameManager.ShopScene, () => ConfigureScreen(panel, standalone: true));
-        EditScene(GameManager.EventScene, () => ConfigureScreen(panel, standalone: true));
-        EditScene(GameManager.RewardScene, () => ConfigureScreen(panel, standalone: true));
-        EditScene(GameManager.Intermission, () => ConfigureScreen(panel));
-        EditScene(GameManager.Main, () => ConfigureScreen(panel, mainMenu: true));
+        ConfigureRewardPanelFont();
+        EditScene(RunScenes.TestPath(RunScenes.Test.Lobby), () => ConfigureLobby(panel));
+        EditScene(RunScenes.TestPath(RunScenes.Test.Intermission), () => ConfigureScreen(panel));
+        EditScene(RunScenes.TestPath(RunScenes.Test.Main), () => ConfigureScreen(panel, "RunTest"));
 
-        var scenes = EditorBuildSettings.scenes.Where(scene =>
-            scene.path != RunTestSceneSetup.ScenesFolder + "RunMap.unity" &&
-            scene.path != PathFor("RunMap")).ToList();
-        foreach (string scene in new[] { GameManager.MapScene, GameManager.ShopScene, GameManager.EventScene, GameManager.RewardScene,
-                     GameManager.Intermission, GameManager.Main })
+        if (!AssetDatabase.IsValidFolder(RunScenes.BuildFolder.TrimEnd('/')))
+            AssetDatabase.CreateFolder("Assets/Scenes", "RunBuild");
+
+        var sourceScenes = RunScenes.Test.InBuildOrder();
+        var buildScenes = RunScenes.Build.InBuildOrder();
+        // 빌드는 BuildRun이 메인 화면을 겸하므로 테스트의 RunMain에 대응하는 빌드 씬이 없습니다.
+        var test = RunScenes.Test;
+        var build = RunScenes.Build;
+        var copies = new[]
         {
-            string path = PathFor(scene);
-            var existing = scenes.FirstOrDefault(item => item.path == path);
-            if (existing == null) scenes.Add(new EditorBuildSettingsScene(path, true));
-            else existing.enabled = true;
+            (test.Lobby, build.Lobby), (test.Map, build.Map), (test.Battle, build.Battle),
+            (test.Shop, build.Shop), (test.Event, build.Event), (test.Intermission, build.Intermission)
+        };
+        foreach (var (testScene, buildScene) in copies)
+        {
+            string source = RunScenes.TestPath(testScene);
+            string destination = BuildPath(buildScene);
+            if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(destination) && !AssetDatabase.CopyAsset(source, destination))
+                throw new InvalidOperationException($"Could not copy {source} to {destination}.");
         }
-        EditorBuildSettings.scenes = scenes.ToArray();
+
+        EditScene(BuildPath(RunScenes.Build.Lobby), MainMenuSetup.ConfigureActiveScene);
+
+        // Keep the existing standalone scene entries available for their own workflows.
+        var retained = EditorBuildSettings.scenes.Where(scene =>
+            !buildScenes.Any(name => scene.path == BuildPath(name)) &&
+            !sourceScenes.Where(name => name != RunScenes.Test.Battle && name != RunScenes.Test.Map)
+                .Any(name => scene.path == RunScenes.TestPath(name)) &&
+            !ObsoleteRunScenes.Contains(scene.path, StringComparer.Ordinal));
+        EditorBuildSettings.scenes = buildScenes.Select(name => new EditorBuildSettingsScene(BuildPath(name), true))
+            .Concat(retained).ToArray();
         AssetDatabase.SaveAssets();
-        Debug.Log("Run integration scenes and shared Next panel configured.");
+        Debug.Log("Build run and Editor test run scenes configured.");
     }
 
-    private static string PathFor(string name) => RunTestSceneSetup.TestFolder + name + ".unity";
+    private static string BuildPath(string name) => RunScenes.BuildFolder + name + ".unity";
 
-    private static void MoveTestScenes()
+    private static readonly string[] ObsoleteRunScenes =
     {
-        RunTestSceneSetup.EnsureTestFolder();
-        var moved = new Dictionary<string, string>(StringComparer.Ordinal);
-        var settings = EditorBuildSettings.scenes;
-        foreach (string scene in new[] { "BattleTest", "RewardTestRoom", GameManager.Lobby,
-                     GameManager.ShopScene, GameManager.EventScene, GameManager.RewardScene,
-                     GameManager.Intermission, GameManager.Main })
-            Move(RunTestSceneSetup.ScenesFolder + scene + ".unity", PathFor(scene));
-        Move("Assets/01.Scenes/StageSystem_Test.unity", RunTestSceneSetup.StageTestScenePath);
+        "Assets/Scenes/Tests/RunShopTest.unity",
+        "Assets/Scenes/Tests/RunEventTest.unity",
+        "Assets/Scenes/Tests/RunRewardTest.unity",
+        // 씬 파일은 남기지만 메인 화면이 BuildRun으로 옮겨져 빌드에서 제외합니다.
+        "Assets/Scenes/RunBuild/BuildRunMain.unity"
+    };
 
-        if (moved.Count > 0)
-            EditorBuildSettings.scenes = Array.ConvertAll(settings, item =>
-                moved.TryGetValue(item.path, out var path) ? new EditorBuildSettingsScene(path, item.enabled) : item);
-
-        void Move(string source, string destination)
-        {
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(source) == null) return;
-            string error = AssetDatabase.MoveAsset(source, destination);
-            if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
-            moved.Add(source, destination);
-        }
-    }
-
-    private static void EditScene(string name, Action edit)
+    private static void EditScene(string path, Action edit)
     {
-        string path = PathFor(name);
         var previous = SceneManager.GetActiveScene();
         var scene = SceneManager.GetSceneByPath(path);
         bool openedHere = !scene.isLoaded;
@@ -130,10 +128,32 @@ public static class RunIntegrationSceneSetup
         finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
+    public static void ConfigureRewardPanelFont()
+    {
+        var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/NotoSansKR-Battle.ttf");
+        if (font == null || !font.HasCharacter('골'))
+            throw new InvalidOperationException("The reward panel needs the project's Korean font.");
+        var root = PrefabUtility.LoadPrefabContents(PanelPath);
+        try
+        {
+            bool changed = false;
+            foreach (var label in root.GetComponentsInChildren<Text>(true))
+            {
+                if (label.font == font) continue;
+                label.font = font;
+                changed = true;
+            }
+            if (changed && !PrefabUtility.SaveAsPrefabAsset(root, PanelPath))
+                throw new InvalidOperationException("Could not save the reward panel font.");
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
     private static void ConfigureLobby(RunPrototypePanel panel)
     {
         var view = FindInScene<RunTestView>();
         var serialized = new SerializedObject(view);
+        serialized.FindProperty("mode").intValue = (int)RunMode.Test;
         var legacy = (Button)serialized.FindProperty("startRun").objectReferenceValue;
         legacy.name = "Battle Test Start";
         legacy.GetComponentInChildren<Text>().text = legacy.name;
@@ -159,7 +179,7 @@ public static class RunIntegrationSceneSetup
         }
     }
 
-    private static void ConfigureScreen(RunPrototypePanel prefab, bool standalone = false, bool mainMenu = false)
+    private static void ConfigureScreen(RunPrototypePanel prefab, string menuLabel = null)
     {
         if (FindInScene<EventSystem>() == null)
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -175,12 +195,12 @@ public static class RunIntegrationSceneSetup
             panel = ((GameObject)PrefabUtility.InstantiatePrefab(prefab.gameObject, SceneManager.GetActiveScene()))
                 .GetComponent<RunPrototypePanel>();
         var serialized = new SerializedObject(panel);
-        serialized.FindProperty("standalone").boolValue = standalone;
+        serialized.FindProperty("standalone").boolValue = false;
         var button = (Button)serialized.FindProperty("next").objectReferenceValue;
         serialized.ApplyModifiedPropertiesWithoutUndo();
-        if (mainMenu)
+        if (menuLabel != null)
         {
-            button.GetComponentInChildren<Text>().text = "RunTest";
+            button.GetComponentInChildren<Text>().text = menuLabel;
             if (button.onClick.GetPersistentEventCount() == 0)
                 UnityEventTools.AddPersistentListener(button.onClick, panel.OpenRunTest);
             PrefabUtility.RecordPrefabInstancePropertyModifications(button);

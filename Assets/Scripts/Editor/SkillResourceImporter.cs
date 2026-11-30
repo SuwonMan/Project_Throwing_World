@@ -18,6 +18,9 @@ namespace ThrowingWorld.Editor
         private const float DefaultPixelsPerUnit = 100f;
         private static readonly char[] InvalidNameCharacters = "<>:\"/\\|?*".ToCharArray();
 
+        // Pixels at or below this 8-bit alpha are ignored when measuring a weapon's visible area.
+        public const byte SilhouetteAlphaThreshold = 8;
+
         public const string ResourceCsvPath = "Assets/Data/Skill_Resource.csv";
         public const string SpriteFolder = "Assets/Resources/Skills/Sprites";
         public const string AssetPath = GeneratedFolder + "/SkillResourceCatalog.asset";
@@ -51,10 +54,13 @@ namespace ThrowingWorld.Editor
                 entries[i] = new SkillResourceEntry(values[0], values[1], values[2], values[3], values[4], values[5], sprite);
             }
 
+            // Measure every PNG before touching the catalog so a failure keeps the saved asset.
+            var silhouettes = MeasureSilhouettes(entries);
+
             var catalog = existing as SkillResourceCatalog;
             if (catalog != null)
             {
-                catalog.SetImportedData(entries, defaultSprite);
+                catalog.SetImportedData(entries, defaultSprite, silhouettes);
                 EditorUtility.SetDirty(catalog);
             }
             else
@@ -63,7 +69,7 @@ namespace ThrowingWorld.Editor
                     AssetDatabase.CreateFolder("Assets/Data", "Generated");
 
                 catalog = ScriptableObject.CreateInstance<SkillResourceCatalog>();
-                catalog.SetImportedData(entries, defaultSprite);
+                catalog.SetImportedData(entries, defaultSprite, silhouettes);
                 AssetDatabase.CreateAsset(catalog, assetPath);
             }
 
@@ -72,6 +78,57 @@ namespace ThrowingWorld.Editor
                 throw new IOException($"Could not save the skill resource catalog at '{assetPath}'.");
             Debug.Log($"Skill resource import complete: {entries.Length} records, {connected} Sprites linked, " +
                 $"{entries.Length - connected} missing. Saved to {assetPath}.");
+        }
+
+        private static SkillSpriteSilhouette[] MeasureSilhouettes(SkillResourceEntry[] entries)
+        {
+            var records = new List<SkillSpriteSilhouette>();
+            var measured = new HashSet<Sprite>();
+            foreach (var entry in entries)
+            {
+                var sprite = entry.ProjectileSprite;
+                if (sprite != null && measured.Add(sprite))
+                    records.Add(new SkillSpriteSilhouette(sprite, MeasureSilhouette(AssetDatabase.GetAssetPath(sprite))));
+            }
+            return records.ToArray();
+        }
+
+        // Reads the PNG file itself: imported textures are not readable and may be downscaled.
+        private static Rect MeasureSilhouette(string path)
+        {
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!texture.LoadImage(File.ReadAllBytes(path)))
+                    throw new InvalidOperationException($"Could not decode the skill Sprite PNG at '{path}'.");
+                return MeasureSilhouette(texture.GetPixels32(), texture.width, texture.height);
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        // Pixels use Unity's order (first row at the bottom), which LoadImage produces from top-down PNG rows.
+        // Returns a 0..1 rectangle, or an empty one when no pixel exceeds the alpha threshold.
+        public static Rect MeasureSilhouette(Color32[] pixels, int width, int height)
+        {
+            int left = width, bottom = height, right = -1, top = -1;
+            for (var y = 0; y < height; y++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    if (pixels[y * width + x].a <= SilhouetteAlphaThreshold)
+                        continue;
+                    left = Math.Min(left, x);
+                    right = Math.Max(right, x);
+                    bottom = Math.Min(bottom, y);
+                    top = y;
+                }
+            }
+
+            return right < 0 ? Rect.zero : new Rect((float)left / width, (float)bottom / height,
+                (float)(right - left + 1) / width, (float)(top - bottom + 1) / height);
         }
 
         internal static Sprite PrepareSprites(string spriteFolder, out HashSet<string> pngPaths)
@@ -245,6 +302,11 @@ namespace ThrowingWorld.Editor
             else
             {
                 expectedPath = $"{spriteFolder}/{spriteId}.png";
+                // 초기 배포본은 낡은 곤봉 파일 이름의 P와 R이 뒤바뀌어 있습니다.
+                // 해당 파일만 있는 프로젝트에서도 같은 스프라이트를 표에 연결합니다.
+                if (spriteId == "SPR_OLDCLUB" && !pngPaths.Contains(expectedPath) &&
+                    pngPaths.Contains($"{spriteFolder}/SRP_OLDCLUB.png"))
+                    expectedPath = $"{spriteFolder}/SRP_OLDCLUB.png";
                 if (pngPaths.Contains(expectedPath) && File.Exists(expectedPath))
                 {
                     var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(expectedPath);

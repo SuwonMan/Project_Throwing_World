@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using ThrowingWorld.Core;
 using ThrowingWorld.StageMap;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace ThrowingWorld.Unity
 {
@@ -11,13 +13,25 @@ namespace ThrowingWorld.Unity
         public const string Lobby = "RunTest";
         public const string Arena = "Battle";
         public const string MapScene = "StageSystem_Test";
-        public const string ShopScene = "RunShopTest";
-        public const string EventScene = "RunEventTest";
-        public const string RewardScene = "RunRewardTest";
+        public const string ShopScene = "RunShop";
+        public const string EventScene = "RunEvent";
         public const string Intermission = "RunIntermission";
         public const string Main = "RunMain";
 
         public static GameManager Instance { get; private set; }
+        public RunMode Mode { get; private set; }
+        public bool ForceLandThemeForTesting { get; private set; }
+        public bool HasRunTestTools
+        {
+            get
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                return Mode == RunMode.Test;
+#else
+                return false;
+#endif
+            }
+        }
         public RunData CurrentRun => legacyRun ?? progress?.Current;
         public bool CanEnter => !Busy && legacyBattle == null && legacyRun?.IsActive == true;
         public bool CanStart => !Busy && legacyBattle == null;
@@ -26,26 +40,59 @@ namespace ThrowingWorld.Unity
         public bool CanStartFullRun => CanStart && !lobbyLoadFailed &&
             (available == null || available.phase == RunPhase.Main) && prepareStage != null;
         public bool CanRetryRunLoad => CanStart && lobbyLoadFailed;
+        // 결과가 남은 런은 이어갈 수 있어도 진행 중으로 보지 않습니다.
+        public bool HasRunInProgress => available != null && available.phase != RunPhase.Main &&
+            available.outcome == RunOutcome.None;
+        public string RunInProgressId => HasRunInProgress ? available.runId : null;
+        public bool CanStartNewGame => CanStart && !lobbyLoadFailed && prepareStage != null;
+
+        public const string RunFailureMessage = "런 진행을 완료하지 못했습니다.\n다시 시도해 주세요.";
+        public const string DeleteFailureMessage = "저장을 삭제하지 못했습니다.\n다시 시도해 주세요.";
+        // 메인 화면이 구독하는 동안의 실패는 메인 화면 팝업이 표시하고, 그 외에는 RunPrototypePanel이 표시합니다.
+        public event Action<string> MainScreenFailed;
+        public bool CanChangeStatLevels => !Busy &&
+            progress?.Current is { IsActive: true, Phase: RunPhase.Shop or RunPhase.Event } run &&
+            IsCurrentContent(run.Content);
+        public CharacterStatLevels MaxRunStatLevels => runCatalog.GetMaxCharacterStatLevels();
+        public StatLevelChangeResult? LastStatLevelChange { get; private set; }
         public string RunLoadMessage { get; private set; }
 
+        public event Action<RunContentTicket> ShopEntryRequested;
         public event Action<RunContentTicket> EventEntryRequested;
+        public event Action<RunData> RunStatsChanged;
+        public event Action<RunData> RunGoldChanged;
+        internal event Action<CharacterStat?> ShopPurchaseCommitted;
         public event Action LobbyChanged;
 
         private RunData legacyRun;
         private BattleManager legacyBattle;
         private SkillCatalog legacySkillCatalog;
         private RunProgress progress;
+        private CombatantCatalog runCatalog;
+        private MonsterPoolCatalog monsterPoolCatalog;
+        private GoldCatalog goldCatalog;
+        private RewardCatalog rewardCatalog;
+        private ShopCatalog shopCatalog;
+        private readonly System.Random rewardRandom = new();
+        private readonly System.Random shopRandom = new();
+        private Func<string, CharacterStatLevels, CharacterData> loadRunCharacter;
         private RunSaveStore store;
         private RunCheckpoint available;
         private Func<StageSaveData> prepareStage;
         private Func<StageSaveData, StageStartSelection> restoreStage;
         private RunPrototypePanel panelPrefab;
         private RunPrototypePanel overlay;
+        private RunRewardPopup rewardPopup;
         private Action retryWork;
         private string requestedScene;
         private Scene runScene;
         private object battleAttempt;
-        private RunContentTicket? eventAttempt;
+        private RunContentTicket? contentAttempt;
+        private Func<bool> pendingContentEntry;
+        private RunScenes scenes = RunScenes.Build;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private GameObject battleTestControls;
+#endif
         private bool transitioning;
         private bool lobbyLoadFailed;
         private bool Busy => transitioning || requestedScene != null || retryWork != null || progress?.NeedsSave == true;
@@ -63,18 +110,39 @@ namespace ThrowingWorld.Unity
             SceneManager.sceneLoaded -= SceneLoaded;
             if (legacyBattle != null) legacyBattle.Result -= HandleLegacyResult;
             battleAttempt = null;
-            eventAttempt = null;
+            contentAttempt = null;
             if (Instance == this) Instance = null;
         }
 
-        public void ConfigureRun(Func<StageSaveData> prepare, Func<StageSaveData, StageStartSelection> restore,
-            RunPrototypePanel prototypePanel)
+        public void ConfigureRun(CombatantCatalog catalog, GoldCatalog gold, Func<StageSaveData> prepare,
+            Func<StageSaveData, StageStartSelection> restore, RunPrototypePanel prototypePanel,
+            RunMode mode = RunMode.Build, bool forceLandThemeForTesting = false)
         {
+            if (Mode != mode) ClearRunReferences();
+            Mode = mode;
+            ForceLandThemeForTesting = mode == RunMode.Test && forceLandThemeForTesting;
+            scenes = mode == RunMode.Test ? RunScenes.Test : RunScenes.Build;
+            runCatalog = catalog;
+            goldCatalog = gold;
+            loadRunCharacter = catalog.LoadRunCharacter;
             prepareStage = prepare;
             restoreStage = restore;
             panelPrefab = prototypePanel;
-            store = new RunSaveStore(restoreStage);
             ReadAvailable();
+        }
+
+        private void ClearRunReferences()
+        {
+            if (legacyBattle != null) legacyBattle.Result -= HandleLegacyResult;
+            legacyBattle = null;
+            legacyRun = null;
+            progress = null;
+            available = null;
+            LastStatLevelChange = null;
+            contentAttempt = null;
+            battleAttempt = null;
+            pendingContentEntry = null;
+            retryWork = null;
         }
 
         public void RetryRunLoad()
@@ -84,11 +152,59 @@ namespace ThrowingWorld.Unity
 
         private void ReadAvailable()
         {
+            rewardCatalog = RewardCatalog.Load();
+            shopCatalog = ShopCatalog.Load();
+            if (goldCatalog == null || rewardCatalog == null || shopCatalog == null)
+            {
+                available = null;
+                lobbyLoadFailed = true;
+                RunLoadMessage = goldCatalog == null ? GoldCatalog.MissingDataMessage : rewardCatalog == null ?
+                    "전투 보상 데이터가 없습니다. 보상 CSV를 임포트하세요." :
+                    "상점 데이터가 없습니다. 상점 CSV를 임포트하세요.";
+                LobbyChanged?.Invoke();
+                return;
+            }
             try
             {
-                available = store.LoadLatest(out bool quarantined);
+                monsterPoolCatalog = MonsterPoolCatalog.Load();
+                if (monsterPoolCatalog == null)
+                    throw new InvalidOperationException("몬스터 풀 CSV를 임포트하세요.");
+                runCatalog.ValidateEncounterMonster(RunStageRules.DefaultMonsterId, RunStageRules.DefaultMonsterLevel);
+            }
+            catch (Exception error) when (error is InvalidOperationException or KeyNotFoundException or ArgumentException)
+            {
+                available = null;
+                lobbyLoadFailed = true;
+                RunLoadMessage = "몬스터 데이터 오류. " + error.Message;
+                LobbyChanged?.Invoke();
+                return;
+            }
+            bool quarantined = false;
+            try
+            {
+                store = new RunSaveStore(restoreStage, loadRunCharacter, goldCatalog.MaxGold,
+                    runCatalog.ValidateEncounterMonster, Mode);
+                available = store.LoadLatest(out quarantined);
                 lobbyLoadFailed = false;
-                RunLoadMessage = quarantined ? "손상된 런 저장 파일을 격리했습니다." : null;
+                RunLoadMessage = null;
+            }
+            catch (IncompatibleRunMonsterException error)
+            {
+                available = null;
+                lobbyLoadFailed = false;
+                RunLoadMessage = $"현재 몬스터 목록과 호환되지 않는 런 저장입니다 ({error.MonsterId}, 레벨 {error.MonsterLevel}). 새 런을 시작하세요.";
+            }
+            catch (UnsupportedRunSaveVersionException error)
+            {
+                available = null;
+                lobbyLoadFailed = false;
+                RunLoadMessage = $"지원하지 않는 런 저장 버전({error.Version})입니다. 새 런을 시작하세요.";
+            }
+            catch (RunGoldLimitException error)
+            {
+                available = null;
+                lobbyLoadFailed = true;
+                RunLoadMessage = error.Message;
             }
             catch (Exception error)
             {
@@ -97,23 +213,90 @@ namespace ThrowingWorld.Unity
                 RunLoadMessage = "런 저장을 읽지 못했습니다. 다시 읽기 버튼을 눌러 재시도하세요.";
                 Debug.LogWarning("런 저장 읽기 오류: " + error.Message, this);
             }
+            // 격리 뒤에 다른 후보에서 실패해도 격리 사실은 이번 읽기에서 함께 알립니다.
+            if (quarantined)
+                RunLoadMessage = "손상된 런 저장 파일을 격리했습니다." +
+                    (RunLoadMessage == null ? "" : "\n" + RunLoadMessage);
             LobbyChanged?.Invoke();
         }
 
-        private RunProgress NewProgress() => new(store.Save, restoreStage, upper => UnityEngine.Random.Range(0, upper));
+        private RunProgress NewProgress() => new(store.Save, restoreStage, upper => UnityEngine.Random.Range(0, upper),
+            monsterPoolCatalog.Find, runCatalog.ValidateEncounterMonster, runCatalog.GetMaxCharacterStatLevels,
+            loadRunCharacter, goldCatalog.MaxGold, RollBattleGold, shopCatalog.CreateRules(goldCatalog, shopRandom),
+            message => Debug.LogWarning(message, this));
 
-        public void StartFullRun(CombatantCatalog catalog, CharacterSkillLoadout loadout)
+        private (string RuleId, int Amount) RollBattleGold(int floor, StageContent node)
         {
-            if (!CanStartFullRun) return;
-            var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper));
+            var rule = rewardCatalog.FindBattleGold(floor, node);
+            return (rule.id, rule.RollAmount(rewardRandom.Next));
+        }
+
+        public void StartFullRun(BattleCharacterData hero, CharacterSkillLoadout loadout,
+            int subSlots = RunSkillData.DefaultSubSlots, IEnumerable<string> unlockedSkills = null)
+        {
+            if (CanStartFullRun) BeginFullRun(hero, loadout, subSlots, unlockedSkills);
+        }
+
+        /// <summary>
+        /// 진행 중인 런이 있으면 초기화를 확인받은 런 ID가 현재 런과 같아야 저장을 지우고 시작합니다.
+        /// 종료 결과가 남은 런 위에서는 이전 저장을 남긴 채 시작합니다.
+        /// </summary>
+        public bool StartNewGame(BattleCharacterData hero, CharacterSkillLoadout loadout,
+            int subSlots = RunSkillData.DefaultSubSlots, string confirmedResetRunId = null)
+        {
+            if (!CanStartNewGame) return false;
+            if (!HasRunInProgress)
+            {
+                BeginFullRun(hero, loadout, subSlots, null);
+                return true;
+            }
+            if (confirmedResetRunId != available.runId) return false;
+            void ResetAndStart()
+            {
+                try { store.Delete(confirmedResetRunId); }
+                catch (Exception error)
+                {
+                    retryWork = ResetAndStart;
+                    ShowFailure(error, mainMessage: DeleteFailureMessage);
+                    return;
+                }
+                // 삭제한 런이 메모리의 체크포인트에서 다시 저장되지 않게 합니다.
+                ClearRunReferences();
+                // 여기부터의 재시도는 새 런 시작만 다시 처리하고 삭제는 반복하지 않습니다.
+                BeginFullRun(hero, loadout, subSlots, null);
+            }
+            ResetAndStart();
+            return true;
+        }
+
+        private void BeginFullRun(BattleCharacterData hero, CharacterSkillLoadout loadout, int subSlots,
+            IEnumerable<string> unlockedSkills)
+        {
+            var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper), ForceLandThemeForTesting);
             void StartPrepared()
             {
-                var character = catalog.LoadCharacter(catalog.FindCharacter("pc_hero"), 1, null);
-                var skills = Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id);
-                var stage = prepareStage();
-                legacyRun = null;
-                progress = NewProgress();
-                Change(() => progress.Start(character, 1, skills, stage, theme, regions));
+                var id = runCatalog.FindCharacter(hero).Id;
+                int initialGold = runCatalog.GetInitialCharacterGold(id);
+                var levels = runCatalog.GetInitialCharacterStatLevels(id);
+                RewardCatalog.ValidateDropSkills(rewardCatalog.startingLoadout, rewardCatalog.projectiles, rewardCatalog.entries, rewardCatalog.weapons);
+                var skills = rewardCatalog.NewRunWeapons();
+                var started = NewProgress();
+                try
+                {
+                    if (!started.Start(id, levels, initialGold, skills, prepareStage, theme, regions, subSlots,
+                        unlockedSkills)) return;
+                }
+                finally
+                {
+                    if (started.Current != null || started.NeedsSave)
+                    {
+                        legacyRun = null;
+                        progress = started;
+                        LastStatLevelChange = null;
+                    }
+                }
+                available = progress.Saved;
+                RouteCurrent();
             }
             Execute(StartPrepared, StartPrepared);
         }
@@ -147,6 +330,7 @@ namespace ThrowingWorld.Unity
         {
             var restored = NewProgress();
             restored.Restore(checkpoint);
+            if (progress?.Current?.RunId != checkpoint.runId) LastStatLevelChange = null;
             legacyRun = null;
             progress = restored;
         }
@@ -154,30 +338,168 @@ namespace ThrowingWorld.Unity
         public StageSaveData GetStageSnapshot() =>
             JsonUtility.FromJson<StageSaveData>(JsonUtility.ToJson(progress.Saved.Stage));
 
+        internal bool IsRunMap(Scene scene) =>
+            scene == runScene && scene.name == scenes.Map && progress?.Current?.Phase == RunPhase.Map;
+
         public bool TryGetRunMap(Scene scene, out StageSaveData snapshot)
         {
-            snapshot = scene == runScene && scene.name == MapScene && progress?.Saved?.phase == RunPhase.Map
-                ? GetStageSnapshot() : null;
+            snapshot = IsRunMap(scene) ? GetStageSnapshot() : null;
             return snapshot != null;
         }
 
-        internal bool IsRunArena(Scene scene) => scene == runScene && scene.name == Arena;
+        internal bool IsRunArena(Scene scene) =>
+            scene == runScene && scene.name == (legacyRun != null ? Arena : scenes.Battle);
 
-        public void EnterNode(string stageId, int row, int col, float mapScrollPosition = 0f) =>
-            Change(() => progress.Enter(stageId, row, col, mapScrollPosition));
-
-        public void CompleteEvent(RunContentTicket ticket)
+        public void EnterNode(string stageId, int row, int col, float mapScrollPosition = 0f)
         {
-            if (eventAttempt.HasValue && eventAttempt.Value.Equals(ticket)) Complete(RunPhase.Event, ticket);
+            if (Busy || progress == null) return;
+            bool SaveEntry() => progress.Enter(stageId, row, col, mapScrollPosition);
+            void Enter()
+            {
+                var type = progress.GetEnterableNodeType(stageId, row, col);
+                if (type is StageContent.Shop or StageContent.Event)
+                {
+                    // The controller subscribes during scene activation. Keep the map checkpoint until then.
+                    pendingContentEntry = SaveEntry;
+                    Load(type == StageContent.Shop ? scenes.Shop : scenes.Event);
+                }
+                else
+                    Change(SaveEntry);
+            }
+            Execute(Enter, Enter);
         }
 
+        public void CompleteShop(RunContentTicket ticket) => CompleteContent(RunPhase.Shop, ticket);
+        public void CompleteEvent(RunContentTicket ticket) => CompleteContent(RunPhase.Event, ticket);
+
+        internal RewardCatalog ShopPresentation => rewardCatalog;
+        internal RunSkillData ShopLoadout => progress.Saved.RewardSnapshot();
+        internal bool ShopPurchasePending => progress?.HasPendingShopPurchase == true;
+        public ShopStock GetShopStock(RunContentTicket ticket) => progress?.GetShopStock(ticket);
+        internal bool CanUseShop(RunContentTicket ticket, Scene scene) =>
+            !Busy && scene == runScene && IsCurrentContent(ticket) && CurrentRun?.Phase == RunPhase.Shop;
+
+        internal int MaxTestGold => goldCatalog.MaxGold;
+
+        public bool TrySetTestShopGold(RunContentTicket ticket, Scene scene, int amount)
+        {
+            if (!HasRunTestTools || !CanUseShop(ticket, scene) || amount < 0 || amount > MaxTestGold)
+                return false;
+            return ChangeGold(ticket, scene, amount - CurrentRun.Gold).Status == RunGoldChangeStatus.Applied;
+        }
+
+        public bool BuyShopStat(RunContentTicket ticket, Scene scene, CharacterStat stat, int price)
+        {
+            if (!CanUseShop(ticket, scene)) return false;
+            var previous = progress.Current;
+            var result = progress.BuyShopStat(ticket, stat, price);
+            if (result.Status == StatLevelChangeStatus.SaveFailed)
+                ShowFailure(result.Error);
+            else if (result.Status == StatLevelChangeStatus.Applied)
+                PublishShopPurchase(previous);
+            return result.Status == StatLevelChangeStatus.Applied;
+        }
+
+        public bool BuyShopWeapon(RunContentTicket ticket, Scene scene, string skillId, int price, int slot)
+        {
+            if (!CanUseShop(ticket, scene) || !rewardCatalog.startingLoadout.Catalog.TryGetSkill(skillId, out _)) return false;
+            bool applied = false;
+            Execute(() =>
+            {
+                var previous = progress.Current;
+                applied = progress.BuyShopWeapon(ticket, skillId, price, slot);
+                if (applied) PublishShopPurchase(previous);
+            }, Retry);
+            return applied;
+        }
+
+        private void PublishShopPurchase(RunData previous)
+        {
+            available = progress.Saved;
+            var run = progress.Current;
+            var changedStat = previous.StatLevels.Equals(run.StatLevels) ? (CharacterStat?)null :
+                progress.GetShopStock(run.Content).purchasedStat;
+            if (changedStat.HasValue) RunStatsChanged?.Invoke(run);
+            RunGoldChanged?.Invoke(run);
+            ShopPurchaseCommitted?.Invoke(changedStat);
+        }
+
+        private void CompleteContent(RunPhase phase, RunContentTicket ticket)
+        {
+            if (IsCurrentContent(ticket)) Complete(phase, ticket);
+        }
+
+        private bool IsCurrentContent(RunContentTicket ticket) =>
+            contentAttempt.HasValue && contentAttempt.Value.Equals(ticket) &&
+            runScene.isLoaded && runScene == SceneManager.GetActiveScene();
+
         private void Complete(RunPhase phase, RunContentTicket ticket) => Change(() => progress.Complete(phase, ticket));
+
+        public RunGoldChangeResult ChangeGold(RunContentTicket ticket, Scene sourceScene, int delta) =>
+            CommitGold(ticket, sourceScene, () => progress.ChangeGold(ticket, delta));
+
+        public RunGoldChangeResult TakeBattleGold(RunContentTicket ticket, Scene sourceScene) =>
+            CommitGold(ticket, sourceScene, () => progress.TakeBattleGold(ticket));
+
+        private RunGoldChangeResult CommitGold(RunContentTicket ticket, Scene sourceScene,
+            Func<RunGoldChangeResult> change)
+        {
+            if (progress?.Current?.IsActive != true)
+                return new RunGoldChangeResult(RunGoldChangeStatus.NoActiveRun);
+            if (progress.NeedsSave)
+                return new RunGoldChangeResult(RunGoldChangeStatus.SavePending);
+            if (Busy)
+                return new RunGoldChangeResult(RunGoldChangeStatus.RunBusy);
+            if (progress.Current.Phase is not (RunPhase.Reward or RunPhase.Shop or RunPhase.Event))
+                return new RunGoldChangeResult(RunGoldChangeStatus.InvalidPhase);
+            if (sourceScene != runScene || !IsCurrentContent(ticket))
+                return new RunGoldChangeResult(RunGoldChangeStatus.InvalidContent);
+
+            var result = change();
+            if (result.Status == RunGoldChangeStatus.Applied)
+            {
+                available = progress.Saved;
+                if (progress.Current.Phase == RunPhase.Reward) ShowReward(ticket);
+                RunGoldChanged?.Invoke(progress.Current);
+            }
+            else if (result.Status == RunGoldChangeStatus.SaveFailed)
+                ShowFailure(result.Error);
+            return result;
+        }
+
+        public StatLevelChangeResult ChangeStatLevel(RunContentTicket ticket, Scene sourceScene, CharacterStat stat, int delta)
+        {
+            if (progress == null)
+                return new StatLevelChangeResult(stat, delta, StatLevelChangeStatus.NoActiveRun);
+            if (Busy && !progress.NeedsSave)
+                return new StatLevelChangeResult(stat, delta, StatLevelChangeStatus.RunBusy,
+                    progress.Current?.StatLevels.GetLevel(stat));
+            if ((progress.Current?.Phase is RunPhase.Shop or RunPhase.Event) &&
+                (sourceScene != runScene || !IsCurrentContent(ticket)))
+                return new StatLevelChangeResult(stat, delta, StatLevelChangeStatus.InvalidContent,
+                    progress.Current.StatLevels.GetLevel(stat));
+
+            var result = progress.ChangeStatLevel(stat, delta);
+            if (result.Status != StatLevelChangeStatus.SavePending || LastStatLevelChange?.Status != StatLevelChangeStatus.SaveFailed)
+                LastStatLevelChange = result;
+            if (result.Status == StatLevelChangeStatus.Applied)
+            {
+                available = progress.Saved;
+                RunStatsChanged?.Invoke(progress.Current);
+            }
+            else if (result.Status == StatLevelChangeStatus.SaveFailed)
+                ShowFailure(result.Error);
+            return result;
+        }
 
         private bool HandleBattleResult(BattleResult result, Action retry)
         {
             if (Busy || progress == null) return false;
             bool saved = false;
             Execute(() => { saved = progress.ApplyBattleResult(result); }, retry);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if ((saved || progress.NeedsSave) && battleTestControls != null) battleTestControls.SetActive(false);
+#endif
             if (saved)
             {
                 available = progress.Saved;
@@ -204,17 +526,37 @@ namespace ThrowingWorld.Unity
             catch (Exception error)
             {
                 retryWork = retry;
-                ShowFailure(error, canReturnToMain);
+                ShowFailure(error, canReturnToMain ? ReturnToMain : null);
             }
         }
 
-        private void ShowFailure(Exception error, bool canReturnToMain = false)
+        private void ShowFailure(Exception error, Action goBack = null, string backLabel = "메인으로",
+            string mainMessage = RunFailureMessage)
         {
             Debug.LogWarning("런 진행 오류: " + error.Message, this);
-            if (panelPrefab == null) return;
-            canReturnToMain &= progress?.NeedsSave != true;
+            if (MainScreenFailed != null)
+            {
+                MainScreenFailed(mainMessage);
+                return;
+            }
+            if (progress?.NeedsSave == true) goBack = null;
+            if (panelPrefab == null)
+            {
+                goBack?.Invoke();
+                return;
+            }
             Panel().Show("런 진행을 완료하지 못했습니다.\n" + error.Message, "다시 시도", Retry,
-                canReturnToMain ? "메인으로" : null, canReturnToMain ? ReturnToMain : null);
+                goBack != null ? backLabel : null, goBack);
+        }
+
+        private void ShowSceneFailure(string scene, Exception error)
+        {
+            if (scene != scenes.Shop && scene != scenes.Event)
+                ShowFailure(error);
+            else if (pendingContentEntry == null)
+                ShowFailure(error, ReturnToMain);
+            else
+                ShowFailure(error, ReturnToMap, "지도로");
         }
 
         public void Retry()
@@ -225,10 +567,29 @@ namespace ThrowingWorld.Unity
             {
                 Execute(() =>
                 {
+                    var previous = progress.Current;
+                    bool goldChange = progress.HasPendingGoldChange;
+                    bool shopPurchase = progress.HasPendingShopPurchase;
                     if (!progress.Retry()) return;
                     retryWork = null;
+                    pendingContentEntry = null;
                     available = progress.Saved;
-                    RouteCurrent();
+                    if (shopPurchase)
+                        PublishShopPurchase(previous);
+                    else if (goldChange)
+                    {
+                        if (progress.Current.Phase == RunPhase.Reward) ShowReward(progress.Current.Content);
+                        RunGoldChanged?.Invoke(progress.Current);
+                    }
+                    else if (previous != null && !previous.StatLevels.Equals(progress.Current.StatLevels))
+                    {
+                        if (LastStatLevelChange is { Status: StatLevelChangeStatus.SaveFailed } failed)
+                            LastStatLevelChange = new StatLevelChangeResult(failed.Stat, failed.RequestedDelta,
+                                StatLevelChangeStatus.Applied, failed.PreviousLevel, progress.Current.StatLevels.GetLevel(failed.Stat));
+                        RunStatsChanged?.Invoke(progress.Current);
+                    }
+                    else
+                        RouteCurrent();
                 }, Retry, progress.Saved?.phase == RunPhase.PreparingFloor);
                 return;
             }
@@ -246,12 +607,28 @@ namespace ThrowingWorld.Unity
         {
             if (progress?.NeedsSave == true) return;
             retryWork = null;
-            Load(Main);
+            Load(scenes.Main);
+        }
+
+        private void ReturnToMap()
+        {
+            pendingContentEntry = null;
+            Load(scenes.Map);
         }
 
         private void RouteCurrent()
         {
+            if (progress.NeedsShopPreparation)
+            {
+                if (!progress.PrepareRestoredShop()) return;
+                available = progress.Saved;
+            }
             var saved = progress.Saved;
+            if (saved.phase == RunPhase.Reward && saved.Floor == RunStageRules.FloorCount && saved.nodeType == StageContent.Boss)
+            {
+                if (!progress.FinishFinalBossReward()) return;
+                available = saved = progress.Saved;
+            }
             if (saved.phase == RunPhase.PreparingFloor)
             {
                 Execute(() =>
@@ -265,12 +642,12 @@ namespace ThrowingWorld.Unity
 
             string scene = saved.phase switch
             {
-                RunPhase.Map => MapScene,
-                RunPhase.Battle or RunPhase.Reward => Arena,
-                RunPhase.Shop => ShopScene,
-                RunPhase.Event => EventScene,
-                RunPhase.Main => Main,
-                _ => Intermission
+                RunPhase.Map => scenes.Map,
+                RunPhase.Battle or RunPhase.Reward => scenes.Battle,
+                RunPhase.Shop => scenes.Shop,
+                RunPhase.Event => scenes.Event,
+                RunPhase.Main => scenes.Main,
+                _ => scenes.Intermission
             };
 
             var active = SceneManager.GetActiveScene();
@@ -287,23 +664,23 @@ namespace ThrowingWorld.Unity
             requestedScene = scene;
             runScene = default;
             battleAttempt = null;
-            eventAttempt = null;
+            contentAttempt = null;
             transitioning = true;
             try
             {
-                var operation = SceneManager.LoadSceneAsync(scene);
+                var operation = RunScenes.LoadAsync(scene);
                 if (operation == null) throw new InvalidOperationException("Could not load " + scene);
                 operation.completed += _ =>
                 {
                     if (!transitioning || requestedScene != scene) return;
                     transitioning = false;
-                    ShowFailure(new InvalidOperationException("Could not activate " + scene));
+                    ShowSceneFailure(scene, new InvalidOperationException("Could not activate " + scene));
                 };
             }
             catch (Exception error)
             {
                 transitioning = false;
-                ShowFailure(error);
+                ShowSceneFailure(scene, error);
             }
         }
 
@@ -318,48 +695,58 @@ namespace ThrowingWorld.Unity
                 if (scene.name == Arena && legacyRun != null)
                 {
                     var initializer = FindBattle(scene);
-                    initializer.InitializeRunTest(legacyRun, legacySkillCatalog, HandleLegacyResult);
+                    initializer.InitializeRunTest(legacyRun, legacySkillCatalog, HandleLegacyResult, rewardCatalog?.projectiles);
                     legacyBattle = initializer.Manager;
                 }
                 else if (legacyRun == null && progress?.Current != null &&
-                    (scene.name == Arena || scene.name == ShopScene || scene.name == EventScene || scene.name == Intermission))
+                    (scene.name == scenes.Battle || scene.name == scenes.Shop || scene.name == scenes.Event ||
+                        scene.name == scenes.Intermission))
                     ShowRunScreen(scene);
             }
             catch (Exception error)
             {
                 requestedScene = scene.name;
-                ShowFailure(error);
+                contentAttempt = null;
+                ShowSceneFailure(scene.name, error);
             }
         }
 
         private void ShowRunScreen(Scene scene)
         {
+            if (scene.name == scenes.Shop || scene.name == scenes.Event)
+            {
+                bool shop = scene.name == scenes.Shop;
+                ShowContentScreen(scene, shop ? ShopEntryRequested : EventEntryRequested, shop ? CompleteShop : CompleteEvent);
+                return;
+            }
             var run = CurrentRun;
             var ticket = run.Content;
             switch (run.Phase)
             {
                 case RunPhase.Battle:
                     var attempt = battleAttempt = new object();
-                    FindBattle(scene).InitializeRun(progress.BattleStart(), (result, retry) =>
+                    var initializer = FindBattle(scene);
+                    initializer.InitializeRun(progress.BattleStart(), rewardCatalog, (result, retry) =>
                         attempt == battleAttempt && HandleBattleResult(result, retry));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    if (HasRunTestTools)
+                        battleTestControls = RunBattleTestControls.Show(scene, initializer.BattleUI.BattleArea, () =>
+                        {
+                            if (!Busy && attempt == battleAttempt && IsRunArena(scene) &&
+                                CurrentRun?.Phase == RunPhase.Battle)
+                                initializer.Manager?.DefeatMonsterForTest();
+                        });
+#endif
                     break;
                 case RunPhase.Reward:
-                    Panel().ShowNext(() => Complete(RunPhase.Reward, ticket));
-                    break;
-                case RunPhase.Shop:
-                    ScenePanel(scene).ShowNext(() => Complete(RunPhase.Shop, ticket));
-                    break;
-                case RunPhase.Event:
-                    eventAttempt = ticket;
-                    var enterEvent = EventEntryRequested;
-                    var eventPanel = ScenePanel(scene);
-                    if (enterEvent == null)
-                        eventPanel.ShowNext(() => CompleteEvent(ticket));
-                    else
+                    contentAttempt = ticket;
+                    if (run.GoldReward.HasValue) ShowReward(ticket);
+                    else Execute(() =>
                     {
-                        eventPanel.gameObject.SetActive(false);
-                        enterEvent(ticket);
-                    }
+                        if (!progress.PrepareBattleGoldReward(ticket)) return;
+                        available = progress.Saved;
+                        ShowReward(ticket);
+                    }, () => ShowRunScreen(scene));
                     break;
                 case RunPhase.NextFloor:
                     string stageId = run.StageId;
@@ -379,6 +766,89 @@ namespace ThrowingWorld.Unity
             }
         }
 
+        // 처음 진입하면 추첨부터 저장하고, 재개할 때는 같은 후보와 선택을 다시 표시합니다.
+        private void ShowReward(RunContentTicket ticket)
+        {
+            var owner = progress;
+            var lastCheckpoint = owner.Saved;
+            RewardCatalog.ValidateDropSkills(rewardCatalog.startingLoadout, rewardCatalog.projectiles, rewardCatalog.entries, rewardCatalog.weapons);
+            var snapshot = lastCheckpoint.RewardSnapshot();
+            var session = new RewardSession(rewardCatalog, snapshot, next =>
+            {
+                if (progress != owner || owner.Saved != lastCheckpoint || owner.Saved.phase != RunPhase.Reward ||
+                    !owner.Saved.Ticket.Equals(ticket) || !IsRunArena(SceneManager.GetActiveScene())) return false;
+                bool saved = owner.NeedsSave ? owner.Retry() : owner.SaveReward(ticket, next);
+                if (saved)
+                {
+                    bool receivedGold = owner.Saved.gold != lastCheckpoint.gold ||
+                        (owner.Saved.rewardGoldTaken && !lastCheckpoint.rewardGoldTaken);
+                    available = lastCheckpoint = owner.Saved;
+                    if (receivedGold) RunGoldChanged?.Invoke(owner.Current);
+                }
+                return saved;
+            }, goldCatalog.MaxGold);
+            if (snapshot.pending == null)
+            {
+                string sequence = ticket.NodeType == StageContent.Boss ? "battle_boss" : "battle_normal";
+                session.Begin(ticket.NodeId, owner.Saved.Floor, sequence, snapshot.hp, savedGold: lastCheckpoint.rewardGold, goldTaken: lastCheckpoint.rewardGoldTaken);
+            }
+            if (rewardPopup == null)
+            {
+                var root = new GameObject("Run Reward", typeof(RectTransform), typeof(Canvas),
+                    typeof(CanvasScaler), typeof(GraphicRaycaster));
+                var canvas = root.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = 140;
+                var scaler = root.GetComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+                var backdrop = new GameObject("Reward overlay", typeof(RectTransform), typeof(Image));
+                var rect = (RectTransform)backdrop.transform;
+                rect.SetParent(root.transform, false);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+                backdrop.GetComponent<Image>().color = new Color(0, 0, 0, .65f);
+                rewardPopup = backdrop.AddComponent<RunRewardPopup>();
+            }
+            rewardPopup.Open(session, rewardCatalog, () =>
+            {
+                if (!Busy && progress == owner && owner.Saved.phase != RunPhase.Reward)
+                    Execute(RouteCurrent, RouteCurrent);
+            });
+        }
+
+        private void ShowContentScreen(Scene scene, Action<RunContentTicket> enter, Action<RunContentTicket> complete)
+        {
+            bool fallbackEvent = scene.name == scenes.Event && enter == null && panelPrefab != null;
+            if (!fallbackEvent && enter == null)
+                throw new InvalidOperationException($"{scene.name}에 런 콘텐츠 컨트롤러가 없습니다.");
+            if (pendingContentEntry != null)
+            {
+                bool saved = pendingContentEntry();
+                pendingContentEntry = null;
+                if (!saved)
+                {
+                    RouteCurrent();
+                    return;
+                }
+                available = progress.Saved;
+            }
+
+            var ticket = progress.Current.Content;
+            contentAttempt = ticket;
+            if (fallbackEvent)
+            {
+                var panel = Instantiate(panelPrefab);
+                GameFont.Apply(panel.gameObject);
+                SceneManager.MoveGameObjectToScene(panel.gameObject, scene);
+                panel.ShowNext(() => complete(ticket));
+                if (HasRunTestTools) panel.ShowStatTest(this, ticket);
+            }
+            enter?.Invoke(ticket);
+        }
+
         private static RunPrototypePanel ScenePanel(Scene scene) =>
             RunPrototypePanel.Find(scene) ?? throw new InvalidOperationException($"{scene.name} needs its run panel.");
 
@@ -387,12 +857,18 @@ namespace ThrowingWorld.Unity
             if (overlay == null)
             {
                 overlay = Instantiate(panelPrefab);
+                GameFont.Apply(overlay.gameObject);
                 overlay.name = "Run Overlay";
             }
             return overlay;
         }
 
         private void HideOverlay() => overlay.gameObject.SetActive(false);
+
+        internal void OpenConfiguredLobby()
+        {
+            if (!Busy) Load(scenes.Lobby);
+        }
 
         private static BattleSessionInitializer FindBattle(Scene scene)
         {
@@ -405,13 +881,26 @@ namespace ThrowingWorld.Unity
         }
 
         // Original RunTest verification path, independent of the integrated checkpoint.
-        public void StartRun(CombatantCatalog catalog, BattleCharacterData hero, CharacterSkillLoadout loadout)
+        public void StartRun(CombatantCatalog catalog, GoldCatalog gold, BattleCharacterData hero, CharacterSkillLoadout loadout)
         {
             if (!CanStart) return;
-            var stats = catalog.LoadCharacter(catalog.FindCharacter(hero), 1, null);
-            legacyRun = new RunData(stats, 1, Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id));
-            progress = null;
-            legacySkillCatalog = loadout.Catalog;
+            void StartPrepared()
+            {
+                if (gold == null) throw new InvalidOperationException(GoldCatalog.MissingDataMessage);
+                var id = catalog.FindCharacter(hero).Id;
+                int initialGold = catalog.GetInitialCharacterGold(id);
+                GoldRules.Calculate(initialGold, 0, gold.MaxGold);
+                var levels = catalog.GetInitialCharacterStatLevels(id);
+                var stats = catalog.LoadCharacter(id, levels);
+                rewardCatalog ??= RewardCatalog.Load();
+                var skills = rewardCatalog != null ? rewardCatalog.NewRunWeapons() :
+                    Array.ConvertAll(loadout.ResolveSkills(), skill => skill.Id);
+                legacyRun = new RunData(stats, levels, skills, initialGold);
+                progress = null;
+                LastStatLevelChange = null;
+                legacySkillCatalog = rewardCatalog != null ? rewardCatalog.startingLoadout.Catalog : loadout.Catalog;
+            }
+            Execute(StartPrepared, StartPrepared);
         }
 
         public void EnterBattle()
@@ -425,7 +914,7 @@ namespace ThrowingWorld.Unity
             session.Result -= HandleLegacyResult;
             legacyBattle = null;
             legacyRun.ApplyBattleResult(victory, hp);
-            Load(Lobby);
+            Load(scenes.Lobby);
         }
     }
 }

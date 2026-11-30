@@ -7,10 +7,12 @@ namespace ThrowingWorld.Unity
     // 중앙을 기준으로 배치합니다. 좌표 단위는 CanvasScaler의 기준 해상도(1920×1080) 픽셀입니다.
     public abstract class RewardCanvasView : MonoBehaviour
     {
-        protected static readonly Color Navy = new Color32(32, 42, 62, 255);
-        protected static readonly Color Blue = new Color32(54, 81, 119, 255);
-        protected static readonly Color Red = new Color32(255, 105, 105, 255);
-        protected static readonly Color Gold = new Color32(135, 94, 30, 255);
+        // 보상·장착 화면 공통 색상: 장착 창의 어두운 보라/갈색 바탕과 양피지·금색 스프라이트에 맞춘 팔레트입니다.
+        protected static readonly Color Navy = new Color32(56, 43, 53, 255);
+        protected static readonly Color Blue = new Color32(122, 84, 52, 255);
+        protected static readonly Color Red = new Color32(196, 84, 74, 255);
+        protected static readonly Color Gold = new Color32(176, 128, 48, 255);
+        [SerializeField] private Font labelFont;
         private Font font;
 
         protected RectTransform Box(Transform parent, string name, float x, float y, float w, float h, Color color)
@@ -24,7 +26,7 @@ namespace ThrowingWorld.Unity
             return rect;
         }
 
-        protected Text Label(RectTransform box, string value, int size = 12)
+        protected Text Label(RectTransform box, string value)
         {
             var go = new GameObject("Label", typeof(RectTransform), typeof(Text));
             var rect = (RectTransform)go.transform;
@@ -35,12 +37,15 @@ namespace ThrowingWorld.Unity
             var text = go.GetComponent<Text>();
             if (!font)
             {
-                font = Font.CreateDynamicFontFromOSFont(new[] {"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans CJK KR Regular","Droid Sans Fallback"}, 16);
+                // 게임 공통 글꼴(GameFont)이 우선이고, 없을 때만 인스펙터 글꼴과 OS 글꼴을 씁니다.
+                font = GameFont.Current;
+                if (!font) font = labelFont;
+                if (!font) font = Font.CreateDynamicFontFromOSFont(new[] {"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans CJK KR Regular","Droid Sans Fallback"}, 16);
                 if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }
             text.font = font;
             text.text = value;
-            text.fontSize = size;
+            text.fontSize = 32;
             text.color = box.GetComponent<Image>().color.grayscale > 0.54f ? Color.black : Color.white;
             text.alignment = TextAnchor.MiddleCenter;
             text.raycastTarget = false;

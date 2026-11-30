@@ -1,0 +1,5694 @@
+fileFormatVersion: 2
+guid: b58e8d5cad36a7b4694f68bfc988e6f6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3847391605188967762
+    second: Exit_Button_0
+  - first:
+      213: 7944442881472383632
+    second: Exit_Button_1
+  - first:
+      213: -8789053784016622618
+    second: Exit_Button_2
+  - first:
+      213: -6827295744644403082
+    second: Exit_Button_3
+  - first:
+      213: -64120953864756125
+    second: Exit_Button_4
+  - first:
+      213: 2371349731739301430
+    second: Exit_Button_5
+  - first:
+      213: -8990443407728316934
+    second: Exit_Button_6
+  - first:
+      213: 7156860583828342273
+    second: Exit_Button_7
+  - first:
+      213: -2443619164432161775
+    second: Exit_Button_8
+  - first:
+      213: 7573439619617167896
+    second: Exit_Button_9
+  - first:
+      213: 2532928764716272603
+    second: Exit_Button_10
+  - first:
+      213: -5439543790497892644
+    second: Exit_Button_11
+  - first:
+      213: 5018545801773046517
+    second: Exit_Button_12
+  - first:
+      213: -2712684707718547134
+    second: Exit_Button_13
+  - first:
+      213: -7733805577858496000
+    second: Exit_Button_14
+  - first:
+      213: 4501730302791848036
+    second: Exit_Button_15
+  - first:
+      213: -7635740612708535931
+    second: Exit_Button_16
+  - first:
+      213: -592757034830485441
+    second: Exit_Button_17
+  - first:
+      213: 7290094536381533305
+    second: Exit_Button_18
+  - first:
+      213: 4435903291843987309
+    second: Exit_Button_19
+  - first:
+      213: 6259760587198845597
+    second: Exit_Button_20
+  - first:
+      213: -3734968308484573409
+    second: Exit_Button_21
+  - first:
+      213: -2132989788766479793
+    second: Exit_Button_22
+  - first:
+      213: -5709226769555449969
+    second: Exit_Button_23
+  - first:
+      213: -2868887476313880279
+    second: Exit_Button_24
+  - first:
+      213: -1572509367360418381
+    second: Exit_Button_25
+  - first:
+      213: 8644706456482210580
+    second: Exit_Button_26
+  - first:
+      213: 7097241662966839600
+    second: Exit_Button_27
+  - first:
+      213: -8995125437469102691
+    second: Exit_Button_28
+  - first:
+      213: 4753639884307065102
+    second: Exit_Button_29
+  - first:
+      213: -668943012590468166
+    second: Exit_Button_30
+  - first:
+      213: 1654391646511105817
+    second: Exit_Button_31
+  - first:
+      213: 2237853453888716090
+    second: Exit_Button_32
+  - first:
+      213: 182497349084152695
+    second: Exit_Button_33
+  - first:
+      213: 8679868385944309921
+    second: Exit_Button_34
+  - first:
+      213: 4540224004234800995
+    second: Exit_Button_35
+  - first:
+      213: 2381707728011586297
+    second: Exit_Button_36
+  - first:
+      213: 4818868343668281373
+    second: Exit_Button_37
+  - first:
+      213: 7392872147479203700
+    second: Exit_Button_38
+  - first:
+      213: 5516058138585979433
+    second: Exit_Button_39
+  - first:
+      213: 3387800804750015382
+    second: Exit_Button_40
+  - first:
+      213: -6575588811110441302
+    second: Exit_Button_41
+  - first:
+      213: -6169239143910950692
+    second: Exit_Button_42
+  - first:
+      213: -1189410160262660973
+    second: Exit_Button_43
+  - first:
+      213: 6294489327280414405
+    second: Exit_Button_44
+  - first:
+      213: 7042725357989342557
+    second: Exit_Button_45
+  - first:
+      213: -5937156640756410548
+    second: Exit_Button_46
+  - first:
+      213: -2238021107490182666
+    second: Exit_Button_47
+  - first:
+      213: -9127365643084426963
+    second: Exit_Button_48
+  - first:
+      213: -1516348722071325828
+    second: Exit_Button_49
+  - first:
+      213: 2213004322962515675
+    second: Exit_Button_50
+  - first:
+      213: 1265555698508413211
+    second: Exit_Button_51
+  - first:
+      213: 5428386531921709466
+    second: Exit_Button_52
+  - first:
+      213: 7965722930332034498
+    second: Exit_Button_53
+  - first:
+      213: -9126227507898382101
+    second: Exit_Button_54
+  - first:
+      213: -304304736900529887
+    second: Exit_Button_55
+  - first:
+      213: 7864058317403082961
+    second: Exit_Button_56
+  - first:
+      213: -9100733824201449349
+    second: Exit_Button_57
+  - first:
+      213: 4253188936283144898
+    second: Exit_Button_58
+  - first:
+      213: 564000955737812494
+    second: Exit_Button_59
+  - first:
+      213: 5873981288918148045
+    second: Exit_Button_60
+  - first:
+      213: 2727921910598203119
+    second: Exit_Button_61
+  - first:
+      213: -984355065248234675
+    second: Exit_Button_62
+  - first:
+      213: 8118354668734786638
+    second: Exit_Button_63
+  - first:
+      213: -381144693127970818
+    second: Exit_Button_64
+  - first:
+      213: 8049401293639892017
+    second: Exit_Button_65
+  - first:
+      213: -7556300915072456662
+    second: Exit_Button_66
+  - first:
+      213: -4026103429413415944
+    second: Exit_Button_67
+  - first:
+      213: 129481152736935050
+    second: Exit_Button_68
+  - first:
+      213: 5318923852805029176
+    second: Exit_Button_69
+  - first:
+      213: -2331641891508661200
+    second: Exit_Button_70
+  - first:
+      213: -7693410417825109355
+    second: Exit_Button_71
+  - first:
+      213: -8791680548782334257
+    second: Exit_Button_72
+  - first:
+      213: 5112858138388155266
+    second: Exit_Button_73
+  - first:
+      213: -2115147658153387267
+    second: Exit_Button_74
+  - first:
+      213: 5869596657199494247
+    second: Exit_Button_75
+  - first:
+      213: -6793463294660868014
+    second: Exit_Button_76
+  - first:
+      213: 1938329167788139084
+    second: Exit_Button_77
+  - first:
+      213: 6814017804925020248
+    second: Exit_Button_78
+  - first:
+      213: -6021439584112403536
+    second: Exit_Button_79
+  - first:
+      213: 1365070727733051729
+    second: Exit_Button_80
+  - first:
+      213: -4898530383289237674
+    second: Exit_Button_81
+  - first:
+      213: -7797498665809822404
+    second: Exit_Button_82
+  - first:
+      213: -8208653379664553059
+    second: Exit_Button_83
+  - first:
+      213: -3924463657286884977
+    second: Exit_Button_84
+  - first:
+      213: 2673891652052043248
+    second: Exit_Button_85
+  - first:
+      213: 3672813622719192457
+    second: Exit_Button_86
+  - first:
+      213: -8585624943281062557
+    second: Exit_Button_87
+  - first:
+      213: 2069503833558324156
+    second: Exit_Button_88
+  - first:
+      213: 6218398301850620688
+    second: Exit_Button_89
+  - first:
+      213: -5934854920100203177
+    second: Exit_Button_90
+  - first:
+      213: 8300043571926849009
+    second: Exit_Button_91
+  - first:
+      213: -781741585438713745
+    second: Exit_Button_92
+  - first:
+      213: 6591245942623864528
+    second: Exit_Button_93
+  - first:
+      213: 5575226641911708487
+    second: Exit_Button_94
+  - first:
+      213: -7488021677192384548
+    second: Exit_Button_95
+  - first:
+      213: -108605441420561927
+    second: Exit_Button_96
+  - first:
+      213: -8490774554892451006
+    second: Exit_Button_97
+  - first:
+      213: 6136324584722629379
+    second: Exit_Button_98
+  - first:
+      213: 3570004651338419003
+    second: Exit_Button_99
+  - first:
+      213: 5156566348085621908
+    second: Exit_Button_100
+  - first:
+      213: -1913369166743297329
+    second: Exit_Button_101
+  - first:
+      213: -4929731940603138929
+    second: Exit_Button_102
+  - first:
+      213: -2245197657056663785
+    second: Exit_Button_103
+  - first:
+      213: -180176580829253821
+    second: Exit_Button_104
+  - first:
+      213: -1019467093681618548
+    second: Exit_Button_105
+  - first:
+      213: 627750922829354389
+    second: Exit_Button_106
+  - first:
+      213: 6329856173371555337
+    second: Exit_Button_107
+  - first:
+      213: -5696545550856893918
+    second: Exit_Button_108
+  - first:
+      213: 7765427735402060964
+    second: Exit_Button_109
+  - first:
+      213: -4609510216386239402
+    second: Exit_Button_110
+  - first:
+      213: 5232142073416108038
+    second: Exit_Button_111
+  - first:
+      213: -7041368605588153926
+    second: Exit_Button_112
+  - first:
+      213: 7743261288391643621
+    second: Exit_Button_113
+  - first:
+      213: -7630734918119704737
+    second: Exit_Button_114
+  - first:
+      213: -2463467198308615154
+    second: Exit_Button_115
+  - first:
+      213: 2953331339305311161
+    second: Exit_Button_116
+  - first:
+      213: 4962687198709529836
+    second: Exit_Button_117
+  - first:
+      213: -4522071675777783622
+    second: Exit_Button_118
+  - first:
+      213: -2639190540811021840
+    second: Exit_Button_119
+  - first:
+      213: -8600066737780323233
+    second: Exit_Button_120
+  - first:
+      213: 3070146400816338860
+    second: Exit_Button_121
+  - first:
+      213: 4249151076392728107
+    second: Exit_Button_122
+  - first:
+      213: 2361782290639524139
+    second: Exit_Button_123
+  - first:
+      213: 8108211396951686236
+    second: Exit_Button_124
+  - first:
+      213: -2009163717480882291
+    second: Exit_Button_125
+  - first:
+      213: -7912413379166177105
+    second: Exit_Button_126
+  - first:
+      213: 7765387362712106154
+    second: Exit_Button_127
+  - first:
+      213: 582665286005056088
+    second: Exit_Button_128
+  - first:
+      213: 5870693802846861448
+    second: Exit_Button_129
+  - first:
+      213: -6137227258734107789
+    second: Exit_Button_130
+  - first:
+      213: 2676799671018673133
+    second: Exit_Button_131
+  - first:
+      213: 8412192666555964092
+    second: Exit_Button_132
+  - first:
+      213: 8148392313093328861
+    second: Exit_Button_133
+  - first:
+      213: 8350199603457196767
+    second: Exit_Button_134
+  - first:
+      213: -3486074981779015766
+    second: Exit_Button_135
+  - first:
+      213: -1409026877077174308
+    second: Exit_Button_136
+  - first:
+      213: -4286403451539188849
+    second: Exit_Button_137
+  - first:
+      213: 12326526949799062
+    second: Exit_Button_138
+  - first:
+      213: 1018267074476472426
+    second: Exit_Button_139
+  - first:
+      213: -2735338384250037856
+    second: Exit_Button_140
+  - first:
+      213: -1760509558056456574
+    second: Exit_Button_141
+  - first:
+      213: -4056487073084564152
+    second: Exit_Button_142
+  - first:
+      213: 6058107589833835353
+    second: Exit_Button_143
+  - first:
+      213: -7163101606199475180
+    second: Exit_Button_144
+  - first:
+      213: 6802443910010157523
+    second: Exit_Button_145
+  - first:
+      213: 3248205662097095143
+    second: Exit_Button_146
+  - first:
+      213: 4773711428851043177
+    second: Exit_Button_147
+  - first:
+      213: 2932927084740336745
+    second: Exit_Button_148
+  - first:
+      213: -6655956610130230669
+    second: Exit_Button_149
+  - first:
+      213: 200493252950183820
+    second: Exit_Button_150
+  - first:
+      213: -4936554446281345178
+    second: Exit_Button_151
+  - first:
+      213: 7987015928457348211
+    second: Exit_Button_152
+  - first:
+      213: 4941651462721579741
+    second: Exit_Button_153
+  - first:
+      213: -2996527627829189171
+    second: Exit_Button_154
+  - first:
+      213: -2174264913637161514
+    second: Exit_Button_155
+  - first:
+      213: 126254251162070092
+    second: Exit_Button_156
+  - first:
+      213: 4076187014803057287
+    second: Exit_Button_157
+  - first:
+      213: 6926605365814862656
+    second: Exit_Button_158
+  - first:
+      213: 1268613673965766417
+    second: Exit_Button_159
+  - first:
+      213: -3373386713167253500
+    second: Exit_Button_160
+  - first:
+      213: 5389299622775253898
+    second: Exit_Button_161
+  - first:
+      213: -1504739227888756688
+    second: Exit_Button_162
+  - first:
+      213: 4133484020110833230
+    second: Exit_Button_163
+  - first:
+      213: -7688235058490364513
+    second: Exit_Button_164
+  - first:
+      213: -6334042167709844240
+    second: Exit_Button_165
+  - first:
+      213: 1837203561232694021
+    second: Exit_Button_166
+  - first:
+      213: 7709236957436073562
+    second: Exit_Button_167
+  - first:
+      213: 6755631434198930978
+    second: Exit_Button_168
+  - first:
+      213: 5278496712397613578
+    second: Exit_Button_169
+  - first:
+      213: -168133401084708783
+    second: Exit_Button_170
+  - first:
+      213: -2773362782560265498
+    second: Exit_Button_171
+  - first:
+      213: -2821521911151641761
+    second: Exit_Button_172
+  - first:
+      213: -2721744056354517686
+    second: Exit_Button_173
+  - first:
+      213: -7872994537664421730
+    second: Exit_Button_174
+  - first:
+      213: -8872285868746208799
+    second: Exit_Button_175
+  - first:
+      213: -2127721318173935751
+    second: Exit_Button_176
+  - first:
+      213: -8057958928458388524
+    second: Exit_Button_177
+  - first:
+      213: 6109633462636952329
+    second: Exit_Button_178
+  - first:
+      213: -7147707389597470593
+    second: Exit_Button_179
+  - first:
+      213: 3691356990671173991
+    second: Exit_Button_180
+  - first:
+      213: 468783956025936334
+    second: Exit_Button_181
+  - first:
+      213: 5479328656099812681
+    second: Exit_Button_182
+  - first:
+      213: 6083843814020869409
+    second: Exit_Button_183
+  - first:
+      213: 8690217330997886046
+    second: Exit_Button_184
+  - first:
+      213: -1171504377678143601
+    second: Exit_Button_185
+  - first:
+      213: 8991483079618664574
+    second: Exit_Button_186
+  - first:
+      213: 9020684165866350326
+    second: Exit_Button_187
+  - first:
+      213: -8594352788299904836
+    second: Exit_Button_188
+  - first:
+      213: 1239990813423596677
+    second: Exit_Button_189
+  - first:
+      213: 852398692635867899
+    second: Exit_Button_190
+  - first:
+      213: -1179043470992211266
+    second: Exit_Button_191
+  - first:
+      213: -3389546053349034489
+    second: Exit_Button_192
+  - first:
+      213: -4512173455492360127
+    second: Exit_Button_193
+  - first:
+      213: -2439501424174368492
+    second: Exit_Button_194
+  - first:
+      213: -6190213756565858502
+    second: Exit_Button_195
+  - first:
+      213: 3714564293288097451
+    second: Exit_Button_196
+  - first:
+      213: 2972465600071922530
+    second: Exit_Button_197
+  - first:
+      213: -4418851228396340632
+    second: Exit_Button_198
+  - first:
+      213: -5083956955362036022
+    second: Exit_Button_199
+  - first:
+      213: -4874770278668843116
+    second: Exit_Button_200
+  - first:
+      213: -7307575803422516583
+    second: Exit_Button_201
+  - first:
+      213: 1029358785514391755
+    second: Exit_Button_202
+  - first:
+      213: 2078337866915349936
+    second: Exit_Button_203
+  - first:
+      213: -7563078981408190871
+    second: Exit_Button_204
+  - first:
+      213: -7161885439011917840
+    second: Exit_Button_205
+  - first:
+      213: 1050532601987890082
+    second: Exit_Button_206
+  - first:
+      213: -7118771904141196816
+    second: Exit_Button_207
+  - first:
+      213: 7350224382443367054
+    second: Exit_Button_208
+  - first:
+      213: -5656221264053628339
+    second: Exit_Button_209
+  - first:
+      213: 511628893244906870
+    second: Exit_Button_210
+  - first:
+      213: 2636158831417318911
+    second: Exit_Button_211
+  - first:
+      213: 3997273901923268229
+    second: Exit_Button_212
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Exit_Button_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1159
+        width: 23
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea244ec28b15b9ac0800000000000000
+      internalID: -3847391605188967762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1156
+        width: 49
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09aca8095b4504e60800000000000000
+      internalID: 7944442881472383632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_2
+      rect:
+        serializedVersion: 2
+        x: 18
+        y: 1070
+        width: 130
+        height: 170
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ebe2eb5622070680800000000000000
+      internalID: -8789053784016622618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_3
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 1229
+        width: 26
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6703feb51b29041a0800000000000000
+      internalID: -6827295744644403082
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_4
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 1189
+        width: 26
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3646b3a05523c1ff0800000000000000
+      internalID: -64120953864756125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_5
+      rect:
+        serializedVersion: 2
+        x: 225
+        y: 1150
+        width: 55
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 636f98e540ab8e020800000000000000
+      internalID: 2371349731739301430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_6
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 1164
+        width: 86
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afde915aa578b3380800000000000000
+      internalID: -8990443407728316934
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_7
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 1092
+        width: 224
+        height: 144
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 106451648c6425360800000000000000
+      internalID: 7156860583828342273
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_8
+      rect:
+        serializedVersion: 2
+        x: 675
+        y: 1086
+        width: 68
+        height: 146
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1142fa91155861ed0800000000000000
+      internalID: -2443619164432161775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_9
+      rect:
+        serializedVersion: 2
+        x: 758
+        y: 1100
+        width: 45
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81a962f45334a1960800000000000000
+      internalID: 7573439619617167896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_10
+      rect:
+        serializedVersion: 2
+        x: 795
+        y: 1164
+        width: 62
+        height: 74
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bdb484e9a45c62320800000000000000
+      internalID: 2532928764716272603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_11
+      rect:
+        serializedVersion: 2
+        x: 888
+        y: 1180
+        width: 31
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd6f0331ebbd284b0800000000000000
+      internalID: -5439543790497892644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_12
+      rect:
+        serializedVersion: 2
+        x: 898
+        y: 1209
+        width: 36
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fad5bb31d475a540800000000000000
+      internalID: 5018545801773046517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_13
+      rect:
+        serializedVersion: 2
+        x: 912
+        y: 1164
+        width: 36
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2493dc871ab9a5ad0800000000000000
+      internalID: -2712684707718547134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_14
+      rect:
+        serializedVersion: 2
+        x: 916
+        y: 1100
+        width: 86
+        height: 139
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00a4fc96dc00ca490800000000000000
+      internalID: -7733805577858496000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_15
+      rect:
+        serializedVersion: 2
+        x: 1023
+        y: 1031
+        width: 214
+        height: 204
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4601584fbdb597e30800000000000000
+      internalID: 4501730302791848036
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_16
+      rect:
+        serializedVersion: 2
+        x: 279
+        y: 1124
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 581fb7e5e56680690800000000000000
+      internalID: -7635740612708535931
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_17
+      rect:
+        serializedVersion: 2
+        x: 291
+        y: 1118
+        width: 46
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f38a0dc0e9a16c7f0800000000000000
+      internalID: -592757034830485441
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_18
+      rect:
+        serializedVersion: 2
+        x: 352
+        y: 1124
+        width: 65
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97c89043b5e9b2560800000000000000
+      internalID: 7290094536381533305
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_19
+      rect:
+        serializedVersion: 2
+        x: 828
+        y: 1116
+        width: 45
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d67c850aa8e7f8d30800000000000000
+      internalID: 4435903291843987309
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_20
+      rect:
+        serializedVersion: 2
+        x: 864
+        y: 1130
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d925af2a6132fd650800000000000000
+      internalID: 6259760587198845597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_21
+      rect:
+        serializedVersion: 2
+        x: 884
+        y: 1132
+        width: 37
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f177f65bc1aba2cc0800000000000000
+      internalID: -3734968308484573409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_22
+      rect:
+        serializedVersion: 2
+        x: 932
+        y: 1132
+        width: 30
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4ad90396191662e0800000000000000
+      internalID: -2132989788766479793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_23
+      rect:
+        serializedVersion: 2
+        x: 522
+        y: 1092
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f871f7a7080c4c0b0800000000000000
+      internalID: -5709226769555449969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_24
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1061
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9298eb15a0aaf28d0800000000000000
+      internalID: -2868887476313880279
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_25
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 0
+        width: 1191
+        height: 1075
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3bd0288df035d2ae0800000000000000
+      internalID: -1572509367360418381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_26
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 964
+        width: 44
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 413e52678ba28f770800000000000000
+      internalID: 8644706456482210580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_27
+      rect:
+        serializedVersion: 2
+        x: 1133
+        y: 978
+        width: 36
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 039bd3e80b77e7260800000000000000
+      internalID: 7097241662966839600
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_28
+      rect:
+        serializedVersion: 2
+        x: 1163
+        y: 926
+        width: 60
+        height: 73
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9de295a215ea2380800000000000000
+      internalID: -8995125437469102691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_29
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 937
+        width: 15
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e096046f94258f140800000000000000
+      internalID: 4753639884307065102
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_30
+      rect:
+        serializedVersion: 2
+        x: 56
+        y: 934
+        width: 19
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab3c09fcfdf67b6f0800000000000000
+      internalID: -668943012590468166
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_31
+      rect:
+        serializedVersion: 2
+        x: 69
+        y: 922
+        width: 27
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9170ba9ef6495f610800000000000000
+      internalID: 1654391646511105817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_32
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 937
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3dfa621cd37e0f10800000000000000
+      internalID: 2237853453888716090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_33
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 931
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7738c904f5c588200800000000000000
+      internalID: 182497349084152695
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_34
+      rect:
+        serializedVersion: 2
+        x: 1155
+        y: 939
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a09a512f46157870800000000000000
+      internalID: 8679868385944309921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_35
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 901
+        width: 31
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36fed1d3dad120f30800000000000000
+      internalID: 4540224004234800995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_36
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 753
+        width: 58
+        height: 133
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9faeeee4f868d0120800000000000000
+      internalID: 2381707728011586297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_37
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 869
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1019b32a3f00e240800000000000000
+      internalID: 4818868343668281373
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_38
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 885
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47f806c8c02c89660800000000000000
+      internalID: 7392872147479203700
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_39
+      rect:
+        serializedVersion: 2
+        x: 1141
+        y: 884
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92ad1d6d6a9fc8c40800000000000000
+      internalID: 5516058138585979433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_40
+      rect:
+        serializedVersion: 2
+        x: 1170
+        y: 799
+        width: 67
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69b38e0f1e2e30f20800000000000000
+      internalID: 3387800804750015382
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_41
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 857
+        width: 18
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aae9ab4b0d0deb4a0800000000000000
+      internalID: -6575588811110441302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_42
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 819
+        width: 23
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd8b0c44fa5726aa0800000000000000
+      internalID: -6169239143910950692
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_43
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 822
+        width: 25
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39cbd41d2cd5e7fe0800000000000000
+      internalID: -1189410160262660973
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_44
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 811
+        width: 17
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ce590b81b48a5750800000000000000
+      internalID: 6294489327280414405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_45
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 769
+        width: 31
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5d279d2669ccb160800000000000000
+      internalID: 7042725357989342557
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_46
+      rect:
+        serializedVersion: 2
+        x: 92
+        y: 792
+        width: 24
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c47dcdbdd7bfa9da0800000000000000
+      internalID: -5937156640756410548
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_47
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 775
+        width: 16
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f9a83809a3f0f0e0800000000000000
+      internalID: -2238021107490182666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_48
+      rect:
+        serializedVersion: 2
+        x: 104
+        y: 789
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2119d47e45155180800000000000000
+      internalID: -9127365643084426963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_49
+      rect:
+        serializedVersion: 2
+        x: 1137
+        y: 734
+        width: 84
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7332590fd8d4fae0800000000000000
+      internalID: -1516348722071325828
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_50
+      rect:
+        serializedVersion: 2
+        x: 1129
+        y: 754
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd6a59ce4bb26be10800000000000000
+      internalID: 2213004322962515675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_51
+      rect:
+        serializedVersion: 2
+        x: 1131
+        y: 761
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b19b01dd338209110800000000000000
+      internalID: 1265555698508413211
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_52
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 704
+        width: 20
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9945ba3ac0855b40800000000000000
+      internalID: 5428386531921709466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_53
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 698
+        width: 60
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c5ef990dceeb8e60800000000000000
+      internalID: 7965722930332034498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_54
+      rect:
+        serializedVersion: 2
+        x: 1125
+        y: 738
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be881543f60295180800000000000000
+      internalID: -9126227507898382101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_55
+      rect:
+        serializedVersion: 2
+        x: 1129
+        y: 712
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 121439d3474e6cbf0800000000000000
+      internalID: -304304736900529887
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_56
+      rect:
+        serializedVersion: 2
+        x: 1139
+        y: 712
+        width: 30
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d054c5cf5fb22d60800000000000000
+      internalID: 7864058317403082961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_57
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 598
+        width: 51
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b70271dfdc2b3b180800000000000000
+      internalID: -9100733824201449349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_58
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 681
+        width: 5
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c247cd9dcc560b30800000000000000
+      internalID: 4253188936283144898
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_59
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 650
+        width: 29
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0eabbb81ebb3d700800000000000000
+      internalID: 564000955737812494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_60
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 600
+        width: 23
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc3e14f4cd2948150800000000000000
+      internalID: 5873981288918148045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_61
+      rect:
+        serializedVersion: 2
+        x: 56
+        y: 616
+        width: 52
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe6f53846868bd520800000000000000
+      internalID: 2727921910598203119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_62
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 577
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d43c503984ed652f0800000000000000
+      internalID: -984355065248234675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_63
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 672
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4c229eee803aa070800000000000000
+      internalID: 8118354668734786638
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_64
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 598
+        width: 23
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efff416cbe6e5baf0800000000000000
+      internalID: -381144693127970818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_65
+      rect:
+        serializedVersion: 2
+        x: 1101
+        y: 654
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 13cb9f934d735bf60800000000000000
+      internalID: 8049401293639892017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_66
+      rect:
+        serializedVersion: 2
+        x: 1137
+        y: 616
+        width: 16
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a28a52d4a50a22790800000000000000
+      internalID: -7556300915072456662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_67
+      rect:
+        serializedVersion: 2
+        x: 1141
+        y: 632
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f3d4dc13486028c0800000000000000
+      internalID: -4026103429413415944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_68
+      rect:
+        serializedVersion: 2
+        x: 1147
+        y: 424
+        width: 107
+        height: 263
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8c3ef12c620cc100800000000000000
+      internalID: 129481152736935050
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_69
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 41
+        height: 83
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83dbbc1301d90d940800000000000000
+      internalID: 5318923852805029176
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_70
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 548
+        width: 17
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 034d431ad0854afd0800000000000000
+      internalID: -2331641891508661200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_71
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 497
+        width: 18
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59aae368cf38b3590800000000000000
+      internalID: -7693410417825109355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_72
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 513
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fce1e170f1dadf580800000000000000
+      internalID: -8791680548782334257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_73
+      rect:
+        serializedVersion: 2
+        x: 104
+        y: 537
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28b4795436584f640800000000000000
+      internalID: 5112858138388155266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_74
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 487
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfa9444596c75a2e0800000000000000
+      internalID: -2115147658153387267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_75
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 455
+        width: 28
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 764323faf0ff47150800000000000000
+      internalID: 5869596657199494247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_76
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 473
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25885177025c8b1a0800000000000000
+      internalID: -6793463294660868014
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_77
+      rect:
+        serializedVersion: 2
+        x: 1163
+        y: 465
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c426acfbb1456ea10800000000000000
+      internalID: 1938329167788139084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_78
+      rect:
+        serializedVersion: 2
+        x: 1170
+        y: 457
+        width: 13
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8582eb36711409e50800000000000000
+      internalID: 6814017804925020248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_79
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 415
+        width: 31
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bb1188e99c8f6ca0800000000000000
+      internalID: -6021439584112403536
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_80
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 455
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15100db2894b1f210800000000000000
+      internalID: 1365070727733051729
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_81
+      rect:
+        serializedVersion: 2
+        x: 1139
+        y: 455
+        width: 20
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65f3696e19ce40cb0800000000000000
+      internalID: -4898530383289237674
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_82
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 441
+        width: 5
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3db2dfb648b9c390800000000000000
+      internalID: -7797498665809822404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_83
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 438
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9bd8c41e31051e80800000000000000
+      internalID: -8208653379664553059
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_84
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 439
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f812c7da8118989c0800000000000000
+      internalID: -3924463657286884977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_85
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 388
+        width: 23
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f5c1786a429b1520800000000000000
+      internalID: 2673891652052043248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_86
+      rect:
+        serializedVersion: 2
+        x: 1115
+        y: 411
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98d946cc78478f230800000000000000
+      internalID: 3672813622719192457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_87
+      rect:
+        serializedVersion: 2
+        x: 1204
+        y: 382
+        width: 21
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36dbff84a9bb9d880800000000000000
+      internalID: -8585624943281062557
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_88
+      rect:
+        serializedVersion: 2
+        x: 1188
+        y: 369
+        width: 35
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb39d8c95ca58bc10800000000000000
+      internalID: 2069503833558324156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_89
+      rect:
+        serializedVersion: 2
+        x: 1222
+        y: 377
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 013d2bd1f403c4650800000000000000
+      internalID: 6218398301850620688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_90
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 333
+        width: 23
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 755b2f5f4e823ada0800000000000000
+      internalID: -5934854920100203177
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_91
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 328
+        width: 19
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f5d6f437adaf2370800000000000000
+      internalID: 8300043571926849009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_92
+      rect:
+        serializedVersion: 2
+        x: 83
+        y: 333
+        width: 15
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6856cd7b22b625f0800000000000000
+      internalID: -781741585438713745
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_93
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 320
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d6845d434fc87b50800000000000000
+      internalID: 6591245942623864528
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_94
+      rect:
+        serializedVersion: 2
+        x: 1184
+        y: 331
+        width: 29
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74bf07d871f2f5d40800000000000000
+      internalID: 5575226641911708487
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_95
+      rect:
+        serializedVersion: 2
+        x: 1214
+        y: 335
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cdfe58435f3351890800000000000000
+      internalID: -7488021677192384548
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_96
+      rect:
+        serializedVersion: 2
+        x: 1228
+        y: 336
+        width: 13
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f1f37b2de72e7ef0800000000000000
+      internalID: -108605441420561927
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_97
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 288
+        width: 53
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 243c5b34785ba2a80800000000000000
+      internalID: -8490774554892451006
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_98
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 296
+        width: 9
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30383eab2ba982550800000000000000
+      internalID: 6136324584722629379
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_99
+      rect:
+        serializedVersion: 2
+        x: 1131
+        y: 310
+        width: 18
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3bc481d0543b8130800000000000000
+      internalID: 3570004651338419003
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_100
+      rect:
+        serializedVersion: 2
+        x: 1147
+        y: 310
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 494706ed5cdcf8740800000000000000
+      internalID: 5156566348085621908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_101
+      rect:
+        serializedVersion: 2
+        x: 1186
+        y: 210
+        width: 53
+        height: 114
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc2a41c51e85275e0800000000000000
+      internalID: -1913369166743297329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_102
+      rect:
+        serializedVersion: 2
+        x: 1124
+        y: 288
+        width: 11
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8ce37a3be2169bb0800000000000000
+      internalID: -4929731940603138929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_103
+      rect:
+        serializedVersion: 2
+        x: 1131
+        y: 293
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 717299060a477d0e0800000000000000
+      internalID: -2245197657056663785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_104
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 254
+        width: 15
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34fe3d6ba52ef7df0800000000000000
+      internalID: -180176580829253821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_105
+      rect:
+        serializedVersion: 2
+        x: 1133
+        y: 272
+        width: 18
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8148e464102ad1f0800000000000000
+      internalID: -1019467093681618548
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_106
+      rect:
+        serializedVersion: 2
+        x: 1173
+        y: 264
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 595daaa632836b800800000000000000
+      internalID: 627750922829354389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_107
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 203
+        width: 35
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90eff1517aa28d750800000000000000
+      internalID: 6329856173371555337
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_108
+      rect:
+        serializedVersion: 2
+        x: 1145
+        y: 192
+        width: 38
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22ac75ac00ec1f0b0800000000000000
+      internalID: -5696545550856893918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_109
+      rect:
+        serializedVersion: 2
+        x: 1174
+        y: 231
+        width: 9
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ac1b91e16754cb60800000000000000
+      internalID: 7765427735402060964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_110
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 167
+        width: 37
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 654a3c361eab700c0800000000000000
+      internalID: -4609510216386239402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_111
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 192
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 608c754ae7d4c9840800000000000000
+      internalID: 5232142073416108038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_112
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 208
+        width: 18
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab9945b5f88084e90800000000000000
+      internalID: -7041368605588153926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_113
+      rect:
+        serializedVersion: 2
+        x: 289
+        y: 197
+        width: 16
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e11e91cd17957b60800000000000000
+      internalID: 7743261288391643621
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_114
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 158
+        width: 9
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f573e46750f2a1690800000000000000
+      internalID: -7630734918119704737
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_115
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 160
+        width: 15
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0cfcf892a100ddd0800000000000000
+      internalID: -2463467198308615154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_116
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 176
+        width: 19
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9bb5257a4375cf820800000000000000
+      internalID: 2953331339305311161
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_117
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 176
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cecb57ab6b10fd440800000000000000
+      internalID: 4962687198709529836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_118
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 158
+        width: 30
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab8e86415cf5e31c0800000000000000
+      internalID: -4522071675777783622
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_119
+      rect:
+        serializedVersion: 2
+        x: 1131
+        y: 160
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f15368af26bf5bd0800000000000000
+      internalID: -2639190540811021840
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_120
+      rect:
+        serializedVersion: 2
+        x: 11
+        y: 146
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5c83f9fddc66a880800000000000000
+      internalID: -8600066737780323233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_121
+      rect:
+        serializedVersion: 2
+        x: 498
+        y: 144
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca71a1d92e95b9a20800000000000000
+      internalID: 3070146400816338860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_122
+      rect:
+        serializedVersion: 2
+        x: 932
+        y: 144
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b267b59146408fa30800000000000000
+      internalID: 4249151076392728107
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_123
+      rect:
+        serializedVersion: 2
+        x: 1147
+        y: 152
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b219066ea7cb6c020800000000000000
+      internalID: 2361782290639524139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_124
+      rect:
+        serializedVersion: 2
+        x: 137
+        y: 123
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5c341f6e47268070800000000000000
+      internalID: 8108211396951686236
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_125
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 132
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8fd2f37e340e14e0800000000000000
+      internalID: -2009163717480882291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_126
+      rect:
+        serializedVersion: 2
+        x: 464
+        y: 88
+        width: 50
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa870c214f5713290800000000000000
+      internalID: -7912413379166177105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_127
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 71
+        width: 53
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa433c1e9a234cb60800000000000000
+      internalID: 7765387362712106154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_128
+      rect:
+        serializedVersion: 2
+        x: 674
+        y: 128
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85268439dfa061800800000000000000
+      internalID: 582665286005056088
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_129
+      rect:
+        serializedVersion: 2
+        x: 691
+        y: 128
+        width: 21
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88836cfc8e4e87150800000000000000
+      internalID: 5870693802846861448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_130
+      rect:
+        serializedVersion: 2
+        x: 926
+        y: 131
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3732f49135034daa0800000000000000
+      internalID: -6137227258734107789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_131
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 114
+        width: 22
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de353f55e17e52520800000000000000
+      internalID: 2676799671018673133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_132
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 118
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbad63819ac1eb470800000000000000
+      internalID: 8412192666555964092
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_133
+      rect:
+        serializedVersion: 2
+        x: 151
+        y: 117
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ddf837003a7e41170800000000000000
+      internalID: 8148392313093328861
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_134
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 108
+        width: 13
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd28caf4c4ed1e370800000000000000
+      internalID: 8350199603457196767
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_135
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 109
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa77faa2649fe9fc0800000000000000
+      internalID: -3486074981779015766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_136
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 111
+        width: 9
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd746d84581227ce0800000000000000
+      internalID: -1409026877077174308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_137
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 111
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f839ffa65c2a384c0800000000000000
+      internalID: -4286403451539188849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_138
+      rect:
+        serializedVersion: 2
+        x: 510
+        y: 117
+        width: 16
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 694382439eacb2000800000000000000
+      internalID: 12326526949799062
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_139
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 113
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6875ac528c912e00800000000000000
+      internalID: 1018267074476472426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_140
+      rect:
+        serializedVersion: 2
+        x: 536
+        y: 112
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a919426b302a0ad0800000000000000
+      internalID: -2735338384250037856
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_141
+      rect:
+        serializedVersion: 2
+        x: 540
+        y: 111
+        width: 22
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28e6d5072e96197e0800000000000000
+      internalID: -1760509558056456574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_142
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 111
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84d94dccf7674b7c0800000000000000
+      internalID: -4056487073084564152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_143
+      rect:
+        serializedVersion: 2
+        x: 739
+        y: 115
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 953c42771c8b21450800000000000000
+      internalID: 6058107589833835353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_144
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 85
+        width: 41
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41443787a0d879c90800000000000000
+      internalID: -7163101606199475180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_145
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 109
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d9bcacf1b2276e50800000000000000
+      internalID: 6802443910010157523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_146
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 103
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e9b5b607d1f31d20800000000000000
+      internalID: 3248205662097095143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_147
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 109
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96b83e89041af3240800000000000000
+      internalID: 4773711428851043177
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_148
+      rect:
+        serializedVersion: 2
+        x: 163
+        y: 95
+        width: 21
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96cd11ee4a9d3b820800000000000000
+      internalID: 2932927084740336745
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_149
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 68
+        width: 65
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37246c45aba41a3a0800000000000000
+      internalID: -6655956610130230669
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_150
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 95
+        width: 7
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8f45f12d8b48c200800000000000000
+      internalID: 200493252950183820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_151
+      rect:
+        serializedVersion: 2
+        x: 456
+        y: 79
+        width: 13
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6677607d2e5dd7bb0800000000000000
+      internalID: -4936554446281345178
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_152
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 81
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 374461f7ba497de60800000000000000
+      internalID: 7987015928457348211
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_153
+      rect:
+        serializedVersion: 2
+        x: 739
+        y: 104
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dda2f47c2d5449440800000000000000
+      internalID: 4941651462721579741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_154
+      rect:
+        serializedVersion: 2
+        x: 745
+        y: 97
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc5e89faff13a66d0800000000000000
+      internalID: -2996527627829189171
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_155
+      rect:
+        serializedVersion: 2
+        x: 778
+        y: 101
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d5cf0fa49573d1e0800000000000000
+      internalID: -2174264913637161514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_156
+      rect:
+        serializedVersion: 2
+        x: 374
+        y: 91
+        width: 11
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4ce5ef829b80c100800000000000000
+      internalID: 126254251162070092
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_157
+      rect:
+        serializedVersion: 2
+        x: 514
+        y: 98
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78a656f4e76819830800000000000000
+      internalID: 4076187014803057287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_158
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 89
+        width: 10
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 043a5b8a1ee302060800000000000000
+      internalID: 6926605365814862656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_159
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 94
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 117cee14a650b9110800000000000000
+      internalID: 1268613673965766417
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_160
+      rect:
+        serializedVersion: 2
+        x: 685
+        y: 91
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 400b4a748a25f21d0800000000000000
+      internalID: -3373386713167253500
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_161
+      rect:
+        serializedVersion: 2
+        x: 715
+        y: 97
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8b6aa30473aaca40800000000000000
+      internalID: 5389299622775253898
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_162
+      rect:
+        serializedVersion: 2
+        x: 721
+        y: 95
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 038581a05a71e1be0800000000000000
+      internalID: -1504739227888756688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_163
+      rect:
+        serializedVersion: 2
+        x: 753
+        y: 21
+        width: 148
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e46b57fe0d51d5930800000000000000
+      internalID: 4133484020110833230
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_164
+      rect:
+        serializedVersion: 2
+        x: 898
+        y: 95
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9d2af4c2f6ed4590800000000000000
+      internalID: -7688235058490364513
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_165
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 79
+        width: 20
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0fc3f492536f818a0800000000000000
+      internalID: -6334042167709844240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_166
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 45
+        width: 17
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50b7b5fa7ee0f7910800000000000000
+      internalID: 1837203561232694021
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_167
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 79
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a565a41ea26bcfa60800000000000000
+      internalID: 7709236957436073562
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_168
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 59
+        width: 26
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 226d3ec1ff2d0cd50800000000000000
+      internalID: 6755631434198930978
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_169
+      rect:
+        serializedVersion: 2
+        x: 305
+        y: 68
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0ae6821bccf04940800000000000000
+      internalID: 5278496712397613578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_170
+      rect:
+        serializedVersion: 2
+        x: 354
+        y: 63
+        width: 20
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 158b771009baaadf0800000000000000
+      internalID: -168133401084708783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_171
+      rect:
+        serializedVersion: 2
+        x: 408
+        y: 77
+        width: 9
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ead4304e390389d0800000000000000
+      internalID: -2773362782560265498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_172
+      rect:
+        serializedVersion: 2
+        x: 410
+        y: 59
+        width: 33
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5b33d755c0f7d8d0800000000000000
+      internalID: -2821521911151641761
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_173
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 78
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4d457f733c6a3ad0800000000000000
+      internalID: -2721744056354517686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_174
+      rect:
+        serializedVersion: 2
+        x: 661
+        y: 77
+        width: 9
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e90ebef4e218db290800000000000000
+      internalID: -7872994537664421730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_175
+      rect:
+        serializedVersion: 2
+        x: 673
+        y: 67
+        width: 25
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e90aaf720f4fd480800000000000000
+      internalID: -8872285868746208799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_176
+      rect:
+        serializedVersion: 2
+        x: 722
+        y: 55
+        width: 19
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9777739fbb0d872e0800000000000000
+      internalID: -2127721318173935751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_177
+      rect:
+        serializedVersion: 2
+        x: 932
+        y: 72
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4dbec862c016c2090800000000000000
+      internalID: -8057958928458388524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_178
+      rect:
+        serializedVersion: 2
+        x: 1029
+        y: 45
+        width: 15
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90bb0589347c9c450800000000000000
+      internalID: 6109633462636952329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_179
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 44
+        width: 33
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f70bb94dffd3ecc90800000000000000
+      internalID: -7147707389597470593
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_180
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 39
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7693c1810a55a3330800000000000000
+      internalID: 3691356990671173991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_181
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 35
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec904573684718600800000000000000
+      internalID: 468783956025936334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_182
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 39
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 945a27ac16c7a0c40800000000000000
+      internalID: 5479328656099812681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_183
+      rect:
+        serializedVersion: 2
+        x: 193
+        y: 25
+        width: 43
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12debab17b72e6450800000000000000
+      internalID: 6083843814020869409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_184
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 37
+        width: 16
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5c721bae9ad99870800000000000000
+      internalID: 8690217330997886046
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_185
+      rect:
+        serializedVersion: 2
+        x: 289
+        y: 31
+        width: 7
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8fdda3b9fafdbfe0800000000000000
+      internalID: -1171504377678143601
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_186
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 31
+        width: 30
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e781b94d83a28cc70800000000000000
+      internalID: 8991483079618664574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_187
+      rect:
+        serializedVersion: 2
+        x: 362
+        y: 31
+        width: 15
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f664798478ef2d70800000000000000
+      internalID: 9020684165866350326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_188
+      rect:
+        serializedVersion: 2
+        x: 430
+        y: 13
+        width: 25
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb80ff28ca9bab880800000000000000
+      internalID: -8594352788299904836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_189
+      rect:
+        serializedVersion: 2
+        x: 510
+        y: 45
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5847cd63315553110800000000000000
+      internalID: 1239990813423596677
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_190
+      rect:
+        serializedVersion: 2
+        x: 585
+        y: 45
+        width: 29
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bfa7191481454db00800000000000000
+      internalID: 852398692635867899
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_191
+      rect:
+        serializedVersion: 2
+        x: 923
+        y: 46
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb204c0c53233afe0800000000000000
+      internalID: -1179043470992211266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_192
+      rect:
+        serializedVersion: 2
+        x: 930
+        y: 43
+        width: 16
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 706bd44b2d9e5f0d0800000000000000
+      internalID: -3389546053349034489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_193
+      rect:
+        serializedVersion: 2
+        x: 938
+        y: 29
+        width: 42
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1485e64162a8161c0800000000000000
+      internalID: -4512173455492360127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_194
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 13
+        width: 27
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 419f6073166252ed0800000000000000
+      internalID: -2439501424174368492
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_195
+      rect:
+        serializedVersion: 2
+        x: 237
+        y: 19
+        width: 23
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a37d724b261f71aa0800000000000000
+      internalID: -6190213756565858502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_196
+      rect:
+        serializedVersion: 2
+        x: 498
+        y: 31
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba679cc4b88cc8330800000000000000
+      internalID: 3714564293288097451
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_197
+      rect:
+        serializedVersion: 2
+        x: 569
+        y: 22
+        width: 23
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 263fa57e6b1504920800000000000000
+      internalID: 2972465600071922530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_198
+      rect:
+        serializedVersion: 2
+        x: 723
+        y: 31
+        width: 15
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86a332848361da2c0800000000000000
+      internalID: -4418851228396340632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_199
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 19
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac6f446c5182279b0800000000000000
+      internalID: -5083956955362036022
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_200
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 0
+        width: 20
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 497cf4a5246595cb0800000000000000
+      internalID: -4874770278668843116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_201
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 6
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99ad2c32686469a90800000000000000
+      internalID: -7307575803422516583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_202
+      rect:
+        serializedVersion: 2
+        x: 142
+        y: 13
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc843059c54094e00800000000000000
+      internalID: 1029358785514391755
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_203
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 13
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b58bb8474db7dc10800000000000000
+      internalID: 2078337866915349936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_204
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 13
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96e01f0ccbb8a0790800000000000000
+      internalID: -7563078981408190871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_205
+      rect:
+        serializedVersion: 2
+        x: 313
+        y: 15
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ffe6a5732fdb9c90800000000000000
+      internalID: -7161885439011917840
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_206
+      rect:
+        serializedVersion: 2
+        x: 336
+        y: 13
+        width: 19
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ab7476e5dd349e00800000000000000
+      internalID: 1050532601987890082
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_207
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 7
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f102a88baa053d90800000000000000
+      internalID: -7118771904141196816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_208
+      rect:
+        serializedVersion: 2
+        x: 663
+        y: 13
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8aa3f6f12e310660800000000000000
+      internalID: 7350224382443367054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_209
+      rect:
+        serializedVersion: 2
+        x: 762
+        y: 11
+        width: 27
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4292117ab01181b0800000000000000
+      internalID: -5656221264053628339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_210
+      rect:
+        serializedVersion: 2
+        x: 866
+        y: 9
+        width: 25
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67d50b684cba91700800000000000000
+      internalID: 511628893244906870
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_211
+      rect:
+        serializedVersion: 2
+        x: 922
+        y: 7
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffd532e7d74859420800000000000000
+      internalID: 2636158831417318911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Exit_Button_212
+      rect:
+        serializedVersion: 2
+        x: 1190
+        y: 13
+        width: 13
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58673127f6b297730800000000000000
+      internalID: 3997273901923268229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Exit_Button_0: -3847391605188967762
+      Exit_Button_1: 7944442881472383632
+      Exit_Button_10: 2532928764716272603
+      Exit_Button_100: 5156566348085621908
+      Exit_Button_101: -1913369166743297329
+      Exit_Button_102: -4929731940603138929
+      Exit_Button_103: -2245197657056663785
+      Exit_Button_104: -180176580829253821
+      Exit_Button_105: -1019467093681618548
+      Exit_Button_106: 627750922829354389
+      Exit_Button_107: 6329856173371555337
+      Exit_Button_108: -5696545550856893918
+      Exit_Button_109: 7765427735402060964
+      Exit_Button_11: -5439543790497892644
+      Exit_Button_110: -4609510216386239402
+      Exit_Button_111: 5232142073416108038
+      Exit_Button_112: -7041368605588153926
+      Exit_Button_113: 7743261288391643621
+      Exit_Button_114: -7630734918119704737
+      Exit_Button_115: -2463467198308615154
+      Exit_Button_116: 2953331339305311161
+      Exit_Button_117: 4962687198709529836
+      Exit_Button_118: -4522071675777783622
+      Exit_Button_119: -2639190540811021840
+      Exit_Button_12: 5018545801773046517
+      Exit_Button_120: -8600066737780323233
+      Exit_Button_121: 3070146400816338860
+      Exit_Button_122: 4249151076392728107
+      Exit_Button_123: 2361782290639524139
+      Exit_Button_124: 8108211396951686236
+      Exit_Button_125: -2009163717480882291
+      Exit_Button_126: -7912413379166177105
+      Exit_Button_127: 7765387362712106154
+      Exit_Button_128: 582665286005056088
+      Exit_Button_129: 5870693802846861448
+      Exit_Button_13: -2712684707718547134
+      Exit_Button_130: -6137227258734107789
+      Exit_Button_131: 2676799671018673133
+      Exit_Button_132: 8412192666555964092
+      Exit_Button_133: 8148392313093328861
+      Exit_Button_134: 8350199603457196767
+      Exit_Button_135: -3486074981779015766
+      Exit_Button_136: -1409026877077174308
+      Exit_Button_137: -4286403451539188849
+      Exit_Button_138: 12326526949799062
+      Exit_Button_139: 1018267074476472426
+      Exit_Button_14: -7733805577858496000
+      Exit_Button_140: -2735338384250037856
+      Exit_Button_141: -1760509558056456574
+      Exit_Button_142: -4056487073084564152
+      Exit_Button_143: 6058107589833835353
+      Exit_Button_144: -7163101606199475180
+      Exit_Button_145: 6802443910010157523
+      Exit_Button_146: 3248205662097095143
+      Exit_Button_147: 4773711428851043177
+      Exit_Button_148: 2932927084740336745
+      Exit_Button_149: -6655956610130230669
+      Exit_Button_15: 4501730302791848036
+      Exit_Button_150: 200493252950183820
+      Exit_Button_151: -4936554446281345178
+      Exit_Button_152: 7987015928457348211
+      Exit_Button_153: 4941651462721579741
+      Exit_Button_154: -2996527627829189171
+      Exit_Button_155: -2174264913637161514
+      Exit_Button_156: 126254251162070092
+      Exit_Button_157: 4076187014803057287
+      Exit_Button_158: 6926605365814862656
+      Exit_Button_159: 1268613673965766417
+      Exit_Button_16: -7635740612708535931
+      Exit_Button_160: -3373386713167253500
+      Exit_Button_161: 5389299622775253898
+      Exit_Button_162: -1504739227888756688
+      Exit_Button_163: 4133484020110833230
+      Exit_Button_164: -7688235058490364513
+      Exit_Button_165: -6334042167709844240
+      Exit_Button_166: 1837203561232694021
+      Exit_Button_167: 7709236957436073562
+      Exit_Button_168: 6755631434198930978
+      Exit_Button_169: 5278496712397613578
+      Exit_Button_17: -592757034830485441
+      Exit_Button_170: -168133401084708783
+      Exit_Button_171: -2773362782560265498
+      Exit_Button_172: -2821521911151641761
+      Exit_Button_173: -2721744056354517686
+      Exit_Button_174: -7872994537664421730
+      Exit_Button_175: -8872285868746208799
+      Exit_Button_176: -2127721318173935751
+      Exit_Button_177: -8057958928458388524
+      Exit_Button_178: 6109633462636952329
+      Exit_Button_179: -7147707389597470593
+      Exit_Button_18: 7290094536381533305
+      Exit_Button_180: 3691356990671173991
+      Exit_Button_181: 468783956025936334
+      Exit_Button_182: 5479328656099812681
+      Exit_Button_183: 6083843814020869409
+      Exit_Button_184: 8690217330997886046
+      Exit_Button_185: -1171504377678143601
+      Exit_Button_186: 8991483079618664574
+      Exit_Button_187: 9020684165866350326
+      Exit_Button_188: -8594352788299904836
+      Exit_Button_189: 1239990813423596677
+      Exit_Button_19: 4435903291843987309
+      Exit_Button_190: 852398692635867899
+      Exit_Button_191: -1179043470992211266
+      Exit_Button_192: -3389546053349034489
+      Exit_Button_193: -4512173455492360127
+      Exit_Button_194: -2439501424174368492
+      Exit_Button_195: -6190213756565858502
+      Exit_Button_196: 3714564293288097451
+      Exit_Button_197: 2972465600071922530
+      Exit_Button_198: -4418851228396340632
+      Exit_Button_199: -5083956955362036022
+      Exit_Button_2: -8789053784016622618
+      Exit_Button_20: 6259760587198845597
+      Exit_Button_200: -4874770278668843116
+      Exit_Button_201: -7307575803422516583
+      Exit_Button_202: 1029358785514391755
+      Exit_Button_203: 2078337866915349936
+      Exit_Button_204: -7563078981408190871
+      Exit_Button_205: -7161885439011917840
+      Exit_Button_206: 1050532601987890082
+      Exit_Button_207: -7118771904141196816
+      Exit_Button_208: 7350224382443367054
+      Exit_Button_209: -5656221264053628339
+      Exit_Button_21: -3734968308484573409
+      Exit_Button_210: 511628893244906870
+      Exit_Button_211: 2636158831417318911
+      Exit_Button_212: 3997273901923268229
+      Exit_Button_22: -2132989788766479793
+      Exit_Button_23: -5709226769555449969
+      Exit_Button_24: -2868887476313880279
+      Exit_Button_25: -1572509367360418381
+      Exit_Button_26: 8644706456482210580
+      Exit_Button_27: 7097241662966839600
+      Exit_Button_28: -8995125437469102691
+      Exit_Button_29: 4753639884307065102
+      Exit_Button_3: -6827295744644403082
+      Exit_Button_30: -668943012590468166
+      Exit_Button_31: 1654391646511105817
+      Exit_Button_32: 2237853453888716090
+      Exit_Button_33: 182497349084152695
+      Exit_Button_34: 8679868385944309921
+      Exit_Button_35: 4540224004234800995
+      Exit_Button_36: 2381707728011586297
+      Exit_Button_37: 4818868343668281373
+      Exit_Button_38: 7392872147479203700
+      Exit_Button_39: 5516058138585979433
+      Exit_Button_4: -64120953864756125
+      Exit_Button_40: 3387800804750015382
+      Exit_Button_41: -6575588811110441302
+      Exit_Button_42: -6169239143910950692
+      Exit_Button_43: -1189410160262660973
+      Exit_Button_44: 6294489327280414405
+      Exit_Button_45: 7042725357989342557
+      Exit_Button_46: -5937156640756410548
+      Exit_Button_47: -2238021107490182666
+      Exit_Button_48: -9127365643084426963
+      Exit_Button_49: -1516348722071325828
+      Exit_Button_5: 2371349731739301430
+      Exit_Button_50: 2213004322962515675
+      Exit_Button_51: 1265555698508413211
+      Exit_Button_52: 5428386531921709466
+      Exit_Button_53: 7965722930332034498
+      Exit_Button_54: -9126227507898382101
+      Exit_Button_55: -304304736900529887
+      Exit_Button_56: 7864058317403082961
+      Exit_Button_57: -9100733824201449349
+      Exit_Button_58: 4253188936283144898
+      Exit_Button_59: 564000955737812494
+      Exit_Button_6: -8990443407728316934
+      Exit_Button_60: 5873981288918148045
+      Exit_Button_61: 2727921910598203119
+      Exit_Button_62: -984355065248234675
+      Exit_Button_63: 8118354668734786638
+      Exit_Button_64: -381144693127970818
+      Exit_Button_65: 8049401293639892017
+      Exit_Button_66: -7556300915072456662
+      Exit_Button_67: -4026103429413415944
+      Exit_Button_68: 129481152736935050
+      Exit_Button_69: 5318923852805029176
+      Exit_Button_7: 7156860583828342273
+      Exit_Button_70: -2331641891508661200
+      Exit_Button_71: -7693410417825109355
+      Exit_Button_72: -8791680548782334257
+      Exit_Button_73: 5112858138388155266
+      Exit_Button_74: -2115147658153387267
+      Exit_Button_75: 5869596657199494247
+      Exit_Button_76: -6793463294660868014
+      Exit_Button_77: 1938329167788139084
+      Exit_Button_78: 6814017804925020248
+      Exit_Button_79: -6021439584112403536
+      Exit_Button_8: -2443619164432161775
+      Exit_Button_80: 1365070727733051729
+      Exit_Button_81: -4898530383289237674
+      Exit_Button_82: -7797498665809822404
+      Exit_Button_83: -8208653379664553059
+      Exit_Button_84: -3924463657286884977
+      Exit_Button_85: 2673891652052043248
+      Exit_Button_86: 3672813622719192457
+      Exit_Button_87: -8585624943281062557
+      Exit_Button_88: 2069503833558324156
+      Exit_Button_89: 6218398301850620688
+      Exit_Button_9: 7573439619617167896
+      Exit_Button_90: -5934854920100203177
+      Exit_Button_91: 8300043571926849009
+      Exit_Button_92: -781741585438713745
+      Exit_Button_93: 6591245942623864528
+      Exit_Button_94: 5575226641911708487
+      Exit_Button_95: -7488021677192384548
+      Exit_Button_96: -108605441420561927
+      Exit_Button_97: -8490774554892451006
+      Exit_Button_98: 6136324584722629379
+      Exit_Button_99: 3570004651338419003
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

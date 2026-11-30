@@ -9,13 +9,16 @@ namespace ThrowingWorld.Core
         public int InstanceId { get; }
         public int EnhancementLevel { get; }
         public string CombinationId { get; }
+        public SkillAcquisition Source { get; }
 
-        internal SkillInstanceData(string skillId, int instanceId, int enhancementLevel = 0, string combinationId = null)
+        internal SkillInstanceData(string skillId, int instanceId, int enhancementLevel = 0, string combinationId = null,
+            SkillAcquisition source = SkillAcquisition.Legacy)
         {
             SkillId = skillId;
             InstanceId = instanceId;
             EnhancementLevel = enhancementLevel;
             CombinationId = string.IsNullOrEmpty(combinationId) ? null : combinationId;
+            Source = source;
         }
     }
 
@@ -23,11 +26,13 @@ namespace ThrowingWorld.Core
     {
         public string RunId { get; }
         public CharacterData Character { get; private set; }
-        public int Level { get; }
+        public CharacterStatLevels StatLevels { get; }
         public int Gold { get; }
+        public BattleGoldReward? GoldReward { get; }
         public string ThemeId { get; }
         public string RegionId { get; }
         public string StageId { get; }
+        private readonly IReadOnlyList<RunSavedMonsterPool> monsterPools;
         public int Floor { get; }
         public RunPhase Phase { get; }
         public RunOutcome Outcome { get; }
@@ -38,10 +43,14 @@ namespace ThrowingWorld.Core
         public bool? LastVictory { get; private set; }
         public bool IsActive => RunId == null ? LastVictory != false : Outcome == RunOutcome.None;
 
-        public RunData(CharacterData character, int level, IReadOnlyList<string> skillIds)
+        public RunData(CharacterData character, CharacterStatLevels statLevels, IReadOnlyList<string> skillIds, int initialGold)
         {
             Character = character ?? throw new ArgumentNullException(nameof(character));
-            Level = level;
+            if (statLevels.MaxHpLevel < 1 || statLevels.MaxStaminaLevel < 1 || statLevels.StaminaRegenLevel < 1)
+                throw new ArgumentOutOfRangeException(nameof(statLevels));
+            if (initialGold < 0) throw new ArgumentOutOfRangeException(nameof(initialGold));
+            StatLevels = statLevels;
+            Gold = initialGold;
             var slots = new SkillInstanceData[skillIds.Count];
             for (int i = 0; i < slots.Length; i++)
                 slots[i] = new SkillInstanceData(skillIds[i], i + 1);
@@ -52,20 +61,33 @@ namespace ThrowingWorld.Core
         {
             RunId = saved.runId;
             Character = saved.Character(saved.hp);
-            Level = saved.level;
+            StatLevels = saved.StatLevels;
             Gold = saved.gold;
+            if (!string.IsNullOrEmpty(saved.rewardGoldRuleId))
+                GoldReward = new BattleGoldReward(saved.rewardGoldRuleId, saved.rewardGold, saved.rewardGoldTaken);
             ThemeId = saved.themeId;
             Floor = saved.Floor;
             RegionId = saved.RegionId;
             StageId = saved.Stage.stageId;
+            monsterPools = saved.monsterPools.AsReadOnly();
             Phase = saved.phase;
             Outcome = saved.outcome;
             Content = saved.Ticket;
             CompletedNodeIds = Array.AsReadOnly(saved.Stage.completed.ConvertAll(node =>
                 RunCheckpoint.NodeId(StageId, node.row, node.col)).ToArray());
             Slots = Array.AsReadOnly(saved.slots.ConvertAll(slot =>
-                new SkillInstanceData(slot.skillId, slot.instanceId, slot.enhancementLevel, slot.combinationId)).ToArray());
+                new SkillInstanceData(slot.skillId, slot.instanceId, slot.enhancementLevel, slot.combinationId, slot.source)).ToArray());
             LastVictory = saved.lastBattle == "victory" ? true : saved.lastBattle == "defeat" ? false : null;
+        }
+
+        public (string PoolId, IReadOnlyList<MonsterPoolEntry> Original, IReadOnlyList<MonsterPoolEntry> Remaining)?
+            GetMonsterPool(MonsterBattleType type)
+        {
+            if (monsterPools != null)
+                foreach (var pool in monsterPools)
+                    if (pool.battleType == type)
+                        return (pool.poolId, pool.original.AsReadOnly(), pool.remaining.AsReadOnly());
+            return null;
         }
 
         public void ApplyBattleResult(bool victory, float hp)

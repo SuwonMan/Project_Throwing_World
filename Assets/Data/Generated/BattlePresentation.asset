@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e611a1174a8a2d45a53d83dc6afd4da, type: 3}
+  m_Name: BattlePresentation
+  m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.BattlePresentation
+  referenceResolution: {x: 1920, y: 1080}
+  sourcePixelScale: 4
+  uiGridSize: 8
+  groundY: 700
+  heroFootX: 278
+  monsterFootX: 1630
+  skillButtonSize: {x: 192, y: 192}
+  skillButtonGap: 32
+  skillButtonBottomMargin: 32

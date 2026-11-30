@@ -29,30 +29,30 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 10
     projectileId: PR_RADISH
-  - id: SK_POTATO
-    displayName: "\uAC10\uC790"
+  - id: SK_DAGGER
+    displayName: "\uB2E8\uAC80"
     attackPower: 20
     initialDurability: 5
     laneId: 3
     maxCooldownSec: 1
     staminaCost: 10
-    projectileId: PR_POTATO
-  - id: SK_SWEETPOTATO
-    displayName: "\uACE0\uAD6C\uB9C8"
+    projectileId: PR_DAGGER
+  - id: SK_SHORTSWORD
+    displayName: "\uC20F\uC18C\uB4DC"
     attackPower: 20
     initialDurability: 20
     laneId: 3
     maxCooldownSec: 2
     staminaCost: 20
-    projectileId: PR_SWEETPOTATO
-  - id: SK_REDCARROT
-    displayName: "\uBE68\uAC04\uB2F9\uADFC"
+    projectileId: PR_SHORTSWORD
+  - id: SK_POTATO
+    displayName: "\uAC10\uC790"
     attackPower: 5
     initialDurability: 5
     laneId: 3
     maxCooldownSec: 0.5
     staminaCost: 5
-    projectileId: PR_REDCARROT
+    projectileId: PR_POTATO
   - id: SK_FRYINGPAN
     displayName: "\uD6C4\uB77C\uC774\uD32C"
     attackPower: 10
@@ -69,22 +69,22 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 10
     projectileId: PR_COOKINGPOT
-  - id: SK_CASTIRONPAN
-    displayName: "\uBB34\uC1E0\uD32C"
+  - id: SK_SWORD
+    displayName: "\uC9C1\uAC80"
     attackPower: 20
     initialDurability: 5
     laneId: 2
     maxCooldownSec: 1
     staminaCost: 10
-    projectileId: PR_CASTIRONPAN
-  - id: SK_STOCKPOT
-    displayName: "\uB300\uD615\uC1A5"
+    projectileId: PR_SWORD
+  - id: SK_AXE
+    displayName: "\uB3C4\uB07C"
     attackPower: 20
     initialDurability: 20
     laneId: 2
     maxCooldownSec: 2
     staminaCost: 20
-    projectileId: PR_STOCKPOT
+    projectileId: PR_AXE
   - id: SK_POTLID
     displayName: "\uB0C4\uBE44\uB69C\uAED1"
     attackPower: 5
@@ -109,22 +109,22 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 10
     projectileId: PR_SHRUB
-  - id: SK_SPIKEDLOG
-    displayName: "\uAC00\uC2DC\uBC15\uD78C \uD1B5\uB098\uBB34"
+  - id: SK_CLUB
+    displayName: "\uACE4\uBD09"
     attackPower: 20
     initialDurability: 5
     laneId: 1
     maxCooldownSec: 1
     staminaCost: 10
-    projectileId: PR_SPIKEDLOG
-  - id: SK_TREE
-    displayName: "\uB098\uBB34"
+    projectileId: PR_CLUB
+  - id: SK_SPIKEDCLUB
+    displayName: "\uAC00\uC2DC\uBC15\uD78C \uACE4\uBD09"
     attackPower: 20
     initialDurability: 20
     laneId: 1
     maxCooldownSec: 2
     staminaCost: 20
-    projectileId: PR_TREE
+    projectileId: PR_SPIKEDCLUB
   - id: SK_BRANCH
     displayName: "\uB098\uBB47\uAC00\uC9C0"
     attackPower: 5
@@ -133,6 +133,30 @@ MonoBehaviour:
     maxCooldownSec: 0.5
     staminaCost: 5
     projectileId: PR_BRANCH
+  - id: SK_RUSTYDAGGER
+    displayName: "\uB179\uC2A8 \uB2E8\uAC80"
+    attackPower: 10
+    initialDurability: 10
+    laneId: 3
+    maxCooldownSec: 1
+    staminaCost: 10
+    projectileId: PR_RUSTYDAGGER
+  - id: SK_RUSTYSWORD
+    displayName: "\uB179\uC2A8 \uC9C1\uAC80"
+    attackPower: 10
+    initialDurability: 10
+    laneId: 2
+    maxCooldownSec: 1
+    staminaCost: 10
+    projectileId: PR_RUSTYSWORD
+  - id: SK_OLDCLUB
+    displayName: "\uB0A1\uC740 \uACE4\uBD09"
+    attackPower: 10
+    initialDurability: 10
+    laneId: 1
+    maxCooldownSec: 1
+    staminaCost: 10
+    projectileId: PR_OLDCLUB
   - id: SK_HOLYRADISH
     displayName: "\uC131\uC2A4\uB7EC\uC6B4 \uC21C\uBB34"
     attackPower: 22

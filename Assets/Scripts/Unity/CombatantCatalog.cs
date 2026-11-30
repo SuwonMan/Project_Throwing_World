@@ -12,25 +12,53 @@ namespace ThrowingWorld.Unity
         [SerializeField] private string id;
         [SerializeField] private string displayName;
         [SerializeField] private string patternId;
+        [SerializeField] private string prefabId;
         [SerializeField] private PixemCharacterData_SO appearanceData;
         [SerializeField] private GameObject battleViewPrefab;
         [SerializeField, Tooltip("Optional alias for existing battle configuration keys.")]
         private string battleKey;
+        [SerializeField] private int initialMaxHpLevel;
+        [SerializeField] private int initialMaxStaminaLevel;
+        [SerializeField] private int initialStaminaRegenLevel;
+        [SerializeField] private int initialGold;
+        [SerializeField] private bool hasInitialGold;
+        public int? InitialGold => hasInitialGold ? initialGold : null;
         public string Id => id;
         public string DisplayName => displayName;
         public string PatternId => patternId;
+        public string PrefabId => prefabId;
         public PixemCharacterData_SO AppearanceData => appearanceData;
         public GameObject BattleViewPrefab => battleViewPrefab;
         public string BattleKey => battleKey;
-        public CombatantDefinition(string id, string displayName, string patternId)
-        { this.id = id; this.displayName = displayName; this.patternId = patternId; }
+        public CharacterStatLevels InitialStatLevels =>
+            new CharacterStatLevels(initialMaxHpLevel, initialMaxStaminaLevel, initialStaminaRegenLevel);
+
+        public CombatantDefinition(string id, string displayName, string patternId, CharacterStatLevels initialStatLevels = default,
+            int? initialGold = null, string prefabId = null)
+        {
+            this.id = id;
+            this.displayName = displayName;
+            this.patternId = patternId;
+            this.prefabId = prefabId;
+            initialMaxHpLevel = initialStatLevels.MaxHpLevel;
+            initialMaxStaminaLevel = initialStatLevels.MaxStaminaLevel;
+            initialStaminaRegenLevel = initialStatLevels.StaminaRegenLevel;
+            this.initialGold = initialGold.GetValueOrDefault();
+            hasInitialGold = initialGold.HasValue;
+        }
 
 #if UNITY_EDITOR
         internal void SetPatternId(string value) => patternId = value;
 
+        public void SetMonsterPresentation(GameObject prefab, PixemCharacterData_SO appearance)
+        {
+            battleViewPrefab = prefab;
+            appearanceData = appearance;
+        }
+
         internal CombatantDefinition WithBattlePresentationFrom(CombatantDefinition previous)
         {
-            return new CombatantDefinition(id, displayName, patternId)
+            return new CombatantDefinition(id, displayName, patternId, InitialStatLevels, InitialGold, prefabId)
             {
                 appearanceData = previous.appearanceData,
                 battleViewPrefab = previous.battleViewPrefab,
@@ -67,6 +95,9 @@ namespace ThrowingWorld.Unity
         [SerializeField] private CombatantDefinition[] monsters = Array.Empty<CombatantDefinition>();
         [SerializeField] private CombatantLevel[] characterLevels = Array.Empty<CombatantLevel>();
         [SerializeField] private CombatantLevel[] monsterLevels = Array.Empty<CombatantLevel>();
+        [SerializeField] private int maxHpLevel;
+        [SerializeField] private int maxStaminaLevel;
+        [SerializeField] private int maxStaminaRegenLevel;
         [field: SerializeField] public MonsterPatternCatalog MonsterPatterns { get; private set; }
 #if UNITY_EDITOR
         public void SetMonsterPatterns(MonsterPatternCatalog patterns, IReadOnlyDictionary<string, string> assignments)
@@ -81,13 +112,48 @@ namespace ThrowingWorld.Unity
         public IReadOnlyList<CombatantLevel> CharacterLevels => Array.AsReadOnly(characterLevels);
         public IReadOnlyList<CombatantLevel> MonsterLevels => Array.AsReadOnly(monsterLevels);
 
-        public CharacterData LoadCharacter(string id, int level, float currentHp)
-            => LoadCharacter(FindCharacter(id), level, currentHp);
-
-        internal CharacterData LoadCharacter(CombatantDefinition definition, int level, float? currentHp)
+        public int GetInitialCharacterGold(string id)
         {
-            var stats = FindLevel(characterLevels, definition.Id, level, Describe(CharactorsList, definition.Id));
-            return new CharacterData(definition.Id, stats.MaxHp, currentHp ?? stats.MaxHp, stats.MaxStamina, stats.StaminaRegenPerSec);
+            var definition = FindCharacter(id);
+            return definition.InitialGold ?? throw new InvalidOperationException(
+                $"{Describe(CharactorsList, definition.Id)}: missing initial_gold. Import Charactor.csv.");
+        }
+
+        public CharacterStatLevels GetInitialCharacterStatLevels(string id)
+        {
+            var definition = FindCharacter(id);
+            if (!Array.Exists(characterLevels, stats => stats.Id == definition.Id))
+                throw new KeyNotFoundException($"{Describe(CharactorsList, definition.Id)}: no character level stats.");
+
+            var levels = definition.InitialStatLevels;
+            if (levels.MaxHpLevel < 1 || levels.MaxStaminaLevel < 1 || levels.StaminaRegenLevel < 1)
+                throw new InvalidOperationException($"{Describe(CharactorsList, definition.Id)}: invalid initial stat levels. Import Charactor.csv.");
+            return levels;
+        }
+
+        public CharacterStatLevels GetMaxCharacterStatLevels()
+        {
+            if (maxHpLevel < 1 || maxStaminaLevel < 1 || maxStaminaRegenLevel < 1)
+                throw new InvalidOperationException($"Catalog '{name}' / status_config: invalid character stat level caps. Import Charactor.csv.");
+            return new CharacterStatLevels(maxHpLevel, maxStaminaLevel, maxStaminaRegenLevel);
+        }
+
+        public CharacterData LoadCharacter(string id, CharacterStatLevels levels, float? currentHp = null)
+        {
+            var definition = FindCharacter(id);
+            return ReadCharacterStats(definition.Id, levels, GetMaxCharacterStatLevels(), currentHp);
+        }
+
+        // RunProgress enforces growth caps. A saved level still references its catalog row after a cap is lowered.
+        public CharacterData LoadRunCharacter(string id, CharacterStatLevels levels) =>
+            ReadCharacterStats(FindCharacter(id).Id, levels, null, null);
+
+        private CharacterData ReadCharacterStats(string id, CharacterStatLevels levels, CharacterStatLevels? caps, float? currentHp)
+        {
+            var maxHp = FindCharacterStatLevel(id, "max_hp", levels.MaxHpLevel, caps?.MaxHpLevel).MaxHp;
+            var maxStamina = FindCharacterStatLevel(id, "max_stamina", levels.MaxStaminaLevel, caps?.MaxStaminaLevel).MaxStamina;
+            var regen = FindCharacterStatLevel(id, "stamina_recovery_per_sec", levels.StaminaRegenLevel, caps?.StaminaRegenLevel).StaminaRegenPerSec;
+            return new CharacterData(id, maxHp, currentHp ?? maxHp, maxStamina, regen);
         }
 
         public MonsterData LoadMonster(string id, int level) => LoadMonster(FindMonster(id), level);
@@ -99,7 +165,20 @@ namespace ThrowingWorld.Unity
         }
 
         internal CombatantDefinition FindCharacter(string key) => FindDefinition(charactors, CharactorsList, key);
-        internal CombatantDefinition FindMonster(string key) => FindDefinition(monsters, MonstersList, key);
+        internal CombatantDefinition FindMonster(string id) =>
+            Array.Find(monsters, definition => definition.Id == id) ??
+                throw new KeyNotFoundException($"{Describe(MonstersList, id)}: monster ID not found.");
+
+        public void ValidateEncounterMonster(string id, int level)
+        {
+            var definition = FindMonster(id);
+            var context = Describe(MonstersList, id);
+            var data = LoadMonster(definition, level);
+            if (string.IsNullOrWhiteSpace(data.PatternId) || MonsterPatterns == null)
+                throw new InvalidOperationException($"{context}: missing pattern ID or MonsterPatternCatalog.");
+            MonsterPatterns.ResolveSkills(MonsterPatterns.Find(data));
+            BattleSessionInitializer.ValidateView(definition, definition.BattleViewPrefab, context);
+        }
         internal CombatantDefinition FindCharacter(BattleCharacterData data) => FindDefinition(charactors, CharactorsList, data);
         internal CombatantDefinition FindMonster(BattleMonsterData data) => FindDefinition(monsters, MonstersList, data);
 
@@ -152,17 +231,30 @@ namespace ThrowingWorld.Unity
             throw new KeyNotFoundException($"{context}: no stats for level {level}.");
         }
 
+        private CombatantLevel FindCharacterStatLevel(string id, string stat, int level, int? maxLevel)
+        {
+            var context = $"{Describe(CharactorsList, id)} / {stat}";
+            if (maxLevel.HasValue && (level < 1 || level > maxLevel.Value))
+                throw new ArgumentOutOfRangeException(nameof(level), level, $"{context}: expected a level from 1 to {maxLevel}.");
+            return FindLevel(characterLevels, id, level, context);
+        }
+
 #if UNITY_EDITOR
         public void SetImportedData(CombatantDefinition[] characterData, CombatantLevel[] characterStats,
-            CombatantDefinition[] monsterData, CombatantLevel[] monsterStats)
+            CharacterStatLevels characterStatCaps, CombatantDefinition[] monsterData, CombatantLevel[] monsterStats)
         {
             var updatedCharactors = MergeDefinitions(charactors, characterData);
-            var updatedMonsters = MergeDefinitions(monsters, monsterData);
+            var updatedMonsters = (CombatantDefinition[])monsterData.Clone();
+            var updatedCharacterLevels = (CombatantLevel[])characterStats.Clone();
+            var updatedMonsterLevels = (CombatantLevel[])monsterStats.Clone();
 
             charactors = updatedCharactors;
-            characterLevels = (CombatantLevel[])characterStats.Clone();
+            characterLevels = updatedCharacterLevels;
+            maxHpLevel = characterStatCaps.MaxHpLevel;
+            maxStaminaLevel = characterStatCaps.MaxStaminaLevel;
+            maxStaminaRegenLevel = characterStatCaps.StaminaRegenLevel;
             monsters = updatedMonsters;
-            monsterLevels = (CombatantLevel[])monsterStats.Clone();
+            monsterLevels = updatedMonsterLevels;
         }
 
         private static CombatantDefinition[] MergeDefinitions(CombatantDefinition[] previous, CombatantDefinition[] imported)

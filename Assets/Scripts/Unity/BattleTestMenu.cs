@@ -1,7 +1,9 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine.SceneManagement;
 using System.Linq;
+using ThrowingWorld.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,21 +16,30 @@ namespace ThrowingWorld.Unity
         private BattleSessionInitializer session;
         private CombatantCatalog catalog => session.Catalog;
         private Scene ownedScene;
+        [SerializeField] private RectTransform battleArea;
         [SerializeField] private Dropdown character;
-        [SerializeField] private Dropdown characterLevel;
+        [SerializeField] private Dropdown maxHpLevel;
+        [SerializeField] private Dropdown maxStaminaLevel;
+        [SerializeField] private Dropdown staminaRegenLevel;
         [SerializeField] private Dropdown monster;
         [SerializeField] private Dropdown monsterLevel;
+        [SerializeField] private GameObject[] monsterPreviewPrefabs = Array.Empty<GameObject>();
 
         [SerializeField] private Dropdown slotCount;
         [SerializeField] private Dropdown[] slotSkills;
+        [SerializeField] private Text inputError;
 
         private SkillDefinition[] availableSkills;
         private const int MinimumSlots = 3;
 
         private CombatantDefinition[] characters;
         private CombatantDefinition[] monsters;
-        private CombatantLevel[] heroLevels;
         private CombatantLevel[] enemyLevels;
+        private CombatantDefinition previewMonsterData;
+        private GameObject[] additionalMonsterPreviews;
+
+        private GameObject SelectedMonsterPreview => monster.value < monsters.Length
+            ? null : additionalMonsterPreviews[monster.value - monsters.Length];
 
         private IEnumerator Start()
         {
@@ -56,33 +67,52 @@ namespace ThrowingWorld.Unity
             }
             // Let the original scene start its configured preview before reading its combatants.
             yield return null;
+            if (session != null && battleArea != null) session.BattleUI.SetTestOverlay(canvas, battleArea);
+            canvas.enabled = true;
             if (session == null || session.Character == null || session.Monster == null)
             {
-                Debug.LogError("BattleTest requires an initialized session in " + BattleScenePath, this);
+                inputError.text = "BattleTest requires an initialized Battle scene.";
                 yield break;
             }
-            canvas.enabled = true;
+            if (GameManager.Instance?.IsRunArena(battle) == true)
+            {
+                inputError.text = "BattleTest controls require a standalone battle.";
+                yield break;
+            }
             characters = PopulateUnits(character, catalog.Characters, catalog.CharacterLevels, session.Character.UnitId);
             monsters = PopulateUnits(monster, catalog.Monsters, catalog.MonsterLevels, session.Monster.UnitId);
-            heroLevels = PopulateLevels(characterLevel, catalog.CharacterLevels, characters[character.value].Id, 1);
+            additionalMonsterPreviews = monsterPreviewPrefabs.Where(prefab => prefab != null &&
+                !monsters.Any(definition => definition.BattleViewPrefab == prefab)).Distinct().ToArray();
+            if (additionalMonsterPreviews.Length > 0)
+            {
+                previewMonsterData = catalog.FindMonster(session.Monster.UnitId);
+                monster.AddOptions(additionalMonsterPreviews.Select(PreviewLabel).ToList());
+            }
+            PopulateCharacterLevels();
             enemyLevels = PopulateLevels(monsterLevel, catalog.MonsterLevels, monsters[monster.value].Id, 1);
             BindLoadout(session.DefaultSkillLoadout);
             character.onValueChanged.AddListener(ChangeCharacter);
             monster.onValueChanged.AddListener(ChangeMonster);
-            characterLevel.onValueChanged.AddListener(Restart);
+            maxHpLevel.onValueChanged.AddListener(Restart);
+            maxStaminaLevel.onValueChanged.AddListener(Restart);
+            staminaRegenLevel.onValueChanged.AddListener(Restart);
             monsterLevel.onValueChanged.AddListener(Restart);
         }
 
         private void OnDestroy()
         {
+            if (session != null && battleArea != null) session.BattleUI.SetTestOverlay(null, null);
             if (Application.isPlaying && ownedScene.isLoaded && SceneManager.sceneCount > 1)
                 SceneManager.UnloadSceneAsync(ownedScene);
         }
 
+        private static string PreviewLabel(GameObject prefab) =>
+            prefab.TryGetComponent<PixemSaveCharacter>(out _) ? "[Legacy] " + prefab.name : prefab.name;
+
         private static CombatantDefinition[] PopulateUnits(Dropdown field, IReadOnlyList<CombatantDefinition> definitions,
             IReadOnlyList<CombatantLevel> levels, string current)
         {
-            var entries = definitions.Where(d => d.AppearanceData != null && d.BattleViewPrefab != null &&
+            var entries = definitions.Where(d => d.BattleViewPrefab != null &&
                 levels.Any(row => row.Id == d.Id)).ToArray();
             field.ClearOptions();
             field.AddOptions(entries.Select(d => string.IsNullOrWhiteSpace(d.DisplayName) ? d.Id : d.DisplayName).ToList());
@@ -134,25 +164,57 @@ namespace ThrowingWorld.Unity
 
         private void ChangeCharacter(int index)
         {
-            heroLevels = PopulateLevels(characterLevel, catalog.CharacterLevels, characters[index].Id, heroLevels[characterLevel.value].Level);
+            PopulateCharacterLevels();
             Restart(0);
         }
 
-        private void ChangeMonster(int index)
+        private void PopulateCharacterLevels()
         {
-            enemyLevels = PopulateLevels(monsterLevel, catalog.MonsterLevels, monsters[index].Id, enemyLevels[monsterLevel.value].Level);
+            var initial = catalog.GetInitialCharacterStatLevels(characters[character.value].Id);
+            var caps = catalog.GetMaxCharacterStatLevels();
+            PopulateLevels(maxHpLevel, initial.MaxHpLevel, caps.MaxHpLevel);
+            PopulateLevels(maxStaminaLevel, initial.MaxStaminaLevel, caps.MaxStaminaLevel);
+            PopulateLevels(staminaRegenLevel, initial.StaminaRegenLevel, caps.StaminaRegenLevel);
+        }
+
+        private static void PopulateLevels(Dropdown field, int initial, int cap)
+        {
+            field.ClearOptions();
+            field.AddOptions(Enumerable.Range(1, cap).Select(level => level.ToString()).ToList());
+            field.SetValueWithoutNotify(initial - 1);
+        }
+
+        private void ChangeMonster(int _)
+        {
+            var selected = SelectedMonsterPreview == null ? monsters[monster.value] : previewMonsterData;
+            enemyLevels = PopulateLevels(monsterLevel, catalog.MonsterLevels, selected.Id, enemyLevels[monsterLevel.value].Level);
             Restart(0);
         }
 
-        private void Restart(int _)
+        private void Restart(int _) =>
+            TryRestart(new CharacterStatLevels(maxHpLevel.value + 1, maxStaminaLevel.value + 1, staminaRegenLevel.value + 1));
+
+        public bool TryRestart(CharacterStatLevels levels)
         {
-            var hero = heroLevels[characterLevel.value];
-            var enemy = enemyLevels[monsterLevel.value];
-            var loadout = new SkillDefinition[MinimumSlots + slotCount.value];
-            for (int i = 0; i < loadout.Length; i++)
-                loadout[i] = availableSkills[slotSkills[i].value];
-            session.Events.EndBattle();
-            session.InitializeTestBattle(hero, enemy, loadout);
+            try
+            {
+                if (session == null || characters == null || GameManager.Instance?.IsRunArena(session.gameObject.scene) == true)
+                    throw new InvalidOperationException("BattleTest controls require a standalone battle.");
+                var hero = catalog.LoadCharacter(characters[character.value].Id, levels);
+                var enemy = enemyLevels[monsterLevel.value];
+                var loadout = new SkillDefinition[MinimumSlots + slotCount.value];
+                for (int i = 0; i < loadout.Length; i++)
+                    loadout[i] = availableSkills[slotSkills[i].value];
+                session.Events.EndBattle();
+                session.InitializeTestBattle(hero, enemy, loadout, SelectedMonsterPreview);
+                inputError.text = "";
+                return true;
+            }
+            catch (Exception error) when (error is ArgumentException or KeyNotFoundException or InvalidOperationException)
+            {
+                inputError.text = error.Message;
+                return false;
+            }
         }
     }
 }

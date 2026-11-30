@@ -135,7 +135,7 @@ TextureImporter:
   compressionQuality: 50
   spriteMode: 2
   spriteExtrude: 1
-  spriteMeshType: 1
+  spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 32
@@ -314,7 +314,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AttackMagic_0
+      name: AttackHigh_0
       rect:
         serializedVersion: 2
         x: 0
@@ -336,7 +336,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AttackMagic_1
+      name: AttackHigh_1
       rect:
         serializedVersion: 2
         x: 64
@@ -358,7 +358,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AttackMagic_2
+      name: AttackHigh_2
       rect:
         serializedVersion: 2
         x: 128
@@ -380,7 +380,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AttackShoot_0
+      name: AttackLow_0
       rect:
         serializedVersion: 2
         x: 0
@@ -402,7 +402,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AttackShoot_1
+      name: AttackLow_1
       rect:
         serializedVersion: 2
         x: 64
@@ -424,7 +424,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AttackShoot_2
+      name: AttackLow_2
       rect:
         serializedVersion: 2
         x: 128
@@ -446,7 +446,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AttackShoot_3
+      name: AttackLow_3
       rect:
         serializedVersion: 2
         x: 192
@@ -468,7 +468,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AttackSlash_0
+      name: AttackMiddle_0
       rect:
         serializedVersion: 2
         x: 0
@@ -490,7 +490,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AttackSlash_1
+      name: AttackMiddle_1
       rect:
         serializedVersion: 2
         x: 64
@@ -512,7 +512,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: AttackSlash_2
+      name: AttackMiddle_2
       rect:
         serializedVersion: 2
         x: 128
@@ -867,7 +867,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: f1690dfc0e9377b48b1409a6b0e2590e
     internalID: 0
     vertices: []
     indices: 
@@ -877,20 +877,20 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      AttackMagic_0: -4917219103471218273
-      AttackMagic_1: -6215558799835172773
-      AttackMagic_2: -4651015992617436824
+      AttackHigh_0: -4917219103471218273
+      AttackHigh_1: -6215558799835172773
+      AttackHigh_2: -4651015992617436824
+      AttackLow_0: 724008751209607855
+      AttackLow_1: -3797687554024961663
+      AttackLow_2: 5804979729695842683
+      AttackLow_3: -3843288433612757043
+      AttackMiddle_0: 8411207754999314373
+      AttackMiddle_1: -7310170192197352561
+      AttackMiddle_2: -6071183472874484970
       AttackPrick_0: -1556989197910052732
       AttackPrick_1: 8104268583734592117
       AttackPrick_2: 1077506442008868865
       AttackPrick_3: 9054160577368790979
-      AttackShoot_0: 724008751209607855
-      AttackShoot_1: -3797687554024961663
-      AttackShoot_2: 5804979729695842683
-      AttackShoot_3: -3843288433612757043
-      AttackSlash_0: 8411207754999314373
-      AttackSlash_1: -7310170192197352561
-      AttackSlash_2: -6071183472874484970
       Character_7_Sheet_0: 4852259335632125274
       Death_0: 6991849013916550155
       Death_1: -276728812324164698

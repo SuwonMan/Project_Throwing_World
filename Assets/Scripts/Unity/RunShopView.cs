@@ -1,0 +1,464 @@
+using System;
+using System.Globalization;
+using ThrowingWorld.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace ThrowingWorld.Unity
+{
+    [RequireComponent(typeof(Canvas))]
+    public sealed class RunShopView : EquipmentSelectionView
+    {
+        private enum Page { Select, Weapons, Stats }
+        private enum Modal { Closed, Confirm, Equip, LevelUp, Retry, TestGold }
+
+        private static readonly Color Backdrop = new Color32(28, 24, 29, 255);
+        private static readonly Color Frame = new Color32(56, 43, 43, 255);
+        private static readonly Color Paper = new Color32(239, 223, 193, 255);
+        private static readonly Color Card = new Color32(255, 242, 216, 255);
+        private static readonly Color Inset = new Color32(244, 229, 200, 255);
+        private static readonly Color Ink = new Color32(52, 38, 35, 255);
+        private static readonly Color Accent = new Color32(119, 65, 39, 255);
+        private static readonly Color Coin = new Color32(253, 221, 145, 255);
+        private static readonly Color Disabled = new Color32(224, 214, 202, 255);
+        private static readonly CharacterStat[] Stats = { CharacterStat.MaxHp, CharacterStat.MaxStamina, CharacterStat.StaminaRegen };
+
+        private GameManager manager;
+        private RewardCatalog catalog;
+        private RunContentTicket ticket;
+        private RectTransform viewport;
+        private Page page;
+        private Modal modal;
+        private ShopWeaponOffer offer;
+        private CharacterStat stat;
+        private int price, previousLevel;
+        private bool open;
+        private Texture2D[] icons;
+        private PrototypeBackgroundCatalog.Layers backgroundLayers;
+        private bool showBackgroundFloor;
+
+        private void OnEnable()
+        {
+            manager = GameManager.Instance;
+            if (manager == null) return;
+            manager.ShopEntryRequested += Open;
+            manager.ShopPurchaseCommitted += Purchased;
+            manager.RunGoldChanged += RefreshGold;
+        }
+
+        private void OnDisable()
+        {
+            if (manager == null) return;
+            manager.ShopEntryRequested -= Open;
+            manager.ShopPurchaseCommitted -= Purchased;
+            manager.RunGoldChanged -= RefreshGold;
+        }
+
+        private void Open(RunContentTicket current)
+        {
+            catalog = manager.ShopPresentation;
+            if (manager.GetShopStock(current) == null)
+                throw new InvalidOperationException("상점 재고를 불러오지 못했습니다.");
+
+            backgroundLayers = PrototypeBackgroundCatalog.LoadForFloor(manager.CurrentRun.Floor, out showBackgroundFloor);
+            icons = new[] { LoadIcon("Upgrade"), LoadIcon("Health"), LoadIcon("Stamina"), LoadIcon("Recovery") };
+            ticket = current;
+            page = Page.Select;
+            modal = Modal.Closed;
+            open = true;
+            Draw();
+        }
+
+        private static Texture2D LoadIcon(string name)
+        {
+            var icon = Resources.Load<Texture2D>("ShopUI/" + name);
+            if (icon != null) icon.filterMode = FilterMode.Point;
+            return icon;
+        }
+
+        private void Purchased(CharacterStat? purchasedStat)
+        {
+            if (!open) return;
+            offer = null;
+            if (purchasedStat.HasValue)
+            {
+                page = Page.Stats;
+                stat = purchasedStat.Value;
+                previousLevel = manager.CurrentRun.StatLevels.GetLevel(stat).Value - 1;
+                modal = Modal.LevelUp;
+            }
+            else
+            {
+                page = Page.Weapons;
+                modal = Modal.Closed;
+            }
+            Draw();
+        }
+
+        private void RefreshGold(RunData run)
+        {
+            if (!open || !run.Content.Equals(ticket)) return;
+            if (modal == Modal.TestGold) Dismiss();
+            else if (modal == Modal.Closed) Draw();
+        }
+
+        private void Draw()
+        {
+            ClearView();
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+            if (backgroundLayers != null)
+                PrototypeBackgroundView.AddLayers(transform, backgroundLayers, showBackgroundFloor);
+            else
+                Stretch(Box(transform, "Shop backdrop", 0, 0, 0, 0, Backdrop), Vector2.zero, Vector2.one);
+            viewport = Box(transform, "Shop viewport", 0, 0, 0, 0, Color.clear);
+            viewport.GetComponent<Image>().raycastTarget = false;
+            FitViewport();
+
+            var stock = manager.GetShopStock(ticket);
+            if (stock == null) return;
+            var board = Box(viewport, "Shop frame", 0, 0, 1416, 814, Frame);
+            var panel = Box(board, "Shop panel", 0, 0, 1392, 790, Paper);
+            var controls = board.gameObject.AddComponent<CanvasGroup>();
+            controls.interactable = modal == Modal.Closed;
+            controls.blocksRaycasts = modal == Modal.Closed;
+
+            string title = page == Page.Select ? "상점" : page == Page.Weapons ? "무기 상점" : "능력치 상점";
+            Caption(panel, title, 0, 335, 600, 58, 46, bold: true);
+            var gold = Box(panel, "Shop gold", 480, 334, 264, 60, Coin);
+            SpriteIcon(gold, catalog.coin, -99, 0, 38, 38);
+            Caption(gold, $"보유 골드 {manager.CurrentRun.Gold:N0}", 17, 0, 215, 50, 29, bold: true);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (manager.HasRunTestTools)
+                Control(panel, "테스트 골드", -490, 335, 248, 62, () =>
+                {
+                    if (modal != Modal.Closed || !manager.CanUseShop(ticket, gameObject.scene)) return;
+                    modal = Modal.TestGold;
+                    Draw();
+                });
+#endif
+            CloseButton(board, "상점 나가기", 661, 363, () =>
+            {
+                if (modal == Modal.Closed) manager.CompleteShop(ticket);
+            });
+
+            switch (page)
+            {
+                case Page.Select:
+                    var armory = CardButton(panel, "무기 상점", -305, -10, 554, 546, true, () => Navigate(Page.Weapons));
+                    SpriteIcon(armory, catalog.skillArt?.GetProjectileSpriteOrDefault("SK_SWORD"), 0, 55, 230, 230);
+                    Caption(armory, "무기 상점", 0, -164, 470, 75, 49, bold: true);
+                    var upgrades = CardButton(panel, "능력치 상점", 305, -10, 554, 546, true, () => Navigate(Page.Stats));
+                    TextureIcon(upgrades, icons[0], 0, 55, 210, 210);
+                    Caption(upgrades, "능력치 상점", 0, -164, 470, 75, 49, bold: true);
+                    break;
+                case Page.Weapons:
+                    DrawWeapons(panel, stock);
+                    break;
+                case Page.Stats:
+                    DrawStats(panel, stock);
+                    break;
+            }
+            if (page != Page.Select) Control(panel, "뒤로", 0, -336, 224, 66, () => Navigate(Page.Select));
+
+            if (modal != Modal.Closed) DrawModal();
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            if (viewport != null) FitViewport();
+        }
+
+        private void FitViewport()
+        {
+            var area = Screen.safeArea;
+            if (Screen.width > 0 && Screen.height > 0 && area.width > 0 && area.height > 0)
+                Stretch(viewport, new Vector2(area.xMin / Screen.width, area.yMin / Screen.height),
+                    new Vector2(area.xMax / Screen.width, area.yMax / Screen.height));
+            float scale = Mathf.Clamp01(Mathf.Min(viewport.rect.width / 1840f, viewport.rect.height / 980f));
+            viewport.localScale = Vector3.one * (scale > 0f ? scale : 1f);
+        }
+
+        private void Navigate(Page next)
+        {
+            if (modal != Modal.Closed || !manager.CanUseShop(ticket, gameObject.scene)) return;
+            page = next;
+            Draw();
+        }
+
+        private void DrawWeapons(RectTransform panel, ShopStock stock)
+        {
+            if (stock.weapons.Count == 0)
+                Caption(panel, "판매 중인 무기가 없습니다.", 0, 0, 650, 90, 34);
+            for (int i = 0; i < stock.weapons.Count; i++)
+            {
+                var item = stock.weapons[i];
+                catalog.startingLoadout.Catalog.TryGetSkill(item.skillId, out var skill);
+                bool affordable = manager.CurrentRun.Gold >= item.price;
+                bool canBuy = skill != null && affordable && !item.sold;
+                float x = (i - (stock.weapons.Count - 1) / 2f) * 424;
+                var card = CardButton(panel, item.skillId, x, 10, 396, 536, canBuy, () => Confirm(item));
+                var artBox = Box(card, "Weapon art", 0, 109, 242, 212, Inset);
+                artBox.GetComponent<Image>().raycastTarget = false;
+                SpriteIcon(artBox, catalog.skillArt?.GetProjectileSpriteOrDefault(item.skillId), 0, 0, 180, 180);
+                Caption(card, skill?.DisplayName ?? item.skillId, 0, -28, 370, 51, 33, bold: true);
+                string grade = item.rarity switch { ShopRarity.Normal => "노말", ShopRarity.Rare => "레어", _ => "레전더리" };
+                Caption(card, skill == null ? grade : $"{grade}  ·  공격력 {skill.AttackPower}  ·  내구도 {skill.InitialDurability}",
+                    0, -82, 370, 42, 24);
+                if (skill != null)
+                    Caption(card, $"쿨타임 {skill.MaxCooldownSec:0.##}초  ·  스태미나 {skill.StaminaCost:0.##}",
+                        0, -123, 366, 39, 24);
+                Caption(card, $"{item.price:N0} 골드", 0, -174, 310, 45, 34, bold: true);
+                Caption(card, item.sold ? "품절" : !affordable ? "골드 부족" : canBuy ? "구매" : "판매 불가",
+                    0, -225, 340, 45, 28, bold: true);
+            }
+        }
+
+        private void DrawStats(RectTransform panel, ShopStock stock)
+        {
+            var caps = manager.MaxRunStatLevels;
+            for (int i = 0; i < Stats.Length; i++)
+            {
+                var kind = Stats[i];
+                int level = manager.CurrentRun.StatLevels.GetLevel(kind).Value;
+                int cap = caps.GetLevel(kind).Value;
+                int cost = stock.StatPrice(kind).Value;
+                bool affordable = manager.CurrentRun.Gold >= cost;
+                bool canBuy = !stock.statPurchased && level < cap && affordable;
+                var card = CardButton(panel, StatName(kind), (i - 1) * 424, 10, 396, 536, canBuy, () => Confirm(kind, cost));
+                TextureIcon(card, icons[i + 1], 0, 102, 200, 200);
+                Caption(card, StatName(kind), 0, -44, 360, 56, 36, bold: true);
+                Caption(card, $"Lv. {level} / {cap}", 0, -108, 340, 54, 34);
+                Caption(card, $"{cost:N0} 골드", 0, -172, 340, 56, 34, bold: true);
+                string status = stock.statPurchased ? (stock.purchasedStat == kind ? "구매 완료" : "상점당 1회 구매 완료") :
+                    level >= cap ? "최대 레벨" : affordable ? "구매" : "골드 부족";
+                Caption(card, status, 0, -226, 360, 48, 26, bold: true);
+            }
+        }
+
+        private void Confirm(ShopWeaponOffer item)
+        {
+            if (modal != Modal.Closed || !manager.CanUseShop(ticket, gameObject.scene)) return;
+            offer = item;
+            price = item.price;
+            modal = Modal.Confirm;
+            Draw();
+        }
+
+        private void Confirm(CharacterStat kind, int cost)
+        {
+            if (modal != Modal.Closed || !manager.CanUseShop(ticket, gameObject.scene)) return;
+            stat = kind;
+            price = cost;
+            modal = Modal.Confirm;
+            Draw();
+        }
+
+        private void DrawModal()
+        {
+            var dim = Box(viewport, "Shop modal blocker", 0, 0, 0, 0, new Color(0.055f, 0.04f, 0.042f, 0.84f));
+            Stretch(dim, new Vector2(-1, -1), new Vector2(2, 2));
+            if (modal == Modal.Equip)
+            {
+                DrawEquipment(viewport, catalog, manager.ShopLoadout, offer.skillId, SkillName(offer.skillId),
+                    RunSkillData.StorageSlots, Draw, Equip, Dismiss);
+                return;
+            }
+
+            var frame = Box(viewport, "Shop popup frame", 0, 0, 740, 406, Frame);
+            var panel = Box(frame, "Shop popup", 0, 0, 716, 382, Paper);
+            switch (modal)
+            {
+                case Modal.Confirm:
+                    string item = offer == null ? StatName(stat) : SkillName(offer.skillId);
+                    Caption(panel, $"{item} 구매", 0, 97, 645, 64, 42, bold: true);
+                    Caption(panel, $"결제액 {price:N0} 골드", 0, 15, 620, 65, 35);
+                    Control(panel, "취소", -128, -105, 220, 72, Dismiss);
+                    Control(panel, "확인", 128, -105, 220, 72, Approve);
+                    CloseButton(viewport, "팝업 닫기", 789, -398, Dismiss);
+                    break;
+                case Modal.LevelUp:
+                    Caption(panel, $"{StatName(stat)} 레벨 상승", 0, 82, 650, 70, 41, bold: true);
+                    Caption(panel, $"Lv. {previousLevel} → {previousLevel + 1}", 0, 4, 550, 68, 39);
+                    Control(panel, "확인", 0, -108, 236, 72, Dismiss);
+                    CloseButton(viewport, "팝업 닫기", 789, -398, Dismiss);
+                    break;
+                case Modal.Retry:
+                    Caption(panel, "구매를 저장하지 못했습니다.", 0, 47, 650, 70, 38, bold: true);
+                    Control(panel, "다시 저장", 0, -95, 270, 72, manager.Retry);
+                    break;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                case Modal.TestGold:
+                    DrawTestGoldEditor(panel);
+                    break;
+#endif
+            }
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void DrawTestGoldEditor(RectTransform panel)
+        {
+            Caption(panel, "보유 골드 설정", 0, 128, 620, 55, 42, bold: true);
+            int maxGold = manager.MaxTestGold;
+            Caption(panel, $"0–{maxGold:N0} 골드", 0, 75, 600, 44, 28);
+            var field = Box(panel, "테스트 골드 입력", 0, 7, 336, 76, Card);
+            var text = Label(field, null);
+            text.fontSize = 38;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            var input = field.gameObject.AddComponent<InputField>();
+            input.targetGraphic = field.GetComponent<Image>();
+            input.textComponent = text;
+            input.contentType = InputField.ContentType.IntegerNumber;
+            input.characterLimit = 10;
+            input.text = manager.CurrentRun.Gold.ToString(CultureInfo.InvariantCulture);
+            var errorBox = Box(panel, "Gold input validation", 0, -50, 620, 45, Color.clear);
+            errorBox.GetComponent<Image>().raycastTarget = false;
+            var error = Label(errorBox, null);
+            error.color = Accent;
+            error.fontSize = 25;
+            Control(panel, "취소", -128, -122, 220, 70, Dismiss);
+            Control(panel, "적용", 128, -122, 220, 70, Apply);
+            CloseButton(viewport, "팝업 닫기", 789, -398, Dismiss);
+
+            void Apply()
+            {
+                if (modal != Modal.TestGold || !manager.CanUseShop(ticket, gameObject.scene)) return;
+                if (!int.TryParse(input.text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int amount) ||
+                    amount < 0 || amount > maxGold)
+                {
+                    error.text = $"0부터 {maxGold:N0} 사이의 정수를 입력하세요.";
+                    return;
+                }
+                manager.TrySetTestShopGold(ticket, gameObject.scene, amount);
+            }
+        }
+#endif
+
+        private void Approve()
+        {
+            if (modal != Modal.Confirm || !manager.CanUseShop(ticket, gameObject.scene)) return;
+            if (offer != null)
+            {
+                ResetEquipmentSelection();
+                modal = Modal.Equip;
+                Draw();
+            }
+            else if (!manager.BuyShopStat(ticket, gameObject.scene, stat, price))
+                HandleUncommittedPurchase();
+        }
+
+        private void Equip(int slot)
+        {
+            if (modal != Modal.Equip || offer == null || !manager.CanUseShop(ticket, gameObject.scene)) return;
+            if (!manager.BuyShopWeapon(ticket, gameObject.scene, offer.skillId, price, slot))
+                HandleUncommittedPurchase();
+        }
+
+        private void HandleUncommittedPurchase()
+        {
+            if (!manager.ShopPurchasePending) { Dismiss(); return; }
+            modal = Modal.Retry;
+            Draw();
+        }
+
+        private void Dismiss()
+        {
+            offer = null;
+            modal = Modal.Closed;
+            Draw();
+        }
+
+        private string SkillName(string id) =>
+            catalog.startingLoadout.Catalog.TryGetSkill(id, out var skill) ? skill.DisplayName : id;
+
+        private static string StatName(CharacterStat kind) => kind switch
+        {
+            CharacterStat.MaxHp => "최대 HP",
+            CharacterStat.MaxStamina => "최대 스태미나",
+            _ => "스태미나 회복"
+        };
+
+        private RectTransform CardButton(Transform parent, string name, float x, float y, float width, float height,
+            bool enabled, Action click)
+        {
+            var box = Box(parent, name, x, y, width, height, enabled ? Card : Disabled);
+            AddButton(box, enabled, click);
+            return box;
+        }
+
+        private void Control(Transform parent, string text, float x, float y, float width, float height, Action click)
+        {
+            var box = Box(parent, text, x, y, width, height, Accent);
+            var label = Label(box, text);
+            label.fontSize = 36;
+            label.fontStyle = FontStyle.Bold;
+            AddButton(box, true, click);
+        }
+
+        private void CloseButton(Transform parent, string name, float x, float y, Action close)
+        {
+            var box = Box(parent, name, x, y, 76, 76, Accent);
+            if (catalog.exitButton != null)
+            {
+                var graphic = box.GetComponent<Image>();
+                graphic.sprite = catalog.exitButton;
+                graphic.color = Color.white;
+                graphic.preserveAspect = true;
+            }
+            var label = Label(box, "×");
+            label.fontSize = 58;
+            label.fontStyle = FontStyle.Bold;
+            label.color = Color.white;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            AddButton(box, true, close);
+        }
+
+        private static void AddButton(RectTransform box, bool enabled, Action click)
+        {
+            var button = box.gameObject.AddComponent<Button>();
+            button.targetGraphic = box.GetComponent<Image>();
+            button.interactable = enabled;
+            if (enabled) button.onClick.AddListener(() => click());
+        }
+
+        private void Caption(Transform parent, string text, float x, float y, float width, float height, int size, bool bold = false)
+        {
+            var box = Box(parent, "Caption", x, y, width, height, Color.clear);
+            box.GetComponent<Image>().raycastTarget = false;
+            var label = Label(box, text);
+            label.fontSize = size;
+            label.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            label.color = Ink;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+        }
+
+        private void SpriteIcon(Transform parent, Sprite sprite, float x, float y, float width, float height)
+        {
+            if (sprite == null) return;
+            var icon = Box(parent, "Icon", x, y, width, height, Color.white).GetComponent<Image>();
+            icon.sprite = sprite;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+        }
+
+        private static void TextureIcon(Transform parent, Texture texture, float x, float y, float width, float height)
+        {
+            if (texture == null) return;
+            var icon = new GameObject("Icon", typeof(RectTransform), typeof(RawImage));
+            var rect = (RectTransform)icon.transform;
+            rect.SetParent(parent, false);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, height);
+            var image = icon.GetComponent<RawImage>();
+            image.texture = texture;
+            image.raycastTarget = false;
+        }
+
+        private static void Stretch(RectTransform rect, Vector2 min, Vector2 max)
+        {
+            rect.anchorMin = min;
+            rect.anchorMax = max;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+    }
+}

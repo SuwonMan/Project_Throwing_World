@@ -3,14 +3,14 @@ guid: 7a67a234698297a4f88ac4e0e8944927
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5345646074295388625
-    second: SK_COOKINGPOT_0
+      213: 3108788095876862226
+    second: SPR_COOKINGPOT_0
   - first:
-      213: -7236866085205142389
-    second: SK_COOKINGPOT_1
+      213: -190125797250156304
+    second: SPR_COOKINGPOT_1
   - first:
-      213: 5425200144630866966
-    second: SK_COOKINGPOT_2
+      213: 4692970977510511607
+    second: SPR_COOKINGPOT_2
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -145,7 +145,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SK_COOKINGPOT_0
+      name: SPR_COOKINGPOT_0
       rect:
         serializedVersion: 2
         x: 36
@@ -160,14 +160,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: f2679a6c73370d5b0800000000000000
-      internalID: -5345646074295388625
+      spriteID: 21114b85d42a42b20800000000000000
+      internalID: 3108788095876862226
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_COOKINGPOT_1
+      name: SPR_COOKINGPOT_1
       rect:
         serializedVersion: 2
         x: 50
@@ -182,14 +182,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: b84964853ac719b90800000000000000
-      internalID: -7236866085205142389
+      spriteID: 0f8344048998c5df0800000000000000
+      internalID: -190125797250156304
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_COOKINGPOT_2
+      name: SPR_COOKINGPOT_2
       rect:
         serializedVersion: 2
         x: 398
@@ -204,8 +204,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 614ee10a9ce2a4b40800000000000000
-      internalID: 5425200144630866966
+      spriteID: 7f35bb75d38c02140800000000000000
+      internalID: 4692970977510511607
       vertices: []
       indices: 
       edges: []
@@ -224,9 +224,9 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SK_COOKINGPOT_0: -5345646074295388625
-      SK_COOKINGPOT_1: -7236866085205142389
-      SK_COOKINGPOT_2: 5425200144630866966
+      SPR_COOKINGPOT_0: 3108788095876862226
+      SPR_COOKINGPOT_1: -190125797250156304
+      SPR_COOKINGPOT_2: 4692970977510511607
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

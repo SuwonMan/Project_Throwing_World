@@ -3,14 +3,14 @@ guid: 7fa5e594510376c48b08d02855ed111b
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2321373987937502172
-    second: SK_FRYINGPAN_0
+      213: 1577386957734848782
+    second: SPR_FRYINGPAN_0
   - first:
-      213: -1098139493165094167
-    second: SK_FRYINGPAN_1
+      213: -494913948814829676
+    second: SPR_FRYINGPAN_1
   - first:
-      213: 7719683817659139627
-    second: SK_FRYINGPAN_2
+      213: -4611752842365264078
+    second: SPR_FRYINGPAN_2
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -145,13 +145,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SK_FRYINGPAN_0
+      name: SPR_FRYINGPAN_0
       rect:
         serializedVersion: 2
         x: 0
-        y: 3
-        width: 1081
-        height: 1075
+        y: 86
+        width: 1213
+        height: 1066
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -160,20 +160,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: cd3c8d5c75d273020800000000000000
-      internalID: 2321373987937502172
+      spriteID: e09ae19a41104e510800000000000000
+      internalID: 1577386957734848782
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_FRYINGPAN_1
+      name: SPR_FRYINGPAN_1
       rect:
         serializedVersion: 2
-        x: 129
-        y: 236
-        width: 8
-        height: 7
+        x: 1206
+        y: 752
+        width: 13
+        height: 28
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -182,20 +182,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 9ea211cf2ff92c0f0800000000000000
-      internalID: -1098139493165094167
+      spriteID: 497918eb266b129f0800000000000000
+      internalID: -494913948814829676
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_FRYINGPAN_2
+      name: SPR_FRYINGPAN_2
       rect:
         serializedVersion: 2
-        x: 186
-        y: 179
-        width: 7
-        height: 9
+        x: 1222
+        y: 760
+        width: 11
+        height: 14
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -204,8 +204,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: b2687e11883d12b60800000000000000
-      internalID: 7719683817659139627
+      spriteID: 23f9be65933cfffb0800000000000000
+      internalID: -4611752842365264078
       vertices: []
       indices: 
       edges: []
@@ -224,9 +224,9 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SK_FRYINGPAN_0: 2321373987937502172
-      SK_FRYINGPAN_1: -1098139493165094167
-      SK_FRYINGPAN_2: 7719683817659139627
+      SPR_FRYINGPAN_0: 1577386957734848782
+      SPR_FRYINGPAN_1: -494913948814829676
+      SPR_FRYINGPAN_2: -4611752842365264078
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

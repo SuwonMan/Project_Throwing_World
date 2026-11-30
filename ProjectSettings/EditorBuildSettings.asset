@@ -6,29 +6,29 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/RunBuild/BuildRun.unity
+    guid: feccb86daedc2474a85f0d926d89c021
+  - enabled: 1
+    path: Assets/Scenes/RunBuild/BuildRunMap.unity
+    guid: ca9fc7a87520f354a9572a47bd951c71
+  - enabled: 1
+    path: Assets/Scenes/RunBuild/BuildRunBattle.unity
+    guid: 418d277bc79d1c34c9290e1b6be2ad77
+  - enabled: 1
+    path: Assets/Scenes/RunBuild/BuildRunShop.unity
+    guid: 8096695899eb72943ac74ba5ab823b74
+  - enabled: 1
+    path: Assets/Scenes/RunBuild/BuildRunEvent.unity
+    guid: 54a874af94766904c9fac9547f6820ad
+  - enabled: 1
+    path: Assets/Scenes/RunBuild/BuildRunIntermission.unity
+    guid: e4d36402bce09f94987d6f20168dceb8
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
   - enabled: 1
     path: Assets/Scenes/Battle.unity
     guid: 4cf524b8c05bada419977b306a8f1a30
-  - enabled: 1
-    path: Assets/Scenes/Tests/RunTest.unity
-    guid: 31601c29a92a8f84aa9cff0c12c9a249
-  - enabled: 1
-    path: Assets/Scenes/Tests/RunShopTest.unity
-    guid: 32165e4bc20fa2f4ca5d77d0d05c883d
-  - enabled: 1
-    path: Assets/Scenes/Tests/RunRewardTest.unity
-    guid: b2a2a19c6b6df0d4ebbec65b8abe6fd8
-  - enabled: 1
-    path: Assets/Scenes/Tests/RunIntermission.unity
-    guid: a61e36ebbd8fdd946b39b156e1308822
-  - enabled: 1
-    path: Assets/Scenes/Tests/RunMain.unity
-    guid: 59debaf91dda86b46b08211bec896d4d
-  - enabled: 1
-    path: Assets/Scenes/Tests/RunEventTest.unity
-    guid: d93bfd32d0e670247a2c7c2704077ff0
   - enabled: 1
     path: Assets/Scenes/Tests/StageSystem_Test.unity
     guid: f1120f1f3f97c534e87b7022d62e7fb1

@@ -20,12 +20,17 @@ namespace ThrowingWorld.Unity
             this.validate = validate;
         }
 
-        private T Read(string file)
+        internal static string ReadVerifiedPayload(string file)
         {
             var envelope = JsonUtility.FromJson<Envelope>(File.ReadAllText(file, Encoding.UTF8));
             if (envelope == null || string.IsNullOrEmpty(envelope.payload) || envelope.sha256 != Hash(envelope.payload))
                 throw new InvalidDataException("Checkpoint checksum mismatch.");
-            var data = JsonUtility.FromJson<T>(envelope.payload);
+            return envelope.payload;
+        }
+
+        private T Read(string file)
+        {
+            var data = JsonUtility.FromJson<T>(ReadVerifiedPayload(file));
             validate(data);
             return data;
         }
@@ -35,6 +40,8 @@ namespace ThrowingWorld.Unity
             recovered = false;
             var primary = ReadIfPresent(path, out var primaryError);
             if (primary != null) return primary;
+            // Keep an intact checkpoint blocked by its version or current game configuration.
+            if (primaryError is NotSupportedException) throw primaryError;
 
             var backup = ReadIfPresent(path + ".bak", out var backupError);
             if (backup != null)
@@ -58,7 +65,7 @@ namespace ThrowingWorld.Unity
             try { return Read(file); }
             catch (FileNotFoundException) { return null; }
             catch (DirectoryNotFoundException) { return null; }
-            catch (Exception error) when (IsInvalidOrUnreadable(error))
+            catch (Exception error) when (IsInvalidOrUnreadable(error) || error is NotSupportedException)
             {
                 failure = error;
                 return null;

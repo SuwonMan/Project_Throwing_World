@@ -1202,6 +1202,9 @@ MonoBehaviour:
   fullStart: {fileID: 1588556723}
   resumeRun: {fileID: 1533314761}
   abandonRun: {fileID: 311260335}
+  subSlots: 4
+  mode: 1
+  rewardCatalog: {fileID: 11400000, guid: 96e59a33625f92f4ba891d58f705cca7, type: 2}
   prototypePanel: {fileID: 2433889916135543654, guid: 00d5344531758224ab2ea8b8ab9911df, type: 3}
 --- !u!114 &1672337509
 MonoBehaviour:

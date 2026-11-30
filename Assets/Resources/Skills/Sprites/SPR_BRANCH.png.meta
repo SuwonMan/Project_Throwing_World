@@ -3,11 +3,11 @@ guid: 6ce5c341febbaf54ca1727acb0ed4b46
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 1416383555101354869
-    second: SK_BRANCH_0
+      213: 8066991106661529194
+    second: SPR_BRANCH_0
   - first:
-      213: 4959512960309856463
-    second: SK_BRANCH_1
+      213: -710139356192499769
+    second: SPR_BRANCH_1
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -142,7 +142,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SK_BRANCH_0
+      name: SPR_BRANCH_0
       rect:
         serializedVersion: 2
         x: 28
@@ -157,14 +157,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 57b658bc65108a310800000000000000
-      internalID: 1416383555101354869
+      spriteID: a66bbc6bba5b3ff60800000000000000
+      internalID: 8066991106661529194
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SK_BRANCH_1
+      name: SPR_BRANCH_1
       rect:
         serializedVersion: 2
         x: 1182
@@ -179,8 +179,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: fc80732c2cab3d440800000000000000
-      internalID: 4959512960309856463
+      spriteID: 7c71f1d94041526f0800000000000000
+      internalID: -710139356192499769
       vertices: []
       indices: 
       edges: []
@@ -199,8 +199,8 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SK_BRANCH_0: 1416383555101354869
-      SK_BRANCH_1: 4959512960309856463
+      SPR_BRANCH_0: 8066991106661529194
+      SPR_BRANCH_1: -710139356192499769
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

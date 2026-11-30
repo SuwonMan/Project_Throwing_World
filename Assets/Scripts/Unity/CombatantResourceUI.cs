@@ -7,6 +7,8 @@ namespace ThrowingWorld.Unity
 {
     public sealed class CombatantResourceUI : MonoBehaviour
     {
+        [SerializeField] private Text nameText;
+        [SerializeField] private Font nameFont;
         [SerializeField] private Image hpFill;
         [SerializeField] private Text hpText;
         [SerializeField] private Image staminaFill;
@@ -24,12 +26,15 @@ namespace ThrowingWorld.Unity
             hpFill.sprite = staminaFill.sprite = fillSprite;
         }
 
-        public void Bind(Combatant state)
+        public void Bind(Combatant state, string displayName)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
 
             Unbind();
             combatant = state;
+            // GameFont는 씬을 열 때 모든 Text의 글꼴을 바꾸므로 이름 전용 글꼴은 바인딩할 때 지정합니다.
+            nameText.font = nameFont;
+            nameText.text = displayName ?? string.Empty;
             if (isActiveAndEnabled) Subscribe();
             Refresh();
         }
@@ -38,6 +43,7 @@ namespace ThrowingWorld.Unity
         {
             Unsubscribe();
             combatant = null;
+            if (nameText != null) nameText.text = string.Empty;
         }
 
         private void OnEnable()

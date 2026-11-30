@@ -1,0 +1,372 @@
+using System;
+using ThrowingWorld.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ThrowingWorld.Unity
+{
+    // 보상 화면(RewardTestRoom)과 실제 런(RunTest → 전투 후 보상)이 함께 쓰는 장비 장착 화면입니다.
+    // 스프라이트는 RewardCatalog.equipmentArt에서 읽고, 없으면 단색 칸으로 대신 표시합니다.
+    public abstract class EquipmentSelectionView : RewardCanvasView
+    {
+        private static readonly Color Card = new Color32(245, 227, 196, 255);
+        private static readonly Color WindowDark = new Color32(56, 43, 53, 255);
+        private static readonly Color Light = new Color32(240, 225, 195, 255);
+        private static readonly Color Ink = new Color32(214, 178, 122, 255);
+        private static readonly Color Picked = new Color32(205, 235, 200, 255);
+        private static readonly Color OpenTint = new Color32(240, 200, 195, 255);
+        private static readonly Color OpenEdge = new Color32(200, 70, 70, 255);
+        private static readonly Color Clear = new Color(1f, 1f, 1f, 0f);
+        private int subMain = -1, compare = -1, compareMain;
+        private string compareTitle = "";
+
+        protected void ResetEquipmentSelection()
+        {
+            subMain = compare = -1;
+            compareTitle = "";
+        }
+
+        protected void DrawEquipment(Transform host, RewardCatalog catalog, RunSkillData loadout, string skill,
+            string displayName, int capacity, Action redraw, Action<int> equip, Action cancel)
+        {
+            var art = catalog.equipmentArt ? catalog.equipmentArt : null;
+            var skills = catalog.startingLoadout.Catalog;
+            int mainCount = loadout.mainSlots > 0 ? loadout.mainSlots : 5;
+            int subCount = loadout.subSlots > 0 ? loadout.subSlots : 4;
+            float ColumnX(int index, int count) => (index - (count - 1) / 2f) * 302;
+            bool CanEquip(int slot) => loadout.mainSlots > 0 ? loadout.CanEquip(slot) : slot < capacity;
+            string NameOf(string id) => skills.TryGetSkill(id, out var definition) ? definition.DisplayName : id;
+
+            // 창 밖(어두운 배경)과 창 바탕을 누르면 열려 있는 서브 슬롯이 닫힙니다.
+            // 버튼·슬롯·정보 패널은 자기 클릭을 직접 처리하므로 이 동작이 실행되지 않습니다.
+            Absorb(Box(host, "Outside", 0, 0, 4000, 3000, Clear), CloseSub);
+
+            // 창 배경과 제목
+            // 좌표는 화면 정중앙 기준(위쪽이 +Y)입니다. 기획 명세의 좌상단 좌표에서 환산한 값입니다.
+            var panel = Box(host, "Equipment", 0, 0, 1750, 900, WindowDark);
+            Skin(panel, art?.windowPanel, false);
+            Absorb(panel, CloseSub);
+            var title = Box(panel, "Title", 0, 440, 600, 133, Card);
+            Skin(title, art?.windowTitle, false);
+            var titleText = Label(title, $"{displayName} 장착 위치 선택");
+            titleText.fontSize = 34;
+            titleText.resizeTextForBestFit = true;
+            titleText.resizeTextMinSize = 18;
+            titleText.resizeTextMaxSize = 34;
+            titleText.rectTransform.offsetMin = new Vector2(70, 28);
+            titleText.rectTransform.offsetMax = new Vector2(-70, -28);
+
+            // 가는 선으로 어떤 메인 칸에 속한 서브 슬롯인지 표시합니다.
+            if (subMain < 0)
+            {
+                for (int i = 0; i < mainCount; i++) Box(panel, "Slot link", ColumnX(i, mainCount), 43, 4, 34, Ink);
+            }
+            else
+            {
+                float x = ColumnX(subMain, mainCount);
+                float left = Math.Min(x, ColumnX(0, subCount)), right = Math.Max(x, ColumnX(subCount - 1, subCount));
+                Box(panel, "Main link", x, 49, 4, 22, Ink);
+                Box(panel, "Sub links", (left + right) / 2, 37, right - left + 4, 4, Ink);
+                for (int i = 0; i < subCount; i++) Box(panel, "Sub link", ColumnX(i, subCount), 31, 4, 12, Ink);
+            }
+
+            // 메인 슬롯 줄: SLOT 번호 + 메인 칸 + (서브로 들어가는 Sub 버튼)
+            for (int i = 0; i < mainCount; i++)
+            {
+                int main = i;
+                float x = ColumnX(i, mainCount);
+                Caption(panel, $"SLOT {i + 1}", x, 327, 250, 30, 26).color = Light;
+                SlotTile($"메인 {i + 1}", main, main, x, 185, 250, 250, art?.mainSlot, true);
+                if (subMain < 0)
+                {
+                    var sub = SpriteTile(panel, "Sub", x, -25, 250, 100, art?.subSlot, true,
+                        () => { subMain = main; compare = -1; redraw(); });
+                    sub.interactable = CanEquip(RunSkillData.SubIndex(main, 0));
+                }
+            }
+            // 선택한 메인의 서브 슬롯 줄
+            if (subMain >= 0)
+                for (int i = 0; i < subCount; i++)
+                {
+                    int slot = RunSkillData.SubIndex(subMain, i);
+                    SlotTile($"메인 {subMain + 1}의 서브 {i + 1}", slot, subMain, ColumnX(i, subCount), -25, 250, 100,
+                        art?.subSlot, false);
+                }
+
+            // 아래 정보 패널: 현재 → 장착 후 비교
+            var info = Box(panel, "Info", -243, -258, 975, 225, Card);
+            Skin(info, art?.infoPanel, true);
+            Absorb(info, null);
+            if (compare < 0) Caption(info, "장착할 칸을 선택하세요", 0, 0, 850, 56, 32);
+            else DrawCompare(info, art, catalog, loadout, skills, skill);
+
+            // 장착하기 버튼
+            var confirm = Box(panel, "장착하기", 569, -258, 322, 152, Card);
+            Skin(confirm, art?.confirmButton, true);
+
+            var confirmLabel = Label(confirm, "장착하기");   // 글자를 변수에 담아 둠
+            confirmLabel.fontSize = 44;
+            confirmLabel.fontStyle = FontStyle.Bold;
+            confirmLabel.rectTransform.anchoredPosition = new Vector2(0f, 6f);  // 글자만 위로 6 이동
+
+            var confirmButton = confirm.gameObject.AddComponent<Button>();
+            confirmButton.targetGraphic = confirm.GetComponent<Image>();
+            confirmButton.interactable = compare >= 0;
+            confirmButton.onClick.AddListener(() => equip(compare));
+
+            // 오른쪽 위 X 버튼: 한 단계 뒤로(비교 → 서브 → 메인 → 보상 선택)
+            var close = Box(panel, "닫기", 850, 420, 130, 130, Red);
+            if (catalog.exitButton != null) Skin(close, catalog.exitButton, false);
+            var closeLabel = Label(close, "X");
+            closeLabel.color = Color.black;
+            closeLabel.fontStyle = FontStyle.Bold;
+            closeLabel.fontSize = 44;
+            closeLabel.rectTransform.anchoredPosition = new Vector2(0f, 4f);
+            var closeButton = close.gameObject.AddComponent<Button>();
+            closeButton.targetGraphic = close.GetComponent<Image>();
+            closeButton.onClick.AddListener(() =>
+            {
+                if (compare >= 0) compare = -1;
+                else if (subMain >= 0) subMain = -1;
+                else { cancel(); return; }
+                redraw();
+            });
+
+            void CloseSub()
+            {
+                if (subMain < 0) return;
+                subMain = compare = -1;
+                redraw();
+            }
+
+            // 슬롯 칸 하나(아이콘 + 이름). 누르면 이 칸을 비교 대상으로 고릅니다.
+            void SlotTile(string caption, int slot, int main, float x, float y, float w, float h, Sprite sprite, bool tall)
+            {
+                string id = loadout.At(slot);
+                var rect = Box(panel, caption, x, y, w, h, Card);
+                Skin(rect, sprite, true);
+                var image = rect.GetComponent<Image>();
+                var button = rect.gameObject.AddComponent<Button>();
+                button.targetGraphic = image;
+                button.interactable = CanEquip(slot);
+                button.onClick.AddListener(() =>
+                {
+                    // 서브가 열린 상태에서 다른 메인을 누르면 그 메인의 서브를 엽니다.
+                    if (tall && subMain >= 0 && main != subMain && CanEquip(RunSkillData.SubIndex(main, 0)))
+                    {
+                        subMain = main;
+                        compare = -1;
+                        redraw();
+                        return;
+                    }
+                    compare = slot;
+                    compareMain = main;
+                    compareTitle = caption;
+                    redraw();
+                });
+                if (string.IsNullOrEmpty(id))
+                {
+                    Label(rect, tall ? "+\n빈 슬롯" : "+ 빈 슬롯").fontSize = 30;
+                }
+                else
+                {
+                    var icon = catalog.skillArt != null ? catalog.skillArt.GetProjectileSpriteOrDefault(id) : null;
+                    if (tall)
+                    {
+                        // 메인 칸: 라인, 스킬 아이콘, 이름, 공격력·내구도. 수치는 서브를 합산한 값입니다.
+                        var stats = MainStats(loadout, main, skills, catalog.projectiles, id);
+                        Icon(rect, LaneSprite(art, stats != null ? stats.LaneId : 0), -80, 88, 34);
+                        Icon(rect, icon, 0, 48, 96);
+                        Caption(rect, NameOf(id), 0, -32, 214, 34, 26);
+                        Icon(rect, art?.attackIcon, -80, -82, 28);
+                        Caption(rect, stats != null ? stats.AttackPower.ToString() : "-", -44, -82, 56, 34, 26);
+                        Icon(rect, art?.durabilityIcon, 22, -82, 28);
+                        Caption(rect, stats != null ? stats.InitialDurability.ToString() : "-", 64, -82, 56, 34, 26);
+                    }
+                    else
+                    {
+                        Icon(rect, icon, -80, 0, 56);
+                        var nameText = Label(rect, NameOf(id));
+                        nameText.resizeTextForBestFit = true;
+                        nameText.resizeTextMinSize = 16;
+                        nameText.resizeTextMaxSize = 24;
+                        var rt = nameText.rectTransform;
+                        rt.offsetMin = new Vector2(78, 6);
+                        rt.offsetMax = new Vector2(-16, -6);
+                    }
+                }
+                // 장착 대상으로 고른 칸(초록)이 우선이고, 서브가 열려 있는 메인 칸은 붉은색으로 표시합니다.
+                if (compare == slot) Highlight(rect, image, Picked, new Color32(80, 150, 90, 255));
+                else if (tall && subMain == main) Highlight(rect, image, OpenTint, OpenEdge);
+            }
+        }
+
+        // 선택한 칸의 "현재 → 장착 후" 수치. 메인에 서브가 붙는 경우 메인 전체 합산값을 비교합니다.
+        private void DrawCompare(RectTransform info, EquipmentUIArt art, RewardCatalog catalog, RunSkillData loadout,
+            SkillCatalog skills, string skill)
+        {
+            string currentId = loadout.At(compare);
+            string beforeName = "빈 슬롯";
+            if (!string.IsNullOrEmpty(currentId))
+                beforeName = skills.TryGetSkill(currentId, out var current) ? current.DisplayName : currentId;
+            string afterName = skills.TryGetSkill(skill, out var incoming) ? incoming.DisplayName : skill;
+
+            SkillDefinition now = null, next = null;
+            if (loadout.mainSlots > 0)
+            {
+                if (!string.IsNullOrEmpty(loadout.At(compareMain)))
+                    now = SkillCombination.Resolve(loadout, compareMain, skills, catalog.projectiles);
+                next = SkillCombination.Resolve(loadout, compareMain, skills, catalog.projectiles, compare, skill);
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(currentId)) skills.TryGetSkill(currentId, out now);
+                skills.TryGetSkill(skill, out next);
+            }
+
+            float Arrival(SkillDefinition definition) =>
+                definition.ArrivalTimeOverride ??
+                (catalog.projectiles != null && catalog.projectiles.TryGetProjectile(definition.ProjectileId, out var shot)
+                    ? shot.ProjectileArrivalTime : 0f);
+            Sprite LaneIcon(SkillDefinition definition) =>
+                LaneSprite(art, definition != null ? definition.LaneId : 0);
+            static string Fmt(float value) => value.ToString("0.##");
+
+            Caption(info, $"{compareTitle} : {beforeName} → {afterName}", 0, 62, 850, 38, 27);
+            var rows = new (Sprite icon, string caption, Func<SkillDefinition, float> read)[]
+            {
+                (art?.attackIcon, "공격력", d => d.AttackPower),
+                (art?.durabilityIcon, "내구도", d => d.InitialDurability),
+                (art?.cooldownIcon, "쿨타임", d => d.MaxCooldownSec),
+                (art?.staminaIcon, "코스트", d => d.StaminaCost),
+                (art?.speedIcon, "도착", Arrival)
+            };
+            for (int i = 0; i < rows.Length; i++)
+            {
+                float cx = (i - 2.5f) * 150f;
+                string before = now == null ? "-" : Fmt(rows[i].read(now));
+                string after = next == null ? "-" : Fmt(rows[i].read(next));
+                Icon(info, rows[i].icon, cx - 40, 6, 40);
+                Caption(info, rows[i].caption, cx + 22, 6, 76, 32, 22);
+                Caption(info, $"{before} → {after}", cx, -46, 146, 36, 24);
+            }
+            // 여섯 번째 칸: 라인(skill_lane). 1 = 상단, 2 = 중단, 3 = 하단
+            float lx = 2.5f * 150f;
+            Caption(info, "라인", lx, 6, 76, 32, 22);
+            Icon(info, LaneIcon(now), lx - 46, -46, 34);
+            Caption(info, "→", lx, -46, 40, 36, 24);
+            Icon(info, LaneIcon(next), lx + 46, -46, 34);
+        }
+
+        private static Sprite LaneSprite(EquipmentUIArt art, int lane)
+        {
+            if (art == null) return null;
+            switch (lane)
+            {
+                case 1: return art.laneUp;
+                case 2: return art.laneMid;
+                case 3: return art.laneDown;
+                default: return null;
+            }
+        }
+
+        // 메인 칸에 표시할 수치. 서브에 장착한 무기가 합산된 값(SkillCombination)을 씁니다.
+        private static SkillDefinition MainStats(RunSkillData loadout, int main, SkillCatalog skills,
+            ProjectileCatalog projectiles, string id)
+        {
+            try
+            {
+                if (loadout.mainSlots > 0) return SkillCombination.Resolve(loadout, main, skills, projectiles);
+            }
+            catch (InvalidOperationException) { }
+            return skills.TryGetSkill(id, out var definition) ? definition : null;
+        }
+
+        // 스프라이트가 있으면 입히고, 없으면 만들 때의 단색을 그대로 둡니다.
+        // sliced가 true면 모서리를 유지한 채 늘립니다(스프라이트의 Border 설정 필요).
+        private static void Skin(RectTransform rect, Sprite sprite, bool sliced)
+        {
+            if (sprite == null) return;
+            var image = rect.GetComponent<Image>();
+            image.sprite = sprite;
+            image.color = Color.white;
+            if (!sliced) return;
+            image.type = Image.Type.Sliced;
+            var size = rect.sizeDelta;
+            // 원본 테두리가 화면 칸보다 커 보이지 않도록 한 번에 축소 비율을 맞춥니다.
+            image.pixelsPerUnitMultiplier = Mathf.Max(sprite.rect.width / size.x, sprite.rect.height / size.y);
+        }
+
+        private static void Highlight(RectTransform rect, Image image, Color tint, Color edgeColor)
+        {
+            image.color = tint;
+            var edge = rect.gameObject.AddComponent<Outline>();
+            edge.effectColor = edgeColor;
+            edge.effectDistance = new Vector2(4, -4);
+        }
+
+        // 클릭을 받아 아래 칸으로 넘기지 않는 투명 버튼입니다. click이 null이면 클릭만 막습니다.
+        private static void Absorb(RectTransform rect, Action click)
+        {
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = rect.GetComponent<Image>();
+            button.transition = Selectable.Transition.None;
+            if (click != null) button.onClick.AddListener(() => click());
+        }
+
+        private RectTransform Icon(Transform parent, Sprite sprite, float x, float y, float size)
+        {
+            var rect = Box(parent, "Icon", x, y, size, size, Color.white);
+            var image = rect.GetComponent<Image>();
+            image.sprite = sprite;
+            image.enabled = sprite != null;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            return rect;
+        }
+
+        private Text Caption(Transform parent, string value, float x, float y, float w, float h, int size)
+        {
+            var rect = Box(parent, "Caption", x, y, w, h, Clear);
+            rect.GetComponent<Image>().raycastTarget = false;
+            var text = Label(rect, value);
+            text.fontSize = size;
+            // 글자가 칸보다 길면 줄여서 테두리에 닿지 않게 합니다.
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 14;
+            text.resizeTextMaxSize = size;
+            return text;
+        }
+
+        private Button SpriteTile(Transform parent, string title, float x, float y, float w, float h, Sprite sprite,
+            bool sliced, Action click)
+        {
+            var rect = Box(parent, title, x, y, w, h, Card);
+            Skin(rect, sprite, sliced);
+            Label(rect, title);
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = rect.GetComponent<Image>();
+            button.onClick.AddListener(() => click());
+            return button;
+        }
+
+        // 보상 카드 화면의 넘기기 버튼과 경고창의 취소 버튼이 계속 사용합니다.
+        protected void DrawExitButton(Transform host, RewardCatalog catalog, string title, Action click)
+        {
+            var button = Tile(host, title, 800, -380, 240, 240, Red, click);
+            var graphic = button.GetComponent<Image>();
+            if (catalog.exitButton != null)
+            {
+                graphic.sprite = catalog.exitButton;
+                graphic.color = Color.white;
+            }
+            // 넘기기 & 취소 버튼 글자 색, 크기 변경
+            var label = button.GetComponentInChildren<Text>();
+            label.color = Color.black;
+            label.fontStyle = FontStyle.Bold;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMaxSize = 54;
+            label.rectTransform.anchoredPosition = Vector2.zero;
+        }
+    }
+}

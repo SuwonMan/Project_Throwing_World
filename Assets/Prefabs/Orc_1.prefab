@@ -177,7 +177,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.CombatantView
   spriteFacesRight: 1
-  placementOffset: {x: 0, y: 0, z: 0}
+  visualScale: 2
 --- !u!61 &8918762529933131938
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -250,7 +250,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 2.7826087, y: 2.7826087, z: 2.7826087}
+  m_LocalScale: {x: 1.1851852, y: 1.1851852, z: 2.7826087}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5345985844344547287}

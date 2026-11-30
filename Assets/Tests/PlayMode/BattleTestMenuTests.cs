@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using ThrowingWorld.Core;
 using ThrowingWorld.Unity;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -41,7 +42,7 @@ namespace ThrowingWorld.Tests
             Assert.That(fifth.gameObject.activeInHierarchy, Is.False);
             Assert.That(ui.GetComponentsInChildren<BattleSkillButton>(), Has.Length.EqualTo(3));
             count.value = 2;
-            fields["characterLevel"].value = 1;
+            fields["maxHpLevel"].value = 1;
             Assert.That(ui.GetComponentsInChildren<BattleSkillButton>(), Has.Length.EqualTo(5));
             session.CharacterSkills.TickCooldowns(100, Time.frameCount + 1);
             Assert.That(ui.RequestSkillUse(5), Is.EqualTo(ThrowingWorld.Core.SkillUseResult.Success));
@@ -73,24 +74,44 @@ namespace ThrowingWorld.Tests
             var fields = menu.GetComponentsInChildren<Dropdown>().ToDictionary(d => d.name);
             var initial = session.Monster;
             Assert.That(fields["character"].options.Count, Is.EqualTo(1));
-            Assert.That(fields["characterLevel"].options.Count, Is.EqualTo(5));
-            Assert.That(initial.UnitId, Is.EqualTo("mon_orc_001"));
+            Assert.That(fields["maxHpLevel"].options.Count, Is.EqualTo(5));
+            Assert.That(fields["maxStaminaLevel"].options.Count, Is.EqualTo(5));
+            Assert.That(fields["staminaRegenLevel"].options.Count, Is.EqualTo(5));
+            Assert.That(initial.UnitId, Is.EqualTo("mon_gob_default"));
             var monster = fields["monster"];
+            // 카탈로그의 SPUM 몬스터 9종과 기존 시트 외형의 레거시 미리보기 8개입니다.
+            Assert.That(monster.options.Count, Is.EqualTo(17));
+            Assert.That(monster.options.Skip(9).Select(option => option.text), Is.EqualTo(new[]
+            {
+                "[Legacy] Goblin_1", "[Legacy] Kobold_1", "[Legacy] Bandit_1", "[Legacy] GoblinArcher_1",
+                "[Legacy] KoboldArcher_1", "[Legacy] BanditArcher_1", "[Legacy] Troll_1", "[Legacy] DevilSL_1"
+            }));
             monster.Show();
             yield return null;
             var list = menu.GetComponentInParent<Canvas>().GetComponentsInChildren<Toggle>()
-                .First(t => t.name.StartsWith("Item 0:"));
+                .First(t => t.name.StartsWith("Item 1:"));
             list.isOn = true;
-            Assert.That(session.Monster.UnitId, Is.EqualTo("mon_gob_001"));
+            Assert.That(session.Monster.UnitId, Is.EqualTo("mon_kobold_default"));
             Assert.That(initial.gameObject.activeSelf, Is.False);
-            fields["monsterLevel"].value = 2;
-            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(100));
-            fields["characterLevel"].value = 4;
+            Assert.That(fields["monsterLevel"].options.Select(option => option.text), Is.EqualTo(new[] { "1" }));
+            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(60));
+            fields["maxHpLevel"].value = 0;
+            fields["maxStaminaLevel"].value = 1;
+            fields["staminaRegenLevel"].value = 2;
             Assert.That(session.Character.State.CurrentHp, Is.EqualTo(session.Character.State.MaxHp));
-            Assert.That(session.Character.State.MaxHp, Is.GreaterThan(50));
-            monster.value = 1;
-            Assert.That(session.Monster.UnitId, Is.EqualTo("mon_orc_001"));
-            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(120));
+            Assert.That(session.Character.State.MaxHp, Is.EqualTo(50));
+            Assert.That(session.Character.State.MaxStamina, Is.EqualTo(60));
+            Assert.That(session.Character.State.StaminaRegenPerSec, Is.EqualTo(14));
+            var hero = session.Character;
+            Assert.That(menu.TryRestart(new CharacterStatLevels(1, 6, 3)), Is.False);
+            StringAssert.Contains("max_stamina", GameObject.Find("Battle Test Input Error").GetComponent<Text>().text);
+            Assert.That(session.Character, Is.SameAs(hero));
+            fields["maxHpLevel"].value = 4;
+            Assert.That(session.Character.State.MaxHp, Is.EqualTo(150));
+            Assert.That(GameObject.Find("Battle Test Input Error").GetComponent<Text>().text, Is.Empty);
+            monster.value = 7;
+            Assert.That(session.Monster.UnitId, Is.EqualTo("mon_kinggob_default"));
+            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(100));
             session.CharacterSkills.TickCooldowns(100, Time.frameCount + 1);
             Assert.That(Object.FindFirstObjectByType<UIManager>().RequestSkillUse(1),
                 Is.EqualTo(ThrowingWorld.Core.SkillUseResult.Success));

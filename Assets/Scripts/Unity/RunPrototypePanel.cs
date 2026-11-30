@@ -1,4 +1,5 @@
 using System;
+using ThrowingWorld.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -15,6 +16,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private bool standalone;
         private Action confirm;
         private Action cancel;
+        private RunStatTestPanel statTest;
         public bool IsComplete { get; private set; }
         public event Action CompletionRequested;
 
@@ -52,10 +54,17 @@ namespace ThrowingWorld.Unity
 
         public void ShowNext(Action done) => Show(null, "다음", done);
 
+        internal void ShowStatTest(GameManager manager, RunContentTicket ticket)
+        {
+            if (statTest == null) statTest = RunStatTestPanel.Create(transform, message.font);
+            statTest.Show(manager, ticket);
+        }
+
         public void Show(string text, string primary, Action onConfirm,
             string alternative = null, Action onCancel = null)
         {
             gameObject.SetActive(true);
+            if (statTest != null) statTest.gameObject.SetActive(false);
             IsComplete = false;
             message.gameObject.SetActive(!string.IsNullOrEmpty(text));
             message.text = text;
@@ -79,6 +88,10 @@ namespace ThrowingWorld.Unity
             return null;
         }
 
-        public void OpenRunTest() => SceneManager.LoadSceneAsync(GameManager.Lobby);
+        public void OpenRunTest()
+        {
+            if (GameManager.Instance is { } manager) manager.OpenConfiguredLobby();
+            else RunScenes.LoadAsync(gameObject.scene.name == RunScenes.Test.Main ? RunScenes.Test.Lobby : RunScenes.Build.Lobby);
+        }
     }
 }

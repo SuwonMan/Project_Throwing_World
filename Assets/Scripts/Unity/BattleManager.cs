@@ -82,10 +82,21 @@ namespace ThrowingWorld.Unity
                 regenPhase = paused ? RegenPhase.Paused : RegenPhase.Running;
 
             CharacterSkills?.SetPaused(paused, Time.frameCount);
+            foreach (var projectile in projectiles) projectile.SetFlightSoundPaused(paused);
             Initializer.RefreshUI();
         }
 
         public SkillUseResult TryUseCharacterSkill(int slotId) => TryUseSkill(false, slotId, Time.frameCount);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal void DefeatMonsterForTest()
+        {
+            var target = Monster;
+            if (entry == null || resolved || target == null || target.State.CurrentHp <= 0f) return;
+            target.State.SetCurrentHp(0f);
+            if (Initializer.Manager == this) Events.PublishDeath(target.UnitId);
+        }
+#endif
 
         private SkillUseResult TryUseSkill(bool enemy, int slotId, int step)
         {
@@ -106,6 +117,9 @@ namespace ThrowingWorld.Unity
                     (enemy ? monsterCooldowns : CharacterSkills) != skills) return SkillUseResult.BattleInactive;
 
                 var attack = AttackForLane(prepared.LaneId);
+                // 시전 소리 → 시전 이펙트 → 투사체 사출 순서입니다.
+                var caster = enemy ? monsterHitbox : characterHitbox;
+                Initializer.EffectPlayer.PlayCast(prepared.SkillId, caster.bounds.center, this);
                 prepared.Activate();
                 activated = true;
                 Events.PublishAttack(owner.UnitId, attack);

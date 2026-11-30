@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: SampleCharacterSkillLoadout
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.CharacterSkillLoadout
   catalog: {fileID: 11400000, guid: 3e26fea997797ac44b4ab0d9da03c65b, type: 2}
-  slotCount: 5
+  slotCount: 3
   skillIds:
-  - SK_RADISH
-  - SK_SWEETPOTATO
-  - SK_RADISH
+  - SK_RUSTYDAGGER
+  - SK_RUSTYSWORD
+  - SK_OLDCLUB
   - SK_POTLID
-  - SK_REDCARROT
+  - SK_CARROT

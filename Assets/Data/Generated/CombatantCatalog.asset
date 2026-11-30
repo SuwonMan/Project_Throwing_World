@@ -16,28 +16,136 @@ MonoBehaviour:
   - id: pc_hero
     displayName: "\uC8FC\uC778\uACF5"
     patternId: 
+    prefabId: 
     appearanceData: {fileID: 11400000, guid: 1fdb99b2e2a66c7429d0ae41ce7612e8, type: 2}
     battleViewPrefab: {fileID: 6965406119160269832, guid: aaab4baec88dfe043b57abf3b9188b0e, type: 3}
     battleKey: Hero_1
+    initialMaxHpLevel: 1
+    initialMaxStaminaLevel: 1
+    initialStaminaRegenLevel: 1
+    initialGold: 50
+    hasInitialGold: 1
   - id: pc_hidden
     displayName: "\uD788\uB4E0"
     patternId: 
+    prefabId: 
     appearanceData: {fileID: 0}
     battleViewPrefab: {fileID: 0}
     battleKey: 
+    initialMaxHpLevel: 1
+    initialMaxStaminaLevel: 1
+    initialStaminaRegenLevel: 1
+    initialGold: 100
+    hasInitialGold: 1
   monsters:
-  - id: mon_gob_001
-    displayName: "\uD3C9\uC6D0 \uACE0\uBE14\uB9B0"
+  - id: mon_gob_default
+    displayName: "\uACE0\uBE14\uB9B0"
     patternId: pat_gob_a
-    appearanceData: {fileID: 11400000, guid: 125176642c9d1ad45a9c21a2b9be4cc0, type: 2}
-    battleViewPrefab: {fileID: 7937408261560475755, guid: a03364fd28949fb4fa02c17dc115d41a, type: 3}
-    battleKey: Goblin_1
-  - id: mon_orc_001
-    displayName: "\uD3C9\uC6D0 \uC624\uD06C"
-    patternId: pat_orc_a
-    appearanceData: {fileID: 11400000, guid: 376b07bce0495f643a43997beac3cedd, type: 2}
-    battleViewPrefab: {fileID: 5277416863809711376, guid: 39909f580f8ab394fb2dcfcc6b5d46a0, type: 3}
-    battleKey: Orc_1
+    prefabId: SPUM_Goblin_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 8626398618937965502, guid: 511fe69a1ee4fa4499fb04d7e22f2a32, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_kobold_default
+    displayName: "\uCF54\uBCFC\uD2B8"
+    patternId: pat_kobold_a
+    prefabId: SPUM_Kobold_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 8551169902394326404, guid: 9228e2ff8259fde4b85a4002b21842ea, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_bandit_default
+    displayName: "\uB3C4\uC801"
+    patternId: pat_bandit_a
+    prefabId: SPUM_Bandit_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 4972430880465952626, guid: f20ac14dde73e6b49ba1d4b252d4b1a2, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_gob_archer
+    displayName: "\uACE0\uBE14\uB9B0 \uAD81\uC218"
+    patternId: pat_gob_b
+    prefabId: SPUM_Goblin_Archer
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 5118420274996844210, guid: bfe072989165a0d4c877541417e64462, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_kobold_archer
+    displayName: "\uCF54\uBCFC\uD2B8 \uAD81\uC218"
+    patternId: pat_kobold_b
+    prefabId: SPUM_Kobold_Archer
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 2932408240875473775, guid: ca8d49fb38a9c664e948829304b067b7, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_bandit_archer
+    displayName: "\uB9C8\uC801"
+    patternId: pat_bandit_b
+    prefabId: SPUM_Bandit_Archer
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 2494122047573376919, guid: 22e94666258c1c147b880d5e54658927, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_troll_default
+    displayName: "\uD2B8\uB864"
+    patternId: pat_troll_a
+    prefabId: SPUM_Troll_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 5569319482885852900, guid: 60f7a7d0055da0a40ac58d97ef7e5b35, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_kinggob_default
+    displayName: "\uD0B9 \uACE0\uBE14\uB9B0"
+    patternId: pat_kinggob_a
+    prefabId: SPUM_Goblin_King
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 6197068909537155355, guid: b3c12ba01cea15042999693a774bcf05, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_devilsl_default
+    displayName: "\uB9C8\uC871 \uC815\uCC30\uB300\uC7A5"
+    patternId: pat_devilsl_a
+    prefabId: SPUM_DevilSL_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 9064532682655548309, guid: 4ec760c464f58184daae9f3b6c4a3cf5, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
   characterLevels:
   - id: pc_hero
     level: 1
@@ -65,34 +173,52 @@ MonoBehaviour:
     maxStamina: 90
     staminaRegenPerSec: 18
   monsterLevels:
-  - id: mon_gob_001
+  - id: mon_gob_default
     level: 1
     maxHp: 50
     maxStamina: 50
     staminaRegenPerSec: 10
-  - id: mon_gob_001
-    level: 2
-    maxHp: 75
+  - id: mon_kobold_default
+    level: 1
+    maxHp: 60
+    maxStamina: 40
+    staminaRegenPerSec: 8
+  - id: mon_bandit_default
+    level: 1
+    maxHp: 40
     maxStamina: 60
     staminaRegenPerSec: 12
-  - id: mon_gob_001
-    level: 3
-    maxHp: 100
-    maxStamina: 70
-    staminaRegenPerSec: 14
-  - id: mon_orc_001
+  - id: mon_gob_archer
     level: 1
-    maxHp: 80
+    maxHp: 50
     maxStamina: 50
     staminaRegenPerSec: 10
-  - id: mon_orc_001
-    level: 2
+  - id: mon_kobold_archer
+    level: 1
+    maxHp: 60
+    maxStamina: 40
+    staminaRegenPerSec: 8
+  - id: mon_bandit_archer
+    level: 1
+    maxHp: 40
+    maxStamina: 60
+    staminaRegenPerSec: 12
+  - id: mon_troll_default
+    level: 1
+    maxHp: 60
+    maxStamina: 60
+    staminaRegenPerSec: 12
+  - id: mon_kinggob_default
+    level: 1
     maxHp: 100
     maxStamina: 60
     staminaRegenPerSec: 12
-  - id: mon_orc_001
-    level: 3
-    maxHp: 120
-    maxStamina: 70
-    staminaRegenPerSec: 14
+  - id: mon_devilsl_default
+    level: 1
+    maxHp: 80
+    maxStamina: 80
+    staminaRegenPerSec: 16
+  maxHpLevel: 5
+  maxStaminaLevel: 5
+  maxStaminaRegenLevel: 5
   <MonsterPatterns>k__BackingField: {fileID: 11400000, guid: 84849af6ccf89354d95392ca351d7773, type: 2}

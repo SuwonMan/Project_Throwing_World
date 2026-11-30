@@ -24,6 +24,7 @@ namespace ThrowingWorld.Unity
         public float MaxCooldownSec => maxCooldownSec;
         public float StaminaCost => staminaCost;
         public string ProjectileId => projectileId;
+        internal float? ArrivalTimeOverride { get; set; }
 
         public SkillDefinition(string id, string displayName, int attackPower, int initialDurability,
             int laneId, float maxCooldownSec, float staminaCost)
@@ -64,6 +65,14 @@ namespace ThrowingWorld.Unity
                     }
                 }
             }
+                var alias = ShopCatalog.Load()?.FindAlias(skillId);
+                if (alias != null && TryGetSkill(alias.sourceSkillId, out var source))
+                {
+                    definition = new SkillDefinition(alias.skillId, alias.displayName, source.AttackPower,
+                        source.InitialDurability, source.LaneId, source.MaxCooldownSec, source.StaminaCost,
+                        source.ProjectileId);
+                    return true;
+                }
 
             definition = null;
             return false;

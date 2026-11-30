@@ -27,6 +27,7 @@ namespace ThrowingWorld.Unity
         internal bool Ready => inFlight && launchFrame != Time.frameCount && isActiveAndEnabled;
         internal float Remaining => ArrivalTime - ElapsedTime;
         private SpriteRenderer visual;
+        private AudioSource flightSound;
 
         public BattleSessionInitializer Session => manager?.Initializer;
         private BattleManager manager;
@@ -68,7 +69,7 @@ namespace ThrowingWorld.Unity
             projectile.AttackPower = skill.AttackPower;
             projectile.InitialDurability = skill.InitialDurability;
             projectile.CurrentDurability = skill.InitialDurability;
-            projectile.ArrivalTime = definition.ProjectileArrivalTime;
+            projectile.ArrivalTime = skill.ArrivalTimeOverride ?? definition.ProjectileArrivalTime;
             projectile.StartPoint = start;
             projectile.EndPoint = end;
             projectile.height = height;
@@ -101,6 +102,31 @@ namespace ThrowingWorld.Unity
             launchFrame = Time.frameCount;
             inFlight = true;
             gameObject.SetActive(true);
+            StartFlightSound();
+        }
+
+        // 비행 소리는 투사체가 날아가는 동안 반복합니다. 클립이 없으면 소리만 건너뜁니다.
+        private void StartFlightSound()
+        {
+            var clip = manager.Initializer.EffectPlayer.FlightClip(ProjectileId);
+            if (clip == null) return;
+            if (flightSound == null)
+            {
+                flightSound = gameObject.AddComponent<AudioSource>();
+                flightSound.playOnAwake = false;
+                flightSound.spatialBlend = 0f;
+                flightSound.loop = true;
+            }
+            flightSound.clip = clip;
+            flightSound.Play();
+            if (manager.EffectsPaused) flightSound.Pause();
+        }
+
+        internal void SetFlightSoundPaused(bool paused)
+        {
+            if (flightSound == null || !inFlight) return;
+            if (paused) flightSound.Pause();
+            else flightSound.UnPause();
         }
 
         internal void Advance(float dt)
@@ -134,6 +160,7 @@ namespace ThrowingWorld.Unity
             }
             Advance(dt);
             inFlight = false;
+            if (flightSound != null) flightSound.Stop();
             GetComponent<CircleCollider2D>().enabled = false;
             if (durabilityBar != null) durabilityBar.gameObject.SetActive(false);
             StartCoroutine(Fade());
