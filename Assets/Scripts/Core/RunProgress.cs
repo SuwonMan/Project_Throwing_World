@@ -156,7 +156,6 @@ namespace ThrowingWorld.Core
 
         private StatLevelChangeResult ChangeStatLevel(CharacterStat stat, int delta, ShopStock purchase, int price)
         {
-            var levels = Current?.StatLevels ?? default;
             var previous = Current?.StatLevels.GetLevel(stat);
             if (NeedsSave || writing) return Unchanged(StatLevelChangeStatus.SavePending);
             if (Current?.IsActive != true) return Unchanged(StatLevelChangeStatus.NoActiveRun);
@@ -164,46 +163,18 @@ namespace ThrowingWorld.Core
             if (!previous.HasValue) return Unchanged(StatLevelChangeStatus.InvalidStat);
             if (delta == 0) return Unchanged(StatLevelChangeStatus.ZeroDelta);
 
+            var candidate = Copy();
             int updated;
-            CharacterData stats;
             try
             {
-                var cap = statCaps().GetLevel(stat).Value;
-                if (delta > 0 && previous.Value >= cap) return Unchanged(StatLevelChangeStatus.AtMaximum);
-                updated = (int)Math.Clamp((long)previous.Value + delta, 1L, cap);
-                if (updated == previous)
+                var applied = ApplyStatLevel(candidate, stat, delta, addGainedHp: Current.Phase == RunPhase.Shop);
+                if (!applied.HasValue)
                     return Unchanged(delta > 0 ? StatLevelChangeStatus.AtMaximum : StatLevelChangeStatus.AtMinimum);
-
-                var requested = new CharacterStatLevels(
-                    stat == CharacterStat.MaxHp ? updated : levels.MaxHpLevel,
-                    stat == CharacterStat.MaxStamina ? updated : levels.MaxStaminaLevel,
-                    stat == CharacterStat.StaminaRegen ? updated : levels.StaminaRegenLevel);
-                stats = loadCharacter(Saved.characterId, requested);
+                updated = applied.Value;
             }
             catch (Exception error)
             {
                 return Unchanged(StatLevelChangeStatus.LookupFailed, error);
-            }
-
-            // Only replace the selected stat. The other values may come from a saved balance snapshot.
-            var candidate = Copy();
-            switch (stat)
-            {
-                case CharacterStat.MaxHp:
-                    var purchasedHp = Current.Phase == RunPhase.Shop && updated > previous
-                        ? Math.Max(0f, stats.MaxHp - candidate.maxHp) : 0f;
-                    candidate.maxHpLevel = updated;
-                    candidate.maxHp = stats.MaxHp;
-                    candidate.hp = Math.Min(candidate.hp + purchasedHp, candidate.maxHp);
-                    break;
-                case CharacterStat.MaxStamina:
-                    candidate.maxStaminaLevel = updated;
-                    candidate.maxStamina = stats.MaxStamina;
-                    break;
-                case CharacterStat.StaminaRegen:
-                    candidate.staminaRegenLevel = updated;
-                    candidate.staminaRegen = stats.StaminaRegenPerSec;
-                    break;
             }
 
             if (purchase != null)
@@ -227,6 +198,47 @@ namespace ThrowingWorld.Core
 
             StatLevelChangeResult Unchanged(StatLevelChangeStatus status, Exception error = null) =>
                 new(stat, delta, status, previous, error: error);
+        }
+
+        // 상점(ChangeStatLevel)과 이벤트(CompleteEvent)가 함께 쓰는 능력치 레벨 변경입니다.
+        // 레벨을 delta만큼 1~상한(statCaps) 사이로 바꾸고 레벨 표(loadCharacter)의 값을 candidate에 넣습니다.
+        // 레벨이 그대로면(이미 상한·하한) candidate를 건드리지 않고 null을 돌려줍니다. 표 조회 실패는 예외로 그대로 올립니다.
+        // addGainedHp: 최대 체력이 오르면 오른 만큼 현재 체력도 올립니다(상점 구매).
+        // false면 현재 체력을 유지하고 새 최대 체력을 넘지 않게만 맞춥니다(이벤트).
+        private int? ApplyStatLevel(RunCheckpoint candidate, CharacterStat stat, int delta, bool addGainedHp)
+        {
+            var levels = candidate.StatLevels;
+            int previous = levels.GetLevel(stat) ?? throw new ArgumentOutOfRangeException(nameof(stat));
+            int cap = statCaps().GetLevel(stat) ?? throw new ArgumentOutOfRangeException(nameof(stat));
+            if (delta > 0 && previous >= cap) return null;
+            int updated = (int)Math.Clamp((long)previous + delta, 1L, cap);
+            if (updated == previous) return null;
+
+            var requested = new CharacterStatLevels(
+                stat == CharacterStat.MaxHp ? updated : levels.MaxHpLevel,
+                stat == CharacterStat.MaxStamina ? updated : levels.MaxStaminaLevel,
+                stat == CharacterStat.StaminaRegen ? updated : levels.StaminaRegenLevel);
+            var stats = loadCharacter(Saved.characterId, requested);
+
+            // Only replace the selected stat. The other values may come from a saved balance snapshot.
+            switch (stat)
+            {
+                case CharacterStat.MaxHp:
+                    var gainedHp = addGainedHp && updated > previous ? Math.Max(0f, stats.MaxHp - candidate.maxHp) : 0f;
+                    candidate.maxHpLevel = updated;
+                    candidate.maxHp = stats.MaxHp;
+                    candidate.hp = Math.Min(candidate.hp + gainedHp, candidate.maxHp);
+                    break;
+                case CharacterStat.MaxStamina:
+                    candidate.maxStaminaLevel = updated;
+                    candidate.maxStamina = stats.MaxStamina;
+                    break;
+                case CharacterStat.StaminaRegen:
+                    candidate.staminaRegenLevel = updated;
+                    candidate.staminaRegen = stats.StaminaRegenPerSec;
+                    break;
+            }
+            return updated;
         }
 
         public StageContent? GetEnterableNodeType(string stageId, int row, int col)
