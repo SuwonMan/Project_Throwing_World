@@ -25,39 +25,10 @@ namespace ThrowingWorld.Core
                 candidate.hp = Math.Min(hp, candidate.maxHp);
             }
             if (!string.IsNullOrEmpty(weapon) && !EquipEventWeapon(candidate, weapon, weaponSlot)) return false;
-            if (statLevelUp.HasValue) RaiseEventStat(candidate, statLevelUp.Value);
+            // 상점과 같은 능력치 레벨 표를 씁니다. 통합 지침: 이벤트로 최대 체력이 올라도 현재 체력은 유지합니다(상점 구매와 다름).
+            // 이미 최대 레벨이면 ApplyStatLevel이 아무것도 바꾸지 않고, 노드는 그대로 완료합니다.
+            if (statLevelUp.HasValue) ApplyStatLevel(candidate, statLevelUp.Value, 1, addGainedHp: false);
             return CompleteNode(candidate, ticket);
-        }
-
-        // 상점과 같은 능력치 레벨 표(statCaps, loadCharacter)를 씁니다.
-        // 통합 지침: 이벤트로 최대 체력이 올라도 현재 체력은 유지합니다(상점 구매와 다름).
-        private void RaiseEventStat(RunCheckpoint candidate, CharacterStat stat)
-        {
-            var levels = new CharacterStatLevels(candidate.maxHpLevel, candidate.maxStaminaLevel, candidate.staminaRegenLevel);
-            int previous = levels.GetLevel(stat) ?? throw new ArgumentOutOfRangeException(nameof(stat));
-            int cap = statCaps().GetLevel(stat) ?? throw new ArgumentOutOfRangeException(nameof(stat));
-            if (previous >= cap) return;
-            var requested = new CharacterStatLevels(
-                stat == CharacterStat.MaxHp ? previous + 1 : levels.MaxHpLevel,
-                stat == CharacterStat.MaxStamina ? previous + 1 : levels.MaxStaminaLevel,
-                stat == CharacterStat.StaminaRegen ? previous + 1 : levels.StaminaRegenLevel);
-            var stats = loadCharacter(Saved.characterId, requested);
-            switch (stat)
-            {
-                case CharacterStat.MaxHp:
-                    candidate.maxHpLevel = previous + 1;
-                    candidate.maxHp = stats.MaxHp;
-                    candidate.hp = Math.Min(candidate.hp, candidate.maxHp);
-                    break;
-                case CharacterStat.MaxStamina:
-                    candidate.maxStaminaLevel = previous + 1;
-                    candidate.maxStamina = stats.MaxStamina;
-                    break;
-                case CharacterStat.StaminaRegen:
-                    candidate.staminaRegenLevel = previous + 1;
-                    candidate.staminaRegen = stats.StaminaRegenPerSec;
-                    break;
-            }
         }
 
         // 결과가 정해지면 결과 ID와 금액·무기를 바로 저장합니다. 재개 시 선택 화면 대신 같은 결과창을 보여 주기 위해서입니다.
@@ -120,12 +91,9 @@ namespace ThrowingWorld.Core
             var loadout = Saved.RewardSnapshot();
             if (!loadout.CanEquip(slot)) return false;
             CopyEquipment(candidate);
-            candidate.acquiredRewards = new List<string>(loadout.acquired);
-            var replaced = loadout.At(slot);
-            // 교체로 빠진 보상·이전 무기도 다시 뽑히지 않게 획득 기록에 남깁니다. 시작 무기와 상점 무기는 제외합니다.
-            if (!string.IsNullOrEmpty(replaced) && !RunSkillData.IsStartingWeapon(replaced) &&
-                !loadout.shopEquipmentSlots.Contains(slot) && !candidate.acquiredRewards.Contains(replaced))
-                candidate.acquiredRewards.Add(replaced);
+            RecordReplacedWeapon(candidate, loadout, slot);
+            // 받은 무기도 획득 기록에 남깁니다. 교체 기록이 없었으면 아직 저장본과 같은 목록이므로 새 목록에 추가합니다.
+            candidate.acquiredRewards = new List<string>(candidate.acquiredRewards ?? new List<string>());
             if (!candidate.acquiredRewards.Contains(weapon)) candidate.acquiredRewards.Add(weapon);
             Equip(candidate, slot, weapon, checked(LastEquipmentId(candidate) + 1), SkillAcquisition.BattleReward);
             return true;

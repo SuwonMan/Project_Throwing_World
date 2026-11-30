@@ -900,6 +900,46 @@ public sealed class RunProgressTests
         Assert.That(progress.Saved.phase, Is.EqualTo(RunPhase.Map));
     }
 
+    // 상점과 공유하는 레벨 변경(ApplyStatLevel)이 이벤트에서도 고른 능력치만 바꾸는지 확인합니다.
+    [TestCase(CharacterStat.MaxStamina)]
+    [TestCase(CharacterStat.StaminaRegen)]
+    public void EventStatLevelUpRaisesOnlyTheSelectedStaminaStat(CharacterStat stat)
+    {
+        var progress = CreateProgress(_ => { });
+        var initial = new CharacterStatLevels(2, 3, 4);
+        EnterGrowthContent(progress, initial, StageContent.Event, 45f);
+        var before = progress.Saved;
+        var levels = new CharacterStatLevels(2, stat == CharacterStat.MaxStamina ? 4 : 3, stat == CharacterStat.StaminaRegen ? 5 : 4);
+        var expected = LoadCharacter("pc_hero", levels);
+
+        Assert.That(progress.CompleteEvent(progress.Current.Content, 0, statLevelUp: stat), Is.True);
+        Assert.That(progress.Saved.StatLevels, Is.EqualTo(levels));
+        Assert.That(progress.Saved.maxStamina, Is.EqualTo(stat == CharacterStat.MaxStamina ? expected.MaxStamina : before.maxStamina));
+        Assert.That(progress.Saved.staminaRegen,
+            Is.EqualTo(stat == CharacterStat.StaminaRegen ? expected.StaminaRegenPerSec : before.staminaRegen));
+        Assert.That((progress.Saved.hp, progress.Saved.maxHp), Is.EqualTo((before.hp, before.maxHp)));
+    }
+
+    // 상점과 공유하는 교체 기록 규칙(RecordReplacedWeapon): 상점 무기는 기록하지 않고, 이미 기록된 무기는 중복하지 않습니다.
+    [TestCase(0)]
+    [TestCase(1)]
+    public void EventWeaponSkipsAReplacedShopWeaponAndDoesNotDuplicateTheHistory(int slot)
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var saved = UnityEngine.JsonUtility.FromJson<RunCheckpoint>(UnityEngine.JsonUtility.ToJson(progress.Saved));
+        saved.slots[0].skillId = "A";
+        saved.slots[0].source = SkillAcquisition.BattleReward;
+        saved.slots[1].skillId = "SHOP_W";
+        saved.slots[1].source = SkillAcquisition.Shop;
+        saved.acquiredRewards = new List<string> { "A" };
+        progress.Restore(saved);
+
+        Assert.That(progress.CompleteEvent(progress.Current.Content, 0, 0, "EVENT_WEAPON", slot), Is.True);
+        Assert.That(progress.Saved.slots[slot].skillId, Is.EqualTo("EVENT_WEAPON"));
+        Assert.That(progress.Saved.acquiredRewards, Is.EqualTo(new[] { "A", "EVENT_WEAPON" }));
+    }
+
     [Test]
     public void EventResultIsSavedOnceSurvivesRestoreAndClearsOnCompletion()
     {
