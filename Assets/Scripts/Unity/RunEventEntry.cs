@@ -14,7 +14,8 @@ namespace ThrowingWorld.Unity
     // - 현재 체력: choice_cost "현재 체력 -N". 내고 나서 1 이상 남을 때만 선택 가능
     // - 무기: 결과 표시 때 보상 표(DR_F{층}_M2)에서 한 개 추첨해 보여 주고, 확인 시 장착 칸을 고르거나, X(확인창)로 받지 않을 수 있음
     // - 능력치: stat_level_up(S_04, S_10은 최대 체력)을 상점과 같은 레벨표로 1 올림. 현재 체력은 유지
-    // 이벤트 전투는 아직 반영하지 않습니다.
+    // - 결과 복원: 결과가 정해지면 결과 ID·골드·무기를 바로 저장하고, 재개하면 선택 화면 대신 같은 결과창을 보여 줌
+    // - 전투 결과: 같은 노드에서 일반 전투로 이어지고, 승리 시 일반 전투 보상을 거쳐 완료(이벤트 전투 규칙이 생기면 교체)
     public sealed class RunEventEntry : MonoBehaviour
     {
         public const string EventSceneName = "CommonEvent";
@@ -26,12 +27,15 @@ namespace ThrowingWorld.Unity
         private readonly System.Random random = new System.Random();
 
         private RunEventEquipmentView equipment;
+        private (string ResultId, int Gold, string Weapon)? restoring;
 
         // 표시 중인 결과가 확인 시 런에 반영할 값입니다.
         public int ResultGold { get; private set; }
         public int ResultHpCost { get; private set; }
         public string ResultWeapon { get; private set; }
         public CharacterStat? ResultStat { get; private set; }
+        // 저장된 결과로 결과창을 다시 연 경우 true입니다.
+        public bool RestoredResult { get; private set; }
         public RunEventEquipmentView Equipment => equipment;
 
         public EventManager Events { get; private set; }
@@ -95,10 +99,18 @@ namespace ThrowingWorld.Unity
             Events.ChoiceNote = HpNote;
             Events.SetEntryGold(run.Gold);
             Events.SetEntryHp(run.Character.CurrentHp);
-            ResultGold = 0; ResultHpCost = 0; ResultWeapon = null; ResultStat = null;
+            ResultGold = 0; ResultHpCost = 0; ResultWeapon = null; ResultStat = null; RestoredResult = false;
             Events.ResultShown += ShowResultGold;
             Events.ResultConfirmed += Confirm;
             Events.Begin(EventId);
+            // 결과까지 저장된 상태에서 재개하면 선택 단계를 건너뛰고 같은 결과·금액·무기를 보여 줍니다.
+            if (manager.SavedEventResult is { } saved)
+            {
+                restoring = saved;
+                try { Events.ShowResult(saved.ResultId); }
+                finally { restoring = null; }
+                RestoredResult = true;
+            }
         }
 
         // 선택 시점에 골드를 내는 결과(SPENT)만 비용 규칙을 돌려줍니다. 금액·변동폭은 보상 표가 정합니다.
@@ -132,9 +144,18 @@ namespace ThrowingWorld.Unity
             var earn = result.goldDrop == EventResult.EarnGold
                 ? rewards.Find(session.Floor, EventRewardRules.EventSequence, EventRewardRules.GoldRuleId(session.Floor, EventResult.EarnGold))
                 : null;
-            ResultGold = EventRewardRules.ResultGold(session, earn, random);
+            if (restoring is { } saved)
+            {
+                ResultGold = saved.Gold;
+                ResultWeapon = saved.Weapon;
+            }
+            else
+            {
+                ResultGold = EventRewardRules.ResultGold(session, earn, random);
+                ResultWeapon = result.IsWeapon && ticket.HasValue ? RollWeapon(manager.EventRewardSnapshot, ticket.Value.NodeId, session.Floor) : null;
+                if (ticket.HasValue) manager.RecordEventResult(ticket.Value, result.scriptId, ResultGold, ResultWeapon);
+            }
             ResultHpCost = result.IsBattle ? 0 : result.hpCost;
-            ResultWeapon = result.IsWeapon && ticket.HasValue ? RollWeapon(manager.EventRewardSnapshot, ticket.Value.NodeId, session.Floor) : null;
             var parts = new System.Collections.Generic.List<string>();
             if (ResultGold != 0) parts.Add($"골드 {ResultGold:+#;-#;0}");
             if (ResultHpCost > 0) parts.Add($"현재 체력 -{ResultHpCost}");
@@ -155,6 +176,11 @@ namespace ThrowingWorld.Unity
         {
             if (!ticket.HasValue || manager == null) return;
             var entry = ticket.Value;
+            if (session.Result.IsBattle)
+            {
+                manager.StartEventBattle(entry);
+                return;
+            }
             if (string.IsNullOrEmpty(ResultWeapon))
             {
                 manager.CompleteEvent(entry, ResultGold, -ResultHpCost, statLevelUp: ResultStat);

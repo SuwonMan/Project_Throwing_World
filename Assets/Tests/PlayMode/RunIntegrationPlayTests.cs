@@ -956,6 +956,76 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row));
     }
 
+    // 결과가 정해지면 바로 저장되고, 결과 확인 전에 재개하면 선택 화면 대신 같은 결과·금액·무기가 다시 보입니다.
+    [UnityTest]
+    public IEnumerator EventResumeBeforeConfirmationShowsTheSameResult()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        var session = entry.Events.Session;
+        int choice = Array.FindIndex(session.Data.choices, c => c.results.All(r => !r.IsBattle) && session.CanChoose(Array.IndexOf(session.Data.choices, c)));
+        entry.Events.View.SelectChoice(choice);
+        string resultId = session.Result.scriptId;
+        int gold = entry.ResultGold;
+        string weapon = entry.ResultWeapon;
+        var saved = MakeStore().Load(fixture.runId);
+        Assert.That((saved.eventResultId, saved.eventResultGold, saved.eventResultWeapon ?? ""), Is.EqualTo((resultId, gold, weapon ?? "")));
+        Assert.That(saved.gold, Is.EqualTo(fixture.gold), "Only the result is saved before confirmation.");
+
+        yield return Resume();
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        entry = Object.FindAnyObjectByType<RunEventEntry>();
+        Assert.That(entry.RestoredResult, Is.True);
+        Assert.That(entry.Events.View.CurrentResultId, Is.EqualTo(resultId));
+        Assert.That(entry.ResultGold, Is.EqualTo(gold));
+        Assert.That(entry.ResultWeapon ?? "", Is.EqualTo(weapon ?? ""));
+        Assert.That(MakeStore().Load(fixture.runId).eventResultId, Is.EqualTo(resultId));
+
+        entry.Events.View.Interact();
+        if (!string.IsNullOrEmpty(weapon)) entry.Equipment.Choose(0);
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(Mathf.Clamp(fixture.gold + gold, 0, LoadGold().MaxGold)));
+        Assert.That(MakeStore().Load(fixture.runId).eventResultId, Is.Null.Or.Empty);
+    }
+
+    // 전투 결과는 같은 노드의 일반 전투로 이어지고, 승리하면 일반 전투 보상을 거쳐 지도로 돌아갑니다.
+    [UnityTest]
+    public IEnumerator EventBattleResultContinuesAsANormalBattle()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        var ticket = Manager.CurrentRun.Content;
+        // 전투 결과는 M_EV_01(수상한 행상인)의 위협 선택지에만 있으므로 그 이벤트와 결과를 직접 엽니다.
+        entry.Events.Begin("M_EV_01");
+        entry.Events.ShowResult("M_EV_S_02");
+        Assert.That(MakeStore().Load(fixture.runId).eventResultId, Is.EqualTo("M_EV_S_02"));
+        entry.Events.View.Interact();
+        yield return WaitForScene(GameManager.Arena);
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Battle));
+        Assert.That(Manager.CurrentRun.Content, Is.EqualTo(ticket));
+
+        yield return Resume();
+        yield return WaitForScene(GameManager.Arena);
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Battle), "Resume returns to the same battle.");
+        Win(Battle, 20);
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Reward));
+        SkipReward();
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Last(), Is.EqualTo(ticket.NodeId));
+        Assert.That(Manager.CurrentRun.Character.CurrentHp, Is.EqualTo(20f));
+    }
+
     [UnityTest]
     public IEnumerator EventNodeRemainsPendingUntilItsOwnSessionCompletes()
     {

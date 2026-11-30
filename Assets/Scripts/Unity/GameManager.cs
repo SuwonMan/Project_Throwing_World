@@ -383,6 +383,32 @@ namespace ThrowingWorld.Unity
         // 이벤트 무기 추첨과 장착 화면에 쓰는 현재 장비·획득 기록입니다(저장된 상태 기준).
         internal RewardRun EventRewardSnapshot => progress.Saved.RewardSnapshot();
 
+        // 저장된 이벤트 결과입니다. 결과 전이면 null입니다.
+        internal (string ResultId, int Gold, string Weapon)? SavedEventResult =>
+            progress?.Saved is { phase: RunPhase.Event } saved && !string.IsNullOrEmpty(saved.eventResultId)
+                ? (saved.eventResultId, saved.eventResultGold, saved.eventResultWeapon)
+                : null;
+
+        // 결과가 정해지면 바로 저장해, 결과 확인 전에 종료해도 재개 시 같은 결과창을 보여 줍니다.
+        // 저장에 실패하면 공통 재시도 화면을 띄우고, 재시도가 성공하면 이벤트 화면을 다시 열어 저장된 결과를 보여 줍니다.
+        public bool RecordEventResult(RunContentTicket ticket, string resultId, int goldDelta, string weapon)
+        {
+            if (Busy || progress == null || !IsCurrentContent(ticket)) return false;
+            bool saved = false;
+            Execute(() =>
+            {
+                saved = progress.RecordEventResult(ticket, resultId, goldDelta, weapon);
+                if (saved) available = progress.Saved;
+            }, Retry);
+            return saved;
+        }
+
+        // 결과가 전투인 이벤트를 같은 노드의 일반 전투로 잇습니다. 이후 승리·보상·패배는 일반 전투와 같습니다.
+        public void StartEventBattle(RunContentTicket ticket)
+        {
+            if (IsCurrentContent(ticket)) Change(() => progress.StartEventBattle(ticket));
+        }
+
         internal RewardCatalog ShopPresentation => rewardCatalog;
         internal RunSkillData ShopLoadout => progress.Saved.RewardSnapshot();
         internal bool ShopPurchasePending => progress?.HasPendingShopPurchase == true;

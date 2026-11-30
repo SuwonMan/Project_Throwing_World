@@ -901,6 +901,85 @@ public sealed class RunProgressTests
     }
 
     [Test]
+    public void EventResultIsSavedOnceSurvivesRestoreAndClearsOnCompletion()
+    {
+        var writes = new List<RunCheckpoint>();
+        var progress = CreateProgress(writes.Add);
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        int before = writes.Count;
+
+        Assert.That(progress.RecordEventResult(ticket, "M_EV_S_01", -12, "EVENT_WEAPON"), Is.True);
+        Assert.That(writes.Count, Is.EqualTo(before + 1));
+        Assert.That(progress.RecordEventResult(ticket, "M_EV_S_01", -12, "EVENT_WEAPON"), Is.True, "Same result is not rewritten.");
+        Assert.That(progress.RecordEventResult(ticket, "M_EV_S_03", 0, null), Is.False, "A saved result cannot change.");
+        Assert.That(writes.Count, Is.EqualTo(before + 1));
+        Assert.That(progress.Current.Gold, Is.EqualTo(InitialGold), "Recording does not apply effects.");
+
+        var json = UnityEngine.JsonUtility.ToJson(progress.Saved);
+        var restored = CreateProgress(_ => { });
+        restored.Restore(UnityEngine.JsonUtility.FromJson<RunCheckpoint>(json));
+        Assert.That((restored.Saved.eventResultId, restored.Saved.eventResultGold, restored.Saved.eventResultWeapon),
+            Is.EqualTo(("M_EV_S_01", -12, "EVENT_WEAPON")));
+
+        Assert.That(progress.CompleteEvent(ticket, -12), Is.True);
+        Assert.That(progress.Saved.eventResultId, Is.Null.Or.Empty);
+        Assert.That(progress.Saved.eventResultWeapon, Is.Null.Or.Empty);
+        Assert.That(progress.Saved.eventResultGold, Is.Zero);
+    }
+
+    [Test]
+    public void EventResultOutsideAnEventIsRejectedOnRestore()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Shop, 37);
+        var broken = UnityEngine.JsonUtility.FromJson<RunCheckpoint>(UnityEngine.JsonUtility.ToJson(progress.Saved));
+        broken.eventResultId = "M_EV_S_01";
+        Assert.Throws<InvalidDataException>(() => CreateProgress(_ => { }).Restore(broken));
+    }
+
+    [Test]
+    public void EventBattleUsesANormalMonsterAndTheNormalBattleReward()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        Assert.That(progress.RecordEventResult(ticket, "M_EV_S_02", 0, null), Is.True);
+        Assert.That(progress.StartEventBattle(ticket), Is.True);
+
+        var saved = progress.Saved;
+        Assert.That(saved.phase, Is.EqualTo(RunPhase.Battle));
+        Assert.That(saved.nodeType, Is.EqualTo(StageContent.Event), "The node keeps its identity.");
+        Assert.That(saved.Ticket, Is.EqualTo(ticket));
+        Assert.That(saved.entryHp, Is.EqualTo(37f));
+        Assert.That(saved.eventResultId, Is.Null.Or.Empty);
+        var normal = saved.monsterPools.Find(pool => pool.battleType == MonsterBattleType.NORMAL);
+        Assert.That(normal.original, Does.Contain(new MonsterPoolEntry(saved.monsterId, saved.monsterLevel)));
+        Assert.That(progress.BattleStart().Ticket, Is.EqualTo(ticket));
+        Assert.That(progress.StartEventBattle(ticket), Is.False, "Already in battle.");
+
+        Assert.That(progress.ApplyBattleResult(new BattleResult(ticket, true, 30)), Is.True);
+        Assert.That(progress.Saved.phase, Is.EqualTo(RunPhase.Reward));
+        Assert.That(progress.Saved.rewardGoldRuleId, Is.EqualTo($"fixture-{progress.Saved.Floor}-{StageContent.Battle}"));
+        Assert.That(progress.Complete(RunPhase.Reward, ticket), Is.True);
+        Assert.That(progress.Saved.phase, Is.EqualTo(RunPhase.Map));
+        Assert.That(progress.Current.CompletedNodeIds.Last(), Is.EqualTo(ticket.NodeId));
+        Assert.That(progress.Current.Character.CurrentHp, Is.EqualTo(30f));
+    }
+
+    [Test]
+    public void EventBattleDefeatEndsTheRun()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        Assert.That(progress.StartEventBattle(ticket), Is.True);
+        Assert.That(progress.ApplyBattleResult(new BattleResult(ticket, false, 0)), Is.True);
+        Assert.That(progress.Saved.phase, Is.EqualTo(RunPhase.Ended));
+        Assert.That(progress.Saved.outcome, Is.EqualTo(RunOutcome.Defeat));
+    }
+
+    [Test]
     public void EventCompletionIsRejectedOutsideTheEventPhase()
     {
         var progress = CreateProgress(_ => { });

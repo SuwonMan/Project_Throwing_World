@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace ThrowingWorld.Core
 {
@@ -57,6 +58,60 @@ namespace ThrowingWorld.Core
                     candidate.staminaRegen = stats.StaminaRegenPerSec;
                     break;
             }
+        }
+
+        // 결과가 정해지면 결과 ID와 금액·무기를 바로 저장합니다. 재개 시 선택 화면 대신 같은 결과창을 보여 주기 위해서입니다.
+        // 이미 같은 결과가 저장돼 있으면 다시 쓰지 않고, 다른 결과로 바꾸는 것은 거부합니다.
+        public bool RecordEventResult(RunContentTicket ticket, string scriptId, int goldDelta, string weapon)
+        {
+            if (NeedsSave || writing || Saved?.phase != RunPhase.Event || !Saved.Ticket.Equals(ticket) ||
+                string.IsNullOrWhiteSpace(scriptId)) return false;
+            if (HasEventResult(Saved))
+                return Saved.eventResultId == scriptId && Saved.eventResultGold == goldDelta &&
+                    (Saved.eventResultWeapon ?? "") == (weapon ?? "");
+            var candidate = Copy();
+            candidate.eventResultId = scriptId;
+            candidate.eventResultGold = goldDelta;
+            candidate.eventResultWeapon = string.IsNullOrEmpty(weapon) ? null : weapon;
+            return Commit(candidate);
+        }
+
+        // 결과가 전투인 이벤트는 같은 노드에서 일반 전투(NORMAL 몬스터 풀)로 이어집니다.
+        // 승리하면 일반 전투 노드와 같은 보상 단계를 거쳐 노드를 완료하고, 패배하면 런이 끝납니다.
+        // 노드 종류(Event)와 티켓은 그대로 두므로 재개 시에도 같은 전투로 돌아옵니다.
+        public bool StartEventBattle(RunContentTicket ticket)
+        {
+            if (NeedsSave || writing || Saved?.phase != RunPhase.Event || !Saved.Ticket.Equals(ticket)) return false;
+            var candidate = Copy();
+            int poolIndex = candidate.monsterPools.FindIndex(pool => pool.battleType == MonsterBattleType.NORMAL);
+            if (poolIndex < 0) throw new InvalidOperationException("Missing NORMAL monster pool.");
+            candidate.monsterPools = new List<RunSavedMonsterPool>(candidate.monsterPools);
+            var monster = RunStageRules.ChooseMonster(candidate.monsterPools[poolIndex], next, out var updated);
+            candidate.monsterPools[poolIndex] = updated;
+            candidate.monsterId = monster.MonsterId;
+            candidate.monsterLevel = monster.MonsterLevel;
+            candidate.entryHp = candidate.hp;
+            candidate.phase = RunPhase.Battle;
+            ClearEventResult(candidate);
+            return Commit(candidate);
+        }
+
+        private static bool HasEventResult(RunCheckpoint data) => !string.IsNullOrEmpty(data.eventResultId);
+
+        private static void ClearEventResult(RunCheckpoint candidate)
+        {
+            candidate.eventResultId = null;
+            candidate.eventResultGold = 0;
+            candidate.eventResultWeapon = null;
+        }
+
+        private static void ValidateEventResult(RunCheckpoint data)
+        {
+            if (data.phase != RunPhase.Event && (HasEventResult(data) || data.eventResultGold != 0 ||
+                !string.IsNullOrEmpty(data.eventResultWeapon)))
+                throw new InvalidDataException("Event result outside an event.");
+            if (!HasEventResult(data) && (data.eventResultGold != 0 || !string.IsNullOrEmpty(data.eventResultWeapon)))
+                throw new InvalidDataException("Event reward without a result.");
         }
 
         // 이벤트 무기는 보상 표(node_type 2)에서 나오므로 전투 보상과 같은 획득 출처로 기록하고, 이후 추첨에서 제외합니다.

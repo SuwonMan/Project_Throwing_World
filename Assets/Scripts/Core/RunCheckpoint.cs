@@ -41,6 +41,11 @@ namespace ThrowingWorld.Core
         public List<ShopFloor> shopFloors = new();
         public List<ShopStock> shops = new();
         public NodeReward pendingReward;
+        // 이벤트 결과가 정해지면 바로 저장합니다. 결과 확인 전에 종료해도 재개 시 같은 결과·금액·무기를 보여 줍니다.
+        // 예전 저장에는 없으므로 빈 값이면 결과 전 상태입니다. Event 단계에서만 값이 있습니다.
+        public string eventResultId;
+        public int eventResultGold;
+        public string eventResultWeapon;
 
         // 저장에서 읽은 장비의 ID만 교체합니다. 슬롯의 인스턴스 번호와 강화 수치는 그대로 사용합니다.
         public void MigrateRetiredSkills()
