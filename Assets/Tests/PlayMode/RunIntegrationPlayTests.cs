@@ -1026,6 +1026,61 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(Manager.CurrentRun.Character.CurrentHp, Is.EqualTo(20f));
     }
 
+    // 능력치가 오르는 이벤트의 확인 저장이 실패해도, 재시도가 성공하면 지도로 이동합니다.
+    [UnityTest]
+    public IEnumerator EventStatResultSaveRetryRoutesToTheMap()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        // 최대 체력 레벨 +1 결과(M_EV_S_10, 비용 없음)를 직접 엽니다.
+        entry.Events.Begin("M_EV_03");
+        entry.Events.ShowResult("M_EV_S_10");
+        Assert.That(entry.ResultStat, Is.EqualTo(CharacterStat.MaxHp));
+        int level = Manager.CurrentRun.StatLevels.MaxHpLevel;
+
+        string path = Path.Combine(directory, fixture.runId + ".json");
+        using (File.Open(path + ".tmp", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            entry.Events.View.Interact();
+            Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Event), "The failed write keeps the event open.");
+        }
+        Manager.Retry();
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Map));
+        Assert.That(Manager.CurrentRun.StatLevels.MaxHpLevel, Is.EqualTo(level + 1));
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row));
+    }
+
+    // 이벤트 배정이 없는 예전 저장도 이벤트 노드에 들어갈 수 있고, 재개해도 같은 이벤트가 나옵니다.
+    [UnityTest]
+    public IEnumerator LegacySaveWithoutEventAssignmentsOpensAStableEvent()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        fixture.Stage.events.Clear();
+        MakeStore().Save(fixture);
+        string expected = StagePrototypeEvents.FallbackFor(fixture.Stage.stageId, node.row, node.col);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        Assert.That(Object.FindAnyObjectByType<RunEventEntry>().EventId, Is.EqualTo(expected));
+
+        yield return Resume();
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        Assert.That(entry.EventId, Is.EqualTo(expected));
+        yield return LeaveEvent(entry);
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row));
+    }
+
     [UnityTest]
     public IEnumerator EventNodeRemainsPendingUntilItsOwnSessionCompletes()
     {

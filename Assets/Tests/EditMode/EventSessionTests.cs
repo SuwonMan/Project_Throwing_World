@@ -175,6 +175,25 @@ public sealed class EventSessionTests
         Assert.Throws<ArgumentException>(() => RunEventEntry.FindEventId(stage, "L1:bad"));
     }
 
+    // 이벤트 배정이 생기기 전(main)에 만든 저장: 노드 위치로 항상 같은 공통 이벤트를 고릅니다.
+    [Test]
+    public void SavesWithoutEventAssignmentsUseAStableEventPerNode()
+    {
+        var legacy = new StageSaveData { stageId = "L1", events = new System.Collections.Generic.List<StageSavedEvent>() };
+        var seen = new System.Collections.Generic.HashSet<string>();
+        for (int row = 1; row <= 9; row++)
+            for (int col = 0; col < 4; col++)
+            {
+                string id = RunEventEntry.FindEventId(legacy, $"L1:{row},{col}");
+                Assert.That(id, Is.EqualTo(RunEventEntry.FindEventId(legacy, $"L1:{row},{col}")), "Same node, same event.");
+                Assert.That(StagePrototypeEvents.Name(id), Is.Not.Empty);
+                seen.Add(id);
+            }
+        Assert.That(seen.Count, Is.GreaterThan(1), "Different nodes are not all the same event.");
+        Assert.That(RunEventEntry.FindEventId(new StageSaveData { stageId = "L1", events = null }, "L1:3,2"),
+            Is.EqualTo(StagePrototypeEvents.FallbackFor("L1", 3, 2)));
+    }
+
     [Test]
     public void TwoCostRulesInOneChoiceAreRejected()
     {

@@ -203,6 +203,7 @@ namespace ThrowingWorld.Unity
         }
 
         // NodeId는 "stageId:row,col" 형식입니다. 해당 위치에 지도 생성 때 확정한 이벤트 ID(Main-00x)를 찾습니다.
+        // 배정이 있는데 이 노드만 빠져 있으면 데이터 오류로 보고 예외를 냅니다.
         public static string FindEventId(StageSaveData stage, string nodeId)
         {
             if (stage == null || string.IsNullOrEmpty(nodeId)) throw new ArgumentException("Missing stage or node.");
@@ -210,9 +211,10 @@ namespace ThrowingWorld.Unity
             var cell = nodeId.Substring(colon + 1).Split(',');
             if (cell.Length != 2 || !int.TryParse(cell[0], out int row) || !int.TryParse(cell[1], out int col))
                 throw new ArgumentException("Invalid event node id: " + nodeId);
-            if (stage.events != null)
-                foreach (var saved in stage.events)
-                    if (saved != null && saved.row == row && saved.col == col) return saved.eventId;
+            // 배정이 하나도 없는 저장은 이벤트 배정 이전(main)에 만든 런입니다. 노드 위치로 고정된 이벤트를 씁니다.
+            if (stage.events == null || stage.events.Count == 0) return StagePrototypeEvents.FallbackFor(stage.stageId, row, col);
+            foreach (var saved in stage.events)
+                if (saved != null && saved.row == row && saved.col == col) return saved.eventId;
             throw new InvalidOperationException($"No saved event situation at {row},{col}.");
         }
     }

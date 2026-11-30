@@ -17,6 +17,18 @@ namespace ThrowingWorld.StageMap
             }
         }
 
+        // 이벤트 배정(events)이 생기기 전(main)에 만든 저장에는 배정이 없습니다.
+        // 그런 노드는 노드 위치로 항상 같은 이벤트를 고릅니다. 저장을 바꾸지 않아도 재개할 때마다 같은 이벤트가 나옵니다.
+        public static string FallbackFor(string stageId, int row, int col)
+        {
+            unchecked
+            {
+                uint hash = 2166136261;
+                foreach (char c in $"{stageId}:{row},{col}") hash = (hash ^ c) * 16777619;
+                return "Main-00" + (hash % 3 + 1);
+            }
+        }
+
         public static void Assign(StageSaveData data, Func<int, int, int> random)
         {
             if (data.events != null && data.events.Count > 0) throw new InvalidOperationException("Assigned event situations must not be rerolled.");

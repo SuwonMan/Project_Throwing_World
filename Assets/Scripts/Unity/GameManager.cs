@@ -618,7 +618,10 @@ namespace ThrowingWorld.Unity
                         if (progress.Current.Phase == RunPhase.Reward) ShowReward(progress.Current.Content);
                         RunGoldChanged?.Invoke(progress.Current);
                     }
-                    else if (previous != null && !previous.StatLevels.Equals(progress.Current.StatLevels))
+                    // 능력치만 바뀐 저장(상점·테스트 성장)은 같은 화면을 갱신합니다.
+                    // 이벤트 완료처럼 단계까지 바뀐 저장은 아래 RouteCurrent로 다음 화면에 보냅니다.
+                    else if (previous != null && previous.Phase == progress.Current.Phase &&
+                        !previous.StatLevels.Equals(progress.Current.StatLevels))
                     {
                         if (LastStatLevelChange is { Status: StatLevelChangeStatus.SaveFailed } failed)
                             LastStatLevelChange = new StatLevelChangeResult(failed.Stat, failed.RequestedDelta,
