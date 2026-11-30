@@ -9,10 +9,11 @@ namespace ThrowingWorld.Unity
 {
     // 통합 런의 이벤트 씬(RunEvent / BuildRunEvent)에 두는 연결 담당입니다.
     // GameManager.EventEntryRequested를 받아 CommonEvent 씬의 EventManager로 저장된 이벤트를 띄우고,
-    // 결과 확인 시 CompleteEvent(ticket)로 노드를 완료합니다.
-    // 지출 선택지는 보상 표(GD_F{층}_EVENT_SPENT)로 금액을 표시하고, 런 골드로 선택 가능 여부를 판정합니다.
-    // 결과의 골드 변화(SPENT는 표시 금액, EARN은 결과 표시 때 한 번 추첨)는 결과 확인 시 노드 완료와 함께 한 번에 저장합니다.
-    // 체력·무기·전투 효과는 아직 반영하지 않습니다.
+    // 결과 확인 시 GameManager.CompleteEvent로 효과와 노드 완료를 한 번에 저장합니다.
+    // - 골드: 지출(SPENT)은 선택지에 표시한 금액, 획득(EARN)은 결과 표시 때 한 번 추첨. 런 골드로 지출 선택 가능 여부 판정
+    // - 현재 체력: choice_cost "현재 체력 -N". 내고 나서 1 이상 남을 때만 선택 가능
+    // - 무기: 결과 표시 때 보상 표(DR_F{층}_M2)에서 한 개 추첨해 보여 주고, 확인 시 장착 칸을 고르거나, X(확인창)로 받지 않을 수 있음
+    // 최대 체력·능력치(S_04, S_10)와 이벤트 전투는 아직 반영하지 않습니다(기획 확정 대기).
     public sealed class RunEventEntry : MonoBehaviour
     {
         public const string EventSceneName = "CommonEvent";
@@ -23,8 +24,13 @@ namespace ThrowingWorld.Unity
         private RewardCatalog rewards;
         private readonly System.Random random = new System.Random();
 
-        // 표시 중인 결과가 확인 시 런 골드에 더할 값입니다.
+        private RunEventEquipmentView equipment;
+
+        // 표시 중인 결과가 확인 시 런에 반영할 값입니다.
         public int ResultGold { get; private set; }
+        public int ResultHpCost { get; private set; }
+        public string ResultWeapon { get; private set; }
+        public RunEventEquipmentView Equipment => equipment;
 
         public EventManager Events { get; private set; }
         public string EventId { get; private set; }
@@ -74,14 +80,20 @@ namespace ThrowingWorld.Unity
             if (found == null) throw new InvalidOperationException(EventSceneName + " needs an EventManager.");
             Detach();
             Events = found;
-            // 보상 연결 전에는 무기 표시 없이도 결과를 확인할 수 있게 합니다.
+            var canvas = found.View.GetComponentInParent<Canvas>(true);
+            if (canvas == null) throw new InvalidOperationException(EventSceneName + " needs a Canvas for the equipment screen.");
+            if (equipment == null || equipment.gameObject.scene != scene) equipment = RunEventEquipmentView.Create(canvas.rootCanvas.transform);
+            equipment.Close();
+            // 무기 표시는 결과가 뜰 때 바로 채웁니다. 후보가 없어 무기가 없더라도 결과 확인은 막지 않습니다.
             Events.View.RequireOutcomeDetails = false;
             Events.Floor = run.Floor;
             rewards = RewardCatalog.Load()
                 ?? throw new InvalidOperationException("Missing RewardCatalog. Run Tools/Throwing World/Import Reward Tables.");
             Events.CostRule = CostRuleFor(rewards, run.Floor);
+            Events.ChoiceNote = HpNote;
             Events.SetEntryGold(run.Gold);
-            ResultGold = 0;
+            Events.SetEntryHp(run.Character.CurrentHp);
+            ResultGold = 0; ResultHpCost = 0; ResultWeapon = null;
             Events.ResultShown += ShowResultGold;
             Events.ResultConfirmed += Confirm;
             Events.Begin(EventId);
@@ -96,19 +108,50 @@ namespace ThrowingWorld.Unity
                 : null;
         }
 
-        // 결과가 보이는 시점에 골드 변화량을 정해 화면에 보여 줍니다. 확인 때 같은 값을 저장합니다.
+        private static string HpNote(EventChoice choice)
+        {
+            int cost = 0;
+            foreach (var r in choice.results) cost = Math.Max(cost, r.hpCost);
+            return cost > 0 ? $"현재 체력 -{cost}" : null;
+        }
+
+        // 결과가 보이는 시점에 골드·체력·무기를 정해 화면에 보여 줍니다. 확인 때 같은 값을 저장합니다.
         private void ShowResultGold(EventSession session)
         {
-            var earn = session.Result.goldDrop == EventResult.EarnGold
+            var result = session.Result;
+            var earn = result.goldDrop == EventResult.EarnGold
                 ? rewards.Find(session.Floor, EventRewardRules.EventSequence, EventRewardRules.GoldRuleId(session.Floor, EventResult.EarnGold))
                 : null;
             ResultGold = EventRewardRules.ResultGold(session, earn, random);
-            Events.View.SetOutcomeDetails(session.Result.scriptId, ResultGold != 0 ? $"골드 {ResultGold:+#;-#;0}" : "");
+            ResultHpCost = result.IsBattle ? 0 : result.hpCost;
+            ResultWeapon = result.IsWeapon && ticket.HasValue ? RollWeapon(manager.EventRewardSnapshot, ticket.Value.NodeId, session.Floor) : null;
+            var parts = new System.Collections.Generic.List<string>();
+            if (ResultGold != 0) parts.Add($"골드 {ResultGold:+#;-#;0}");
+            if (ResultHpCost > 0) parts.Add($"현재 체력 -{ResultHpCost}");
+            Events.View.SetOutcomeDetails(result.scriptId, string.Join("\n", parts), ResultWeapon);
+        }
+
+        // 이벤트 무기는 보상 표의 node_type 2 규칙으로 한 개 뽑습니다. 이미 받은 무기는 제외되고, 후보가 없으면 표의 대체 무기입니다.
+        private string RollWeapon(RewardRun snapshot, string node, int floor)
+        {
+            snapshot.pending = null;
+            var reward = EventRewardRules.Roll(snapshot, node, floor, null, true, rewards.weapons, rewards.entries, random);
+            return reward.groups.Count > 0 && reward.groups[0].choices.Count > 0 ? reward.groups[0].choices[0] : null;
         }
 
         private void Confirm(EventSession session)
         {
-            if (ticket.HasValue && manager != null) manager.CompleteEvent(ticket.Value, ResultGold);
+            if (!ticket.HasValue || manager == null) return;
+            var entry = ticket.Value;
+            if (string.IsNullOrEmpty(ResultWeapon))
+            {
+                manager.CompleteEvent(entry, ResultGold, -ResultHpCost);
+                return;
+            }
+            // 무기는 장착 칸을 고른 뒤 골드·체력과 함께 저장합니다. X는 확인창을 거쳐 무기 없이 골드·체력만 반영합니다.
+            equipment.Open(rewards, manager.EventRewardSnapshot, ResultWeapon,
+                slot => manager.CompleteEvent(entry, ResultGold, -ResultHpCost, ResultWeapon, slot),
+                () => manager.CompleteEvent(entry, ResultGold, -ResultHpCost));
         }
 
         private void Detach()

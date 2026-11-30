@@ -15,6 +15,9 @@ namespace ThrowingWorld.Core
         public EventData Data { get; }
         public int Floor { get; }
         public int EntryGold { get; private set; }
+        // 선택 시점의 현재 체력. 체력 비용이 있는 선택지는 내고 나서 1 이상 남을 때만 고를 수 있습니다.
+        // 설정하지 않으면(에디터 미리보기) 체력 조건을 보지 않습니다.
+        public float EntryHp { get; private set; } = float.PositiveInfinity;
         public EventResult Result { get; private set; }
         public bool IsCompleted { get; private set; }
 
@@ -65,7 +68,23 @@ namespace ThrowingWorld.Core
         public bool CanChoose(int index)
         {
             var rule = choiceRules[Index(index)];
-            return Result == null && !IsCompleted && (rule == null || rule.CanAfford(EntryGold));
+            return Result == null && !IsCompleted && (rule == null || rule.CanAfford(EntryGold)) &&
+                EntryHp - ChoiceHpCost(index) >= 1;
+        }
+
+        // 선택지의 체력 비용입니다. 결과마다 다르면 가장 큰 값을 기준으로 판정합니다.
+        public int ChoiceHpCost(int index)
+        {
+            int cost = 0;
+            foreach (var r in Data.choices[Index(index)].results) cost = Math.Max(cost, r.hpCost);
+            return cost;
+        }
+
+        public void SetEntryHp(float hp)
+        {
+            if (Result != null || IsCompleted) throw new InvalidOperationException("Entry HP is fixed after a result.");
+            if (float.IsNaN(hp)) throw new ArgumentOutOfRangeException(nameof(hp));
+            EntryHp = hp;
         }
 
         // 확정된 결과가 낼 골드(음수) 또는 null.

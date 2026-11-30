@@ -28,6 +28,25 @@ public sealed class EventSessionTests
     private static EventSession New(int gold, int seed = 1) => new EventSession(Data(), 1, gold, CostRule, new Random(seed));
 
     [Test]
+    public void HpCostChoicesNeedAtLeastOneHpLeftAndIgnoreHpWhenUnset()
+    {
+        var data = Data();
+        data.choices[2].results[0].hpCost = 10;
+        var s = new EventSession(data, 1, 50, CostRule, new Random(1));
+        Assert.That(s.ChoiceHpCost(2), Is.EqualTo(10));
+        Assert.That(s.ChoiceHpCost(3), Is.Zero);
+        Assert.That(s.CanChoose(2), Is.True, "Without an entry HP (editor preview) HP is not checked.");
+        s.SetEntryHp(11);
+        Assert.That(s.CanChoose(2), Is.True);
+        s.SetEntryHp(10);
+        Assert.That(s.CanChoose(2), Is.False);
+        Assert.That(s.CanChoose(3), Is.True);
+        Assert.Throws<InvalidOperationException>(() => s.Choose(2, 0));
+        s.Choose(3, 0);
+        Assert.Throws<InvalidOperationException>(() => s.SetEntryHp(50));
+    }
+
+    [Test]
     public void ResultGoldUsesTheShownCostRollsEarnOnceAndSkipsBattleGold()
     {
         var earn = new GoldRule { id = "GD_F1_EVENT_EARN", floor = 1, sequenceType = "event", amount = 20, variance = 5 };

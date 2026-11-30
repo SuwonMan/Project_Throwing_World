@@ -880,6 +880,82 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(expected), "Resuming does not apply the event again.");
     }
 
+    // 무기 결과: 결과창에 추첨한 무기가 보이고, 확인 후 장착 칸을 고르면 무기·골드·체력·완료가 한 번에 저장됩니다.
+    [UnityTest]
+    public IEnumerator EventWeaponIsEquippedFromTheEquipmentScreenAndSavedOnce()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        var session = entry.Events.Session;
+        // 세 공통 이벤트 모두 비용 없이 무기만 주는 선택지가 있습니다(M_EV_S_03 50%는 제외하고 결과가 전부 무기인 선택지).
+        int choice = Array.FindIndex(session.Data.choices, c => c.results.All(r => r.IsWeapon) && session.CanChoose(Array.IndexOf(session.Data.choices, c)));
+        Assert.That(choice, Is.GreaterThanOrEqualTo(0));
+        entry.Events.View.SelectChoice(choice);
+        var weapon = entry.ResultWeapon;
+        Assert.That(weapon, Is.Not.Null.And.Not.Empty);
+        Assert.That(entry.Events.View.DisplayedWeaponId, Is.EqualTo(weapon));
+        int gold = Mathf.Clamp(fixture.gold + entry.ResultGold, 0, LoadGold().MaxGold);
+        float hp = fixture.hp - entry.ResultHpCost;
+
+        entry.Events.View.Interact();
+        Assert.That(entry.Equipment.gameObject.activeSelf, Is.True);
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row - 1), "Nothing is saved before a slot is chosen.");
+        entry.Equipment.Choose(0);
+        entry.Equipment.Choose(0);
+        yield return WaitForScene(GameManager.MapScene);
+
+        var saved = MakeStore().Load(fixture.runId);
+        Assert.That(saved.slots[0].skillId, Is.EqualTo(weapon));
+        Assert.That(saved.acquiredRewards, Does.Contain(weapon));
+        Assert.That(saved.gold, Is.EqualTo(gold));
+        Assert.That(saved.hp, Is.EqualTo(hp));
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row));
+    }
+
+    // 장착 화면의 X는 확인창을 연다. 취소하면 장착 화면으로 돌아가고, 확인하면 무기 없이 골드·체력과 완료만 저장한다.
+    [UnityTest]
+    public IEnumerator EventWeaponCloseAsksBeforeDecliningAndKeepsTheLoadout()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        var slotsBefore = fixture.slots.Select(slot => slot.skillId).ToArray();
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        var session = entry.Events.Session;
+        int choice = Array.FindIndex(session.Data.choices, c => c.results.All(r => r.IsWeapon) && session.CanChoose(Array.IndexOf(session.Data.choices, c)));
+        entry.Events.View.SelectChoice(choice);
+        var weapon = entry.ResultWeapon;
+        int gold = Mathf.Clamp(fixture.gold + entry.ResultGold, 0, LoadGold().MaxGold);
+        float hp = fixture.hp - entry.ResultHpCost;
+        entry.Events.View.Interact();
+
+        Button EquipmentButton(string name) => entry.Equipment.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == name)
+            ?? throw new AssertionException("Missing button " + name);
+        Click(EquipmentButton("닫기"));
+        Assert.That(entry.Equipment.IsWarningShown, Is.True);
+        Click(EquipmentButton("취소"));
+        Assert.That(entry.Equipment.IsWarningShown, Is.False);
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Event), "Cancel keeps the event open.");
+        Click(EquipmentButton("닫기"));
+        Click(EquipmentButton("받지 않기 확인"));
+        yield return WaitForScene(GameManager.MapScene);
+
+        var saved = MakeStore().Load(fixture.runId);
+        Assert.That(saved.slots.Select(slot => slot.skillId), Is.EqualTo(slotsBefore));
+        Assert.That(saved.acquiredRewards ?? new System.Collections.Generic.List<string>(), Does.Not.Contain(weapon));
+        Assert.That(saved.gold, Is.EqualTo(gold));
+        Assert.That(saved.hp, Is.EqualTo(hp));
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row));
+    }
+
     [UnityTest]
     public IEnumerator EventNodeRemainsPendingUntilItsOwnSessionCompletes()
     {

@@ -47,7 +47,8 @@ namespace ThrowingWorld.Editor
                         if (r.Count != 8 || !usedResults.Add(r[3]) || r[2] != first[2]) throw new InvalidDataException("Invalid result or inconsistent choice text.");
                         results.Add(new EventResult { scriptId=r[3], probability=double.Parse(r[4],CultureInfo.InvariantCulture),
                             sequenceType=r[5], text=r[6], portrait=r[7],
-                            goldDrop=goldDrops.TryGetValue(r[3], out var gold) ? gold : throw new InvalidDataException("Missing gold_drop row for "+r[3]) });
+                            goldDrop=goldDrops.TryGetValue(r[3], out var gold) ? gold.kind : throw new InvalidDataException("Missing gold_drop row for "+r[3]),
+                            hpCost=gold.hpCost });
                     }
                     choices.Add(new EventChoice { number=int.Parse(group.Key), text=first[2], results=results.ToArray() });
                 }
@@ -67,23 +68,35 @@ namespace ThrowingWorld.Editor
             if (existing == null) { existing=ScriptableObject.CreateInstance<StageEventCatalog>(); AssetDatabase.CreateAsset(existing,CatalogPath); }
             existing.events=entries.ToArray(); EditorUtility.SetDirty(existing); AssetDatabase.SaveAssets();
         }
-        // 결과별 골드 종류를 PreviewChanges.csv에서 읽습니다. 통합 런이 선택지 비용을 판정할 때 씁니다.
-        private static Dictionary<string, string> ReadGoldDrops()
+        // 결과별 골드 종류(gold_drop)와 선택 체력 비용(choice_cost)을 PreviewChanges.csv에서 읽습니다.
+        // 통합 런이 선택지 비용을 판정하고 결과를 반영할 때 씁니다.
+        private static Dictionary<string, (string kind, int hpCost)> ReadGoldDrops()
         {
             var rows = CsvFileReader.ReadRows(CsvFileReader.ReadText("Assets/Data/CommonEvents/PreviewChanges.csv"));
-            int column = rows[0].Fields.IndexOf("gold_drop");
-            if (rows[0].Fields.Count == 0 || rows[0].Fields[0] != "script_id" || column < 0)
-                throw new InvalidDataException("PreviewChanges.csv needs script_id and gold_drop columns.");
-            var result = new Dictionary<string, string>();
+            int column = rows[0].Fields.IndexOf("gold_drop"), costColumn = rows[0].Fields.IndexOf("choice_cost");
+            if (rows[0].Fields.Count == 0 || rows[0].Fields[0] != "script_id" || column < 0 || costColumn < 0)
+                throw new InvalidDataException("PreviewChanges.csv needs script_id, choice_cost and gold_drop columns.");
+            var result = new Dictionary<string, (string, int)>();
             foreach (var row in rows.Skip(1))
             {
                 var f = row.Fields;
                 string kind = f.Count > column ? f[column].Trim() : "";
-                if (kind is not ("" or "EARN" or EventResult.SpentGold or "ELITE"))
+                if (kind is not ("" or EventResult.EarnGold or EventResult.SpentGold or "ELITE"))
                     throw new InvalidDataException($"Unknown gold_drop '{kind}' for {f[0]}.");
-                if (!result.TryAdd(f[0], kind)) throw new InvalidDataException("Duplicate gold_drop row for "+f[0]);
+                if (!result.TryAdd(f[0], (kind, HpCost(f.Count > costColumn ? f[costColumn] : "", f[0]))))
+                    throw new InvalidDataException("Duplicate gold_drop row for "+f[0]);
             }
             return result;
+        }
+        // choice_cost는 현재 "현재 체력 -N" 형식만 씁니다. 다른 문구는 런에 반영할 수 없으므로 오류로 알립니다.
+        private static int HpCost(string text, string scriptId)
+        {
+            text = text.Trim();
+            if (text.Length == 0) return 0;
+            var match = System.Text.RegularExpressions.Regex.Match(text, @"^현재 체력 -(\d+)$");
+            if (!match.Success || !int.TryParse(match.Groups[1].Value, out int cost) || cost <= 0)
+                throw new InvalidDataException($"Unsupported choice_cost '{text}' for {scriptId}.");
+            return cost;
         }
         private static Sprite LoadSprite(string file)
         {

@@ -22,6 +22,7 @@ namespace ThrowingWorld.Unity
         public StageEventView View => view;
         public int Floor { get; set; } = 1;
         public int EntryGold { get; private set; }
+        public float EntryHp { get; private set; } = float.PositiveInfinity;
         // 선택 시점에 골드를 내는 결과의 규칙. 보상 매니저가 생기기 전까지는 바깥에서 넣어 줍니다.
         public Func<EventResult, GoldRule> CostRule { get; set; }
         // 골드 외에 선택지 버튼에 함께 보일 문구(예: "현재 체력 -10"). 없으면 null.
@@ -69,6 +70,14 @@ namespace ThrowingWorld.Unity
             ApplyAvailability();
         }
 
+        public void SetEntryHp(float hp)
+        {
+            EntryHp = hp;
+            if (Session == null || Session.Result != null) return;
+            Session.SetEntryHp(hp);
+            ApplyAvailability();
+        }
+
         // 층이 바뀌면 표가 달라지므로 결과 전이라면 같은 이벤트를 다시 시작해 비용을 새로 뽑습니다.
         public void SetFloor(int floor)
         {
@@ -83,6 +92,7 @@ namespace ThrowingWorld.Unity
         private void OnEventDisplayed(string id)
         {
             Session = new EventSession(view.Catalog.Find(id).data, Floor, EntryGold, CostRule, random);
+            if (!float.IsPositiveInfinity(EntryHp)) Session.SetEntryHp(EntryHp);
             var choices = Session.Data.choices;
             var labels = new string[choices.Length];
             for (int i = 0; i < choices.Length; i++)

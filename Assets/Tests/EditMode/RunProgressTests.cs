@@ -820,6 +820,55 @@ public sealed class RunProgressTests
     }
 
     [Test]
+    public void EventCompletionAppliesHpCostAndRejectsALethalCost()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        Assert.That(progress.CompleteEvent(ticket, 0, -37), Is.False, "The choice check keeps at least 1 HP.");
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Event));
+        Assert.That(progress.CompleteEvent(ticket, -10, -10), Is.True);
+        Assert.That(progress.Saved.hp, Is.EqualTo(27f));
+        Assert.That(progress.Saved.gold, Is.EqualTo(InitialGold - 10));
+    }
+
+    [Test]
+    public void EventCompletionHealingNeverExceedsMaxHp()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        Assert.That(progress.CompleteEvent(progress.Current.Content, 0, 1000), Is.True);
+        Assert.That(progress.Saved.hp, Is.EqualTo(progress.Saved.maxHp));
+    }
+
+    [Test]
+    public void EventWeaponIsEquippedAsARewardWithGoldAndCompletionInOneWrite()
+    {
+        var writes = new List<RunCheckpoint>();
+        var progress = CreateProgress(writes.Add);
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        int slot = 0;
+        var replaced = progress.Saved.slots[slot].skillId;
+        int before = writes.Count;
+
+        Assert.That(progress.CompleteEvent(ticket, -10, 0, "EVENT_WEAPON", RunSkillData.StorageSlots), Is.False, "Invalid slot.");
+        Assert.That(writes.Count, Is.EqualTo(before));
+        Assert.That(progress.CompleteEvent(ticket, -10, -10, "EVENT_WEAPON", slot), Is.True);
+        Assert.That(writes.Count, Is.EqualTo(before + 1));
+        var saved = progress.Saved;
+        Assert.That(saved.slots[slot].skillId, Is.EqualTo("EVENT_WEAPON"));
+        Assert.That(saved.slots[slot].source, Is.EqualTo(SkillAcquisition.BattleReward));
+        Assert.That(saved.slots[slot].instanceId, Is.GreaterThan(saved.slots.Where((_, i) => i != slot).Max(s => s.instanceId)));
+        Assert.That(saved.acquiredRewards, Does.Contain("EVENT_WEAPON"));
+        if (!RunSkillData.IsStartingWeapon(replaced)) Assert.That(saved.acquiredRewards, Does.Contain(replaced));
+        Assert.That(saved.gold, Is.EqualTo(InitialGold - 10));
+        Assert.That(saved.hp, Is.EqualTo(27f));
+        Assert.That(saved.phase, Is.EqualTo(RunPhase.Map));
+        // 획득 기록(acquiredRewards)에 남아 다음 보상 추첨에서 제외됩니다.
+    }
+
+    [Test]
     public void EventCompletionIsRejectedOutsideTheEventPhase()
     {
         var progress = CreateProgress(_ => { });

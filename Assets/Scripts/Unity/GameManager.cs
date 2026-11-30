@@ -372,11 +372,14 @@ namespace ThrowingWorld.Unity
         public void CompleteShop(RunContentTicket ticket) => CompleteContent(RunPhase.Shop, ticket);
         public void CompleteEvent(RunContentTicket ticket) => CompleteContent(RunPhase.Event, ticket);
 
-        // 이벤트 결과의 골드 변화와 노드 완료를 한 번에 저장합니다. 오래된 티켓이나 중복 호출은 무시합니다.
-        public void CompleteEvent(RunContentTicket ticket, int goldDelta)
+        // 이벤트 결과의 골드·현재 체력·무기와 노드 완료를 한 번에 저장합니다. 오래된 티켓이나 중복 호출은 무시합니다.
+        public void CompleteEvent(RunContentTicket ticket, int goldDelta, float hpDelta = 0, string weapon = null, int weaponSlot = -1)
         {
-            if (IsCurrentContent(ticket)) Change(() => progress.CompleteEvent(ticket, goldDelta));
+            if (IsCurrentContent(ticket)) Change(() => progress.CompleteEvent(ticket, goldDelta, hpDelta, weapon, weaponSlot));
         }
+
+        // 이벤트 무기 추첨과 장착 화면에 쓰는 현재 장비·획득 기록입니다(저장된 상태 기준).
+        internal RewardRun EventRewardSnapshot => progress.Saved.RewardSnapshot();
 
         internal RewardCatalog ShopPresentation => rewardCatalog;
         internal RunSkillData ShopLoadout => progress.Saved.RewardSnapshot();

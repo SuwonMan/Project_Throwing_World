@@ -92,10 +92,13 @@ public sealed class EventPresentationTests
         view.Interact(); yield return null;
         var popup=UnityEngine.Object.FindFirstObjectByType<RewardPopup>();
         Assert.That(popup,Is.Not.Null);
-        Button Find(string prefix) => Array.Find(popup.GetComponentsInChildren<Button>(),b=>b.GetComponentInChildren<Text>().text.StartsWith(prefix));
-        Find("메인 1\n").onClick.Invoke();
-        Find("이 칸에 장착").onClick.Invoke();
-        Find("골드 -").onClick.Invoke();
+        // main 병합 후 보상·장착 화면(RewardSelectionView/EquipmentSelectionView)은 스프라이트 버튼이라 글자가 없는 버튼이 있습니다.
+        // 버튼은 오브젝트 이름(칸·카드 제목)으로 찾습니다.
+        Button Find(string prefix) => Array.Find(popup.GetComponentsInChildren<Button>(),b=>b.name.StartsWith(prefix))
+            ?? throw new AssertionException("Missing button "+prefix);
+        Find("메인 1").onClick.Invoke();
+        Find("장착하기").onClick.Invoke();
+        Find("골드").onClick.Invoke();
         Find("수령 완료").onClick.Invoke();
         Assert.That(ThrowingWorld.Editor.StageEventResultPreview.LastAction,Does.Contain("장착 확인 완료"));
         Assert.That(ThrowingWorld.Editor.StageEventResultPreview.Gold,Is.InRange(35,45),"GD_F1_EVENT_SPENT applied once.");
@@ -332,6 +335,8 @@ public sealed class EventPresentationTests
             foreach(var e in catalog.events) found??=e.data.FindResult(rows[i][0]);
             Assert.That(found,Is.Not.Null,rows[i][0]);
             Assert.That(found.goldDrop??"",Is.EqualTo(rows[i][4].Trim()),"Run Tools/Throwing World/Events/Import Common Event Data. "+rows[i][0]);
+            string cost=rows[i][3].Trim();
+            Assert.That(found.hpCost,Is.EqualTo(cost.Length==0 ? 0 : int.Parse(cost.Replace("현재 체력 -",""))),rows[i][0]);
             checkedRows++;
         }
         Assert.That(checkedRows,Is.EqualTo(13));
