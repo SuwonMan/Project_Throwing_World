@@ -197,7 +197,7 @@ MonoBehaviour:
     displayName: "\uB2E8\uAC80"
     weight: 1
     attack: 20
-    durability: 5
+    durability: 8
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_SHORTSWORD
@@ -211,7 +211,7 @@ MonoBehaviour:
     displayName: "\uAC10\uC790"
     weight: 1
     attack: 5
-    durability: 5
+    durability: 8
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_FRYINGPAN
@@ -232,7 +232,7 @@ MonoBehaviour:
     displayName: "\uC9C1\uAC80"
     weight: 1
     attack: 20
-    durability: 5
+    durability: 8
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_AXE
@@ -246,7 +246,7 @@ MonoBehaviour:
     displayName: "\uB0C4\uBE44\uB69C\uAED1"
     weight: 1
     attack: 5
-    durability: 5
+    durability: 8
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_WOODLOG
@@ -267,7 +267,7 @@ MonoBehaviour:
     displayName: "\uACE4\uBD09"
     weight: 1
     attack: 20
-    durability: 5
+    durability: 8
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_SPIKEDCLUB
@@ -281,7 +281,7 @@ MonoBehaviour:
     displayName: "\uB098\uBB47\uAC00\uC9C0"
     weight: 1
     attack: 5
-    durability: 5
+    durability: 8
     needsUnlock: 0
   - pool: POOL_F1_BASE
     skill: SK_HOLYRADISH

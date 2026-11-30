@@ -107,7 +107,7 @@ sequenceDiagram
     end
 ```
 
-플레이어 입력과 AI는 슬롯 스킬을 요청한다. 투사체 준비에 성공하면 비용과 쿨타임을 반영하고 발사한다. 접촉은 발생 시각 순으로 처리하며, 같은 시각에는 투사체끼리의 충돌이 전투원 명중보다 앞선다. 최초 유효 사망에서 전투 처리와 후속 피해가 멈추고 `BattleResult`에 기존 티켓·승패·플레이어 남은 HP를 담는다. 위 반복 구간은 Unity 콜백별 책임을 나타낸다. [BattleManager](../Assets/Scripts/Unity/BattleManager.cs) · [BattleSessionContacts](../Assets/Scripts/Unity/BattleSessionContacts.cs)
+플레이어 입력과 AI는 슬롯 스킬을 요청한다. 투사체 준비에 성공하면 비용과 쿨타임을 반영하고 발사한다. 접촉은 발생 시각 순으로 처리하며, 같은 시각에는 투사체끼리의 충돌이 전투원 명중보다 앞선다. 명중 피해는 공격력에 남은 내구도 ÷ 처음 내구도를 곱해, 충돌로 깎인 내구도 비율만큼 줄어든다(플레이어·몬스터 공통, `ProjectileDamage`). 최초 유효 사망에서 전투 처리와 후속 피해가 멈추고 `BattleResult`에 기존 티켓·승패·플레이어 남은 HP를 담는다. 위 반복 구간은 Unity 콜백별 책임을 나타낸다. [BattleManager](../Assets/Scripts/Unity/BattleManager.cs) · [BattleSessionContacts](../Assets/Scripts/Unity/BattleSessionContacts.cs)
 
 `Battle` 저장에서 재개하면 같은 티켓·몬스터·입장 HP로 전투를 다시 시작한다. 이전 전투의 투사체, 쿨타임, 소모 스태미나는 이어지지 않는다. `Reward` 저장에서 재개하면 새 전투를 만들지 않고 오버레이를 띄운다. 승리 직후에는 노드가 진행 중이며, 보상 완료를 저장해야 다음 노드를 선택할 수 있다. 패배는 해당 노드를 완료 처리하지 않고 런을 종료한다. 맵 복귀 시에는 입장 직전 스크롤 위치를 복원한다. [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [GameManager](../Assets/Scripts/Unity/GameManager.cs) · [StageStartSelectionView](../Assets/02.Scripts/StageStartSelectionView.cs)
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ThrowingWorld.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -45,6 +46,8 @@ namespace ThrowingWorld.Unity
         public Vector2 StartPoint { get; private set; }
         public Vector2 EndPoint { get; private set; }
         public bool HasHit { get; private set; }
+        // 충돌로 깎인 내구도 비율만큼 줄어든 명중 피해입니다.
+        public float Damage => ProjectileDamage.Calculate(AttackPower, InitialDurability, CurrentDurability);
 
         internal static BattleProjectile Prepare(BattleManager session, CombatantView owner,
             CombatantView target, BoxCollider2D targetHitbox, SkillDefinition skill, ProjectileDefinition definition,
