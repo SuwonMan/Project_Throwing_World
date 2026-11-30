@@ -869,6 +869,38 @@ public sealed class RunProgressTests
     }
 
     [Test]
+    public void EventStatLevelUpUsesTheLevelTableAndKeepsCurrentHp()
+    {
+        var writes = new List<RunCheckpoint>();
+        var progress = CreateProgress(writes.Add);
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        var expected = LoadCharacter("pc_hero", new CharacterStatLevels(2, 1, 1));
+        int before = writes.Count;
+        Assert.That(progress.CompleteEvent(ticket, -10, statLevelUp: CharacterStat.MaxHp), Is.True);
+        Assert.That(writes.Count, Is.EqualTo(before + 1), "Gold, level and completion are one write.");
+        Assert.That(progress.Saved.StatLevels, Is.EqualTo(new CharacterStatLevels(2, 1, 1)));
+        Assert.That(progress.Saved.maxHp, Is.EqualTo(expected.MaxHp));
+        Assert.That(progress.Saved.hp, Is.EqualTo(37f), "Event growth keeps the current HP.");
+        Assert.That(progress.Saved.gold, Is.EqualTo(InitialGold - 10));
+        Assert.That(progress.Current.Character.MaxHp, Is.EqualTo(expected.MaxHp));
+    }
+
+    [Test]
+    public void EventStatLevelUpAtTheCapStillCompletesWithoutChange()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        Assert.That(progress.ChangeStatLevel(CharacterStat.MaxHp, 100).Status, Is.EqualTo(StatLevelChangeStatus.Applied));
+        var capped = progress.Saved;
+        Assert.That(progress.CompleteEvent(ticket, 0, statLevelUp: CharacterStat.MaxHp), Is.True);
+        Assert.That(progress.Saved.maxHpLevel, Is.EqualTo(capped.maxHpLevel));
+        Assert.That(progress.Saved.maxHp, Is.EqualTo(capped.maxHp));
+        Assert.That(progress.Saved.phase, Is.EqualTo(RunPhase.Map));
+    }
+
+    [Test]
     public void EventCompletionIsRejectedOutsideTheEventPhase()
     {
         var progress = CreateProgress(_ => { });

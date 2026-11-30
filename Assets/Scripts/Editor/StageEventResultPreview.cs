@@ -130,6 +130,7 @@ namespace ThrowingWorld.Editor
                     catch(InvalidOperationException e) { LastAction="보상 표 적용 불가: "+e.Message; }
                 }
                 if(!string.IsNullOrWhiteSpace(row[1])) parts.Add(row[1]);
+                if(result.StatLevelUp is CharacterStat stat) parts.Add(RunEventEntry.StatLevelUpText(stat));
                 changeText=string.Join("\n",parts);
             }
             else

@@ -337,6 +337,7 @@ public sealed class EventPresentationTests
             Assert.That(found.goldDrop??"",Is.EqualTo(rows[i][4].Trim()),"Run Tools/Throwing World/Events/Import Common Event Data. "+rows[i][0]);
             string cost=rows[i][3].Trim();
             Assert.That(found.hpCost,Is.EqualTo(cost.Length==0 ? 0 : int.Parse(cost.Replace("현재 체력 -",""))),rows[i][0]);
+            Assert.That(found.statLevelUp??"",Is.EqualTo(rows[i].Length>5 ? rows[i][5].Trim() : ""),rows[i][0]);
             checkedRows++;
         }
         Assert.That(checkedRows,Is.EqualTo(13));

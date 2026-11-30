@@ -13,7 +13,8 @@ namespace ThrowingWorld.Unity
     // - 골드: 지출(SPENT)은 선택지에 표시한 금액, 획득(EARN)은 결과 표시 때 한 번 추첨. 런 골드로 지출 선택 가능 여부 판정
     // - 현재 체력: choice_cost "현재 체력 -N". 내고 나서 1 이상 남을 때만 선택 가능
     // - 무기: 결과 표시 때 보상 표(DR_F{층}_M2)에서 한 개 추첨해 보여 주고, 확인 시 장착 칸을 고르거나, X(확인창)로 받지 않을 수 있음
-    // 최대 체력·능력치(S_04, S_10)와 이벤트 전투는 아직 반영하지 않습니다(기획 확정 대기).
+    // - 능력치: stat_level_up(S_04, S_10은 최대 체력)을 상점과 같은 레벨표로 1 올림. 현재 체력은 유지
+    // 이벤트 전투는 아직 반영하지 않습니다.
     public sealed class RunEventEntry : MonoBehaviour
     {
         public const string EventSceneName = "CommonEvent";
@@ -30,6 +31,7 @@ namespace ThrowingWorld.Unity
         public int ResultGold { get; private set; }
         public int ResultHpCost { get; private set; }
         public string ResultWeapon { get; private set; }
+        public CharacterStat? ResultStat { get; private set; }
         public RunEventEquipmentView Equipment => equipment;
 
         public EventManager Events { get; private set; }
@@ -93,7 +95,7 @@ namespace ThrowingWorld.Unity
             Events.ChoiceNote = HpNote;
             Events.SetEntryGold(run.Gold);
             Events.SetEntryHp(run.Character.CurrentHp);
-            ResultGold = 0; ResultHpCost = 0; ResultWeapon = null;
+            ResultGold = 0; ResultHpCost = 0; ResultWeapon = null; ResultStat = null;
             Events.ResultShown += ShowResultGold;
             Events.ResultConfirmed += Confirm;
             Events.Begin(EventId);
@@ -107,6 +109,14 @@ namespace ThrowingWorld.Unity
                 ? rewards.Find(floor, EventRewardRules.EventSequence, EventRewardRules.GoldRuleId(floor, EventResult.SpentGold))
                 : null;
         }
+
+        // 결과창 문구입니다. 에디터 미리보기도 같은 문구를 씁니다.
+        public static string StatLevelUpText(CharacterStat stat) => stat switch
+        {
+            CharacterStat.MaxHp => "최대 체력 레벨 +1",
+            CharacterStat.MaxStamina => "최대 스태미나 레벨 +1",
+            _ => "스태미나 회복 레벨 +1"
+        };
 
         private static string HpNote(EventChoice choice)
         {
@@ -128,6 +138,8 @@ namespace ThrowingWorld.Unity
             var parts = new System.Collections.Generic.List<string>();
             if (ResultGold != 0) parts.Add($"골드 {ResultGold:+#;-#;0}");
             if (ResultHpCost > 0) parts.Add($"현재 체력 -{ResultHpCost}");
+            ResultStat = result.IsBattle ? null : result.StatLevelUp;
+            if (ResultStat.HasValue) parts.Add(StatLevelUpText(ResultStat.Value));
             Events.View.SetOutcomeDetails(result.scriptId, string.Join("\n", parts), ResultWeapon);
         }
 
@@ -145,13 +157,13 @@ namespace ThrowingWorld.Unity
             var entry = ticket.Value;
             if (string.IsNullOrEmpty(ResultWeapon))
             {
-                manager.CompleteEvent(entry, ResultGold, -ResultHpCost);
+                manager.CompleteEvent(entry, ResultGold, -ResultHpCost, statLevelUp: ResultStat);
                 return;
             }
             // 무기는 장착 칸을 고른 뒤 골드·체력과 함께 저장합니다. X는 확인창을 거쳐 무기 없이 골드·체력만 반영합니다.
             equipment.Open(rewards, manager.EventRewardSnapshot, ResultWeapon,
-                slot => manager.CompleteEvent(entry, ResultGold, -ResultHpCost, ResultWeapon, slot),
-                () => manager.CompleteEvent(entry, ResultGold, -ResultHpCost));
+                slot => manager.CompleteEvent(entry, ResultGold, -ResultHpCost, ResultWeapon, slot, ResultStat),
+                () => manager.CompleteEvent(entry, ResultGold, -ResultHpCost, statLevelUp: ResultStat));
         }
 
         private void Detach()

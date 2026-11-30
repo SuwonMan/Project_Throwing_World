@@ -71,6 +71,18 @@ namespace ThrowingWorld.Core
         public const string EarnGold = "EARN";
         // PreviewChanges.csv choice_cost "현재 체력 -N": 선택할 때 내는 현재 체력(양수 N). 없으면 0.
         public int hpCost;
+        // PreviewChanges.csv stat_level_up: 레벨을 1 올릴 능력치(max_hp / max_stamina / stamina_regen). 없으면 빈 값.
+        public string statLevelUp;
+        public CharacterStat? StatLevelUp => ParseStat(statLevelUp);
+
+        public static CharacterStat? ParseStat(string id) => id?.Trim() switch
+        {
+            null or "" => null,
+            "max_hp" => CharacterStat.MaxHp,
+            "max_stamina" => CharacterStat.MaxStamina,
+            "stamina_regen" => CharacterStat.StaminaRegen,
+            _ => throw new ArgumentException("Unknown stat_level_up: " + id)
+        };
 
         // Results.csv sequence_type 판정은 여기 한 곳에서만 합니다. (CSV에 "무기 획득"처럼 공백이 섞일 수 있음)
         public bool IsBattle => Normalized == "전투";
