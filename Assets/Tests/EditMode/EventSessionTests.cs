@@ -1,10 +1,12 @@
 using System;
 using NUnit.Framework;
 using ThrowingWorld.Core;
+using ThrowingWorld.StageMap;
+using ThrowingWorld.Unity;
 
 public sealed class EventSessionTests
 {
-    private static readonly GoldRule Spent = new GoldRule { id = "GD_F1_EVENT_SPENT", floor = 1, nodeType = 2, amount = -10, variance = 5 };
+    private static readonly GoldRule Spent = new GoldRule { id = "GD_F1_EVENT_SPENT", floor = 1, sequenceType = "event", amount = -10, variance = 5 };
 
     private static EventResult R(string id, double p = 1, string type = "None") =>
         new EventResult { scriptId = id, text = id, portrait = "normal", probability = p, sequenceType = type };
@@ -24,6 +26,39 @@ public sealed class EventSessionTests
     private static GoldRule CostRule(EventResult r) => r.scriptId == "pay" || r.scriptId == "mixPay" ? Spent : null;
 
     private static EventSession New(int gold, int seed = 1) => new EventSession(Data(), 1, gold, CostRule, new Random(seed));
+
+    [Test]
+    public void ResultGoldUsesTheShownCostRollsEarnOnceAndSkipsBattleGold()
+    {
+        var earn = new GoldRule { id = "GD_F1_EVENT_EARN", floor = 1, sequenceType = "event", amount = 20, variance = 5 };
+        var data = Data();
+        data.choices[0].results[0].goldDrop = EventResult.SpentGold;
+        data.choices[1].results[0].goldDrop = EventResult.SpentGold;
+        data.choices[1].results[1].goldDrop = "ELITE";
+        data.choices[2].results[0].goldDrop = EventResult.EarnGold;
+        Func<EventResult, GoldRule> cost = r => r.SpendsGold ? Spent : null;
+        for (int seed = 0; seed < 20; seed++)
+        {
+            var paying = new EventSession(data, 1, 50, cost, new Random(seed));
+            int shown = paying.ChoiceCost(0).Value;
+            paying.Choose(0, 0);
+            Assert.That(EventRewardRules.ResultGold(paying, earn, new Random(seed)), Is.EqualTo(shown));
+
+            var battle = new EventSession(data, 1, 50, cost, new Random(seed));
+            battle.Choose(1, .9);
+            Assert.That(battle.Result.IsBattle, Is.True);
+            Assert.That(EventRewardRules.ResultGold(battle, earn, new Random(seed)), Is.Zero);
+
+            var earning = new EventSession(data, 1, 50, cost, new Random(seed));
+            earning.Choose(2, 0);
+            Assert.That(EventRewardRules.ResultGold(earning, earn, new Random(seed)), Is.InRange(15, 25));
+
+            var leaving = new EventSession(data, 1, 50, cost, new Random(seed));
+            leaving.Choose(3, 0);
+            Assert.That(EventRewardRules.ResultGold(leaving, earn, new Random(seed)), Is.Zero);
+        }
+        Assert.Throws<InvalidOperationException>(() => EventRewardRules.ResultGold(New(50), earn, new Random(1)));
+    }
 
     [Test]
     public void CostsAreDrawnOncePerChoiceAndShownOnlyWhenUnconditional()
@@ -108,9 +143,23 @@ public sealed class EventSessionTests
     }
 
     [Test]
+    public void RunEventEntryFindsTheSavedEventForTheTicketNode()
+    {
+        var stage = new StageSaveData { events = new System.Collections.Generic.List<StageSavedEvent>
+        {
+            new StageSavedEvent { row = 3, col = 2, eventId = "Main-002" },
+            new StageSavedEvent { row = 5, col = 1, eventId = "Main-003" },
+        } };
+        Assert.That(RunEventEntry.FindEventId(stage, "L1:3,2"), Is.EqualTo("Main-002"));
+        Assert.That(RunEventEntry.FindEventId(stage, "stage:with:colon:5,1"), Is.EqualTo("Main-003"));
+        Assert.Throws<InvalidOperationException>(() => RunEventEntry.FindEventId(stage, "L1:4,4"));
+        Assert.Throws<ArgumentException>(() => RunEventEntry.FindEventId(stage, "L1:bad"));
+    }
+
+    [Test]
     public void TwoCostRulesInOneChoiceAreRejected()
     {
-        var other = new GoldRule { id = "GD_F1_EVENT_OTHER", floor = 1, nodeType = 2, amount = -5, variance = 0 };
+        var other = new GoldRule { id = "GD_F1_EVENT_OTHER", floor = 1, sequenceType = "event", amount = -5, variance = 0 };
         Assert.Throws<InvalidOperationException>(() => new EventSession(Data(), 1, 50,
             r => r.scriptId == "mixPay" ? Spent : r.scriptId == "mixFree" ? other : null, new Random(0)));
     }

@@ -8,6 +8,8 @@ namespace ThrowingWorld.Core
     public static class EventRewardRules
     {
         public const int EventNodeType = 2;
+        // GoldDrop.csv의 sequence_type입니다. ELITE(battle_event)도 무기 표에서는 node_type 2로 조회됩니다.
+        public const string EventSequence = "event";
 
         // 빈 종류는 골드 변화가 없는 결과입니다.
         public static string GoldRuleId(int floor, string kind) =>
@@ -26,7 +28,21 @@ namespace ThrowingWorld.Core
             if (rule == null) throw new ArgumentNullException(nameof(rule));
             if (amount < rule.amount - rule.variance || amount > rule.amount + rule.variance)
                 throw new ArgumentOutOfRangeException(nameof(amount));
-            return new GoldRule { id = rule.id, floor = rule.floor, nodeType = rule.nodeType, amount = amount, variance = 0 };
+            return new GoldRule { id = rule.id, floor = rule.floor, sequenceType = rule.sequenceType, amount = amount, variance = 0 };
+        }
+
+        // 확정된 결과가 런 골드에 더할 값입니다. SPENT는 선택지에 보여 준 금액(PaidGold) 그대로,
+        // EARN은 earnRule로 한 번 뽑습니다. 전투 결과(ELITE)의 골드는 전투 승리 후 지급이므로 0입니다.
+        public static int ResultGold(EventSession session, GoldRule earnRule, Random random)
+        {
+            if (session?.Result == null) throw new InvalidOperationException("Choose a result first.");
+            var result = session.Result;
+            if (result.IsBattle) return 0;
+            if (result.SpendsGold)
+                return session.PaidGold ?? throw new InvalidOperationException("Spending result has no rolled cost.");
+            if (result.goldDrop == EventResult.EarnGold)
+                return RollGold(earnRule ?? throw new ArgumentNullException(nameof(earnRule)), random);
+            return 0;
         }
 
         // gold가 null이면 골드 0으로 무기만 뽑습니다. weapon이 false면 무기 규칙을 적용하지 않습니다.
@@ -34,8 +50,8 @@ namespace ThrowingWorld.Core
             IEnumerable<WeaponRule> rules, IEnumerable<WeaponCandidate> entries, Random random)
         {
             if (run == null) throw new ArgumentNullException(nameof(run));
-            if (gold == null) gold = new GoldRule { id = "", floor = floor, nodeType = EventNodeType };
-            if (gold.floor != floor || gold.nodeType != EventNodeType)
+            if (gold == null) gold = new GoldRule { id = "", floor = floor, sequenceType = EventSequence };
+            if (gold.floor != floor || gold.WeaponNodeType != EventNodeType)
                 throw new ArgumentException("Gold rule does not belong to this event floor.");
             var reward = NodeRewardRules.Roll(run, node, gold, run.hp,
                 weapon ? rules : Array.Empty<WeaponRule>(), entries, random);

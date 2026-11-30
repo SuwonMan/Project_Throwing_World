@@ -64,6 +64,11 @@ namespace ThrowingWorld.Core
     {
         public string scriptId, text, portrait, sequenceType;
         public double probability;
+        // PreviewChanges.csv gold_drop: EARN / SPENT / ELITE, 골드 변화가 없으면 빈 값입니다.
+        public string goldDrop;
+        public bool SpendsGold => goldDrop == SpentGold;
+        public const string SpentGold = "SPENT";
+        public const string EarnGold = "EARN";
 
         // Results.csv sequence_type 판정은 여기 한 곳에서만 합니다. (CSV에 "무기 획득"처럼 공백이 섞일 수 있음)
         public bool IsBattle => Normalized == "전투";

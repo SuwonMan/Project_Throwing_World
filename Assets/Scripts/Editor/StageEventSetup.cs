@@ -28,6 +28,7 @@ namespace ThrowingWorld.Editor
             if (string.Join(",",eventRows[0].Fields) != "event_id,saved_event_id,title,introduction" ||
                 string.Join(",",resultRows[0].Fields) != "event_id,choice_number,choice_text,script_id,probability,sequence_type,result_text,portrait")
                 throw new InvalidDataException("Unexpected common event CSV header.");
+            var goldDrops = ReadGoldDrops();
             var entries = new List<StageEventCatalog.Entry>();
             var eventIds = new HashSet<string>();
             var usedResults = new HashSet<string>();
@@ -45,7 +46,8 @@ namespace ThrowingWorld.Editor
                         var r = item.Fields;
                         if (r.Count != 8 || !usedResults.Add(r[3]) || r[2] != first[2]) throw new InvalidDataException("Invalid result or inconsistent choice text.");
                         results.Add(new EventResult { scriptId=r[3], probability=double.Parse(r[4],CultureInfo.InvariantCulture),
-                            sequenceType=r[5], text=r[6], portrait=r[7] });
+                            sequenceType=r[5], text=r[6], portrait=r[7],
+                            goldDrop=goldDrops.TryGetValue(r[3], out var gold) ? gold : throw new InvalidDataException("Missing gold_drop row for "+r[3]) });
                     }
                     choices.Add(new EventChoice { number=int.Parse(group.Key), text=first[2], results=results.ToArray() });
                 }
@@ -64,6 +66,24 @@ namespace ThrowingWorld.Editor
             var existing = AssetDatabase.LoadAssetAtPath<StageEventCatalog>(CatalogPath);
             if (existing == null) { existing=ScriptableObject.CreateInstance<StageEventCatalog>(); AssetDatabase.CreateAsset(existing,CatalogPath); }
             existing.events=entries.ToArray(); EditorUtility.SetDirty(existing); AssetDatabase.SaveAssets();
+        }
+        // 결과별 골드 종류를 PreviewChanges.csv에서 읽습니다. 통합 런이 선택지 비용을 판정할 때 씁니다.
+        private static Dictionary<string, string> ReadGoldDrops()
+        {
+            var rows = CsvFileReader.ReadRows(CsvFileReader.ReadText("Assets/Data/CommonEvents/PreviewChanges.csv"));
+            int column = rows[0].Fields.IndexOf("gold_drop");
+            if (rows[0].Fields.Count == 0 || rows[0].Fields[0] != "script_id" || column < 0)
+                throw new InvalidDataException("PreviewChanges.csv needs script_id and gold_drop columns.");
+            var result = new Dictionary<string, string>();
+            foreach (var row in rows.Skip(1))
+            {
+                var f = row.Fields;
+                string kind = f.Count > column ? f[column].Trim() : "";
+                if (kind is not ("" or "EARN" or EventResult.SpentGold or "ELITE"))
+                    throw new InvalidDataException($"Unknown gold_drop '{kind}' for {f[0]}.");
+                if (!result.TryAdd(f[0], kind)) throw new InvalidDataException("Duplicate gold_drop row for "+f[0]);
+            }
+            return result;
         }
         private static Sprite LoadSprite(string file)
         {

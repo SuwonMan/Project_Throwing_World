@@ -318,6 +318,43 @@ public sealed class EventPresentationTests
         var rewards=AssetDatabase.LoadAssetAtPath<RewardCatalog>(ThrowingWorld.Editor.StageEventResultPreview.RewardCatalogPath);
         return Array.ConvertAll(Array.FindAll(rewards.entries,e=>e.pool=="POOL_F1_BASE"),e=>e.skill);
     }
+    // 통합 런은 에디터 CSV를 읽지 않으므로, 결과별 골드 종류가 카탈로그 에셋에 들어 있어야 합니다.
+    [Test]
+    public void ImportedEventResultsCarryTheirGoldKindFromPreviewChanges()
+    {
+        var catalog=AssetDatabase.LoadAssetAtPath<StageEventCatalog>(ThrowingWorld.Editor.StageEventSetup.CatalogPath);
+        var rows=Array.ConvertAll(System.IO.File.ReadAllLines("Assets/Data/CommonEvents/PreviewChanges.csv"),l=>l.TrimStart('﻿').Split(','));
+        int checkedRows=0;
+        for(int i=1;i<rows.Length;i++)
+        {
+            if(rows[i].Length<5) continue;
+            EventResult found=null;
+            foreach(var e in catalog.events) found??=e.data.FindResult(rows[i][0]);
+            Assert.That(found,Is.Not.Null,rows[i][0]);
+            Assert.That(found.goldDrop??"",Is.EqualTo(rows[i][4].Trim()),"Run Tools/Throwing World/Events/Import Common Event Data. "+rows[i][0]);
+            checkedRows++;
+        }
+        Assert.That(checkedRows,Is.EqualTo(13));
+    }
+    [Test]
+    public void RunCostRuleUsesTheFloorSpentRuleOnlyForSpendingResults()
+    {
+        var rewards=AssetDatabase.LoadAssetAtPath<RewardCatalog>(ThrowingWorld.Editor.StageEventResultPreview.RewardCatalogPath);
+        for(int floor=1;floor<=3;floor++)
+        {
+            var rule=RunEventEntry.CostRuleFor(rewards,floor);
+            var spent=rule(new EventResult{scriptId="pay",goldDrop=EventResult.SpentGold});
+            Assert.That(spent.id,Is.EqualTo($"GD_F{floor}_EVENT_SPENT"));
+            Assert.That(spent.amount,Is.LessThan(0));
+            Assert.That(rule(new EventResult{scriptId="earn",goldDrop="EARN"}),Is.Null);
+            Assert.That(rule(new EventResult{scriptId="elite",goldDrop="ELITE"}),Is.Null);
+            Assert.That(rule(new EventResult{scriptId="none",goldDrop=""}),Is.Null);
+        }
+        // 1층 지출(-10±5)은 최대 지출 15골드가 있어야 선택할 수 있습니다.
+        var f1=RunEventEntry.CostRuleFor(rewards,1)(new EventResult{goldDrop=EventResult.SpentGold});
+        Assert.That(f1.CanAfford(14),Is.False);
+        Assert.That(f1.CanAfford(15),Is.True);
+    }
     [Test]
     public void EveryEventGoldKindResolvesToARewardTableRuleOnEveryFloor()
     {

@@ -773,6 +773,62 @@ public sealed class RunProgressTests
         Assert.That(writes, Is.EqualTo(beforeWrites + 2));
     }
 
+    // 이벤트 골드와 노드 완료는 한 번에 저장되어, 저장 전 상태로 재개하면 효과가 없고 저장 후에는 다시 반영되지 않습니다.
+    [TestCase(-15, InitialGold - 15)]
+    [TestCase(20, InitialGold + 20)]
+    [TestCase(-100, 0)]
+    [TestCase(1000, MaxGold)]
+    [TestCase(0, InitialGold)]
+    public void EventCompletionSavesGoldAndCompletionTogetherOnce(int delta, int expected)
+    {
+        var writes = new System.Collections.Generic.List<RunCheckpoint>();
+        var progress = CreateProgress(writes.Add);
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var ticket = progress.Current.Content;
+        int before = writes.Count;
+        var stale = new RunContentTicket(ticket.RunId, "previous", ticket.NodeId, ticket.NodeType);
+
+        Assert.That(progress.CompleteEvent(stale, delta), Is.False);
+        Assert.That(progress.Current.Gold, Is.EqualTo(InitialGold));
+        Assert.That(progress.CompleteEvent(ticket, delta), Is.True);
+        Assert.That(writes.Count, Is.EqualTo(before + 1), "Gold and completion are one write.");
+        Assert.That(writes.Last().gold, Is.EqualTo(expected));
+        Assert.That(writes.Last().phase, Is.EqualTo(RunPhase.Map));
+        Assert.That(progress.Current.Gold, Is.EqualTo(expected));
+        Assert.That(progress.Current.CompletedNodeIds.Last(), Is.EqualTo(ticket.NodeId));
+
+        Assert.That(progress.CompleteEvent(ticket, delta), Is.False, "A repeated completion has no second effect.");
+        Assert.That(progress.Current.Gold, Is.EqualTo(expected));
+        Assert.That(writes.Count, Is.EqualTo(before + 1));
+    }
+
+    [Test]
+    public void EventCompletionSaveFailureKeepsStateAndRetriesTheSameCandidate()
+    {
+        bool fail = false;
+        var progress = CreateProgress(_ => { if (fail) throw new IOException("Injected event save failure."); });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
+        var before = progress.Current;
+        fail = true;
+        Assert.Throws<IOException>(() => progress.CompleteEvent(before.Content, -10));
+        Assert.That(progress.Current, Is.SameAs(before));
+        Assert.That(progress.CompleteEvent(before.Content, -10), Is.False);
+        fail = false;
+        Assert.That(progress.Retry(), Is.True);
+        Assert.That(progress.Current.Gold, Is.EqualTo(InitialGold - 10));
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Map));
+    }
+
+    [Test]
+    public void EventCompletionIsRejectedOutsideTheEventPhase()
+    {
+        var progress = CreateProgress(_ => { });
+        EnterGrowthContent(progress, StartingLevels, StageContent.Shop, 37);
+        Assert.That(progress.CompleteEvent(progress.Current.Content, 10), Is.False);
+        Assert.That(progress.Current.Gold, Is.EqualTo(InitialGold));
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Shop));
+    }
+
     [TestCase(10, InitialGold + 10)]
     [TestCase(0, InitialGold)]
     public void GoldSaveRetriesTheSameCandidateAndKeepsPublicStateUntilCommit(int delta, int expected)

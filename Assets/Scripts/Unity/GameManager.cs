@@ -372,6 +372,12 @@ namespace ThrowingWorld.Unity
         public void CompleteShop(RunContentTicket ticket) => CompleteContent(RunPhase.Shop, ticket);
         public void CompleteEvent(RunContentTicket ticket) => CompleteContent(RunPhase.Event, ticket);
 
+        // 이벤트 결과의 골드 변화와 노드 완료를 한 번에 저장합니다. 오래된 티켓이나 중복 호출은 무시합니다.
+        public void CompleteEvent(RunContentTicket ticket, int goldDelta)
+        {
+            if (IsCurrentContent(ticket)) Change(() => progress.CompleteEvent(ticket, goldDelta));
+        }
+
         internal RewardCatalog ShopPresentation => rewardCatalog;
         internal RunSkillData ShopLoadout => progress.Saved.RewardSnapshot();
         internal bool ShopPurchasePending => progress?.HasPendingShopPurchase == true;

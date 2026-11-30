@@ -24,7 +24,8 @@ namespace ThrowingWorld.Editor
         // 단독 씬에는 런이 없으므로 보상 표 조회에 쓸 층과 입장 골드를 테스트 입력으로 받습니다.
         public static int Floor = 1;
         public static int Gold = 50;
-        public const string RewardCatalogPath = "Assets/Data/RewardCatalog.asset";
+        // main 통합 이후 보상 표는 Resources에 하나만 둡니다(통합 런과 같은 에셋).
+        public const string RewardCatalogPath = RewardCatalogImporter.AssetPath;
         public static string Unresolved { get; private set; } = "";
         public static string LastAction { get; private set; } = "";
         private static EventManager manager;
@@ -52,6 +53,8 @@ namespace ThrowingWorld.Editor
         {
             // Play 종료 중 인스펙터가 다시 그려져도 사라질 뷰에 재연결하지 않습니다.
             if(!EditorApplication.isPlayingOrWillChangePlaymode) return;
+            // 통합 런에서 띄운 이벤트(RunEventEntry)에는 끼어들지 않습니다. 단독 CommonEvent 씬에서만 동작합니다.
+            if(GameManager.Instance!=null && GameManager.Instance.CurrentRun!=null) return;
             var next=UnityEngine.Object.FindFirstObjectByType<StageEventView>();
             if(next==null) return;
             // 이미 연결된 화면이면 테스트 층·골드 입력만 다시 맞춥니다.
@@ -91,7 +94,9 @@ namespace ThrowingWorld.Editor
         {
             var guid=Guid.NewGuid(); ownedFile=Path.Combine(Application.persistentDataPath,"rewards-"+guid.ToString("N")+".json");
             run.pending.node="event-preview-"+guid.ToString("N");
-            session=new RewardSession(guid,catalog,()=>run);
+            // main 통합 이후 보상 세션은 골드 상한(GoldCatalog.MaxGold)을 함께 받습니다.
+            var gold=GoldCatalog.Load() ?? throw new InvalidOperationException(GoldCatalog.MissingDataMessage);
+            session=new RewardSession(guid,catalog,gold,()=>run);
         }
         private static RewardRun NewRun() => new RewardRun { capacity=25,gold=Gold,hp=100,weapons=new List<string> { "SK_CARROT" } };
         private static void Display(EventSession eventSession)

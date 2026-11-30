@@ -345,6 +345,17 @@ namespace ThrowingWorld.Core
             return CompleteNode(Copy(), ticket);
         }
 
+        // 이벤트 결과의 골드 변화와 노드 완료를 같은 파일에 한 번에 씁니다.
+        // 따로 저장하면 그 사이에 종료·재개될 때 같은 효과가 두 번 반영될 수 있습니다(RunBattleIntegration.md 이벤트 담당자).
+        // 잔액은 GoldRules.Calculate로 0~상한 사이로 맞춥니다.
+        public bool CompleteEvent(RunContentTicket ticket, int goldDelta)
+        {
+            if (NeedsSave || Saved?.phase != RunPhase.Event || !Saved.Ticket.Equals(ticket)) return false;
+            var candidate = Copy();
+            candidate.gold = GoldRules.Calculate(Current.Gold, goldDelta, maxGold).After;
+            return CompleteNode(candidate, ticket);
+        }
+
         // 모든 선택이 끝난 경우에만 장비 변경과 노드 완료를 같은 파일에 씁니다.
         public bool SaveReward(RunContentTicket ticket, RewardRun reward)
         {

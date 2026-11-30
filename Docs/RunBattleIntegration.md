@@ -145,6 +145,7 @@ sequenceDiagram
 
 - `RunEvent`에서 `Awake` 또는 `OnEnable`에 `GameManager.EventEntryRequested`를 구독한다. 진입 이벤트는 `sceneLoaded`에서 발행된다. `OnDisable`에서 해제한다. 이벤트로 최대 체력이 증가하더라도 현재 체력을 유지한다. 최대 체력이 줄어들면 현재 체력을 새 최대 체력 이하로 보정한다.
 - `CompleteEvent(ticket)`은 현재 선택 효과 없이 해당 노드를 완료하는 호출이다. 선택 즉시 이벤트가 끝난다면 골드·HP·장비 효과와 노드 완료를 함께 저장한다. 결과 화면을 거친다면 선택과 화면 단계를 저장해 재개 시 같은 결과를 표시하고, 이미 적용한 효과는 완료 시 재처리하지 않는다. `GoldRule.CanAfford`는 변동폭을 포함한 최대 지출 기준을 검사한다. 예를 들어 1층 `GD_F1_EVENT_SPENT`는 15골드부터 선택할 수 있다.
+- 현재 구현: `RunEvent`·`BuildRunEvent`의 `RunEventEntry`가 저장된 이벤트를 `CommonEvent` 씬으로 표시한다. 결과 확인 시 `GameManager.CompleteEvent(ticket, goldDelta)` → `RunProgress.CompleteEvent`가 골드 변화와 노드 완료를 한 파일에 저장한다. 지출(SPENT)은 선택지에 표시한 금액, 획득(EARN)은 결과 표시 때 한 번 추첨한 금액이며 전투 결과(ELITE)의 골드는 0이다. 결과 확인 전에 종료하면 재개 시 이벤트를 처음부터 다시 진행한다(선택 결과 저장은 미구현). HP·장비·이벤트 전투 효과는 아직 반영하지 않는다. [RunEventEntry](../Assets/Scripts/Unity/RunEventEntry.cs) · [EventRewardRules](../Assets/Scripts/Core/EventRewardRules.cs)
 - 이벤트 전투가 기획에 포함되면 별도 전이가 필요하다. 현재 검증은 `Battle`·`Reward` 단계에서 `Battle` 또는 `Boss` 노드만 허용한다. 이벤트 노드의 원래 정체성을 보존한 채 전투 입장, 승패 후속 처리와 재개 경로를 정의한다. [GameManager](../Assets/Scripts/Unity/GameManager.cs) · [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [GoldDrop.csv](../Assets/Data/GoldDrop.csv)
 
 ### 보상 담당자

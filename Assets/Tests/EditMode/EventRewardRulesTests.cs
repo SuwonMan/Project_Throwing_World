@@ -15,8 +15,8 @@ public sealed class EventRewardRulesTests
         new WeaponCandidate { pool = "P1", skill = "SK_RADISH", weight = 1 },
         new WeaponCandidate { pool = "P1", skill = "SK_POTATO", weight = 1 },
     };
-    private static readonly GoldRule Spent = new GoldRule { id = "GD_F1_EVENT_SPENT", floor = 1, nodeType = 2, amount = -10, variance = 5 };
-    private static readonly GoldRule Earn = new GoldRule { id = "GD_F1_EVENT_EARN", floor = 1, nodeType = 2, amount = 20, variance = 5 };
+    private static readonly GoldRule Spent = new GoldRule { id = "GD_F1_EVENT_SPENT", floor = 1, sequenceType = "event", amount = -10, variance = 5 };
+    private static readonly GoldRule Earn = new GoldRule { id = "GD_F1_EVENT_EARN", floor = 1, sequenceType = "event", amount = 20, variance = 5 };
 
     private static RewardRun Run(int gold) => new RewardRun { gold = gold, hp = 100, capacity = 25, weapons = new List<string> { "SK_CARROT" } };
 
@@ -109,7 +109,7 @@ public sealed class EventRewardRulesTests
     {
         Assert.Throws<ArgumentException>(() =>
             EventRewardRules.Roll(Run(50), "n", 2, Spent, false, Rules, Entries, new Random(0)));
-        var normal = new GoldRule { id = "GD_F1_NORMAL", floor = 1, nodeType = 1, amount = 10, variance = 5 };
+        var normal = new GoldRule { id = "GD_F1_NORMAL", floor = 1, sequenceType = "battle_normal", amount = 10, variance = 5 };
         Assert.Throws<ArgumentException>(() =>
             EventRewardRules.Roll(Run(50), "n", 1, normal, false, Rules, Entries, new Random(0)));
     }

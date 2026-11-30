@@ -39,6 +39,9 @@ namespace ThrowingWorld.Unity
         }
         public string DisplayedWeaponId { get; private set; }
         public StageEventCatalog Catalog => catalog;
+        // 무기 결과는 기본적으로 무기 정보가 표시된 뒤에만 확인할 수 있습니다.
+        // 보상이 아직 연결되지 않은 통합 런 1단계에서는 false로 두어 결과만 확인하고 넘어갈 수 있게 합니다.
+        public bool RequireOutcomeDetails { get; set; } = true;
         public string InitialEventId => initialEventId;
         // 선택지 클릭을 알립니다. 결과 추첨과 선택 가능 판정은 EventManager(EventSession)가 합니다.
         public event Action<int> ChoiceSelected;
@@ -164,7 +167,7 @@ namespace ThrowingWorld.Unity
         public void Interact()
         {
             if (displayedResult == null || interactionSent || interactionRequested == null ||
-                (displayedResult.IsWeapon && string.IsNullOrEmpty(DisplayedWeaponId))) return;
+                (RequireOutcomeDetails && displayedResult.IsWeapon && string.IsNullOrEmpty(DisplayedWeaponId))) return;
             interactionSent = true; RefreshInteraction();
             try { interactionRequested(CurrentEventId, displayedResult); }
             catch { interactionSent = false; RefreshInteraction(); throw; }
@@ -174,7 +177,7 @@ namespace ThrowingWorld.Unity
         private void RefreshInteraction()
         {
             if (interactionButton != null) interactionButton.interactable = displayedResult != null && !interactionSent &&
-                interactionRequested != null && (!displayedResult.IsWeapon || !string.IsNullOrEmpty(DisplayedWeaponId));
+                interactionRequested != null && (!RequireOutcomeDetails || !displayedResult.IsWeapon || !string.IsNullOrEmpty(DisplayedWeaponId));
         }
         private void ResetScroll()
         {
