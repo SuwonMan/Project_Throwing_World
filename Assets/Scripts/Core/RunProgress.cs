@@ -50,9 +50,11 @@ namespace ThrowingWorld.Core
 
         public bool Start(string characterId, CharacterStatLevels levels, int initialGold, IReadOnlyList<string> skillIds,
             Func<StageSaveData> prepare, string theme, string[] regions, int subSlots = RunSkillData.DefaultSubSlots,
-            IEnumerable<string> unlockedSkills = null)
+            IEnumerable<string> unlockedSkills = null, int floorLimit = RunStageRules.FloorCount)
         {
             if (NeedsSave || Current?.IsActive == true) return false;
+            if (floorLimit < LayerUnlockRules.FirstFloor || floorLimit > RunStageRules.FloorCount)
+                throw new ArgumentOutOfRangeException(nameof(floorLimit));
             if (initialGold < 0 || initialGold > maxGold)
                 throw new ArgumentOutOfRangeException(nameof(initialGold), $"Initial gold must be between 0 and {maxGold}.");
             if (!RunStageRules.IsValidRoute(theme, regions)) throw new ArgumentException("Invalid run route.", nameof(regions));
@@ -77,7 +79,8 @@ namespace ThrowingWorld.Core
                 staminaRegen = hero.StaminaRegenPerSec,
                 rewardSubSlots = subSlots,
                 themeId = theme,
-                regionIds = (string[])regions.Clone()
+                regionIds = (string[])regions.Clone(),
+                floorLimit = floorLimit
             };
             first.themeId = theme;
             first.layer = 1;
@@ -393,11 +396,13 @@ namespace ThrowingWorld.Core
             candidate.phase = RunPhase.Map;
             if (ticket.NodeType == StageContent.Boss)
             {
-                if (candidate.Floor < RunStageRules.FloorCount) candidate.phase = RunPhase.NextFloor;
+                if (candidate.Floor < LayerUnlockRules.EffectiveLimit(candidate.floorLimit)) candidate.phase = RunPhase.NextFloor;
                 else
                 {
+                    // 해금된 가장 깊은 계층의 보스: 다음 계층을 해금하고 런을 성공으로 마칩니다. 최종 계층은 해금할 계층이 없습니다.
                     candidate.phase = RunPhase.Ended;
                     candidate.outcome = RunOutcome.Success;
+                    if (candidate.Floor < RunStageRules.FloorCount) candidate.unlockedFloor = candidate.Floor + 1;
                 }
             }
             return Commit(candidate);
@@ -530,6 +535,7 @@ namespace ThrowingWorld.Core
                 data.gold < 0 || data.slots == null || data.slots.Count == 0 ||
                 !RunStageRules.IsValidRoute(data.themeId, data.regionIds) ||
                 data.stages == null || data.Floor < 1 || data.Floor > RunStageRules.FloorCount ||
+                !LayerUnlockRules.IsValidLimit(data.floorLimit) || data.Floor > LayerUnlockRules.EffectiveLimit(data.floorLimit) ||
                 !Enum.IsDefined(typeof(RunPhase), data.phase) || !Enum.IsDefined(typeof(RunOutcome), data.outcome))
                 throw new InvalidDataException("Invalid run checkpoint.");
 
@@ -638,9 +644,15 @@ namespace ThrowingWorld.Core
             }
 
             bool atBoss = current.completed.Count > 0 && current.completed[current.completed.Count - 1].row == 9;
+            int limit = LayerUnlockRules.EffectiveLimit(data.floorLimit);
+            // 해금으로 끝난 성공 런은 진입 제한 계층의 보스를 처치하고 바로 다음 계층을 연 경우뿐입니다.
+            bool unlockSuccess = data.unlockedFloor != 0;
+            if (unlockSuccess && (data.outcome != RunOutcome.Success || data.Floor != limit ||
+                    data.Floor >= RunStageRules.FloorCount || data.unlockedFloor != data.Floor + 1))
+                throw new InvalidDataException("Invalid layer unlock result.");
             if ((data.phase == RunPhase.Map && atBoss) ||
-                ((data.phase is RunPhase.NextFloor or RunPhase.PreparingFloor) && (!atBoss || data.Floor >= RunStageRules.FloorCount)) ||
-                (data.outcome == RunOutcome.Success && (!atBoss || data.Floor != RunStageRules.FloorCount)))
+                ((data.phase is RunPhase.NextFloor or RunPhase.PreparingFloor) && (!atBoss || data.Floor >= limit)) ||
+                (data.outcome == RunOutcome.Success && (!atBoss || (data.Floor != RunStageRules.FloorCount && !unlockSuccess))))
                 throw new InvalidDataException("Invalid boss progression.");
         }
     }

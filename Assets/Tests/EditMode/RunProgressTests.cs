@@ -9,7 +9,7 @@ using ThrowingWorld.StageMap;
 using ThrowingWorld.Unity;
 using UnityEditor;
 
-public sealed class RunProgressTests
+public sealed partial class RunProgressTests
 {
     private CombatantCatalog catalog;
     private const int MaxGold = 100;

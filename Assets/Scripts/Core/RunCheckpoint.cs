@@ -46,6 +46,10 @@ namespace ThrowingWorld.Core
         public string eventResultId;
         public int eventResultGold;
         public string eventResultWeapon;
+        // 계층 해금(LayerUnlockRules): 런 시작 때 해금된 가장 깊은 계층입니다. 예전 저장은 0이며 제한 없이 이어갑니다.
+        public int floorLimit;
+        // 해금으로 끝난 런이 새로 연 계층입니다. 0이면 해금 없이 끝났거나 진행 중입니다. 결과는 Success입니다.
+        public int unlockedFloor;
 
         // 저장에서 읽은 장비의 ID만 교체합니다. 슬롯의 인스턴스 번호와 강화 수치는 그대로 사용합니다.
         public void MigrateRetiredSkills()

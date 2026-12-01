@@ -35,7 +35,50 @@ namespace ThrowingWorld.Unity
 #endif
         }
 
-        public void Save(RunCheckpoint checkpoint) => ForRun(checkpoint.runId).Save(checkpoint);
+        // 런 파일 이름은 GUID이므로 이 파일은 런 목록(LoadLatest)과 런 삭제(Delete)에 포함되지 않습니다.
+        private const string LayerUnlockFile = "LayerUnlock.json";
+
+        /// <summary>
+        /// 체크포인트를 저장한 뒤, 이 런에서 처치한 보스로 새 계층이 해금됐으면 해금 파일도 갱신합니다.
+        /// 해금 저장이 실패하면 예외를 그대로 올려 런 저장 재시도와 함께 다시 기록합니다.
+        /// </summary>
+        public void Save(RunCheckpoint checkpoint)
+        {
+            ForRun(checkpoint.runId).Save(checkpoint);
+            RecordUnlocks(checkpoint);
+        }
+
+        /// <summary>이 모드에서 해금된 가장 깊은 계층입니다. 파일이 없으면 1계층입니다.</summary>
+        public int LoadUnlockedFloor()
+        {
+            try
+            {
+                var data = LayerUnlocks().Load(out bool recovered);
+                if (recovered) Debug.LogWarning("계층 해금 저장 복구: 직전 정상 기록을 사용합니다.");
+                return data?.unlockedFloor ?? LayerUnlockRules.FirstFloor;
+            }
+            catch (Exception error) when (AtomicCheckpoint<LayerUnlockData>.IsInvalid(error))
+            {
+                Debug.LogWarning("계층 해금 저장이 손상되어 1계층부터 해금된 것으로 봅니다: " + error.Message);
+                return LayerUnlockRules.FirstFloor;
+            }
+        }
+
+        // 해금은 보스를 처치했을 때만 늘어나며 줄어들지 않습니다. 이미 같거나 높으면 쓰지 않습니다.
+        private void RecordUnlocks(RunCheckpoint checkpoint)
+        {
+            int unlocked = LayerUnlockRules.UnlockedBy(checkpoint);
+            if (unlocked <= LoadUnlockedFloor()) return;
+            LayerUnlocks().Save(new LayerUnlockData { unlockedFloor = unlocked });
+        }
+
+        private AtomicCheckpoint<LayerUnlockData> LayerUnlocks() =>
+            new(Path.Combine(directory, LayerUnlockFile), data =>
+            {
+                if (data == null || data.version != LayerUnlockData.CurrentVersion ||
+                    data.unlockedFloor != LayerUnlockRules.Clamp(data.unlockedFloor))
+                    throw new InvalidDataException("Invalid layer unlock save.");
+            });
 
         public RunCheckpoint Load(string runId)
         {
@@ -93,7 +136,14 @@ namespace ThrowingWorld.Unity
                     Debug.LogWarning($"손상된 런 저장을 격리했습니다: {candidate.Key}");
                     continue;
                 }
-                if (checkpoint != null) return checkpoint;
+                if (checkpoint == null) continue;
+                // 이 기능 이전에 보스를 처치해 둔 저장도 해금에 반영합니다. 실패해도 런 저장이 남아 있어 다음 저장 때 다시 기록합니다.
+                try { RecordUnlocks(checkpoint); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    Debug.LogWarning("계층 해금 저장을 갱신하지 못했습니다: " + error.Message);
+                }
+                return checkpoint;
             }
 
             return null;
