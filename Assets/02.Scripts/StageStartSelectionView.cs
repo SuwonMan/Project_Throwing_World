@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ThrowingWorld.StageMap;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>Runtime-only UI over the existing map; scene and prefab assets remain untouched.</summary>
@@ -15,6 +16,14 @@ public sealed class StageStartSelectionView : MonoBehaviour
     private (int row, int col)? displayedSelection;
     private float circleElapsed;
     private const float CircleFrameSeconds = 0.06f;
+    // 선택 원·완료 원 모두 노드 크기의 1.4배입니다(기획서 7.2.1).
+    private const float CircleScale = 1.4f;
+    // 드래그 판정 거리는 Canvas 논리 픽셀 기준입니다. 화면 픽셀로 환산해 EventSystem에 넣습니다(기획서 7.2.9).
+    private const float DragThresholdCanvasPixels = 10f;
+    private Canvas rootCanvas;
+    private float appliedDragScale = -1f;
+    // 선택한 뒤 지도가 움직였는지 기록합니다. 움직였다면 같은 노드 재탭은 진입이 아니라 재선택입니다.
+    private bool movedSinceSelection;
     private readonly HashSet<(int row, int col)> markedCompleted = new HashSet<(int, int)>();
     private readonly Dictionary<(int row, int col), CanvasGroup> nodeGroups = new Dictionary<(int, int), CanvasGroup>();
     private readonly Dictionary<(int row, int col), Image> nodeImages = new Dictionary<(int, int), Image>();
@@ -54,7 +63,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
     public event Action NodeCompleted;
     public event Action<int, int> ConfirmationRequested;
     public (int row, int col)? RequestedNode => selection?.Requested;
-    public float MapScrollPosition => scroll.verticalNormalizedPosition;
+    public float MapScrollPosition => scroll.horizontalNormalizedPosition;
 
     /// <param name="dimmed">Optional gray icon per normal icon for nodes that cannot be chosen now.</param>
     public void Initialize(Dictionary<(int row, int column), RectTransform> nodes,
@@ -71,6 +80,10 @@ public sealed class StageStartSelectionView : MonoBehaviour
         scroll = GetComponentInParent<ScrollRect>();
         if (scroll == null || scroll.transform.parent == null)
             throw new InvalidOperationException("A parent map ScrollRect is required.");
+        scroll.onValueChanged.AddListener(OnMapScrolled);
+        var canvas = scroll.GetComponentInParent<Canvas>();
+        rootCanvas = canvas != null ? canvas.rootCanvas : null;
+        ApplyDragThreshold();
 
         foreach (var pair in nodes)
         {
@@ -143,12 +156,50 @@ public sealed class StageStartSelectionView : MonoBehaviour
         if (saveFault || resumePending || selection == null) return;
         if (selection.Selected == (row, col) && selection.CanConfirm)
         {
+            // 선택 후 드래그·관성으로 지도가 움직였다면 이번 탭은 다시 고른 것으로 봅니다(기획서 7.2.9).
+            if (movedSinceSelection)
+            {
+                movedSinceSelection = false;
+                selectedAt = Time.unscaledTime;
+                return;
+            }
             if (Time.unscaledTime - selectedAt >= entryDelay) RequestConfirmation();
             return;
         }
         if (!selection.TrySelect((row, col))) return;
         selectedAt = Time.unscaledTime;
+        movedSinceSelection = false;
         Refresh();
+    }
+
+    private void OnMapScrolled(Vector2 _)
+    {
+        if (selection != null && selection.Selected.HasValue) movedSinceSelection = true;
+    }
+
+    private void ApplyDragThreshold()
+    {
+        if (rootCanvas == null || EventSystem.current == null) return;
+        appliedDragScale = rootCanvas.scaleFactor;
+        EventSystem.current.pixelDragThreshold = Mathf.Max(1, Mathf.RoundToInt(DragThresholdCanvasPixels * appliedDragScale));
+    }
+
+    /// <summary>
+    /// 지도에 들어올 때 스크롤 위치를 정합니다. 저장값이 아니라 완료 노드 기준이며, 완료 노드가 없으면 가장 왼쪽입니다(기획서 7.2.8).
+    /// </summary>
+    public void ApplyReturnScroll()
+    {
+        Canvas.ForceUpdateCanvases();
+        float viewport = scroll.viewport != null ? scroll.viewport.rect.width : ((RectTransform)scroll.transform).rect.width;
+        float max = StageMapLayout.MaxScroll(scroll.content.rect.width, viewport);
+        float target = StageMapLayout.ReturnScroll(selection.Current?.row, viewport, max);
+        scroll.StopMovement();
+        scroll.horizontalNormalizedPosition = max > 0f ? target / max : 0f;
+    }
+
+    private void OnDestroy()
+    {
+        if (scroll != null) scroll.onValueChanged.RemoveListener(OnMapScrolled);
     }
 
     public void RequestConfirmation()
@@ -209,6 +260,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
         saveSession = save;
         resumePending = save.LoadedExisting;
         Refresh();
+        ApplyReturnScroll();
         Debug.Log("스테이지 저장 연결: " + save.FilePath + (resumePending ? " · 재개 확인 대기" : ""), this);
     }
 
@@ -217,7 +269,8 @@ public sealed class StageStartSelectionView : MonoBehaviour
     {
         selection = StageStartSelection.Restore(graph, data);
         Refresh();
-        scroll.verticalNormalizedPosition = data.mapScrollPosition;
+        // 저장된 mapScrollPosition은 복원에 쓰지 않습니다(이전 세로 지도 값 포함). 완료 노드 기준으로 다시 계산합니다.
+        ApplyReturnScroll();
     }
 
     public void StopMapScroll() => scroll.StopMovement();
@@ -263,7 +316,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
                 var rect = MakeRect("CompletedCircle", node);
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.anchoredPosition = Vector2.zero;
-                rect.sizeDelta = node.sizeDelta * 1.5f;
+                rect.sizeDelta = node.sizeDelta * CircleScale;
                 var circle = rect.gameObject.AddComponent<Image>();
                 circle.sprite = circleFrames[7];
                 circle.preserveAspect = true;
@@ -309,7 +362,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
                 rect.SetParent(node, false);
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.anchoredPosition = Vector2.zero;
-                rect.sizeDelta = node.sizeDelta * 1.5f;
+                rect.sizeDelta = node.sizeDelta * CircleScale;
                 selectionCircle.sprite = circleFrames[0];
             }
         }
@@ -322,7 +375,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
             SetDevelopmentStatus($"{selection.Requested.Value.row}행 {selection.Requested.Value.col}열 · 이동 요청됨");
         else
             SetDevelopmentStatus(selection.Selected.HasValue
-                ? (selection.Selected.Value.row == 9 ? "보스 노드 선택" : $"{selection.Selected.Value.row}행 {selection.Selected.Value.col}열 선택")
+                ? (selection.Selected.Value.row == StageMapStructure.Boss.row ? "보스 노드 선택" : $"{selection.Selected.Value.row}행 {selection.Selected.Value.col}열 선택")
                 : selection.Current.HasValue ? "완료 · 연결된 다음 노드를 선택하세요" : "시작 노드를 선택하세요");
     }
 
@@ -341,6 +394,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
             refreshRequested = false;
             Refresh();
         }
+        if (rootCanvas != null && rootCanvas.scaleFactor != appliedDragScale) ApplyDragThreshold();
         AdvanceCircle(Time.unscaledDeltaTime);
     }
 

@@ -428,8 +428,15 @@ public sealed partial class RunIntegrationPlayTests
             initial.content.Any(node => node.row == 2 && node.col == item.columns[1] && node.type == StageContent.Battle));
         Assert.That(route, Is.Not.Null, "The test seed needs adjacent battle nodes.");
         var start = FindNode(initial, 1, route.columns[0]);
-        MapScroll.verticalNormalizedPosition = .12f;
-        MapScroll.velocity = new Vector2(0f, 1000f);
+        // 수평 지도(기획서 7.2.8·7.2.9): 새 런은 가장 왼쪽, 드래그 판정은 Canvas 기준 10px입니다.
+        Assert.That(MapScroll.horizontal, Is.True);
+        Assert.That(MapScroll.vertical, Is.False);
+        Assert.That(MapScroll.content.rect.width, Is.EqualTo(2920f).Within(.5f));
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(0f).Within(.001f));
+        Assert.That(EventSystem.current.pixelDragThreshold,
+            Is.EqualTo(Mathf.Max(1, Mathf.RoundToInt(10f * MapScroll.GetComponentInParent<Canvas>().rootCanvas.scaleFactor))));
+        MapScroll.horizontalNormalizedPosition = .12f;
+        MapScroll.velocity = new Vector2(1000f, 0f);
         EnterNode(start);
         yield return WaitForScene(GameManager.Arena);
 
@@ -461,9 +468,11 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(Manager.CurrentRun.CompletedNodeIds, Is.EqualTo(new[] { firstTicket.NodeId }));
         Assert.That(progress.completed[0].col, Is.EqualTo(start.col));
         Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(run.Gold));
-        Assert.That(MapScroll.verticalNormalizedPosition, Is.EqualTo(.12f).Within(.001f));
+        // 저장 필드는 가로 값을 기록하지만, 복귀 위치는 저장값이 아니라 완료 노드 기준으로 계산합니다(C3).
+        Assert.That(progress.mapScrollPosition, Is.EqualTo(.12f).Within(.001f));
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(ExpectedReturnScroll(1)).Within(.001f));
 
-        MapScroll.verticalNormalizedPosition = .25f;
+        MapScroll.horizontalNormalizedPosition = .25f;
         EnterNode(FindNode(progress, 2, route.columns[1]));
         yield return WaitForScene(GameManager.Arena);
         Assert.That(Battle.Character.State.CurrentHp, Is.EqualTo(29));
@@ -474,7 +483,18 @@ public sealed partial class RunIntegrationPlayTests
         Win(Battle, 23);
         SkipReward();
         yield return WaitForScene(GameManager.MapScene);
-        Assert.That(MapScroll.verticalNormalizedPosition, Is.EqualTo(.25f).Within(.001f));
+        Assert.That(Manager.GetStageSnapshot().mapScrollPosition, Is.EqualTo(.25f).Within(.001f));
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(ExpectedReturnScroll(2)).Within(.001f));
+    }
+
+    // 기획서 7.2.8: S = clamp(X노드 − V/3, 0, Smax). 실제 Viewport·Content 너비로 계산한 정규화 값입니다.
+    private static float ExpectedReturnScroll(int completedRow)
+    {
+        Canvas.ForceUpdateCanvases();
+        float viewport = MapScroll.viewport.rect.width;
+        float max = Mathf.Max(0f, MapScroll.content.rect.width - viewport);
+        float target = Mathf.Clamp(220f + (completedRow - 1) * 280f - viewport / 3f, 0f, max);
+        return max > 0f ? target / max : 0f;
     }
 
     [UnityTest]
@@ -483,7 +503,7 @@ public sealed partial class RunIntegrationPlayTests
         var (fixture, node) = SeedMap(1, StageContent.Battle);
         yield return Resume();
         yield return WaitForScene(GameManager.MapScene);
-        MapScroll.verticalNormalizedPosition = .14f;
+        MapScroll.horizontalNormalizedPosition = .14f;
         EnterNode(node);
         yield return WaitForScene(GameManager.Arena);
         string enemy = Battle.Monster.UnitId;
@@ -527,7 +547,7 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(store.Load(ticket.RunId).RewardSnapshot().At(RunSkillData.SubIndex(0, 0)), Is.EqualTo(skillId));
         Assert.That(Manager.CurrentRun.StageId, Is.EqualTo(fixture.Stage.stageId));
         Assert.That(Manager.GetStageSnapshot().completed.Count, Is.EqualTo(1));
-        Assert.That(MapScroll.verticalNormalizedPosition, Is.EqualTo(.14f).Within(.001f));
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(ExpectedReturnScroll(node.row)).Within(.001f));
     }
 
     [UnityTest]

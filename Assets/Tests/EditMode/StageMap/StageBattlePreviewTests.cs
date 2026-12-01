@@ -46,12 +46,12 @@ public class StageBattlePreviewTests
         var view = preview.GetComponent(ViewType);
         var mapCanvas = view.GetComponentInParent<Canvas>();
         var scroll = view.GetComponentInParent<ScrollRect>();
-        scroll.verticalNormalizedPosition = .14f;
-        float entryScroll = scroll.verticalNormalizedPosition;
+        scroll.horizontalNormalizedPosition = .14f;
+        float entryScroll = scroll.horizontalNormalizedPosition;
         var nodeNames = view.GetComponentsInChildren<Button>().Select(button => button.name).OrderBy(name => name).ToArray();
         ViewType.GetMethod("SelectNode").Invoke(view, new object[] { 1, 4 });
         ViewType.GetMethod("RequestConfirmation").Invoke(view, null);
-        scroll.velocity = new Vector2(0f, 1000f);
+        scroll.velocity = new Vector2(1000f, 0f);
         Assert.That(Call(preview, "SimulateEntrySaved"), Is.True);
         Assert.That(Call(preview, "SimulateEntrySaved"), Is.False);
         yield return WaitFor(() => Read(preview, "BattleReady"));
@@ -85,7 +85,7 @@ public class StageBattlePreviewTests
         move.onClick.Invoke();
         yield return WaitFor(() => !Read(preview, "IsBusy"));
         Assert.That(mapCanvas.enabled, Is.True);
-        Assert.That(scroll.verticalNormalizedPosition, Is.EqualTo(entryScroll).Within(.001f));
+        Assert.That(scroll.horizontalNormalizedPosition, Is.EqualTo(entryScroll).Within(.001f));
         Assert.That(SceneManager.GetSceneByPath("Assets/Scenes/Battle.unity").isLoaded, Is.False);
         CollectionAssert.AreEqual(nodeNames, view.GetComponentsInChildren<Button>().Select(button => button.name).OrderBy(name => name).ToArray());
         Assert.That(view.GetComponentsInChildren<Image>().Count(image => image.name == "CompletedCircle"), Is.EqualTo(1));

@@ -154,6 +154,17 @@ public static class StageMapScrollSetup
         content.anchoredPosition = Vector2.zero;
         content.sizeDelta = new Vector2(StageMapLayout.ContentWidth(0f), StageMapLayout.ContentHeight);
 
+        // 보스 노드 크기는 기획 확정값 130입니다(씬에 직렬화된 이전 값 200을 덮어씁니다).
+        var generator = content.GetComponent<NodeMapStartGenerator>();
+        if (generator == null) throw new InvalidOperationException("Content에 NodeMapStartGenerator가 없습니다: " + scene.path);
+        var settings = new SerializedObject(generator);
+        var bossSize = settings.FindProperty("_bossNodeSize");
+        if (!Mathf.Approximately(bossSize.floatValue, StageMapLayout.BossNodeSize))
+        {
+            bossSize.floatValue = StageMapLayout.BossNodeSize;
+            settings.ApplyModifiedProperties();
+        }
+
         ConfigureParchment(content, parchment);
         EditorSceneManager.MarkSceneDirty(scene);
     }
@@ -241,7 +252,8 @@ public static class StageMapScrollSetup
             $"scaler={scaler.uiScaleMode},{scaler.referenceResolution},{scaler.screenMatchMode},{scaler.matchWidthOrHeight}",
             $"view={view.anchorMin},{view.anchorMax},{view.offsetMin},{view.offsetMax}",
             $"scroll=h{scroll.horizontal},v{scroll.vertical},{scroll.movementType},inertia{scroll.inertia},{scroll.decelerationRate},{scroll.scrollSensitivity}",
-            $"content={content.name},{content.anchorMin},{content.pivot},{content.sizeDelta},fitter{content.GetComponent<AspectRatioFitter>() != null}"
+            $"content={content.name},{content.anchorMin},{content.pivot},{content.sizeDelta},fitter{content.GetComponent<AspectRatioFitter>() != null}",
+            $"bossNode={(content.TryGetComponent<NodeMapStartGenerator>(out var generator) ? new SerializedObject(generator).FindProperty("_bossNodeSize").floatValue.ToString() : "none")}"
         };
         var root = content.Find(ParchmentRoot);
         if (root != null)

@@ -19,6 +19,7 @@ public static class StageMapLayout
 
     // 보스는 열이 없는 공통 노드라 화면에서는 3열 높이(세로 중앙)에 둡니다. 보스 중심 뒤 여백은 460입니다.
     public const int BossDisplayColumn = 3;
+    public const float BossNodeSize = 130f;
     public const float BossTrailingMargin = 460f;
 
     // 3분할 양피지: 좌·우 외곽과 반복되는 중앙 조각의 너비입니다.

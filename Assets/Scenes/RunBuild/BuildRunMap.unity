@@ -1173,7 +1173,7 @@ MonoBehaviour:
   _nodePrefab: {fileID: 4895332122209130986, guid: 54b187319d77dc34293b36a74d4a915e, type: 3}
   _battleIcon: {fileID: -6058714315763519617, guid: e7dc14c96a60fdd488ffc5b0a41bf0f7, type: 3}
   _bossIcon: {fileID: -2349342368447350155, guid: e7dc14c96a60fdd488ffc5b0a41bf0f7, type: 3}
-  _bossNodeSize: 200
+  _bossNodeSize: 130
   _pathDashPrefab: {fileID: 8824637515856483473, guid: e37ab12e30fa88049803c2bd575a3b50, type: 3}
   _dashGap: 12
   _eventIcon: {fileID: -973039161, guid: e7dc14c96a60fdd488ffc5b0a41bf0f7, type: 3}

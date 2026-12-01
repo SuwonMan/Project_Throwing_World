@@ -56,7 +56,10 @@ public class StageMapSceneSetupTests
             Assert.That(content.anchorMax, Is.EqualTo(new Vector2(0, 1)));
             Assert.That(content.pivot, Is.EqualTo(new Vector2(0, 1)));
             Assert.That(content.sizeDelta, Is.EqualTo(new Vector2(2920, 960)));
-            Assert.That(content.GetComponent("NodeMapStartGenerator"), Is.Not.Null, "The map generator stays on Content.");
+            var generator = content.GetComponent("NodeMapStartGenerator");
+            Assert.That(generator, Is.Not.Null, "The map generator stays on Content.");
+            Assert.That(new SerializedObject(generator).FindProperty("_bossNodeSize").floatValue, Is.EqualTo(130f),
+                "Boss node is 130x130 (planning 7.2.1).");
 
             var parchment = (RectTransform)content.Find("MapParchment");
             Assert.That(parchment, Is.Not.Null);

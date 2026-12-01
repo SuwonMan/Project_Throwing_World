@@ -50,6 +50,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             Debug.LogError("Node Prefab에 MapNode 프리팹을 연결해 주세요.", this);
             return;
         }
+        FitContentWidth();
 
         var manager = GameManager.Instance;
         if (manager != null && manager.TryGetRunMap(gameObject.scene, out var snapshot))
@@ -231,7 +232,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             Debug.Log(report.ToString(), this);
             foreach (var pair in stageContent)
             {
-                if (pair.Key.row == 1 || pair.Key.row == 9) continue;
+                if (pair.Key.row == 1 || pair.Key.row == StageMapStructure.Boss.row) continue;
                 Sprite icon = pair.Value == ThrowingWorld.StageMap.StageContent.Event ? _eventIcon :
                     pair.Value == ThrowingWorld.StageMap.StageContent.Shop ? _shopIcon : _battleIcon;
                 var node = GetNode(pair.Key.row, pair.Key.col);
@@ -320,7 +321,8 @@ public class NodeMapStartGenerator : MonoBehaviour
         var key = (row, column);
         if (!_nodes.TryGetValue(key, out var node))
         {
-            node = row == 9 ? CreateNode(9, 3, "Boss_R9") : CreateNode(row, column);
+            int boss = StageMapStructure.Boss.row;
+            node = row == boss ? CreateNode(boss, StageMapLayout.BossDisplayColumn, "Boss_R" + boss) : CreateNode(row, column);
             _nodes.Add(key, node);
         }
         return node;
@@ -336,7 +338,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             from = to;
         }
         // 0은 열이 없는 공통 보스의 키이며 화면 위치는 중앙입니다.
-        if (includeBoss) AddSegment(from, GetNode(9, 0));
+        if (includeBoss) AddSegment(from, GetNode(StageMapStructure.Boss.row, StageMapStructure.Boss.col));
     }
 
     private void AddSegment(RectTransform from, RectTransform to)
@@ -357,16 +359,17 @@ public class NodeMapStartGenerator : MonoBehaviour
 
     private void CreateGridPreview()
     {
-        for (int row = 1; row <= 8; row++)
+        for (int row = 1; row <= StageMapStructure.RouteRowCount; row++)
         {
-            for (int column = 1; column <= 5; column++)
+            for (int column = 1; column <= StageMapStructure.ColumnCount; column++)
             {
                 CreateNode(row, column, $"Preview_R{row}_C{column}");
             }
         }
 
-        // 보스는 열 좌표가 없는 공통 노드이며, 화면에서는 가운데에 표시합니다.
-        CreateNode(9, 3, "Preview_R9_Boss");
+        // 보스는 열 좌표가 없는 공통 노드이며, 화면에서는 세로 가운데에 표시합니다.
+        int boss = StageMapStructure.Boss.row;
+        CreateNode(boss, StageMapLayout.BossDisplayColumn, $"Preview_R{boss}_Boss");
     }
 
     private RectTransform CreateNode(int row, int column, string displayName = null)
@@ -374,15 +377,13 @@ public class NodeMapStartGenerator : MonoBehaviour
         RectTransform node = Instantiate(_nodePrefab, transform, false);
         node.name = displayName ?? (row == 1 ? $"StartNode_R1_C{column}" : $"Node_R{row}_C{column}");
 
-        // 행의 높이는 양피지 전체 높이에 비례합니다. 1행은 10%, 9행은 90%입니다.
-        Vector2 anchor = new Vector2(0.5f, row / 10f);
-        node.anchorMin = anchor;
-        node.anchorMax = anchor;
-        node.anchoredPosition = new Vector2((column - 3) * 180f, 0f);
+        // 수평 지도: 행은 왼쪽에서 오른쪽(X), 열은 위에서 아래(Y)입니다. Content 좌상단 기준 좌표입니다.
+        node.anchorMin = node.anchorMax = new Vector2(0f, 1f);
+        node.anchoredPosition = new Vector2(StageMapLayout.NodeX(row), -StageMapLayout.NodeY(column));
 
         Sprite icon = null;
         if (row == 1) icon = _battleIcon;
-        if (row == 9)
+        if (row == StageMapStructure.Boss.row)
         {
             icon = _bossIcon;
             node.sizeDelta = Vector2.one * _bossNodeSize;
@@ -400,8 +401,27 @@ public class NodeMapStartGenerator : MonoBehaviour
         _layoutDirty = true;
     }
 
+    // 보스 이후 여백에 오른쪽 Safe Area 여백(Canvas 단위)을 더해 Content 너비를 맞춥니다(기획서 7.2.7).
+    private Rect _fittedSafeArea;
+    private Vector2Int _fittedScreen;
+
+    private void FitContentWidth()
+    {
+        _fittedSafeArea = Screen.safeArea;
+        _fittedScreen = new Vector2Int(Screen.width, Screen.height);
+        var canvas = GetComponentInParent<Canvas>();
+        float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 0f;
+        float inset = scale > 0f ? (_fittedScreen.x - _fittedSafeArea.xMax) / scale : 0f;
+        var content = (RectTransform)transform;
+        float width = StageMapLayout.ContentWidth(inset);
+        if (!Mathf.Approximately(content.sizeDelta.x, width))
+            content.sizeDelta = new Vector2(width, content.sizeDelta.y);
+    }
+
     private void LateUpdate()
     {
+        if (Screen.safeArea != _fittedSafeArea || Screen.width != _fittedScreen.x || Screen.height != _fittedScreen.y)
+            FitContentWidth();
         if (!_layoutDirty) return;
         _layoutDirty = false;
 
