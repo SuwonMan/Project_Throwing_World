@@ -48,7 +48,13 @@ namespace ThrowingWorld.Unity
             var battle = SceneManager.GetSceneByPath(BattleScenePath);
             if (!battle.isLoaded)
             {
+#if UNITY_EDITOR
+                // 테스트 씬은 빌드 목록의 활성 여부와 관계없이 에디터에서 실행할 수 있어야 합니다.
+                var loading = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    BattleScenePath, new LoadSceneParameters(LoadSceneMode.Additive));
+#else
                 var loading = SceneManager.LoadSceneAsync(BattleScenePath, LoadSceneMode.Additive);
+#endif
                 loading.completed += _ =>
                 {
                     var loadedScene = SceneManager.GetSceneByPath(BattleScenePath);
@@ -186,7 +192,11 @@ namespace ThrowingWorld.Unity
 
         private void ChangeMonster(int _)
         {
-            var selected = SelectedMonsterPreview == null ? monsters[monster.value] : previewMonsterData;
+            var preview = SelectedMonsterPreview;
+            var selected = preview == null ? monsters[monster.value]
+                : preview.TryGetComponent<BattlePreviewMonsterSource>(out var source)
+                    ? catalog.FindMonster(source.MonsterId)
+                    : previewMonsterData;
             enemyLevels = PopulateLevels(monsterLevel, catalog.MonsterLevels, selected.Id, enemyLevels[monsterLevel.value].Level);
             Restart(0);
         }

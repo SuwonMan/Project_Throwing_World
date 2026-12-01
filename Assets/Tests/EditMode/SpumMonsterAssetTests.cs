@@ -180,7 +180,8 @@ namespace ThrowingWorld.Tests
                     .SelectMany(root => root.GetComponentsInChildren<BattleTestMenu>(true)).Single();
                 var previews = new SerializedObject(menu).FindProperty("monsterPreviewPrefabs");
                 Assert.That(Enumerable.Range(0, previews.arraySize).Select(i =>
-                    AssetDatabase.GetAssetPath(previews.GetArrayElementAtIndex(i).objectReferenceValue)), Is.EqualTo(legacy));
+                    AssetDatabase.GetAssetPath(previews.GetArrayElementAtIndex(i).objectReferenceValue)),
+                    Is.EqualTo(legacy.Append("Assets/Art/Monsters/SiegeGolem/SiegeGolem_Preview.prefab")));
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
