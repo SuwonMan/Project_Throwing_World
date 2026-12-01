@@ -44,6 +44,7 @@ namespace ThrowingWorld.Unity
 
         internal static string Describe(SkillDefinition skill) =>
             $"{skill.DisplayName}   공격력 {skill.AttackPower} · 내구도 {skill.InitialDurability}\n" +
-            $"쿨타임 {skill.MaxCooldownSec:0.##}초 · 코스트 {skill.StaminaCost:0.##} · 도착 {skill.ArrivalTimeOverride:0.##}초";
+            $"쿨타임 {SkillTiers.Label(SkillTiers.Cooldown(skill.MaxCooldownSec))} · 코스트 {skill.StaminaCost:0.##} · " +
+            $"도착 {SkillTiers.Label(SkillTiers.Arrival(skill.ArrivalTimeOverride ?? 0f))}";
     }
 }

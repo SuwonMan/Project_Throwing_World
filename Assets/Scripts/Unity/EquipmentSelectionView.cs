@@ -17,6 +17,9 @@ namespace ThrowingWorld.Unity
         private static readonly Color OpenTint = new Color32(240, 200, 195, 255);
         private static readonly Color OpenEdge = new Color32(200, 70, 70, 255);
         private static readonly Color Clear = new Color(1f, 1f, 1f, 0f);
+        // 장착 후 수치 변화 색: 좋아지면 초록, 나빠지면 빨강. 밝은 양피지 바탕에서 읽히는 진한 색입니다.
+        private static readonly Color Better = new Color32(30, 140, 60, 255);
+        private static readonly Color Worse = new Color32(205, 45, 35, 255);
         private int subMain = -1, compare = -1, compareMain;
         private string compareTitle = "";
 
@@ -231,24 +234,32 @@ namespace ThrowingWorld.Unity
             Sprite LaneIcon(SkillDefinition definition) =>
                 LaneSprite(art, definition != null ? definition.LaneId : 0);
             static string Fmt(float value) => value.ToString("0.##");
+            static string Tier(SkillTier tier) => SkillTiers.Label(tier);
 
             Caption(info, $"{compareTitle} : {beforeName} → {afterName}", 0, 62, 850, 38, 27);
-            var rows = new (Sprite icon, string caption, Func<SkillDefinition, float> read)[]
+            // 쿨타임·도착은 3단계 글자로 보여 주므로 값 대신 단계 번호(0 빠름, 1 중간, 2 느림)를 비교합니다.
+            // higherIsBetter: 공격력·내구도는 오르면 좋고, 나머지는 내려가야 좋습니다.
+            var rows = new (Sprite icon, string caption, Func<SkillDefinition, float> read, Func<float, string> show, bool higherIsBetter)[]
             {
-                (art?.attackIcon, "공격력", d => d.AttackPower),
-                (art?.durabilityIcon, "내구도", d => d.InitialDurability),
-                (art?.cooldownIcon, "쿨타임", d => d.MaxCooldownSec),
-                (art?.staminaIcon, "코스트", d => d.StaminaCost),
-                (art?.speedIcon, "도착", Arrival)
+                (art?.attackIcon, "공격력", d => d.AttackPower, Fmt, true),
+                (art?.durabilityIcon, "내구도", d => d.InitialDurability, Fmt, true),
+                (art?.cooldownIcon, "쿨타임", d => (float)SkillTiers.Cooldown(d.MaxCooldownSec), v => Tier((SkillTier)(int)v), false),
+                (art?.staminaIcon, "코스트", d => d.StaminaCost, Fmt, false),
+                (art?.speedIcon, "도착", d => (float)SkillTiers.Arrival(Arrival(d)), v => Tier((SkillTier)(int)v), false)
             };
             for (int i = 0; i < rows.Length; i++)
             {
                 float cx = (i - 2.5f) * 150f;
-                string before = now == null ? "-" : Fmt(rows[i].read(now));
-                string after = next == null ? "-" : Fmt(rows[i].read(next));
+                float? was = now == null ? (float?)null : rows[i].read(now);
+                float? will = next == null ? (float?)null : rows[i].read(next);
+                string before = was.HasValue ? rows[i].show(was.Value) : "-";
+                string after = will.HasValue ? rows[i].show(will.Value) : "-";
                 Icon(info, rows[i].icon, cx - 40, 6, 40);
                 Caption(info, rows[i].caption, cx + 22, 6, 76, 32, 22);
-                Caption(info, $"{before} → {after}", cx, -46, 146, 36, 24);
+                var change = Caption(info, $"{before} → {after}", cx, -46, 146, 36, 24);
+                // 비어 있던 칸에서 바뀌는 경우는 비교할 값이 없어 색을 바꾸지 않습니다.
+                if (was.HasValue && will.HasValue && !Mathf.Approximately(was.Value, will.Value))
+                    change.color = (will.Value > was.Value) == rows[i].higherIsBetter ? Better : Worse;
             }
             // 여섯 번째 칸: 라인(skill_lane). 1 = 상단, 2 = 중단, 3 = 하단
             float lx = 2.5f * 150f;
@@ -258,7 +269,7 @@ namespace ThrowingWorld.Unity
             Icon(info, LaneIcon(next), lx + 46, -46, 34);
         }
 
-        private static Sprite LaneSprite(EquipmentUIArt art, int lane)
+        protected static Sprite LaneSprite(EquipmentUIArt art, int lane)
         {
             if (art == null) return null;
             switch (lane)
@@ -314,7 +325,7 @@ namespace ThrowingWorld.Unity
             if (click != null) button.onClick.AddListener(() => click());
         }
 
-        private RectTransform Icon(Transform parent, Sprite sprite, float x, float y, float size)
+        protected RectTransform Icon(Transform parent, Sprite sprite, float x, float y, float size)
         {
             var rect = Box(parent, "Icon", x, y, size, size, Color.white);
             var image = rect.GetComponent<Image>();
@@ -325,7 +336,7 @@ namespace ThrowingWorld.Unity
             return rect;
         }
 
-        private Text Caption(Transform parent, string value, float x, float y, float w, float h, int size)
+        protected Text Caption(Transform parent, string value, float x, float y, float w, float h, int size)
         {
             var rect = Box(parent, "Caption", x, y, w, h, Clear);
             rect.GetComponent<Image>().raycastTarget = false;
