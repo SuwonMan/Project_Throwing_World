@@ -20,12 +20,15 @@ namespace ThrowingWorld.Unity
         private string skill;
         private int page;
         private bool warning;
+        // 전부 수령에서 안내할 문구입니다. 다음 버튼 동작이 시작되면 지웁니다.
+        private string notice;
 
         public void Open(RewardSession active, RewardCatalog tables, Action onChange)
         {
             session = active;
             catalog = tables;
             updated = onChange;
+            notice = null;
             ResetSelection();
             gameObject.SetActive(true);
             Draw();
@@ -56,6 +59,7 @@ namespace ThrowingWorld.Unity
         private void Apply(Action change)
         {
             if (!gameObject.activeInHierarchy) return;
+            notice = null;
             try { change(); }
             catch (System.IO.IOException e) { Debug.LogException(e); }
             catch (UnauthorizedAccessException e) { Debug.LogException(e); }
@@ -120,16 +124,19 @@ namespace ThrowingWorld.Unity
         {
             var r = run.pending;
             DrawHeading(run, catalog);
-            var cards = new List<(string title, Sprite icon, Action action)>();
+            // 안내 문구 위치: 카드와 버튼 아래입니다.
+            if (!string.IsNullOrEmpty(notice))
+                Label(Box(transform, "Notice", -40, -440, 600, 60, Navy), notice);
+            var cards = new List<(string id, string title, Sprite icon, Action action)>();
             for (int i = r.nextGroup; i < r.groups.Count; i++)
             {
                 bool enabled = i == r.nextGroup;
                 foreach (var id in r.groups[i].choices)
-                    cards.Add((Name(id), catalog.skillArt?.GetProjectileSpriteOrDefault(id),
+                    cards.Add((id, Name(id), catalog.skillArt?.GetProjectileSpriteOrDefault(id),
                         enabled ? (Action)(() => { skill = id; Draw(); }) : null));
             }
             if (!r.goldTaken)
-                cards.Add(($"골드 +{r.gold}", catalog.coin, () => Apply(session.TakeGold)));
+                cards.Add((null, $"골드 +{r.gold}", catalog.coin, () => Apply(session.TakeGold)));
             if (cards.Count == 0)
             {
                 // 처음 색을 어두운 Navy로 주면 테두리선이 붙지 않습니다. 스프라이트를 입힌 뒤 흰색으로 바꿉니다.
@@ -153,7 +160,7 @@ namespace ThrowingWorld.Unity
                 claimLabel.resizeTextForBestFit = true;
                 claimLabel.resizeTextMinSize = 18;
                 claimLabel.resizeTextMaxSize = 36;
-                claimLabel.rectTransform.offsetMin = new Vector2(24, 12);
+                claimLabel.rectTransform.offsetMin = new Vector2(24, 4);
                 claimLabel.rectTransform.offsetMax = new Vector2(-24, -4);
                 return;
             }
@@ -179,14 +186,67 @@ namespace ThrowingWorld.Unity
                     icon.preserveAspect = true;
                     icon.raycastTarget = false;
                 }
+                // 스킬, 골드 텍스트 위치 조정
                 var label = Label(rect, card.title);
                 label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, .5f);
                 label.rectTransform.sizeDelta = new Vector2(255, 96);
-                label.rectTransform.anchoredPosition = new Vector2(0, -71);
+                label.rectTransform.anchoredPosition = new Vector2(0, -41);
+                DrawCardStats(rect, card.id);
             }
+            // 전부 수령: 남은 스킬을 빈 칸에 넣고 골드까지 한 번에 받습니다. 빈 칸이 없거나 고를 스킬이 둘 이상이면 거기서 멈춥니다.
+            var takeAll = Tile(transform, "전부 수령", -40, -362, 300, 80, Gold, () => Apply(TakeAll));
+            takeAll.GetComponentInChildren<Text>().color = Color.white;
             if (cards.Count > perPage)
-                Tile(transform, "다음 선택지", -40, -362, 220, 66, Card, () => { page = (page + 1) % ((cards.Count + perPage - 1) / perPage); Draw(); });
+                Tile(transform, "다음 선택지", -330, -362, 220, 66, Card, () => { page = (page + 1) % ((cards.Count + perPage - 1) / perPage); Draw(); });
             DrawExitButton(transform, catalog, "넘기기", () => { warning = true; Draw(); });
+        }
+
+        // 카드 좌상단에 라인, 하단에 공격력·내구도를 표시합니다. 스킬 자체의 값이며 골드 카드에는 표시하지 않습니다.
+        // 서브 조합 값은 장착할 칸을 고른 뒤 장착 화면에서 확인합니다.
+        private void DrawCardStats(RectTransform card, string id)
+        {
+            var skills = catalog.startingLoadout?.Catalog;
+            if (id == null || skills == null || !skills.TryGetSkill(id, out var skill)) return;
+            var art = catalog.equipmentArt ? catalog.equipmentArt : null;
+            Icon(card, LaneSprite(art, skill.LaneId), -83, 120, 48);
+            Icon(card, art?.attackIcon, -80, -115, 44);
+            Caption(card, skill.AttackPower.ToString(), -35, -115, 70, 44, 34);
+            Icon(card, art?.durabilityIcon, 40, -115, 44);
+            Caption(card, skill.InitialDurability.ToString(), 85, -115, 70, 44, 34);
+        }
+
+        // 라인에 맞는 메인 칸에 먼저 넣습니다: 하단(3) → 메인 1, 중단(2) → 메인 2, 상단(1) → 메인 3.
+        // 그 칸이 비었거나 시작 무기일 때만 쓰고, 아니면 기존 규칙(빈 칸을 메인 → 서브 순으로)을 따릅니다.
+        // 넣을 칸이 없으면 골드만 받고 안내 문구를 띄웁니다. 선택지가 둘 이상인 묶음은 직접 고르도록 멈춥니다.
+        private void TakeAll()
+        {
+            var skills = catalog.startingLoadout?.Catalog;
+            while (true)
+            {
+                var run = session.Snapshot;
+                var reward = run.pending;
+                if (reward == null || reward.nextGroup >= reward.groups.Count) break;
+                var choices = reward.groups[reward.nextGroup].choices;
+                if (choices.Count != 1) return;
+                var loadout = NodeRewardRules.PreviewLoadout(run);
+                int slot = -1;
+                int lane = skills != null && skills.TryGetSkill(choices[0], out var incoming) ? incoming.LaneId : 0;
+                int preferred = lane == 3 ? 0 : lane == 2 ? 1 : lane == 1 ? 2 : -1;
+                if (preferred >= 0 && preferred < run.mainSlots && loadout.CanEquip(preferred) &&
+                    (string.IsNullOrEmpty(loadout.At(preferred)) || RunSkillData.IsStartingWeapon(loadout.At(preferred))))
+                    slot = preferred;
+                for (int i = 0; i < run.capacity && slot < 0; i++)
+                    if (loadout.CanEquip(i) && string.IsNullOrEmpty(loadout.At(i))) slot = i;
+                if (slot < 0)
+                {
+                    session.TakeGold();
+                    notice = "장착할 슬롯이 없습니다.";
+                    return;
+                }
+                session.Select(choices[0], slot);
+            }
+            session.TakeGold();
+            session.Claim();
         }
 
         private string Name(string id) => catalog.entries.FirstOrDefault(e => e.skill == id)?.displayName ?? id;
