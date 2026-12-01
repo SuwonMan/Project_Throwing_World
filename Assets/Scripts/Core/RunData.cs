@@ -36,6 +36,8 @@ namespace ThrowingWorld.Core
         public int Floor { get; }
         public RunPhase Phase { get; }
         public RunOutcome Outcome { get; }
+        /// <summary>계층을 해금하고 끝난 성공 런이 연 계층입니다. 0이면 해금 없이 끝났거나 진행 중입니다.</summary>
+        public int UnlockedFloor { get; }
         public RunContentTicket Content { get; }
         public IReadOnlyList<string> CompletedNodeIds { get; } = Array.Empty<string>();
         // Index + 1 is the slot ID, matching SkillManager's one-based API.
@@ -72,6 +74,7 @@ namespace ThrowingWorld.Core
             monsterPools = saved.monsterPools.AsReadOnly();
             Phase = saved.phase;
             Outcome = saved.outcome;
+            UnlockedFloor = saved.unlockedFloor;
             Content = saved.Ticket;
             CompletedNodeIds = Array.AsReadOnly(saved.Stage.completed.ConvertAll(node =>
                 RunCheckpoint.NodeId(StageId, node.row, node.col)).ToArray());

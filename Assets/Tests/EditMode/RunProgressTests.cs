@@ -9,7 +9,7 @@ using ThrowingWorld.StageMap;
 using ThrowingWorld.Unity;
 using UnityEditor;
 
-public sealed class RunProgressTests
+public sealed partial class RunProgressTests
 {
     private CombatantCatalog catalog;
     private const int MaxGold = 100;
@@ -1547,7 +1547,8 @@ public sealed class RunProgressTests
         });
     }
 
-    // 파일 순서는 .tmp → .bak → 본 파일이며, 잠긴 파일에서 멈춥니다.
+    // 파일 순서는 .tmp → .bak → 본 파일이며, 잠긴 파일에서 멈춥니다. 삭제 전 해금 확인(런 읽기)에서
+    // 잠긴 파일을 만나면 그보다 앞서 아무것도 지우지 않고 멈출 수 있지만, 잠긴 파일과 그 뒤 파일은 항상 남습니다.
     [Test]
     public void DeleteFailureStopsBeforeLaterFilesAndCanBeRetried([Values(0, 1, 2)] int locked)
     {
@@ -1557,8 +1558,8 @@ public sealed class RunProgressTests
             var paths = WriteSaveFiles(directory, runId);
             using (File.Open(paths[locked], FileMode.Open, FileAccess.Read, FileShare.None))
                 Assert.Catch<IOException>(() => store.Delete(runId));
-            for (int i = 0; i < paths.Length; i++)
-                Assert.That(File.Exists(paths[i]), Is.EqualTo(i >= locked), paths[i]);
+            for (int i = locked; i < paths.Length; i++)
+                Assert.That(File.Exists(paths[i]), Is.True, paths[i]);
 
             store.Delete(runId);
             Assert.That(paths.Any(File.Exists), Is.False);

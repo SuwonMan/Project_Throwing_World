@@ -752,6 +752,45 @@ public sealed partial class RunIntegrationPlayTests
     [UnityTest] public IEnumerator FloorTwoBossWaitsForConfirmation() => WinBoss(2);
     [UnityTest] public IEnumerator FloorThreeBossEndsInSuccess() => WinBoss(3);
 
+    // 계층 해금: 해금된 가장 깊은 계층의 보스를 잡으면 보상 뒤 해금 안내로 런이 끝나고, 새 런은 다음 계층까지 들어갑니다.
+    [UnityTest] public IEnumerator FirstFloorBossUnlocksTheSecondFloorForTheNextRun() => WinBossAtTheLimit(1);
+    [UnityTest] public IEnumerator SecondFloorBossUnlocksTheFinalFloorForTheNextRun() => WinBossAtTheLimit(2);
+
+    private static IEnumerator WinBossAtTheLimit(int floor)
+    {
+        var (fixture, node) = SeedMap(floor, StageContent.Boss);
+        fixture.floorLimit = floor;
+        MakeStore().Save(fixture);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.Arena);
+        Win(Battle, 19);
+        Assert.That(Object.FindAnyObjectByType<RunRewardPopup>(), Is.Not.Null, "The boss reward comes first.");
+        SkipReward();
+        yield return WaitForScene(GameManager.Intermission);
+
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Ended));
+        Assert.That(Manager.CurrentRun.Outcome, Is.EqualTo(RunOutcome.Success));
+        Assert.That(Manager.CurrentRun.UnlockedFloor, Is.EqualTo(floor + 1));
+        Assert.That(GameObject.Find("Run Message").GetComponent<Text>().text, Is.EqualTo(floor + 1 == RunStageRules.FloorCount
+            ? "최종 계층이 해금되었습니다!\n지금부터 3계층에 진입할 수 있게 되었습니다."
+            : "2계층이 해금되었습니다!\n지금부터 2계층에 진입할 수 있게 되었습니다."));
+        Assert.That(MakeStore().LoadUnlockedFloor(), Is.EqualTo(floor + 1));
+        Assert.That(MakeStore(RunMode.Build).LoadUnlockedFloor(), Is.EqualTo(1), "Unlocks are kept per mode.");
+
+        Click(Next);
+        yield return WaitForScene(GameManager.Main);
+        Click(Next);
+        yield return WaitForScene(GameManager.Lobby);
+        Click(ButtonNamed("Run Start"));
+        yield return WaitForScene(GameManager.MapScene);
+        var next = MakeStore().LoadLatest();
+        Assert.That(next.runId, Is.Not.EqualTo(fixture.runId));
+        Assert.That(next.Floor, Is.EqualTo(1), "Every run starts on the first floor.");
+        Assert.That(next.floorLimit, Is.EqualTo(floor + 1), "The new run may enter the unlocked floor.");
+    }
+
     private static IEnumerator WinBoss(int floor)
     {
         var (fixture, node) = SeedMap(floor, StageContent.Boss);

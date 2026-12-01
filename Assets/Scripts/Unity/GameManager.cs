@@ -280,11 +280,13 @@ namespace ThrowingWorld.Unity
                 var levels = runCatalog.GetInitialCharacterStatLevels(id);
                 RewardCatalog.ValidateDropSkills(rewardCatalog.startingLoadout, rewardCatalog.projectiles, rewardCatalog.entries, rewardCatalog.weapons);
                 var skills = rewardCatalog.NewRunWeapons();
+                // 계층 해금: 이번 런은 이 모드에서 해금된 가장 깊은 계층까지만 들어갑니다.
+                int floorLimit = store.LoadUnlockedFloor();
                 var started = NewProgress();
                 try
                 {
                     if (!started.Start(id, levels, initialGold, skills, prepareStage, theme, regions, subSlots,
-                        unlockedSkills)) return;
+                        unlockedSkills, floorLimit)) return;
                 }
                 finally
                 {
@@ -797,6 +799,7 @@ namespace ThrowingWorld.Unity
                     string runId = run.RunId;
                     string message = run.Outcome switch
                     {
+                        RunOutcome.Success when run.UnlockedFloor > 0 => LayerUnlockMessage(run.UnlockedFloor),
                         RunOutcome.Success => "런 성공",
                         RunOutcome.Defeat => "런 패배",
                         _ => "런 포기"
@@ -805,6 +808,11 @@ namespace ThrowingWorld.Unity
                     break;
             }
         }
+
+        // 해금으로 끝난 성공 런의 안내입니다. 최종 계층은 따로 강조합니다.
+        internal static string LayerUnlockMessage(int floor) => floor >= RunStageRules.FloorCount
+            ? $"최종 계층이 해금되었습니다!\n지금부터 {floor}계층에 진입할 수 있게 되었습니다."
+            : $"{floor}계층이 해금되었습니다!\n지금부터 {floor}계층에 진입할 수 있게 되었습니다.";
 
         // 처음 진입하면 추첨부터 저장하고, 재개할 때는 같은 후보와 선택을 다시 표시합니다.
         private void ShowReward(RunContentTicket ticket)

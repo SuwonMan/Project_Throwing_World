@@ -35,7 +35,106 @@ namespace ThrowingWorld.Unity
 #endif
         }
 
-        public void Save(RunCheckpoint checkpoint) => ForRun(checkpoint.runId).Save(checkpoint);
+        // 런 파일 이름은 GUID이므로 이 파일은 런 목록(LoadLatest)과 런 삭제(Delete)에 포함되지 않습니다.
+        private const string LayerUnlockFile = "LayerUnlock.json";
+
+        /// <summary>
+        /// 체크포인트를 저장한 뒤, 이 런에서 처치한 보스로 새 계층이 해금됐으면 해금 파일도 갱신합니다.
+        /// 해금 저장이 실패하면 예외를 그대로 올려 런 저장 재시도와 함께 다시 기록합니다.
+        /// </summary>
+        public void Save(RunCheckpoint checkpoint)
+        {
+            ForRun(checkpoint.runId).Save(checkpoint);
+            RecordUnlocks(checkpoint);
+        }
+
+        /// <summary>
+        /// 이 모드에서 해금된 가장 깊은 계층입니다. 해금 파일이 없거나(이전 버전·첫 실행·쓰다 만 .tmp만 남음),
+        /// 손상됐거나, 백업에서 복구됐으면 남아 있는 모든 런 저장의 보스 처치 기록과 비교해 다시 기록합니다.
+        /// 손상 파일은 지우지 않고 격리합니다. 일시적인 IO·권한 오류는 그대로 올려 재시도하게 합니다.
+        /// </summary>
+        public int LoadUnlockedFloor()
+        {
+            string path = Path.Combine(directory, LayerUnlockFile);
+            int stored = LayerUnlockRules.FirstFloor;
+            bool recovered = false, corrupt = false;
+            // 본 파일·백업 없이 .tmp만 있으면 기록이 없는 것으로 봅니다. 다시 계산한 값을 저장할 때 .tmp를 덮어씁니다.
+            if (File.Exists(path) || File.Exists(path + ".bak"))
+            {
+                try
+                {
+                    var data = LayerUnlocks().Load(out recovered);
+                    if (data != null && !recovered) return data.unlockedFloor;
+                    if (data != null) stored = data.unlockedFloor;
+                }
+                catch (Exception error) when (AtomicCheckpoint<LayerUnlockData>.IsInvalid(error))
+                {
+                    corrupt = true;
+                    Debug.LogWarning("계층 해금 저장이 손상되어 격리하고 런 저장 기록으로 다시 계산합니다: " + error.Message);
+                }
+            }
+            if (recovered) Debug.LogWarning("계층 해금 저장을 백업에서 복구했습니다. 남은 런 기록과 비교해 다시 기록합니다.");
+            if (corrupt) QuarantineLayerUnlocks();
+            int rebuilt = Math.Max(stored, UnlockedByRemainingRuns());
+            // 손상을 1로 본 값 위에 낮은 값을 덮어쓰지 않도록, 런 기록으로 확인한 값만 기록합니다.
+            if (recovered || rebuilt > LayerUnlockRules.FirstFloor)
+                LayerUnlocks().Save(new LayerUnlockData { unlockedFloor = rebuilt });
+            return rebuilt;
+        }
+
+        // 해금은 보스를 처치했을 때만 늘어나며 줄어들지 않습니다. 이미 같거나 높으면 쓰지 않습니다.
+        private void RecordUnlocks(RunCheckpoint checkpoint)
+        {
+            int unlocked = LayerUnlockRules.UnlockedBy(checkpoint);
+            // 대부분의 저장은 보스 처치 전이라 해금 파일을 읽지 않고 끝냅니다.
+            if (unlocked <= LayerUnlockRules.FirstFloor || unlocked <= LoadUnlockedFloor()) return;
+            LayerUnlocks().Save(new LayerUnlockData { unlockedFloor = unlocked });
+        }
+
+        // 남아 있는 런 저장의 보스 처치 기록으로 해금된 가장 깊은 계층을 구합니다.
+        // 일시적으로 읽지 못한 런이 있으면 예외를 올려, 그 런을 뺀 낮은 값을 확정하지 않습니다.
+        private int UnlockedByRemainingRuns()
+        {
+            int unlocked = LayerUnlockRules.FirstFloor;
+            foreach (string runId in RunIds())
+                unlocked = Math.Max(unlocked, LayerUnlockRules.UnlockedBy(ReadForUnlocks(runId)));
+            return unlocked;
+        }
+
+        // 해금 계산용 런 읽기입니다. 손상·지원 안 함·파일 없음은 근거 없음(null)으로 보고,
+        // 일시적인 IO·권한 오류는 그대로 올립니다. 본 파일이 잠겨 읽히지 않을 때 오래된 백업으로 해금을
+        // 낮게 잡지 않도록, 백업은 본 파일이 손상된 경우에만 씁니다(엄격 읽기).
+        private RunCheckpoint ReadForUnlocks(string runId)
+        {
+            string path = Path.Combine(directory, runId + ".json");
+            if (!File.Exists(path) && !File.Exists(path + ".bak")) return null;
+            try { return ForRun(runId).Load(out _, backupOnlyWhenInvalid: true); }
+            catch (Exception error) when (AtomicCheckpoint<RunCheckpoint>.IsInvalid(error) || error is NotSupportedException)
+            {
+                Debug.LogWarning($"해금 계산에서 읽을 수 없는 런 저장을 제외합니다({runId}): {error.Message}");
+                return null;
+            }
+        }
+
+        private void QuarantineLayerUnlocks()
+        {
+            string destination = Path.Combine(directory, "Corrupt", "LayerUnlock_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(destination);
+            foreach (string suffix in new[] { "", ".bak", ".tmp" })
+            {
+                string file = LayerUnlockFile + suffix;
+                try { File.Move(Path.Combine(directory, file), Path.Combine(destination, file)); }
+                catch (FileNotFoundException) { }
+            }
+        }
+
+        private AtomicCheckpoint<LayerUnlockData> LayerUnlocks() =>
+            new(Path.Combine(directory, LayerUnlockFile), data =>
+            {
+                if (data == null || data.version != LayerUnlockData.CurrentVersion ||
+                    data.unlockedFloor != LayerUnlockRules.Clamp(data.unlockedFloor))
+                    throw new InvalidDataException("Invalid layer unlock save.");
+            });
 
         public RunCheckpoint Load(string runId)
         {
@@ -47,9 +146,14 @@ namespace ThrowingWorld.Unity
 
         // 본 파일을 먼저 지우면 남은 백업이 이전 체크포인트로 이어지므로 이 순서를 지킵니다.
         // 없는 파일은 삭제된 것으로 보며, 실패하면 예외를 던지고 뒤 순서의 파일은 남깁니다.
+        // 런을 지우기 전에 그 런의 보스 처치 기록을 해금에 반영합니다. 기록에 실패하면 런을 지우지 않습니다.
         public void Delete(string runId)
         {
             if (!Guid.TryParseExact(runId, "N", out _)) throw new ArgumentException("Invalid run ID.", nameof(runId));
+            // 손상·지원 안 함인 런은 해금 근거가 없으므로 그대로 지웁니다. 일시적으로 읽지 못하거나
+            // 해금 파일 기록이 실패하면 예외를 올려 아무것도 지우지 않고 멈춥니다(새 게임의 삭제 재시도 화면).
+            var checkpoint = ReadForUnlocks(runId);
+            if (checkpoint != null) RecordUnlocks(checkpoint);
             foreach (string suffix in new[] { ".json.tmp", ".json.bak", ".json" })
             {
                 try { File.Delete(Path.Combine(directory, runId + suffix)); }
@@ -62,12 +166,38 @@ namespace ThrowingWorld.Unity
         public RunCheckpoint LoadLatest(out bool quarantined)
         {
             quarantined = false;
+            foreach (string runId in RunIds())
+            {
+                RunCheckpoint checkpoint;
+                try { checkpoint = Load(runId); }
+                catch (Exception error) when (AtomicCheckpoint<RunCheckpoint>.IsInvalid(error))
+                {
+                    Quarantine(runId);
+                    quarantined = true;
+                    Debug.LogWarning($"손상된 런 저장을 격리했습니다: {runId}");
+                    continue;
+                }
+                if (checkpoint == null) continue;
+                // 이 기능 이전에 보스를 처치해 둔 저장도 해금에 반영합니다. 실패해도 런 저장이 남아 있어 다음 저장 때 다시 기록합니다.
+                try { RecordUnlocks(checkpoint); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    Debug.LogWarning("계층 해금 저장을 갱신하지 못했습니다: " + error.Message);
+                }
+                return checkpoint;
+            }
+
+            return null;
+        }
+
+        // RunTest has one resumable slot. The checkpoint files themselves are the index,
+        // so a crash between initial save and opening the map cannot orphan a run. Newest first.
+        private List<string> RunIds()
+        {
             string[] paths;
             try { paths = Directory.GetFiles(directory, "*.json*"); }
-            catch (DirectoryNotFoundException) { return null; }
+            catch (DirectoryNotFoundException) { return new List<string>(); }
 
-            // RunTest has one resumable slot. The checkpoint files themselves are the index,
-            // so a crash between initial save and opening the map cannot orphan a run.
             var files = new Dictionary<string, DateTime>(StringComparer.Ordinal);
             foreach (string file in paths)
             {
@@ -80,23 +210,9 @@ namespace ThrowingWorld.Unity
                 if (!files.TryGetValue(runId, out var previous) || stamp > previous)
                     files[runId] = stamp;
             }
-
-            foreach (var candidate in files.OrderByDescending(file => file.Value)
-                         .ThenByDescending(file => file.Key, StringComparer.Ordinal))
-            {
-                RunCheckpoint checkpoint;
-                try { checkpoint = Load(candidate.Key); }
-                catch (Exception error) when (AtomicCheckpoint<RunCheckpoint>.IsInvalid(error))
-                {
-                    Quarantine(candidate.Key);
-                    quarantined = true;
-                    Debug.LogWarning($"손상된 런 저장을 격리했습니다: {candidate.Key}");
-                    continue;
-                }
-                if (checkpoint != null) return checkpoint;
-            }
-
-            return null;
+            return files.OrderByDescending(file => file.Value)
+                .ThenByDescending(file => file.Key, StringComparer.Ordinal)
+                .Select(file => file.Key).ToList();
         }
 
         private void Quarantine(string runId)
