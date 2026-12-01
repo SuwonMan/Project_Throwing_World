@@ -22,6 +22,8 @@ namespace ThrowingWorld.Unity
         private bool warning;
         // 전부 수령에서 안내할 문구입니다. 다음 버튼 동작이 시작되면 지웁니다.
         private string notice;
+        // 전부 수령으로 장착 창을 연 상태입니다. 장착을 마치면 다음 스킬의 장착 창을 이어서 엽니다.
+        private bool takingAll;
 
         public void Open(RewardSession active, RewardCatalog tables, Action onChange)
         {
@@ -50,6 +52,7 @@ namespace ThrowingWorld.Unity
         private void ResetSelection()
         {
             skill = null;
+            takingAll = false;
             ResetEquipmentSelection();
             warning = false;
             page = 0;
@@ -91,7 +94,12 @@ namespace ThrowingWorld.Unity
             }
             else if (skill != null)
                 DrawEquipment(transform, catalog, NodeRewardRules.PreviewLoadout(run), skill, Name(skill), run.capacity,
-                    Draw, slot => Apply(() => session.Select(skill, slot)), () => { skill = null; Draw(); });
+                    Draw, slot =>
+                    {
+                        bool chain = takingAll;
+                        Apply(() => session.Select(skill, slot));
+                        if (chain) TakeAll();
+                    }, () => { skill = null; takingAll = false; Draw(); });
             else DrawRewards(run);
         }
 
@@ -194,7 +202,7 @@ namespace ThrowingWorld.Unity
                 DrawCardStats(rect, card.id);
             }
             // 전부 수령: 남은 스킬을 빈 칸에 넣고 골드까지 한 번에 받습니다. 빈 칸이 없거나 고를 스킬이 둘 이상이면 거기서 멈춥니다.
-            var takeAll = Tile(transform, "전부 수령", -40, -362, 300, 80, Gold, () => Apply(TakeAll));
+            var takeAll = Tile(transform, "전부 수령", -40, -362, 300, 80, Gold, TakeAll);
             takeAll.GetComponentInChildren<Text>().color = Color.white;
             if (cards.Count > perPage)
                 Tile(transform, "다음 선택지", -330, -362, 220, 66, Card, () => { page = (page + 1) % ((cards.Count + perPage - 1) / perPage); Draw(); });
@@ -215,38 +223,45 @@ namespace ThrowingWorld.Unity
             Caption(card, skill.InitialDurability.ToString(), 85, -115, 70, 44, 34);
         }
 
-        // 라인에 맞는 메인 칸에 먼저 넣습니다: 하단(3) → 메인 1, 중단(2) → 메인 2, 상단(1) → 메인 3.
-        // 그 칸이 비었거나 시작 무기일 때만 쓰고, 아니면 기존 규칙(빈 칸을 메인 → 서브 순으로)을 따릅니다.
-        // 넣을 칸이 없으면 골드만 받고 안내 문구를 띄웁니다. 선택지가 둘 이상인 묶음은 직접 고르도록 멈춥니다.
+        // 전부 수령: 골드를 먼저 받고, 받을 스킬이 있으면 장착 창을 엽니다. 장착을 마치면 다음 스킬의 장착 창이 이어서 뜨고,
+        // 모두 끝나면 보상을 완료합니다. 장착할 수 있는 슬롯이 하나도 없으면 골드만 받고 안내 문구를 띄웁니다.
+        // 한 묶음에 선택지가 둘 이상이면 카드에서 직접 고르도록 목록 화면으로 돌아갑니다.
         private void TakeAll()
         {
-            var skills = catalog.startingLoadout?.Catalog;
-            while (true)
+            if (!gameObject.activeInHierarchy) return;
+            notice = null;
+            try
             {
+                session.TakeGold();
                 var run = session.Snapshot;
                 var reward = run.pending;
-                if (reward == null || reward.nextGroup >= reward.groups.Count) break;
-                var choices = reward.groups[reward.nextGroup].choices;
-                if (choices.Count != 1) return;
-                var loadout = NodeRewardRules.PreviewLoadout(run);
-                int slot = -1;
-                int lane = skills != null && skills.TryGetSkill(choices[0], out var incoming) ? incoming.LaneId : 0;
-                int preferred = lane == 3 ? 0 : lane == 2 ? 1 : lane == 1 ? 2 : -1;
-                if (preferred >= 0 && preferred < run.mainSlots && loadout.CanEquip(preferred) &&
-                    (string.IsNullOrEmpty(loadout.At(preferred)) || RunSkillData.IsStartingWeapon(loadout.At(preferred))))
-                    slot = preferred;
-                for (int i = 0; i < run.capacity && slot < 0; i++)
-                    if (loadout.CanEquip(i) && string.IsNullOrEmpty(loadout.At(i))) slot = i;
-                if (slot < 0)
+                if (reward != null && reward.nextGroup >= reward.groups.Count)
                 {
-                    session.TakeGold();
-                    notice = "장착할 슬롯이 없습니다.";
-                    return;
+                    session.Claim();
                 }
-                session.Select(choices[0], slot);
+                else if (reward != null)
+                {
+                    var loadout = NodeRewardRules.PreviewLoadout(run);
+                    bool anySlot = false;
+                    for (int i = 0; i < run.capacity && !anySlot; i++) anySlot = loadout.CanEquip(i);
+                    var choices = reward.groups[reward.nextGroup].choices;
+                    if (!anySlot) notice = "장착할 슬롯이 없습니다.";
+                    else if (choices.Count == 1)
+                    {
+                        ResetSelection();
+                        skill = choices[0];
+                        takingAll = true;
+                        Draw();
+                        return;
+                    }
+                }
             }
-            session.TakeGold();
-            session.Claim();
+            catch (System.IO.IOException e) { Debug.LogException(e); }
+            catch (UnauthorizedAccessException e) { Debug.LogException(e); }
+            string message = notice;
+            ResetSelection();
+            notice = message;
+            Draw();
         }
 
         private string Name(string id) => catalog.entries.FirstOrDefault(e => e.skill == id)?.displayName ?? id;
