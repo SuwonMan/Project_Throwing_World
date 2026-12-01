@@ -37,6 +37,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
         try { var candidate = saveSession.CopyData(); update(candidate); StageResumeRules.Validate(candidate); saveSession.Save(candidate); return true; }
         catch (Exception error) { saveFault = true; Refresh(); Debug.LogError("스테이지 저장 실패: " + error.Message, this); return false; }
     }
+    public event Action NodeCompleted;
     public event Action<int, int> ConfirmationRequested;
     public (int row, int col)? RequestedNode => selection?.Requested;
     public float MapScrollPosition => scroll.verticalNormalizedPosition;
@@ -149,6 +150,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
         if (!candidate.TryCompleteSaved((row, col)) || !Persist(candidate)) return false;
         selection = candidate;
         Refresh();
+        NodeCompleted?.Invoke();
         return true;
     }
 

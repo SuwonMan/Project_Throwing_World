@@ -31,6 +31,19 @@ namespace ThrowingWorld.Unity
             Draw();
         }
 
+        // Enter the existing comparison screen after an event has already shown the weapon.
+        // The supplied ID must be part of the saved, currently selectable reward group.
+        public void OpenEquipment(RewardSession active, RewardCatalog tables, string weaponId, Action onChange)
+        {
+            var pending = active.Snapshot.pending;
+            if (active.NeedsSave || pending == null || pending.nextGroup >= pending.groups.Count ||
+                !pending.groups[pending.nextGroup].choices.Contains(weaponId))
+                throw new ArgumentException("Weapon is not in the active saved reward group.");
+            session = active; catalog = tables; updated = onChange;
+            ResetSelection(); skill = weaponId;
+            gameObject.SetActive(true); Draw();
+        }
+
         private void ResetSelection()
         {
             skill = null;
