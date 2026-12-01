@@ -344,15 +344,25 @@ public sealed partial class RunIntegrationPlayTests
         var goldChanged = typeof(GameManager).GetField(nameof(GameManager.RunGoldChanged), BindingFlags.Instance | BindingFlags.NonPublic);
         int Subscriptions() => (goldChanged.GetValue(Manager) as Delegate)?.GetInvocationList().Count(handler => ReferenceEquals(handler.Target, view)) ?? 0;
         Assert.That(Subscriptions(), Is.EqualTo(1));
+        // 배경판·동전은 라벨의 형제라서 라벨이 꺼지면 함께 숨고, 다시 켜지면 함께 보여야 합니다.
+        var plateImages = GameObject.Find("Run Gold Plate").GetComponentsInChildren<Image>();
+        Assert.That(plateImages, Has.Length.EqualTo(2));
+        Assert.That(plateImages.All(image => image.enabled), Is.True);
         for (var i = 0; i < 2; i++)
         {
             view.gameObject.SetActive(false);
             Assert.That(Subscriptions(), Is.Zero);
+            Assert.That(plateImages.All(image => !image.enabled), Is.True, "The plate hides with the label.");
             label.text = "stale";
             view.gameObject.SetActive(true);
             Assert.That(label.text, Is.EqualTo($"골드 {initialGold}"));
             Assert.That(Subscriptions(), Is.EqualTo(1));
+            Assert.That(plateImages.All(image => image.enabled), Is.True);
         }
+        Object.Destroy(view.gameObject);
+        yield return null;
+        yield return null;
+        Assert.That(GameObject.Find("Run Gold Plate"), Is.Null, "Destroying the label removes its plate.");
     }
 
     [UnityTest]
@@ -368,7 +378,8 @@ public sealed partial class RunIntegrationPlayTests
             Assert.That(Manager == null, Is.True);
             Assert.That(GameObject.Find("Run Gold").GetComponent<Text>().enabled, Is.False);
             Assert.That(GameObject.Find("StageStartControls"), Is.Null, "Entry is a second tap; no footer controls.");
-            Assert.That(GameObject.Find("Run Gold Plate"), Is.Null, "The gold plate hides with the label.");
+            Assert.That(GameObject.Find("Run Gold Plate").GetComponentsInChildren<Image>().All(image => !image.enabled), Is.True,
+                "The gold plate hides with the label.");
         }
         finally { mapSave.SetValue(null, previous); }
     }

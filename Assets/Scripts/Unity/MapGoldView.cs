@@ -18,6 +18,7 @@ namespace ThrowingWorld.Unity
         private Canvas canvas;
         private GameManager manager;
         private RectTransform plate;
+        private Image background;
         private Image coin;
 
         private void Awake()
@@ -38,8 +39,19 @@ namespace ThrowingWorld.Unity
         // Scene activation runs OnEnable before GameManager receives sceneLoaded.
         private void Start() => Refresh(manager != null ? manager.CurrentRun : null);
 
-        private void OnDisable() => Unsubscribe();
-        private void OnDestroy() => Unsubscribe();
+        // 배경판은 라벨의 형제라 라벨과 함께 꺼지거나 파괴되지 않습니다. 직접 숨기고 정리합니다.
+        // 씬을 내리는 도중에도 안전하도록 활성 상태 대신 그래픽만 끕니다.
+        private void OnDisable()
+        {
+            Unsubscribe();
+            ShowPlate(false);
+        }
+
+        private void OnDestroy()
+        {
+            Unsubscribe();
+            if (plate != null) Destroy(plate.gameObject);
+        }
 
         private void Unsubscribe()
         {
@@ -53,7 +65,13 @@ namespace ThrowingWorld.Unity
             if (label.enabled) label.text = $"골드 {run.Gold}";
             if (coin.sprite == null && manager != null && manager.ShopPresentation != null)
                 coin.sprite = manager.ShopPresentation.coin;
-            plate.gameObject.SetActive(label.enabled);
+            ShowPlate(label.enabled);
+        }
+
+        private void ShowPlate(bool visible)
+        {
+            if (background != null) background.enabled = visible;
+            if (coin != null) coin.enabled = visible && coin.sprite != null;
         }
 
         // 배경판은 라벨 바로 뒤 형제로 두어 라벨보다 먼저 그려지게 합니다.
@@ -65,7 +83,7 @@ namespace ThrowingWorld.Unity
             plate.gameObject.layer = gameObject.layer;
             plate.anchorMin = plate.anchorMax = plate.pivot = new Vector2(0, 1);
             plate.sizeDelta = PlateSize;
-            var background = plate.gameObject.AddComponent<Image>();
+            background = plate.gameObject.AddComponent<Image>();
             background.color = PlateColor;
             background.raycastTarget = false;
 

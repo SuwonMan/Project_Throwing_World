@@ -241,9 +241,12 @@ public sealed class StageStartSelectionView : MonoBehaviour
         }
     }
 
+    // OnValidate는 메인 스레드 밖에서도 불릴 수 있어 표시만 하고, 갱신은 Update에서 합니다.
+    private bool refreshRequested;
+
     private void OnValidate()
     {
-        if (Application.isPlaying && selection != null && selectionCircle != null) Refresh();
+        if (Application.isPlaying) refreshRequested = true;
     }
 
     private void Refresh()
@@ -333,6 +336,11 @@ public sealed class StageStartSelectionView : MonoBehaviour
 
     private void Update()
     {
+        if (refreshRequested && selection != null && selectionCircle != null)
+        {
+            refreshRequested = false;
+            Refresh();
+        }
         AdvanceCircle(Time.unscaledDeltaTime);
     }
 
