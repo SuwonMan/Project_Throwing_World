@@ -18,6 +18,12 @@ public class NodeMapStartGenerator : MonoBehaviour
     [SerializeField] private Sprite _eventIcon;
     [SerializeField] private Sprite _shopIcon;
 
+    // 지금 고를 수 없는 노드의 회색 아이콘입니다. 없으면 투명도만 낮춥니다.
+    public const string DimIconSheet = "StageMap/지도 배치 미선택 아이콘";
+    // 지금 고를 수 없는 경로의 회색 점선입니다. 검정 점선과 같은 배치라 같은 UV 영역을 씁니다.
+    public const string DimPathTexture = "StageMap/노드 경로 선(회색)";
+    private StageStartSelectionView _selectionView;
+
     private enum PreviewMode
     {
         FirstRoute,
@@ -248,7 +254,21 @@ public class NodeMapStartGenerator : MonoBehaviour
         if (graph != null)
         {
             selectionView = gameObject.AddComponent<StageStartSelectionView>();
-            selectionView.Initialize(_nodes, graph);
+            var dim = new Dictionary<string, Sprite>();
+            foreach (var sprite in Resources.LoadAll<Sprite>(DimIconSheet)) dim[sprite.name] = sprite;
+            Sprite Dim(string name) => dim.TryGetValue(name, out var sprite) ? sprite : null;
+            selectionView.Initialize(_nodes, graph, new[]
+            {
+                (_battleIcon, Dim("Node_Battle_Dim")), (_eventIcon, Dim("Node_Event_Dim")),
+                (_shopIcon, Dim("Node_Shop_Dim")), (_bossIcon, Dim("Node_Boss_Dim"))
+            });
+            var keys = new Dictionary<RectTransform, (int row, int col)>();
+            foreach (var pair in _nodes) keys[pair.Value] = (pair.Key.row, pair.Key.column);
+            var paths = new List<((int row, int col) from, (int row, int col) to, RectTransform path)>();
+            foreach (var segment in _segments) paths.Add((keys[segment.Key.from], keys[segment.Key.to], segment.Value));
+            var dash = _pathDashPrefab != null && _pathDashPrefab.TryGetComponent<RawImage>(out var raw) ? raw.texture : null;
+            selectionView.ShowPaths(paths, dash, Resources.Load<Texture2D>(DimPathTexture));
+            _selectionView = selectionView;
             // 노드 종류 범례: 지도와 같은 아이콘을 왼쪽 패널에 표시합니다.
             var legend = GetComponent<StageMapLegendView>();
             if (legend == null) legend = gameObject.AddComponent<StageMapLegendView>();
@@ -420,5 +440,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             dash.anchoredPosition = start + direction * (firstCenter + i * (dashLength + _dashGap));
             dash.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
+        // 새로 만든 점선도 진행 상태에 맞는 검정/회색 이미지를 씁니다.
+        if (_selectionView != null) _selectionView.ApplyPathLook(path);
     }
 }

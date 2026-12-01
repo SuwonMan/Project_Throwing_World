@@ -82,12 +82,6 @@ public class StageBattlePreviewTests
         Assert.That(rect.anchorMin, Is.EqualTo(new Vector2(0.75f, 0.15f)));
         Assert.That(rect.anchorMax, Is.EqualTo(new Vector2(0.98f, 0.85f)));
         Assert.That(((RectTransform)rect.parent).sizeDelta.y, Is.EqualTo(100));
-        Canvas.ForceUpdateCanvases();
-        var resultCorners = new Vector3[4]; var mapCorners = new Vector3[4];
-        rect.GetWorldCorners(resultCorners);
-        GameObject.Find("ConfirmMove").GetComponent<RectTransform>().GetWorldCorners(mapCorners);
-        for (int i = 0; i < 4; i++)
-            Assert.That(Vector2.Distance(resultCorners[i], mapCorners[i]), Is.LessThan(1f), "Move and confirm must share the same screen position.");
         move.onClick.Invoke();
         yield return WaitFor(() => !Read(preview, "IsBusy"));
         Assert.That(mapCanvas.enabled, Is.True);

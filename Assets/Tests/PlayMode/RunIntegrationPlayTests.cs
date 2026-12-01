@@ -367,7 +367,8 @@ public sealed partial class RunIntegrationPlayTests
             yield return Load(GameManager.MapScene);
             Assert.That(Manager == null, Is.True);
             Assert.That(GameObject.Find("Run Gold").GetComponent<Text>().enabled, Is.False);
-            Assert.That(ButtonNamed("ConfirmMove"), Is.Not.Null);
+            Assert.That(GameObject.Find("StageStartControls"), Is.Null, "Entry is a second tap; no footer controls.");
+            Assert.That(GameObject.Find("Run Gold Plate"), Is.Null, "The gold plate hides with the label.");
         }
         finally { mapSave.SetValue(null, previous); }
     }
@@ -1649,8 +1650,12 @@ public sealed partial class RunIntegrationPlayTests
     {
         string name = node.row == 1 ? $"StartNode_R1_C{node.col}" :
             node.row == 9 ? "Boss_R9" : $"Node_R{node.row}_C{node.col}_{node.type}";
+        // 첫 탭은 선택, 같은 노드를 다시 누르면 진입합니다. 오입력 방지 대기 시간은 테스트에서 끕니다.
+        var viewType = Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
+        viewType.GetField("entryDelay", BindingFlags.NonPublic | BindingFlags.Instance)
+            .SetValue(UnityEngine.Object.FindFirstObjectByType(viewType), 0f);
         Click(ButtonNamed(name));
-        Click(ButtonNamed("ConfirmMove"));
+        Click(ButtonNamed(name));
     }
 
     private static Text AssertMapGold(int expected)

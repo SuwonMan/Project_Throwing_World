@@ -9,7 +9,7 @@ public static class StageMapProgressPreview
     {
         if (!Application.isPlaying)
         {
-            Debug.LogWarning("StageSystem_Test를 Play한 뒤 노드의 이동 확정을 먼저 요청하세요.");
+            Debug.LogWarning("StageSystem_Test를 Play한 뒤 노드를 두 번 눌러 이동을 먼저 요청하세요.");
             return;
         }
         var views = Object.FindObjectsByType<StageStartSelectionView>(FindObjectsSortMode.None);
@@ -27,7 +27,7 @@ public static class StageMapProgressPreview
         }
         if (!view.RequestedNode.HasValue)
         {
-            Debug.LogWarning("노드를 선택하고 이동 확정 버튼을 먼저 누르세요.");
+            Debug.LogWarning("노드를 선택한 뒤 한 번 더 눌러 이동을 먼저 요청하세요.");
             return;
         }
         var target = view.RequestedNode.Value;
