@@ -710,6 +710,44 @@ public sealed partial class RunIntegrationPlayTests
 
     }
 
+    // 실제 시간으로 재탭 대기(0.3초)를 확인합니다. 다른 테스트의 EnterNode는 대기 시간을 끄고 진입합니다.
+    [UnityTest]
+    public IEnumerator RetapWithinTheEntryDelayIsIgnoredAndALaterRetapEntersOnce()
+    {
+        var (fixture, _) = SeedMap(1, StageContent.Battle);
+        var starts = fixture.Stage.content.Where(node => node.row == 1).OrderBy(node => node.col).ToArray();
+        Assert.That(starts, Has.Length.EqualTo(2));
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+
+        var viewType = Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
+        var view = Object.FindFirstObjectByType(viewType);
+        Assert.That((float)viewType.GetField("entryDelay", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(view),
+            Is.EqualTo(0.3f).Within(0.0001f));
+        int requests = 0;
+        Action<int, int> count = (_, _) => requests++;
+        viewType.GetEvent("ConfirmationRequested").AddEventHandler(view, count);
+        var first = ButtonNamed($"StartNode_R1_C{starts[0].col}");
+        var second = ButtonNamed($"StartNode_R1_C{starts[1].col}");
+
+        Click(first);
+        yield return new WaitForSecondsRealtime(0.35f);
+        // 선택을 바꾸면 대기 시간이 다시 시작되므로, 바꾼 직후의 재탭과 연타는 무시됩니다.
+        Click(second);
+        Click(second);
+        Click(second);
+        Assert.That(requests, Is.Zero, "A re-tap within the entry delay must not enter.");
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Map));
+
+        yield return new WaitForSecondsRealtime(0.35f);
+        Click(second);
+        Assert.That(requests, Is.EqualTo(1), "A re-tap after the delay enters exactly once.");
+        Assert.That(second.interactable, Is.False, "The requested entry locks further taps.");
+        yield return WaitForScene(GameManager.Arena);
+        Assert.That(requests, Is.EqualTo(1));
+        Assert.That(Manager.CurrentRun.Content.NodeId, Does.EndWith($":1,{starts[1].col}"));
+    }
+
     [UnityTest] public IEnumerator FloorOneBossWaitsForConfirmation() => WinBoss(1);
     [UnityTest] public IEnumerator FloorTwoBossWaitsForConfirmation() => WinBoss(2);
     [UnityTest] public IEnumerator FloorThreeBossEndsInSuccess() => WinBoss(3);
