@@ -175,32 +175,32 @@ MonoBehaviour:
   monsterLevels:
   - id: mon_gob_default
     level: 1
-    maxHp: 100
+    maxHp: 80
     maxStamina: 50
     staminaRegenPerSec: 10
   - id: mon_kobold_default
     level: 1
-    maxHp: 120
+    maxHp: 100
     maxStamina: 40
     staminaRegenPerSec: 8
   - id: mon_bandit_default
     level: 1
-    maxHp: 80
+    maxHp: 65
     maxStamina: 60
     staminaRegenPerSec: 12
   - id: mon_gob_archer
     level: 1
-    maxHp: 100
+    maxHp: 80
     maxStamina: 50
     staminaRegenPerSec: 10
   - id: mon_kobold_archer
     level: 1
-    maxHp: 120
+    maxHp: 100
     maxStamina: 40
     staminaRegenPerSec: 8
   - id: mon_bandit_archer
     level: 1
-    maxHp: 80
+    maxHp: 65
     maxStamina: 60
     staminaRegenPerSec: 12
   - id: mon_troll_default

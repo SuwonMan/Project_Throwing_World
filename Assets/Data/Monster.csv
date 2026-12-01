@@ -1,12 +1,12 @@
 monster,,,,,monster_status_by_level,,,,,,status_config,,
 monster_id,name,pattern_id,prefab_id,,monster_id,level,max_hp,max_stamina,stamina_recovery_per_sec,,max_level_max_hp,max_level_max_st,max_level_recovery_st
 string,string,string,string,,string,int,int,int,float,,int,int,int
-mon_gob_default,고블린,pat_gob_a,SPUM_Goblin_Default,,mon_gob_default,1,100,50,10,,5,5,5
-mon_kobold_default,코볼트,pat_kobold_a,SPUM_Kobold_Default,,mon_kobold_default,1,120,40,8,,,,
-mon_bandit_default,도적,pat_bandit_a,SPUM_Bandit_Default,,mon_bandit_default,1,80,60,12,,,,
-mon_gob_archer,고블린 궁수,pat_gob_b,SPUM_Goblin_Archer,,mon_gob_archer,1,100,50,10,,,,
-mon_kobold_archer,코볼트 궁수,pat_kobold_b,SPUM_Kobold_Archer,,mon_kobold_archer,1,120,40,8,,,,
-mon_bandit_archer,마적,pat_bandit_b,SPUM_Bandit_Archer,,mon_bandit_archer,1,80,60,12,,,,
+mon_gob_default,고블린,pat_gob_a,SPUM_Goblin_Default,,mon_gob_default,1,80,50,10,,5,5,5
+mon_kobold_default,코볼트,pat_kobold_a,SPUM_Kobold_Default,,mon_kobold_default,1,100,40,8,,,,
+mon_bandit_default,도적,pat_bandit_a,SPUM_Bandit_Default,,mon_bandit_default,1,65,60,12,,,,
+mon_gob_archer,고블린 궁수,pat_gob_b,SPUM_Goblin_Archer,,mon_gob_archer,1,80,50,10,,,,
+mon_kobold_archer,코볼트 궁수,pat_kobold_b,SPUM_Kobold_Archer,,mon_kobold_archer,1,100,40,8,,,,
+mon_bandit_archer,마적,pat_bandit_b,SPUM_Bandit_Archer,,mon_bandit_archer,1,65,60,12,,,,
 mon_troll_default,트롤,pat_troll_a,SPUM_Troll_Default,,mon_troll_default,1,120,60,12,,,,
 mon_kinggob_default,킹 고블린,pat_kinggob_a,SPUM_Goblin_King,,mon_kinggob_default,1,220,60,12,,,,
 mon_devilsl_default,마족 정찰대장,pat_devilsl_a,SPUM_DevilSL_Default,,mon_devilsl_default,1,180,80,16,,,,
