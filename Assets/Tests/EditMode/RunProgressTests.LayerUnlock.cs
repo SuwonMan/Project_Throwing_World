@@ -4,6 +4,7 @@ using System.IO;
 using NUnit.Framework;
 using ThrowingWorld.Core;
 using ThrowingWorld.StageMap;
+using ThrowingWorld.Unity;
 using UnityEngine;
 
 // 계층 해금: 해금된 가장 깊은 계층의 보스를 처치하면 보상 뒤 다음 계층을 해금하고 런을 성공으로 마칩니다.
@@ -25,6 +26,14 @@ public sealed partial class RunProgressTests
         Assert.That(progress.Current.UnlockedFloor, Is.EqualTo(2));
         Assert.That(LayerUnlockRules.UnlockedBy(progress.Saved), Is.EqualTo(2));
         Assert.DoesNotThrow(() => CreateBossProgress().Restore(progress.Saved));
+
+        // 해금 창에서 앱을 껐다가 이어하기 → 메인으로(Acknowledge) → 다시 이어하기도 같은 결과를 유지합니다.
+        var resumed = CreateBossProgress();
+        resumed.Restore(progress.Saved);
+        Assert.That(resumed.Acknowledge(resumed.Saved.runId), Is.True);
+        Assert.That(resumed.Current.Phase, Is.EqualTo(RunPhase.Main));
+        Assert.That((resumed.Current.Outcome, resumed.Current.UnlockedFloor), Is.EqualTo((RunOutcome.Success, 2)));
+        Assert.DoesNotThrow(() => CreateBossProgress().Restore(resumed.Saved));
     }
 
     [Test]
@@ -142,9 +151,234 @@ public sealed partial class RunProgressTests
         return stage;
     }
 
-    private RunProgress CreateBossProgress() =>
-        new(_ => { }, stage => StageStartSelection.Restore(BossGraph, stage), _ => 0, Pools.Find,
+    private RunProgress CreateBossProgress(Action<RunCheckpoint> write = null) =>
+        new(write ?? (_ => { }), BossRestore, _ => 0, Pools.Find,
             catalog.ValidateEncounterMonster, catalog.GetMaxCharacterStatLevels, LoadCharacter, MaxGold, FixtureBattleGold);
+
+    private static StageStartSelection BossRestore(StageSaveData stage) => StageStartSelection.Restore(BossGraph, stage);
+
+    // ---- 해금 저장(RunSaveStore) 경계: 손상·파일 없음·런 삭제·부분 저장 실패 ----
+
+    [Test]
+    public void BossClearSavedThroughTheStoreRecordsTheUnlockAndDeletingTheRunKeepsIt()
+    {
+        InBossStore((directory, store) =>
+        {
+            var run = SaveFirstFloorClear(store);
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(2));
+            store.Delete(run.runId);
+            Assert.That(File.Exists(Path.Combine(directory, run.runId + ".json")), Is.False);
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(2), "New game deletes only the run.");
+        });
+    }
+
+    [Test]
+    public void MissingUnlockFileIsRebuiltFromEveryRemainingRunNotOnlyTheNewest()
+    {
+        InBossStore((directory, store) =>
+        {
+            SaveFirstFloorClear(store);
+            var newer = CreateBossProgress(store.Save);
+            StartBossRun(newer, floorLimit: 1);
+            File.Delete(UnlockPath(directory));
+
+            var reopened = BossStore();
+            Assert.That(reopened.LoadLatest().runId, Is.EqualTo(newer.Saved.runId), "Resume still picks the newest run.");
+            Assert.That(reopened.LoadUnlockedFloor(), Is.EqualTo(2), "The older run's boss clear is not lost.");
+            Assert.That(File.Exists(UnlockPath(directory)), Is.True);
+        });
+    }
+
+    [Test]
+    public void CorruptUnlockFileIsQuarantinedAndRebuiltInsteadOfDroppingToTheFirstFloor()
+    {
+        InBossStore((directory, store) =>
+        {
+            SaveFirstFloorClear(store);
+            File.WriteAllText(UnlockPath(directory), "broken");
+
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(2));
+            var kept = Directory.GetFiles(Path.Combine(directory, "Corrupt"), "LayerUnlock.json", SearchOption.AllDirectories);
+            Assert.That(kept, Has.Length.EqualTo(1), "The damaged file is kept aside, not overwritten.");
+            Assert.That(File.ReadAllText(kept[0]), Is.EqualTo("broken"));
+            Assert.That(BossStore().LoadUnlockedFloor(), Is.EqualTo(2), "The rebuilt value is saved.");
+        });
+    }
+
+    [Test]
+    public void DeletingARunStopsWhenItsUnlockCannotBeRecorded()
+    {
+        InBossStore((directory, store) =>
+        {
+            var run = SaveFirstFloorClear(store);
+            File.Delete(UnlockPath(directory));
+            string blocker = UnlockPath(directory) + ".tmp";
+            Directory.CreateDirectory(blocker);
+
+            Assert.Catch<Exception>(() => store.Delete(run.runId));
+            Assert.That(File.Exists(Path.Combine(directory, run.runId + ".json")), Is.True, "The run is the only record of the boss clear.");
+
+            Directory.Delete(blocker);
+            store.Delete(run.runId);
+            Assert.That(File.Exists(Path.Combine(directory, run.runId + ".json")), Is.False);
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void FailedUnlockWriteRetriesTheSameCheckpointAndThenRecordsTheUnlock()
+    {
+        InBossStore((directory, store) =>
+        {
+            var progress = CreateBossProgress(store.Save);
+            StartBossRun(progress, floorLimit: 2);
+            var boss = ClearFloorUntilBoss(progress);
+            string blocker = UnlockPath(directory) + ".tmp";
+            Directory.CreateDirectory(blocker);
+
+            Assert.Catch<Exception>(() => progress.Complete(RunPhase.Reward, boss));
+            Assert.That(progress.NeedsSave, Is.True);
+            Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Reward), "Memory keeps the last published state.");
+            Assert.That(store.Load(progress.Saved.runId).phase, Is.EqualTo(RunPhase.NextFloor), "The run file was already written.");
+
+            Directory.Delete(blocker);
+            Assert.That(progress.Retry(), Is.True);
+            Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.NextFloor));
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void LegacyJsonWithoutTheNewFieldsLoadsWithoutAFloorLimit()
+    {
+        var progress = CreateBossProgress();
+        StartBossRun(progress, floorLimit: 2);
+        Assert.That(progress.Complete(RunPhase.Reward, ClearFloorUntilBoss(progress)), Is.True);
+        string json = System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(progress.Saved),
+            "\"(floorLimit|unlockedFloor)\":-?\\d+,?", "");
+        Assert.That(json, Does.Not.Contain("floorLimit"));
+
+        var legacy = JsonUtility.FromJson<RunCheckpoint>(json);
+        Assert.That((legacy.floorLimit, legacy.unlockedFloor), Is.EqualTo((0, 0)));
+        var restored = CreateBossProgress();
+        restored.Restore(legacy);
+        Assert.That(restored.Current.Phase, Is.EqualTo(RunPhase.NextFloor));
+    }
+
+    [Test]
+    public void UnlockFileLeftAsOnlyATempFileIsRebuiltInsteadOfBlockingRetries()
+    {
+        InBossStore((directory, store) =>
+        {
+            SaveFirstFloorClear(store);
+            File.Delete(UnlockPath(directory));
+            File.Delete(UnlockPath(directory) + ".bak");
+            File.WriteAllText(UnlockPath(directory) + ".tmp", "interrupted");
+
+            Assert.That(BossStore().LoadUnlockedFloor(), Is.EqualTo(2), "A reopened store recovers from the run.");
+            Assert.That(File.Exists(UnlockPath(directory) + ".tmp"), Is.False, "The saved value replaced the temp file.");
+            Assert.That(BossStore().LoadUnlockedFloor(), Is.EqualTo(2));
+        });
+    }
+
+    // writerAllowsReaders: 다른 프로그램이 쓰기 모드로 열고 읽기 공유만 허용한 경우입니다. 실제 읽기(ReadAllText)는
+    // 실패하지만 더 느슨한 공유로 여는 확인은 통과할 수 있어, 엄격 읽기로만 막을 수 있습니다.
+    [Test]
+    public void ALockedRunIsRetriedInsteadOfBeingCountedFromItsOlderBackup([Values(false, true)] bool writerAllowsReaders)
+    {
+        InBossStore((directory, store) =>
+        {
+            var deeper = SaveSecondFloorClear(store);
+            SaveFirstFloorClear(store);
+            File.Delete(UnlockPath(directory));
+            File.Delete(UnlockPath(directory) + ".bak");
+            string runFile = Path.Combine(directory, deeper.runId + ".json");
+            Assert.That(File.Exists(runFile + ".bak"), Is.True, "The older backup only proves the second floor.");
+
+            using (Lock(runFile, writerAllowsReaders))
+                Assert.Catch<IOException>(() => store.LoadUnlockedFloor());
+            Assert.That(File.Exists(UnlockPath(directory)), Is.False, "No lower value is saved while a run is unreadable.");
+
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(3));
+        });
+    }
+
+    [Test]
+    public void DeletingARunThatCannotBeReadRightNowDeletesNothing([Values(false, true)] bool writerAllowsReaders)
+    {
+        InBossStore((directory, store) =>
+        {
+            var run = SaveFirstFloorClear(store);
+            File.Delete(UnlockPath(directory));
+            File.Delete(UnlockPath(directory) + ".bak");
+            string runFile = Path.Combine(directory, run.runId + ".json");
+
+            using (Lock(runFile, writerAllowsReaders))
+                Assert.Catch<IOException>(() => store.Delete(run.runId));
+            Assert.That(File.Exists(UnlockPath(directory)), Is.False, "No unlock is guessed from the older backup.");
+            Assert.That(File.Exists(runFile) && File.Exists(runFile + ".bak"), Is.True);
+
+            store.Delete(run.runId);
+            Assert.That(File.Exists(runFile), Is.False);
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void UnlockRecoveredFromItsBackupIsRaisedToWhatTheRunsProve()
+    {
+        InBossStore((directory, store) =>
+        {
+            SaveSecondFloorClear(store);
+            File.WriteAllText(UnlockPath(directory), "broken");
+            Assert.That(File.Exists(UnlockPath(directory) + ".bak"), Is.True, "The backup still holds the second floor.");
+
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(3));
+            Assert.That(BossStore().LoadUnlockedFloor(), Is.EqualTo(3), "The merged value is written back.");
+        });
+    }
+
+    // 2계층 보스까지 처치한 런입니다. 해금 파일은 2 → 3 순서로 기록되어 백업에는 2가 남습니다.
+    private RunCheckpoint SaveSecondFloorClear(RunSaveStore store)
+    {
+        var progress = CreateBossProgress(store.Save);
+        StartBossRun(progress, floorLimit: RunStageRules.FloorCount);
+        Assert.That(progress.Complete(RunPhase.Reward, ClearFloorUntilBoss(progress)), Is.True);
+        EnterNextFloor(progress);
+        Assert.That(progress.Complete(RunPhase.Reward, ClearFloorUntilBoss(progress)), Is.True);
+        Assert.That(LayerUnlockRules.UnlockedBy(progress.Saved), Is.EqualTo(3));
+        return progress.Saved;
+    }
+
+    private RunCheckpoint SaveFirstFloorClear(RunSaveStore store)
+    {
+        var progress = CreateBossProgress(store.Save);
+        StartBossRun(progress, floorLimit: 2);
+        Assert.That(progress.Complete(RunPhase.Reward, ClearFloorUntilBoss(progress)), Is.True);
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.NextFloor));
+        return progress.Saved;
+    }
+
+    private RunSaveStore BossStore() =>
+        new(BossRestore, LoadCharacter, MaxGold, catalog.ValidateEncounterMonster);
+
+    private static FileStream Lock(string path, bool writerAllowsReaders) => writerAllowsReaders
+        ? File.Open(path, FileMode.Open, FileAccess.Write, FileShare.Read)
+        : File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
+
+    private static string UnlockPath(string directory) => Path.Combine(directory, "LayerUnlock.json");
+
+    private void InBossStore(Action<string, RunSaveStore> test)
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "LayerUnlock_" + Guid.NewGuid().ToString("N"));
+        RunSaveStore.TestDirectoryOverride = directory;
+        try { test(directory, BossStore()); }
+        finally
+        {
+            RunSaveStore.TestDirectoryOverride = null;
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
 
     private static void StartBossRun(RunProgress progress, int floorLimit)
     {

@@ -35,13 +35,20 @@ namespace ThrowingWorld.Unity
             return data;
         }
 
-        public T Load(out bool recovered)
+        public T Load(out bool recovered) => Load(out recovered, backupOnlyWhenInvalid: false);
+
+        /// <param name="backupOnlyWhenInvalid">
+        /// true면 본 파일이 손상됐을 때만 백업을 씁니다. 본 파일을 IO·권한 문제로 읽지 못하면(잠김 등)
+        /// 오래된 백업을 돌려주지 않고 그 예외를 올립니다. 백업 값이 실제보다 낮으면 안 되는 호출(계층 해금 계산)에 씁니다.
+        /// </param>
+        public T Load(out bool recovered, bool backupOnlyWhenInvalid)
         {
             recovered = false;
             var primary = ReadIfPresent(path, out var primaryError);
             if (primary != null) return primary;
             // Keep an intact checkpoint blocked by its version or current game configuration.
             if (primaryError is NotSupportedException) throw primaryError;
+            if (backupOnlyWhenInvalid && primaryError != null && !IsInvalid(primaryError)) throw primaryError;
 
             var backup = ReadIfPresent(path + ".bak", out var backupError);
             if (backup != null)
