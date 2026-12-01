@@ -338,6 +338,86 @@ public sealed partial class RunProgressTests
         });
     }
 
+    [Test]
+    public void LayerResetArchivesRunsAndUnlocksSoTheNextRunStartsAtTheFirstFloor()
+    {
+        InBossStore((directory, store) =>
+        {
+            var deeper = SaveSecondFloorClear(store);
+            SaveFirstFloorClear(store);
+            File.WriteAllText(Path.Combine(directory, "notes.txt"), "keep");
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(3));
+
+            string archived = store.ArchiveRunsAndLayerUnlocks();
+
+            Assert.That(archived, Is.Not.Null);
+            Assert.That(File.Exists(Path.Combine(archived, "LayerUnlock.json")), Is.True, "Nothing is deleted, only moved.");
+            Assert.That(File.Exists(Path.Combine(archived, deeper.runId + ".json")), Is.True);
+            Assert.That(File.Exists(Path.Combine(directory, "notes.txt")), Is.True, "Other files stay.");
+            Assert.That(store.LoadLatest(), Is.Null, "No test run is left to resume.");
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(1), "Archived runs no longer rebuild the unlock.");
+            Assert.That(File.Exists(UnlockPath(directory)), Is.False);
+            Assert.That(store.ArchiveRunsAndLayerUnlocks(), Is.Null, "A second reset has nothing to move.");
+        });
+    }
+
+    [Test]
+    public void LayerResetThatStopsHalfwayLeavesAConsistentRunAndUnlockUntilItIsRepeated()
+    {
+        InBossStore((directory, store) =>
+        {
+            var run = SaveFirstFloorClear(store);
+            string runFile = Path.Combine(directory, run.runId + ".json");
+            Assert.That(File.Exists(runFile + ".bak"), Is.True);
+
+            using (File.Open(runFile, FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.Catch<IOException>(() => store.ArchiveRunsAndLayerUnlocks());
+
+            // 백업은 먼저 옮겨졌지만 본 파일과 해금 파일은 남아, 다시 열어도 같은 런·같은 해금입니다.
+            Assert.That(File.Exists(runFile), Is.True);
+            Assert.That(File.Exists(UnlockPath(directory)), Is.True, "The unlock file moves only after every run.");
+            var reopened = BossStore();
+            Assert.That(reopened.LoadLatest().runId, Is.EqualTo(run.runId));
+            Assert.That(reopened.LoadLatest().phase, Is.EqualTo(RunPhase.NextFloor), "No older backup comes back.");
+            Assert.That(reopened.LoadUnlockedFloor(), Is.EqualTo(2));
+
+            Assert.That(store.ArchiveRunsAndLayerUnlocks(), Is.Not.Null, "Pressing again moves the rest.");
+            Assert.That(store.LoadLatest(), Is.Null);
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void LayerResetMovesTheResumableRunLastSoAStopNeverSwitchesWhichRunResumes()
+    {
+        InBossStore((directory, store) =>
+        {
+            var first = SaveFirstFloorClear(store);
+            var second = SaveFirstFloorClear(store);
+            // GUID 순서와 최신 순서를 반대로 맞춥니다: GUID가 작은 런을 가장 최근 런으로 만듭니다.
+            var (newest, older) = string.CompareOrdinal(first.runId, second.runId) < 0 ? (first, second) : (second, first);
+            void Stamp(string runId, DateTime time)
+            {
+                foreach (string suffix in new[] { ".json", ".json.bak" })
+                    File.SetLastWriteTimeUtc(Path.Combine(directory, runId + suffix), time);
+            }
+            Stamp(newest.runId, DateTime.UtcNow.AddHours(1));
+            Stamp(older.runId, DateTime.UtcNow.AddHours(-1));
+            Assert.That(BossStore().LoadLatest().runId, Is.EqualTo(newest.runId));
+
+            // 오래된 런에서 멈추게 합니다. GUID 순서였다면 최신 런이 먼저 옮겨져 이어하기 대상이 바뀝니다.
+            string olderFile = Path.Combine(directory, older.runId + ".json");
+            using (File.Open(olderFile, FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.Catch<IOException>(() => store.ArchiveRunsAndLayerUnlocks());
+
+            Assert.That(File.Exists(Path.Combine(directory, newest.runId + ".json")), Is.True, "The resumable run moves last.");
+            Assert.That(BossStore().LoadLatest().runId, Is.EqualTo(newest.runId), "Resume still picks the same run.");
+
+            Assert.That(store.ArchiveRunsAndLayerUnlocks(), Is.Not.Null);
+            Assert.That(store.LoadLatest(), Is.Null);
+        });
+    }
+
     // 2계층 보스까지 처치한 런입니다. 해금 파일은 2 → 3 순서로 기록되어 백업에는 2가 남습니다.
     private RunCheckpoint SaveSecondFloorClear(RunSaveStore store)
     {

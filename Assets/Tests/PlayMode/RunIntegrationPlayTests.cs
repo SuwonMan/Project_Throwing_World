@@ -752,6 +752,41 @@ public sealed partial class RunIntegrationPlayTests
     [UnityTest] public IEnumerator FloorTwoBossWaitsForConfirmation() => WinBoss(2);
     [UnityTest] public IEnumerator FloorThreeBossEndsInSuccess() => WinBoss(3);
 
+    // 테스트 도구: 테스트 런 로비의 Layer Reset은 확인 후 테스트 런 저장과 해금을 보관 폴더로 옮겨 1계층부터 다시 시작하게 합니다.
+    [UnityTest]
+    public IEnumerator LayerResetInTheTestLobbyArchivesTheTestRunAndItsUnlocks()
+    {
+        var (buildRun, _) = SeedMap(2, StageContent.Battle, mode: RunMode.Build);
+        Assert.That(MakeStore(RunMode.Build).LoadUnlockedFloor(), Is.EqualTo(2));
+        SeedMap(2, StageContent.Battle);
+        Assert.That(MakeStore().LoadUnlockedFloor(), Is.EqualTo(2), "The seeded run cleared the first floor boss.");
+        yield return Load(GameManager.Lobby);
+        Assert.That(Manager.CanResume, Is.True);
+
+        var reset = ButtonNamed("Layer Reset");
+        Assert.That(reset.GetComponentInChildren<Text>().text, Is.EqualTo("Layer Reset"));
+        Click(reset);
+        Assert.That(Next.GetComponentInChildren<Text>().text, Is.EqualTo("초기화"));
+        Assert.That(MakeStore().LoadUnlockedFloor(), Is.EqualTo(2), "Nothing changes before confirming.");
+        Click(Next);
+        yield return null;
+
+        Assert.That(MakeStore().LoadUnlockedFloor(), Is.EqualTo(1));
+        Assert.That(MakeStore().LoadLatest(), Is.Null);
+        Assert.That(Manager.CanResume, Is.False);
+        Assert.That(ButtonNamed("Run Start").interactable, Is.True);
+        Assert.That(MakeStore(RunMode.Build).LoadLatest().runId, Is.EqualTo(buildRun.runId), "The build run save stays.");
+        Assert.That(MakeStore(RunMode.Build).LoadUnlockedFloor(), Is.EqualTo(2), "The build unlock stays.");
+
+        // 로비 밖(지도)에서는 초기화할 수 없습니다.
+        Click(ButtonNamed("Run Start"));
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CanResetLayerUnlocks, Is.False);
+        Manager.AskToResetLayerUnlocks();
+        Assert.That(GameObject.Find("Run Overlay"), Is.Null, "No confirm dialog opens outside the lobby.");
+        Assert.That(MakeStore().LoadLatest(), Is.Not.Null, "The new run is not archived.");
+    }
+
     // 계층 해금: 해금된 가장 깊은 계층의 보스를 잡으면 보상 뒤 해금 안내로 런이 끝나고, 새 런은 다음 계층까지 들어갑니다.
     [UnityTest] public IEnumerator FirstFloorBossUnlocksTheSecondFloorForTheNextRun() => WinBossAtTheLimit(1);
     [UnityTest] public IEnumerator SecondFloorBossUnlocksTheFinalFloorForTheNextRun() => WinBossAtTheLimit(2);
