@@ -106,7 +106,7 @@ public sealed class StageResumeController : MonoBehaviour
             resultFooter.pivot = new Vector2(0.5f, 0);
             resultFooter.sizeDelta = new Vector2(0, 100);
         }
-        // Match the map's StageStartControls / ConfirmMove anchors and size exactly.
+        // Bottom-right of the result footer.
         var button = (RectTransform)yes.transform;
         button.SetParent(resultFooter, false);
         button.anchorMin = new Vector2(0.75f, 0.15f); button.anchorMax = new Vector2(0.98f, 0.85f);

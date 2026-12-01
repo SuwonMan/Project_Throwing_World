@@ -57,6 +57,28 @@ namespace ThrowingWorld.StageMap
             return next != null && next.TryGetValue(Current.Value, out var exits) && exits.Contains(node);
         }
 
+        /// <summary>
+        /// Nodes still visitable by connection from the requested move, or else the current position
+        /// (from the starting nodes before the first move). The origin itself is not included.
+        /// </summary>
+        public HashSet<(int row, int col)> GetReachable()
+        {
+            var reachable = new HashSet<(int row, int col)>();
+            var frontier = new Stack<(int row, int col)>();
+            var origin = Requested ?? Current;
+            if (!origin.HasValue)
+                foreach (var node in starts) frontier.Push(node);
+            else if (next != null && next.TryGetValue(origin.Value, out var originExits))
+                foreach (var node in originExits) frontier.Push(node);
+            while (frontier.Count > 0)
+            {
+                var node = frontier.Pop();
+                if (!reachable.Add(node) || next == null || !next.TryGetValue(node, out var exits)) continue;
+                foreach (var target in exits) frontier.Push(target);
+            }
+            return reachable;
+        }
+
         public bool TrySelect((int row, int col) node)
         {
             if (!CanSelect(node)) return false;
