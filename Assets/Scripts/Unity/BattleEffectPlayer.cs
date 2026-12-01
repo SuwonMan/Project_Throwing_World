@@ -67,6 +67,25 @@ namespace ThrowingWorld.Unity
             go.AddComponent<BattleEffect>().Play(renderer, frames, EffectFramesPerSecond, manager, session);
         }
 
+        // 투사체가 지나간 자리에 남기는 트레일 이펙트입니다. 충돌 이펙트와 같은 시트 재생 방식이며,
+        // 라인 색으로 물들이고(color) 월드 크기(worldSize)와 전체 재생 시간(lifetime)을 지정합니다.
+        internal void PlayTrail(Vector3 position, BattleManager manager, Color color, float worldSize, float lifetime,
+            int sortingLayerId, int sortingOrder)
+        {
+            var frames = GetEffectFrames(LaneTrailArt.EffectId);
+            if (frames == null || frames.Length == 0) return;
+
+            var go = new GameObject(LaneTrailArt.EffectId);
+            SceneManager.MoveGameObjectToScene(go, gameObject.scene);
+            go.transform.position = position;
+            go.transform.localScale = Vector3.one * (worldSize / frames[0].bounds.size.x);
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.color = color;
+            renderer.sortingLayerID = sortingLayerId;
+            renderer.sortingOrder = sortingOrder;
+            go.AddComponent<BattleEffect>().Play(renderer, frames, frames.Length / Mathf.Max(0.05f, lifetime), manager, session);
+        }
+
         // 1) 시전 소리 → 2) 시전 이펙트. 같은 순간에 시작합니다.
         internal void PlayCast(string skillId, Vector3 position, BattleManager manager)
         {

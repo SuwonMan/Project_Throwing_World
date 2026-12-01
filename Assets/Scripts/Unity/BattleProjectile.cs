@@ -29,6 +29,10 @@ namespace ThrowingWorld.Unity
         internal float Remaining => ArrivalTime - ElapsedTime;
         private SpriteRenderer visual;
         private AudioSource flightSound;
+        private LaneTrailArt trailArt;
+        private Color trailColor;
+        private Vector2 trailFrom;
+        private float trailCarry;
 
         public BattleSessionInitializer Session => manager?.Initializer;
         private BattleManager manager;
@@ -97,7 +101,40 @@ namespace ThrowingWorld.Unity
             var startTangent = end - start + Vector2.up * (4f * height);
             projectile.initialAngle = Mathf.Atan2(startTangent.y, startTangent.x) * Mathf.Rad2Deg;
             projectile.UpdateViewAngle();
+            projectile.AddTrail(skill.LaneId);
             return projectile;
+        }
+
+        // 라인별 트레일: 투사체가 일정 거리(LaneTrailArt.Spacing)를 지날 때마다 그 자리에 라인 색의 반짝임 이펙트를 하나씩 남깁니다.
+        // 남긴 이펙트는 투사체와 따로 재생되고 스스로 사라지므로, 투사체가 명중하거나 사라져도 끊기지 않습니다.
+        // 투사체 경로를 그대로 따르므로 상단·중단은 곡선, 하단은 직선으로 이어집니다.
+        // LaneTrailArt 에셋이나 VFX_TRAIL_SPARKLE 시트가 없으면 트레일 없이 그대로 동작합니다.
+        private void AddTrail(int lane)
+        {
+            var art = LaneTrailArt.Load();
+            if (art == null) return;
+            trailArt = art;
+            trailColor = art.ColorFor(lane);
+            trailFrom = StartPoint;
+            trailCarry = 0f;
+        }
+
+        private void LeaveTrail(Vector2 to)
+        {
+            if (trailArt == null) return;
+            var from = trailFrom;
+            trailFrom = to;
+            var distance = Vector2.Distance(from, to);
+            if (distance <= 0f) return;
+            trailCarry += distance;
+            while (trailCarry >= trailArt.Spacing)
+            {
+                var over = trailCarry - trailArt.Spacing;
+                trailCarry = over;
+                var point = Vector2.Lerp(from, to, 1f - over / distance);
+                manager.Initializer.EffectPlayer.PlayTrail(new Vector3(point.x, point.y, worldZ), manager, trailColor,
+                    trailArt.Size, trailArt.Lifetime, visual.sortingLayerID, visual.sortingOrder - 1);
+            }
         }
 
         internal void Activate()
@@ -135,8 +172,10 @@ namespace ThrowingWorld.Unity
         internal void Advance(float dt)
         {
             ElapsedTime = Mathf.Min(ArrivalTime, ElapsedTime + dt);
-            SetPosition(PositionAt(ElapsedTime / ArrivalTime));
+            var position = PositionAt(ElapsedTime / ArrivalTime);
+            SetPosition(position);
             UpdateViewAngle();
+            LeaveTrail(position);
         }
 
         internal void CompleteStep(float dt)
