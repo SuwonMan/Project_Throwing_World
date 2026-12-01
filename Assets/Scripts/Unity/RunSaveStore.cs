@@ -161,6 +161,31 @@ namespace ThrowingWorld.Unity
             }
         }
 
+        /// <summary>
+        /// 테스트 도구(Layer Reset): 이 모드의 런 저장과 계층 해금 파일을 지우지 않고 Archive/LayerReset_*로 옮깁니다.
+        /// 해금은 남은 런의 보스 처치 기록으로 다시 계산되므로 런 저장도 함께 옮겨야 1계층으로 돌아갑니다.
+        /// 옮긴 폴더 경로를 돌려주며, 옮길 파일이 없으면 null입니다. 일부만 옮기고 실패하면 예외를 올리며, 다시 실행하면 남은 파일을 옮깁니다.
+        /// </summary>
+        public string ArchiveRunsAndLayerUnlocks()
+        {
+            string[] paths;
+            try { paths = Directory.GetFiles(directory); }
+            catch (DirectoryNotFoundException) { return null; }
+            var files = paths.Where(file =>
+            {
+                string name = Path.GetFileName(file);
+                int suffix = name.IndexOf(".json", StringComparison.Ordinal);
+                return name.StartsWith(LayerUnlockFile, StringComparison.Ordinal) ||
+                    suffix > 0 && Guid.TryParseExact(name.Substring(0, suffix), "N", out _);
+            }).ToArray();
+            if (files.Length == 0) return null;
+            string destination = Path.Combine(directory, "Archive",
+                "LayerReset_" + DateTime.UtcNow.ToString("yyyyMMdd_HHmmss") + "_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(destination);
+            foreach (string file in files) File.Move(file, Path.Combine(destination, Path.GetFileName(file)));
+            return destination;
+        }
+
         public RunCheckpoint LoadLatest() => LoadLatest(out _);
 
         public RunCheckpoint LoadLatest(out bool quarantined)

@@ -27,6 +27,7 @@ namespace ThrowingWorld.Unity
         private Func<StageSaveData, StageStartSelection> restoreMap;
         private GameManager manager;
         private Text fullStartLabel;
+        private Button layerReset;
 
         public void ConfigureMap(Func<StageSaveData> prepare, Func<StageSaveData, StageStartSelection> restore)
         {
@@ -54,8 +55,26 @@ namespace ThrowingWorld.Unity
                 abandonRun.onClick.AddListener(manager.AskToAbandon);
                 manager.LobbyChanged += Refresh;
                 manager.ConfigureRun(catalog, goldCatalog, prepareMap, restoreMap, prototypePanel, mode, forceLandThemeForTesting);
+                if (manager.HasRunTestTools) layerReset = CreateLayerResetButton();
             }
             Refresh();
+        }
+
+        // 테스트 도구: Abandon Run 버튼을 복제해 오른쪽에 붙입니다. 씬은 수정하지 않습니다.
+        private Button CreateLayerResetButton()
+        {
+            var button = Instantiate(abandonRun, abandonRun.transform.parent);
+            button.name = "Layer Reset";
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(manager.AskToResetLayerUnlocks);
+            button.GetComponentInChildren<Text>().text = "Layer Reset";
+            var source = (RectTransform)abandonRun.transform;
+            var rect = (RectTransform)button.transform;
+            float width = source.anchorMax.x - source.anchorMin.x;
+            float gap = 0.02f;
+            rect.anchorMin = new Vector2(source.anchorMax.x + gap, source.anchorMin.y);
+            rect.anchorMax = new Vector2(Mathf.Min(0.98f, source.anchorMax.x + gap + width), source.anchorMax.y);
+            return button;
         }
 
         private void OnDestroy()
@@ -92,6 +111,7 @@ namespace ThrowingWorld.Unity
                 fullStartLabel.text = manager.CanRetryRunLoad ? "다시 읽기" : "Run Start";
                 resumeRun.interactable = manager.CanResume;
                 abandonRun.interactable = manager.CanAbandon;
+                if (layerReset != null) layerReset.interactable = manager.CanResetLayerUnlocks;
             }
             var text = new StringBuilder();
             if (!string.IsNullOrEmpty(manager.RunLoadMessage)) text.AppendLine(manager.RunLoadMessage);

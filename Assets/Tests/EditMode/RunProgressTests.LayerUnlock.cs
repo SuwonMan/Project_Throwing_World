@@ -338,6 +338,29 @@ public sealed partial class RunProgressTests
         });
     }
 
+    [Test]
+    public void LayerResetArchivesRunsAndUnlocksSoTheNextRunStartsAtTheFirstFloor()
+    {
+        InBossStore((directory, store) =>
+        {
+            var deeper = SaveSecondFloorClear(store);
+            SaveFirstFloorClear(store);
+            File.WriteAllText(Path.Combine(directory, "notes.txt"), "keep");
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(3));
+
+            string archived = store.ArchiveRunsAndLayerUnlocks();
+
+            Assert.That(archived, Is.Not.Null);
+            Assert.That(File.Exists(Path.Combine(archived, "LayerUnlock.json")), Is.True, "Nothing is deleted, only moved.");
+            Assert.That(File.Exists(Path.Combine(archived, deeper.runId + ".json")), Is.True);
+            Assert.That(File.Exists(Path.Combine(directory, "notes.txt")), Is.True, "Other files stay.");
+            Assert.That(store.LoadLatest(), Is.Null, "No test run is left to resume.");
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(1), "Archived runs no longer rebuild the unlock.");
+            Assert.That(File.Exists(UnlockPath(directory)), Is.False);
+            Assert.That(store.ArchiveRunsAndLayerUnlocks(), Is.Null, "A second reset has nothing to move.");
+        });
+    }
+
     // 2계층 보스까지 처치한 런입니다. 해금 파일은 2 → 3 순서로 기록되어 백업에는 2가 남습니다.
     private RunCheckpoint SaveSecondFloorClear(RunSaveStore store)
     {
