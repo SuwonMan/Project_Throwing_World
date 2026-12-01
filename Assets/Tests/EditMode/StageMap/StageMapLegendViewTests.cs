@@ -46,15 +46,10 @@ public class StageMapLegendViewTests
             Assert.That(legend.GetComponentsInChildren<Graphic>(true).All(g => !g.raycastTarget), Is.True);
             Assert.That(legend.GetComponentsInChildren<Selectable>(true), Is.Empty);
 
-            // 왼쪽 가운데 고정, 하단 이동 확정 영역과 겹치지 않음.
+            // 왼쪽 가운데 고정.
             var panelRect = (RectTransform)panel;
             Assert.That(panelRect.anchorMin, Is.EqualTo(new Vector2(0f, 0.5f)));
             Assert.That(panelRect.anchoredPosition.x, Is.GreaterThan(0f));
-            Canvas.ForceUpdateCanvases();
-            var footer = (RectTransform)canvas.transform.Find("StageStartControls");
-            var panelCorners = new Vector3[4]; var footerCorners = new Vector3[4];
-            panelRect.GetWorldCorners(panelCorners); footer.GetWorldCorners(footerCorners);
-            Assert.That(panelCorners[0].y, Is.GreaterThan(footerCorners[1].y), "Legend must stay above the footer.");
 
             // 다시 그려도 범례는 하나만 존재합니다.
             var legendType = Type.GetType("StageMapLegendView, Assembly-CSharp", true);

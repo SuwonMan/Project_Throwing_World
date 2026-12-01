@@ -9,7 +9,7 @@ using ThrowingWorld.StageMap;
 using ThrowingWorld.Unity;
 using UnityEditor;
 
-public sealed class RunProgressTests
+public sealed partial class RunProgressTests
 {
     private CombatantCatalog catalog;
     private const int MaxGold = 100;
@@ -869,19 +869,22 @@ public sealed class RunProgressTests
     }
 
     [Test]
-    public void EventStatLevelUpUsesTheLevelTableAndKeepsCurrentHp()
+    public void EventStatLevelUpUsesTheLevelTableAndAddsTheGainedHp()
     {
         var writes = new List<RunCheckpoint>();
         var progress = CreateProgress(writes.Add);
         EnterGrowthContent(progress, StartingLevels, StageContent.Event, 37);
         var ticket = progress.Current.Content;
         var expected = LoadCharacter("pc_hero", new CharacterStatLevels(2, 1, 1));
+        float previousMaxHp = progress.Saved.maxHp;
+        Assert.That(expected.MaxHp, Is.GreaterThan(previousMaxHp));
         int before = writes.Count;
         Assert.That(progress.CompleteEvent(ticket, -10, statLevelUp: CharacterStat.MaxHp), Is.True);
         Assert.That(writes.Count, Is.EqualTo(before + 1), "Gold, level and completion are one write.");
         Assert.That(progress.Saved.StatLevels, Is.EqualTo(new CharacterStatLevels(2, 1, 1)));
         Assert.That(progress.Saved.maxHp, Is.EqualTo(expected.MaxHp));
-        Assert.That(progress.Saved.hp, Is.EqualTo(37f), "Event growth keeps the current HP.");
+        Assert.That(progress.Saved.hp, Is.EqualTo(37f + (expected.MaxHp - previousMaxHp)),
+            "Event growth adds the gained maximum HP to the current HP, like a shop purchase.");
         Assert.That(progress.Saved.gold, Is.EqualTo(InitialGold - 10));
         Assert.That(progress.Current.Character.MaxHp, Is.EqualTo(expected.MaxHp));
     }
@@ -1544,7 +1547,8 @@ public sealed class RunProgressTests
         });
     }
 
-    // 파일 순서는 .tmp → .bak → 본 파일이며, 잠긴 파일에서 멈춥니다.
+    // 파일 순서는 .tmp → .bak → 본 파일이며, 잠긴 파일에서 멈춥니다. 삭제 전 해금 확인(런 읽기)에서
+    // 잠긴 파일을 만나면 그보다 앞서 아무것도 지우지 않고 멈출 수 있지만, 잠긴 파일과 그 뒤 파일은 항상 남습니다.
     [Test]
     public void DeleteFailureStopsBeforeLaterFilesAndCanBeRetried([Values(0, 1, 2)] int locked)
     {
@@ -1554,8 +1558,8 @@ public sealed class RunProgressTests
             var paths = WriteSaveFiles(directory, runId);
             using (File.Open(paths[locked], FileMode.Open, FileAccess.Read, FileShare.None))
                 Assert.Catch<IOException>(() => store.Delete(runId));
-            for (int i = 0; i < paths.Length; i++)
-                Assert.That(File.Exists(paths[i]), Is.EqualTo(i >= locked), paths[i]);
+            for (int i = locked; i < paths.Length; i++)
+                Assert.That(File.Exists(paths[i]), Is.True, paths[i]);
 
             store.Delete(runId);
             Assert.That(paths.Any(File.Exists), Is.False);

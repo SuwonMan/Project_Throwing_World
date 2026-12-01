@@ -25,9 +25,9 @@ namespace ThrowingWorld.Core
                 candidate.hp = Math.Min(hp, candidate.maxHp);
             }
             if (!string.IsNullOrEmpty(weapon) && !EquipEventWeapon(candidate, weapon, weaponSlot)) return false;
-            // 상점과 같은 능력치 레벨 표를 씁니다. 통합 지침: 이벤트로 최대 체력이 올라도 현재 체력은 유지합니다(상점 구매와 다름).
+            // 상점과 같은 능력치 레벨 표를 씁니다. 최대 체력이 오르면 오른 만큼 현재 체력도 올립니다(상점 구매와 같음).
             // 이미 최대 레벨이면 ApplyStatLevel이 아무것도 바꾸지 않고, 노드는 그대로 완료합니다.
-            if (statLevelUp.HasValue) ApplyStatLevel(candidate, statLevelUp.Value, 1, addGainedHp: false);
+            if (statLevelUp.HasValue) ApplyStatLevel(candidate, statLevelUp.Value, 1, addGainedHp: true);
             return CompleteNode(candidate, ticket);
         }
 
