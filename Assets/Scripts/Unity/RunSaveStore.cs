@@ -165,7 +165,8 @@ namespace ThrowingWorld.Unity
         /// 테스트 도구(Layer Reset): 이 모드의 런 저장과 계층 해금 파일을 지우지 않고 Archive/LayerReset_*로 옮깁니다.
         /// 해금은 남은 런의 보스 처치 기록으로 다시 계산되므로 런 저장도 함께 옮겨야 1계층으로 돌아갑니다.
         /// 옮긴 폴더 경로를 돌려주며, 옮길 파일이 없으면 null입니다. 일부만 옮기고 실패하면 예외를 올리며, 다시 실행하면 남은 파일을 옮깁니다.
-        /// 중간에 멈춰도 남은 상태가 일관되도록 런마다 .tmp → .bak → 본 파일 순서(Delete와 같음)로 옮기고,
+        /// 중간에 멈춰도 남은 상태가 일관되도록 오래된 런부터 옮겨 이어하기 대상 런을 마지막에 옮기고,
+        /// 런마다 .tmp → .bak → 본 파일 순서(Delete와 같음)로 옮기며,
         /// 해금 파일은 모든 런을 옮긴 뒤 같은 순서로 마지막에 옮깁니다. 그래서 본 파일 없이 백업만 남아 오래된
         /// 런이 되살아나거나, 런이 남은 채 해금 파일만 사라지는 상태가 생기지 않습니다.
         /// </summary>
@@ -184,7 +185,16 @@ namespace ThrowingWorld.Unity
                 if (name.StartsWith(LayerUnlockFile, StringComparison.Ordinal)) unlocks.Add(file);
                 else if (suffix > 0 && Guid.TryParseExact(name.Substring(0, suffix), "N", out _)) runs.Add(file);
             }
-            var files = runs.OrderBy(file => Path.GetFileName(file).Substring(0, 32), StringComparer.Ordinal)
+            // 런 사이 순서: 오래된 런부터 옮기고, 이어하기 대상(LoadLatest와 같은 최근 순서의 첫 런)을 마지막에 옮깁니다.
+            // 중간에 멈춰도 이어하기 대상이 예전 런으로 바뀌지 않습니다. 해금을 갱신하는 LoadLatest는 부르지 않습니다.
+            var newestFirst = RunIds();
+            int Recency(string file)
+            {
+                int index = newestFirst.IndexOf(Path.GetFileName(file).Substring(0, 32));
+                return index < 0 ? int.MaxValue : index; // .tmp만 남은 런은 이어하기 대상이 아니므로 가장 먼저 옮깁니다.
+            }
+            var files = runs.OrderByDescending(Recency)
+                .ThenBy(file => Path.GetFileName(file).Substring(0, 32), StringComparer.Ordinal)
                 .ThenBy(file => Order(Path.GetFileName(file)))
                 .Concat(unlocks.OrderBy(file => Order(Path.GetFileName(file)))).ToArray();
             if (files.Length == 0) return null;
