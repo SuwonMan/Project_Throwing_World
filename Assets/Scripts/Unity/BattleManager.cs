@@ -186,12 +186,13 @@ namespace ThrowingWorld.Unity
                 if (enemyHit || (projectile.Owner == Character && projectile.Target == Monster))
                 {
                     var target = projectile.Target;
-                    target.State.ApplyDamage(projectile.AttackPower);
+                    float damage = projectile.Damage;
+                    target.State.ApplyDamage(damage);
                     if (target != Character && target != Monster) return;
                     bool lethal = target.State.CurrentHp <= 0f;
                     if (lethal) Events.PublishDeath(target.UnitId);
                     if (target != Character && target != Monster) return;
-                    Initializer.NewFeedback(target.transform).ShowDamage(projectile.AttackPower, this);
+                    Initializer.NewFeedback(target.transform).ShowDamage(damage, this);
                     Events.PublishProjectileHit(projectile, contact.Value);
                     if (!resolved) Events.PublishHit(target.UnitId);
                 }

@@ -18,144 +18,144 @@ MonoBehaviour:
     attackPower: 10
     initialDurability: 10
     laneId: 3
-    maxCooldownSec: 1
-    staminaCost: 10
+    maxCooldownSec: 1.5
+    staminaCost: 15
     projectileId: PR_CARROT
   - id: SK_RADISH
     displayName: "\uBB34"
     attackPower: 5
     initialDurability: 20
     laneId: 3
-    maxCooldownSec: 1.5
-    staminaCost: 10
+    maxCooldownSec: 2.25
+    staminaCost: 15
     projectileId: PR_RADISH
   - id: SK_DAGGER
     displayName: "\uB2E8\uAC80"
     attackPower: 20
-    initialDurability: 5
+    initialDurability: 8
     laneId: 3
-    maxCooldownSec: 1
-    staminaCost: 10
+    maxCooldownSec: 1.5
+    staminaCost: 15
     projectileId: PR_DAGGER
   - id: SK_SHORTSWORD
     displayName: "\uC20F\uC18C\uB4DC"
     attackPower: 20
     initialDurability: 20
     laneId: 3
-    maxCooldownSec: 2
-    staminaCost: 20
+    maxCooldownSec: 3
+    staminaCost: 30
     projectileId: PR_SHORTSWORD
   - id: SK_POTATO
     displayName: "\uAC10\uC790"
     attackPower: 5
-    initialDurability: 5
+    initialDurability: 8
     laneId: 3
-    maxCooldownSec: 0.5
-    staminaCost: 5
+    maxCooldownSec: 0.75
+    staminaCost: 7.5
     projectileId: PR_POTATO
   - id: SK_FRYINGPAN
     displayName: "\uD6C4\uB77C\uC774\uD32C"
     attackPower: 10
     initialDurability: 10
     laneId: 2
-    maxCooldownSec: 1
-    staminaCost: 10
+    maxCooldownSec: 1.5
+    staminaCost: 15
     projectileId: PR_FRYINGPAN
   - id: SK_COOKINGPOT
     displayName: "\uB0C4\uBE44"
     attackPower: 5
     initialDurability: 20
     laneId: 2
-    maxCooldownSec: 1.5
-    staminaCost: 10
+    maxCooldownSec: 2.25
+    staminaCost: 15
     projectileId: PR_COOKINGPOT
   - id: SK_SWORD
     displayName: "\uC9C1\uAC80"
     attackPower: 20
-    initialDurability: 5
+    initialDurability: 8
     laneId: 2
-    maxCooldownSec: 1
-    staminaCost: 10
+    maxCooldownSec: 1.5
+    staminaCost: 15
     projectileId: PR_SWORD
   - id: SK_AXE
     displayName: "\uB3C4\uB07C"
     attackPower: 20
     initialDurability: 20
     laneId: 2
-    maxCooldownSec: 2
-    staminaCost: 20
+    maxCooldownSec: 3
+    staminaCost: 30
     projectileId: PR_AXE
   - id: SK_POTLID
     displayName: "\uB0C4\uBE44\uB69C\uAED1"
     attackPower: 5
-    initialDurability: 5
+    initialDurability: 8
     laneId: 2
-    maxCooldownSec: 0.5
-    staminaCost: 5
+    maxCooldownSec: 0.75
+    staminaCost: 7.5
     projectileId: PR_POTLID
   - id: SK_WOODLOG
     displayName: "\uD1B5\uB098\uBB34"
     attackPower: 10
     initialDurability: 10
     laneId: 1
-    maxCooldownSec: 1
-    staminaCost: 10
+    maxCooldownSec: 1.5
+    staminaCost: 15
     projectileId: PR_WOODLOG
   - id: SK_SHRUB
     displayName: "\uAD00\uBAA9"
     attackPower: 5
     initialDurability: 20
     laneId: 1
-    maxCooldownSec: 1.5
-    staminaCost: 10
+    maxCooldownSec: 2.25
+    staminaCost: 15
     projectileId: PR_SHRUB
   - id: SK_CLUB
     displayName: "\uACE4\uBD09"
     attackPower: 20
-    initialDurability: 5
+    initialDurability: 8
     laneId: 1
-    maxCooldownSec: 1
-    staminaCost: 10
+    maxCooldownSec: 1.5
+    staminaCost: 15
     projectileId: PR_CLUB
   - id: SK_SPIKEDCLUB
     displayName: "\uAC00\uC2DC\uBC15\uD78C \uACE4\uBD09"
     attackPower: 20
     initialDurability: 20
     laneId: 1
-    maxCooldownSec: 2
-    staminaCost: 20
+    maxCooldownSec: 3
+    staminaCost: 30
     projectileId: PR_SPIKEDCLUB
   - id: SK_BRANCH
     displayName: "\uB098\uBB47\uAC00\uC9C0"
     attackPower: 5
-    initialDurability: 5
+    initialDurability: 8
     laneId: 1
-    maxCooldownSec: 0.5
-    staminaCost: 5
+    maxCooldownSec: 1.5
+    staminaCost: 15
     projectileId: PR_BRANCH
   - id: SK_RUSTYDAGGER
     displayName: "\uB179\uC2A8 \uB2E8\uAC80"
     attackPower: 10
     initialDurability: 10
     laneId: 3
-    maxCooldownSec: 1
-    staminaCost: 10
+    maxCooldownSec: 1.5
+    staminaCost: 15
     projectileId: PR_RUSTYDAGGER
   - id: SK_RUSTYSWORD
     displayName: "\uB179\uC2A8 \uC9C1\uAC80"
     attackPower: 10
     initialDurability: 10
     laneId: 2
-    maxCooldownSec: 1
-    staminaCost: 10
+    maxCooldownSec: 1.5
+    staminaCost: 15
     projectileId: PR_RUSTYSWORD
   - id: SK_OLDCLUB
     displayName: "\uB0A1\uC740 \uACE4\uBD09"
     attackPower: 10
     initialDurability: 10
     laneId: 1
-    maxCooldownSec: 1
-    staminaCost: 10
+    maxCooldownSec: 1.5
+    staminaCost: 15
     projectileId: PR_OLDCLUB
   - id: SK_HOLYRADISH
     displayName: "\uC131\uC2A4\uB7EC\uC6B4 \uC21C\uBB34"

@@ -206,8 +206,8 @@ namespace ThrowingWorld.Core
         // 상점(ChangeStatLevel)과 이벤트(CompleteEvent)가 함께 쓰는 능력치 레벨 변경입니다.
         // 레벨을 delta만큼 1~상한(statCaps) 사이로 바꾸고 레벨 표(loadCharacter)의 값을 candidate에 넣습니다.
         // 레벨이 그대로면(이미 상한·하한) candidate를 건드리지 않고 null을 돌려줍니다. 표 조회 실패는 예외로 그대로 올립니다.
-        // addGainedHp: 최대 체력이 오르면 오른 만큼 현재 체력도 올립니다(상점 구매).
-        // false면 현재 체력을 유지하고 새 최대 체력을 넘지 않게만 맞춥니다(이벤트).
+        // addGainedHp: 최대 체력이 오르면 오른 만큼 현재 체력도 올립니다(상점 구매·이벤트 결과).
+        // false면 현재 체력을 유지하고 새 최대 체력을 넘지 않게만 맞춥니다(이벤트 중 능력치 테스트 조정).
         private int? ApplyStatLevel(RunCheckpoint candidate, CharacterStat stat, int delta, bool addGainedHp)
         {
             var levels = candidate.StatLevels;

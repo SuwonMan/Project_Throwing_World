@@ -344,15 +344,25 @@ public sealed partial class RunIntegrationPlayTests
         var goldChanged = typeof(GameManager).GetField(nameof(GameManager.RunGoldChanged), BindingFlags.Instance | BindingFlags.NonPublic);
         int Subscriptions() => (goldChanged.GetValue(Manager) as Delegate)?.GetInvocationList().Count(handler => ReferenceEquals(handler.Target, view)) ?? 0;
         Assert.That(Subscriptions(), Is.EqualTo(1));
+        // 배경판·동전은 라벨의 형제라서 라벨이 꺼지면 함께 숨고, 다시 켜지면 함께 보여야 합니다.
+        var plateImages = GameObject.Find("Run Gold Plate").GetComponentsInChildren<Image>();
+        Assert.That(plateImages, Has.Length.EqualTo(2));
+        Assert.That(plateImages.All(image => image.enabled), Is.True);
         for (var i = 0; i < 2; i++)
         {
             view.gameObject.SetActive(false);
             Assert.That(Subscriptions(), Is.Zero);
+            Assert.That(plateImages.All(image => !image.enabled), Is.True, "The plate hides with the label.");
             label.text = "stale";
             view.gameObject.SetActive(true);
             Assert.That(label.text, Is.EqualTo($"골드 {initialGold}"));
             Assert.That(Subscriptions(), Is.EqualTo(1));
+            Assert.That(plateImages.All(image => image.enabled), Is.True);
         }
+        Object.Destroy(view.gameObject);
+        yield return null;
+        yield return null;
+        Assert.That(GameObject.Find("Run Gold Plate"), Is.Null, "Destroying the label removes its plate.");
     }
 
     [UnityTest]
@@ -367,7 +377,9 @@ public sealed partial class RunIntegrationPlayTests
             yield return Load(GameManager.MapScene);
             Assert.That(Manager == null, Is.True);
             Assert.That(GameObject.Find("Run Gold").GetComponent<Text>().enabled, Is.False);
-            Assert.That(ButtonNamed("ConfirmMove"), Is.Not.Null);
+            Assert.That(GameObject.Find("StageStartControls"), Is.Null, "Entry is a second tap; no footer controls.");
+            Assert.That(GameObject.Find("Run Gold Plate").GetComponentsInChildren<Image>().All(image => !image.enabled), Is.True,
+                "The gold plate hides with the label.");
         }
         finally { mapSave.SetValue(null, previous); }
     }
@@ -696,6 +708,44 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(Manager.GetStageSnapshot().completed.Count, Is.EqualTo(node.row));
         Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(fixture.gold));
 
+    }
+
+    // 실제 시간으로 재탭 대기(0.3초)를 확인합니다. 다른 테스트의 EnterNode는 대기 시간을 끄고 진입합니다.
+    [UnityTest]
+    public IEnumerator RetapWithinTheEntryDelayIsIgnoredAndALaterRetapEntersOnce()
+    {
+        var (fixture, _) = SeedMap(1, StageContent.Battle);
+        var starts = fixture.Stage.content.Where(node => node.row == 1).OrderBy(node => node.col).ToArray();
+        Assert.That(starts, Has.Length.EqualTo(2));
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+
+        var viewType = Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
+        var view = Object.FindFirstObjectByType(viewType);
+        Assert.That((float)viewType.GetField("entryDelay", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(view),
+            Is.EqualTo(0.3f).Within(0.0001f));
+        int requests = 0;
+        Action<int, int> count = (_, _) => requests++;
+        viewType.GetEvent("ConfirmationRequested").AddEventHandler(view, count);
+        var first = ButtonNamed($"StartNode_R1_C{starts[0].col}");
+        var second = ButtonNamed($"StartNode_R1_C{starts[1].col}");
+
+        Click(first);
+        yield return new WaitForSecondsRealtime(0.35f);
+        // 선택을 바꾸면 대기 시간이 다시 시작되므로, 바꾼 직후의 재탭과 연타는 무시됩니다.
+        Click(second);
+        Click(second);
+        Click(second);
+        Assert.That(requests, Is.Zero, "A re-tap within the entry delay must not enter.");
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Map));
+
+        yield return new WaitForSecondsRealtime(0.35f);
+        Click(second);
+        Assert.That(requests, Is.EqualTo(1), "A re-tap after the delay enters exactly once.");
+        Assert.That(second.interactable, Is.False, "The requested entry locks further taps.");
+        yield return WaitForScene(GameManager.Arena);
+        Assert.That(requests, Is.EqualTo(1));
+        Assert.That(Manager.CurrentRun.Content.NodeId, Does.EndWith($":1,{starts[1].col}"));
     }
 
     [UnityTest] public IEnumerator FloorOneBossWaitsForConfirmation() => WinBoss(1);
@@ -1688,8 +1738,12 @@ public sealed partial class RunIntegrationPlayTests
     {
         string name = node.row == 1 ? $"StartNode_R1_C{node.col}" :
             node.row == 9 ? "Boss_R9" : $"Node_R{node.row}_C{node.col}_{node.type}";
+        // 첫 탭은 선택, 같은 노드를 다시 누르면 진입합니다. 오입력 방지 대기 시간은 테스트에서 끕니다.
+        var viewType = Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
+        viewType.GetField("entryDelay", BindingFlags.NonPublic | BindingFlags.Instance)
+            .SetValue(UnityEngine.Object.FindFirstObjectByType(viewType), 0f);
         Click(ButtonNamed(name));
-        Click(ButtonNamed("ConfirmMove"));
+        Click(ButtonNamed(name));
     }
 
     private static Text AssertMapGold(int expected)

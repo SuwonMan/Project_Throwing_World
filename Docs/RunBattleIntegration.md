@@ -107,7 +107,7 @@ sequenceDiagram
     end
 ```
 
-플레이어 입력과 AI는 슬롯 스킬을 요청한다. 투사체 준비에 성공하면 비용과 쿨타임을 반영하고 발사한다. 접촉은 발생 시각 순으로 처리하며, 같은 시각에는 투사체끼리의 충돌이 전투원 명중보다 앞선다. 최초 유효 사망에서 전투 처리와 후속 피해가 멈추고 `BattleResult`에 기존 티켓·승패·플레이어 남은 HP를 담는다. 위 반복 구간은 Unity 콜백별 책임을 나타낸다. [BattleManager](../Assets/Scripts/Unity/BattleManager.cs) · [BattleSessionContacts](../Assets/Scripts/Unity/BattleSessionContacts.cs)
+플레이어 입력과 AI는 슬롯 스킬을 요청한다. 투사체 준비에 성공하면 비용과 쿨타임을 반영하고 발사한다. 접촉은 발생 시각 순으로 처리하며, 같은 시각에는 투사체끼리의 충돌이 전투원 명중보다 앞선다. 명중 피해는 공격력에 남은 내구도 ÷ 처음 내구도를 곱해, 충돌로 깎인 내구도 비율만큼 줄어든다(플레이어·몬스터 공통, `ProjectileDamage`). 최초 유효 사망에서 전투 처리와 후속 피해가 멈추고 `BattleResult`에 기존 티켓·승패·플레이어 남은 HP를 담는다. 위 반복 구간은 Unity 콜백별 책임을 나타낸다. [BattleManager](../Assets/Scripts/Unity/BattleManager.cs) · [BattleSessionContacts](../Assets/Scripts/Unity/BattleSessionContacts.cs)
 
 `Battle` 저장에서 재개하면 같은 티켓·몬스터·입장 HP로 전투를 다시 시작한다. 이전 전투의 투사체, 쿨타임, 소모 스태미나는 이어지지 않는다. `Reward` 저장에서 재개하면 새 전투를 만들지 않고 오버레이를 띄운다. 승리 직후에는 노드가 진행 중이며, 보상 완료를 저장해야 다음 노드를 선택할 수 있다. 패배는 해당 노드를 완료 처리하지 않고 런을 종료한다. 맵 복귀 시에는 입장 직전 스크롤 위치를 복원한다. [RunProgress](../Assets/Scripts/Core/RunProgress.cs) · [GameManager](../Assets/Scripts/Unity/GameManager.cs) · [StageStartSelectionView](../Assets/02.Scripts/StageStartSelectionView.cs)
 
@@ -168,3 +168,4 @@ sequenceDiagram
 | 저장 실패와 씬 로드 실패 | 저장 실패 시 다음 화면으로 넘어가지 않으며 같은 후보를 재시도한다. 저장 성공 후 씬만 실패하면 지급을 다시 하지 않고 화면만 다시 연다. |
 
 현재 통합 테스트는 노드 진입·재개·완료, HP 인계, 골드 수령, 실패 복구, 층 전환, 상점 구매 및 다음 전투의 조합 수치를 다룬다. [RunProgressTests](../Assets/Tests/EditMode/RunProgressTests.cs) · [RunIntegrationPlayTests](../Assets/Tests/PlayMode/RunIntegrationPlayTests.cs)
+- 보상 카드와 장착 화면 표시(플레이 테스트 피드백 반영): 보상 카드는 좌상단에 라인 아이콘, 하단에 스킬 자체의 공격력·내구도 아이콘과 수치를 보여 주고, 서브가 합산된 값은 칸을 고른 뒤 장착 화면에서 확인한다. 쿨타임과 투사체 도착 시간은 수치 대신 빠름/중간/느림으로 표시하며, 구간은 skill_rarity 1 스킬 15종을 메인 1 + 서브 0~4로 조합했을 때 나오는 평균값 범위(쿨타임 0.75~3.0초, 도착 1.0~2.2초)를 3등분한 값이다. 쿨타임은 1.5초 이하 빠름·2.25초 이하 중간·초과 느림, 도착은 1.4초 이하 빠름·1.8초 이하 중간·초과 느림이며, 새 등급 스킬이 들어오면 `SkillTiers` 상수를 갱신한다. 장착 화면의 변화 수치는 공격력·내구도 상승, 쿨타임·코스트·도착 감소가 초록, 반대가 빨강이다(쿨타임·도착은 단계가 바뀔 때만 색이 바뀐다). 보상 화면의 `전부 수령` 버튼은 남은 스킬을 빈 칸(메인 → 서브 순)에 넣고 골드를 받은 뒤 노드를 완료하며, 빈 칸이 없거나 한 묶음에 선택지가 둘 이상이면 그 지점에서 멈춘다. [SkillTier](../Assets/Scripts/Core/SkillTier.cs) · [RewardSelectionView](../Assets/Scripts/Unity/RewardSelectionView.cs) · [EquipmentSelectionView](../Assets/Scripts/Unity/EquipmentSelectionView.cs)

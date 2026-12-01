@@ -28,17 +28,18 @@ public class StageStartSelectionViewTests
             var starts = nodeButtons.Where(button => button.interactable).OrderBy(button => button.name).ToArray();
             Assert.That(starts.Length, Is.EqualTo(2));
             var canvas = generator.GetComponentInParent<Canvas>();
-            var footer = canvas.transform.Find("StageStartControls");
-            Assert.That(footer, Is.Not.Null);
-            Assert.That(footer.GetComponentInParent<ScrollRect>(), Is.Null);
-            var confirm = footer.GetComponentInChildren<Button>();
-            Assert.That(footer.GetComponent<Image>(), Is.Null, "No full-width background panel.");
-            Assert.That(footer.Find("SelectionStatus"), Is.Null);
-            Assert.That(footer.GetComponentsInChildren<Text>().Length, Is.EqualTo(1));
-            Assert.That(confirm.GetComponentInChildren<Text>().text, Is.EqualTo("이동 확정"));
+            // 확정 버튼·하단 안내 없이, 선택한 노드를 다시 눌러 진입합니다. 조작 설명은 튜토리얼이 맡습니다.
+            Assert.That(canvas.transform.Find("StageStartControls"), Is.Null);
+            Assert.That(canvas.GetComponentsInChildren<Transform>(true).Any(t => t.name == "ConfirmMove"), Is.False);
+            Assert.That(starts.All(button => button.transform.localScale.x > 1.1f), Is.True, "Start nodes are enlarged.");
+            Assert.That(nodeButtons.Where(button => !button.interactable).All(button => button.transform.localScale.x == 1f), Is.True);
+            Assert.That(nodeButtons.Where(button => !button.interactable)
+                .All(button => button.GetComponent<CanvasGroup>().alpha < 1f), Is.True, "Nodes that cannot be chosen now are faded.");
+            Assert.That(nodeButtons.Where(button => !button.interactable).Select(button => button.GetComponent<Image>().sprite.name),
+                Has.All.EndsWith("_Dim"), "Nodes that cannot be chosen now use the gray icon sheet.");
+            Assert.That(starts.Select(button => button.GetComponent<Image>().sprite.name), Has.None.EndsWith("_Dim"));
             var developerStatus = viewType.GetField("developmentStatus", BindingFlags.NonPublic | BindingFlags.Instance);
             Assert.That(developerStatus.GetValue(view), Is.EqualTo("시작 노드를 선택하세요"));
-            Assert.That(confirm.interactable, Is.False);
             starts[0].onClick.Invoke();
             var circle = starts[0].transform.Find("SelectionCircle").GetComponent<Image>();
             Assert.That(circle.raycastTarget, Is.False);
@@ -52,7 +53,6 @@ public class StageStartSelectionViewTests
             }
             advance.Invoke(view, new object[] { 10f });
             Assert.That(circle.sprite.name, Is.EqualTo("SelectionCircle_07"));
-            Assert.That(confirm.interactable, Is.True);
             starts[1].onClick.Invoke();
             Assert.That(starts[0].transform.Find("SelectionCircle"), Is.Null);
             Assert.That(circle.transform.parent, Is.EqualTo(starts[1].transform));
@@ -62,19 +62,20 @@ public class StageStartSelectionViewTests
             int requestedRow = 0, requestedCol = 0;
             Action<int, int> handler = (row, col) => { requests++; requestedRow = row; requestedCol = col; };
             viewType.GetEvent("ConfirmationRequested").AddEventHandler(view, handler);
-            confirm.onClick.Invoke();
-            confirm.onClick.Invoke();
+            starts[1].onClick.Invoke();
+            Assert.That(requests, Is.EqualTo(0), "A second tap right after selecting is ignored.");
+            // 이후 단계는 대기 시간 없이 검사합니다(에디트 모드에서는 시간이 흐르지 않음).
+            viewType.GetField("entryDelay", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(view, 0f);
+            starts[1].onClick.Invoke();
+            starts[1].onClick.Invoke();
             starts[0].onClick.Invoke();
             Assert.That(requests, Is.EqualTo(1));
             Assert.That(circle.sprite.name, Is.EqualTo("SelectionCircle_07"));
             Assert.That(requestedRow, Is.EqualTo(1));
             Assert.That(requestedCol, Is.EqualTo(4));
-            Assert.That(confirm.interactable, Is.False);
             Assert.That(nodeButtons.All(button => !button.interactable), Is.True);
-            Assert.That(footer.GetComponentsInChildren<Text>().Any(text => text.text == "처리 대기"), Is.True);
             Assert.That((bool)viewType.GetMethod("ConfirmSaved").Invoke(view, new object[] { 1, 1 }), Is.False);
             Assert.That((bool)viewType.GetMethod("ConfirmSaved").Invoke(view, new object[] { 1, 4 }), Is.True);
-            Assert.That(footer.GetComponentsInChildren<Text>().Any(text => text.text == "확정 완료"), Is.True);
             Assert.That((bool)viewType.GetMethod("CompleteSavedContent").Invoke(view, new object[] { 1, 4 }), Is.False);
             Assert.That((bool)viewType.GetMethod("BeginPreparedContent").Invoke(view, new object[] { 1, 4 }), Is.True);
             Assert.That(nodeButtons.All(button => !button.interactable), Is.True);
@@ -90,12 +91,30 @@ public class StageStartSelectionViewTests
             Assert.That(available[0].name, Does.StartWith("Node_R2_C3"));
             Assert.That(available[1].name, Does.StartWith("Node_R2_C4"));
             Assert.That(available[2].name, Does.StartWith("Node_R2_C5"));
-            Assert.That(confirm.interactable, Is.False);
+            var pathGroups = generator.GetComponentsInChildren<CanvasGroup>().Where(group => group.name.StartsWith("Path_")).ToArray();
+            var fromCurrent = pathGroups.Where(group => group.name.StartsWith($"Path_{starts[1].name}_to_")).ToArray();
+            var fromSkipped = pathGroups.Where(group => group.name.StartsWith($"Path_{starts[0].name}_to_")).ToArray();
+            Assert.That(fromCurrent, Is.Not.Empty);
+            Assert.That(fromCurrent.All(group => group.alpha == 1f), Is.True, "Paths to the next choices stay dark.");
+            Assert.That(fromSkipped.All(group => group.alpha < 0.5f), Is.True, "Paths from the skipped start fade out.");
+            Assert.That(pathGroups.All(group => !group.blocksRaycasts), Is.True);
+            // 점선은 첫 레이아웃 때 만들어집니다. 고를 수 없는 경로는 회색 점선, 다음 선택지 경로는 검정 점선입니다.
+            generatorType.GetMethod("LateUpdate", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(generator, null);
+            var skippedDashes = fromSkipped.SelectMany(group => group.GetComponentsInChildren<RawImage>(true)).ToArray();
+            var currentDashes = fromCurrent.SelectMany(group => group.GetComponentsInChildren<RawImage>(true)).ToArray();
+            Assert.That(skippedDashes, Is.Not.Empty);
+            Assert.That(currentDashes, Is.Not.Empty);
+            Assert.That(skippedDashes.All(dash => dash.texture.name == "노드 경로 선(회색)"), Is.True);
+            Assert.That(currentDashes.All(dash => dash.texture.name == "노드 경로 선(검정)"), Is.True);
+            Assert.That(generator.GetComponentsInChildren<Text>(true), Is.Empty, "No text labels on the map nodes.");
+            Assert.That(starts[1].GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f), "The visited node is not faded.");
+            Assert.That(firstCompleted.color, Is.EqualTo(Color.white), "The visited circle keeps its original black.");
+            Assert.That(starts[0].GetComponent<CanvasGroup>().alpha, Is.LessThan(0.5f), "The skipped start can no longer be reached.");
             available[0].onClick.Invoke();
             Assert.That(circle.gameObject.activeSelf, Is.True);
             Assert.That(circle.sprite.name, Is.EqualTo("SelectionCircle_00"));
-            Assert.That(confirm.interactable, Is.True);
-            confirm.onClick.Invoke();
+            Assert.That(requests, Is.EqualTo(1), "The first tap only selects.");
+            available[0].onClick.Invoke();
             Assert.That(requests, Is.EqualTo(2));
             Assert.That(requestedRow, Is.EqualTo(2));
             Assert.That(requestedCol, Is.EqualTo(3));
@@ -112,7 +131,8 @@ public class StageStartSelectionViewTests
             Assert.That(secondCompleted.raycastTarget, Is.False);
             Assert.That(generator.GetComponentsInChildren<Image>().Count(image => image.name == "CompletedCircle"), Is.EqualTo(2));
             Assert.That(developerStatus.GetValue(view), Is.EqualTo("완료 · 연결된 다음 노드를 선택하세요"));
-            Assert.That(footer.GetComponentsInChildren<Text>().Length, Is.EqualTo(1));
+            Assert.That(secondCompleted.color, Is.EqualTo(Color.white));
+            Assert.That(starts[1].GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f));
         }
         finally { EditorSceneManager.CloseScene(scene, true); }
     }
