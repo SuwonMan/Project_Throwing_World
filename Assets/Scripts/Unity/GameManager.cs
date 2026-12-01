@@ -328,8 +328,12 @@ namespace ThrowingWorld.Unity
             }, "취소", HideOverlay);
         }
 
-        /// <summary>테스트 런 로비의 Layer Reset 버튼을 쓸 수 있는지입니다. 에디터·개발 빌드의 테스트 모드에서만 참입니다.</summary>
-        public bool CanResetLayerUnlocks => HasRunTestTools && !Busy && store != null;
+        /// <summary>
+        /// 테스트 런 로비의 Layer Reset 버튼을 쓸 수 있는지입니다. 에디터·개발 빌드의 테스트 모드에서, 로비 씬에 있고
+        /// 씬 전환·저장 대기·재시도 대기·독립 전투 테스트가 없을 때만 참입니다(CanStart).
+        /// </summary>
+        public bool CanResetLayerUnlocks => HasRunTestTools && CanStart && store != null &&
+            SceneManager.GetActiveScene().name == scenes.Lobby;
 
         /// <summary>
         /// 테스트 도구: 확인 후 테스트 런의 계층 해금을 1계층으로 되돌립니다. 테스트 런 저장도 보관 폴더로 옮겨
@@ -341,9 +345,12 @@ namespace ThrowingWorld.Unity
             Panel().Show("계층 해금을 1계층으로 초기화합니다.\n테스트 런 저장은 보관 폴더로 옮겨져 이어할 수 없습니다.", "초기화", () =>
             {
                 HideOverlay();
+                // 확인 창이 떠 있는 동안 상태가 바뀌었을 수 있으므로 다시 검사하고, 이 시점의 테스트 저장소로 고정합니다.
+                if (!CanResetLayerUnlocks) return;
+                var testStore = store;
                 void ResetLayers()
                 {
-                    string archived = store.ArchiveRunsAndLayerUnlocks();
+                    string archived = testStore.ArchiveRunsAndLayerUnlocks();
                     if (archived != null) Debug.Log("테스트 런 저장과 계층 해금을 보관했습니다: " + archived, this);
                     ClearRunReferences();
                     ReadAvailable();

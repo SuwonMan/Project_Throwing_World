@@ -756,6 +756,8 @@ public sealed partial class RunIntegrationPlayTests
     [UnityTest]
     public IEnumerator LayerResetInTheTestLobbyArchivesTheTestRunAndItsUnlocks()
     {
+        var (buildRun, _) = SeedMap(2, StageContent.Battle, mode: RunMode.Build);
+        Assert.That(MakeStore(RunMode.Build).LoadUnlockedFloor(), Is.EqualTo(2));
         SeedMap(2, StageContent.Battle);
         Assert.That(MakeStore().LoadUnlockedFloor(), Is.EqualTo(2), "The seeded run cleared the first floor boss.");
         yield return Load(GameManager.Lobby);
@@ -773,7 +775,16 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(MakeStore().LoadLatest(), Is.Null);
         Assert.That(Manager.CanResume, Is.False);
         Assert.That(ButtonNamed("Run Start").interactable, Is.True);
-        Assert.That(MakeStore(RunMode.Build).LoadLatest(), Is.Null, "The build run save is a different folder.");
+        Assert.That(MakeStore(RunMode.Build).LoadLatest().runId, Is.EqualTo(buildRun.runId), "The build run save stays.");
+        Assert.That(MakeStore(RunMode.Build).LoadUnlockedFloor(), Is.EqualTo(2), "The build unlock stays.");
+
+        // 로비 밖(지도)에서는 초기화할 수 없습니다.
+        Click(ButtonNamed("Run Start"));
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CanResetLayerUnlocks, Is.False);
+        Manager.AskToResetLayerUnlocks();
+        Assert.That(GameObject.Find("Run Overlay"), Is.Null, "No confirm dialog opens outside the lobby.");
+        Assert.That(MakeStore().LoadLatest(), Is.Not.Null, "The new run is not archived.");
     }
 
     // 계층 해금: 해금된 가장 깊은 계층의 보스를 잡으면 보상 뒤 해금 안내로 런이 끝나고, 새 런은 다음 계층까지 들어갑니다.

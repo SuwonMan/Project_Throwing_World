@@ -165,19 +165,28 @@ namespace ThrowingWorld.Unity
         /// 테스트 도구(Layer Reset): 이 모드의 런 저장과 계층 해금 파일을 지우지 않고 Archive/LayerReset_*로 옮깁니다.
         /// 해금은 남은 런의 보스 처치 기록으로 다시 계산되므로 런 저장도 함께 옮겨야 1계층으로 돌아갑니다.
         /// 옮긴 폴더 경로를 돌려주며, 옮길 파일이 없으면 null입니다. 일부만 옮기고 실패하면 예외를 올리며, 다시 실행하면 남은 파일을 옮깁니다.
+        /// 중간에 멈춰도 남은 상태가 일관되도록 런마다 .tmp → .bak → 본 파일 순서(Delete와 같음)로 옮기고,
+        /// 해금 파일은 모든 런을 옮긴 뒤 같은 순서로 마지막에 옮깁니다. 그래서 본 파일 없이 백업만 남아 오래된
+        /// 런이 되살아나거나, 런이 남은 채 해금 파일만 사라지는 상태가 생기지 않습니다.
         /// </summary>
         public string ArchiveRunsAndLayerUnlocks()
         {
             string[] paths;
             try { paths = Directory.GetFiles(directory); }
             catch (DirectoryNotFoundException) { return null; }
-            var files = paths.Where(file =>
+            int Order(string name) => name.EndsWith(".tmp", StringComparison.Ordinal) ? 0 : name.EndsWith(".bak", StringComparison.Ordinal) ? 1 : 2;
+            var runs = new List<string>();
+            var unlocks = new List<string>();
+            foreach (string file in paths)
             {
                 string name = Path.GetFileName(file);
                 int suffix = name.IndexOf(".json", StringComparison.Ordinal);
-                return name.StartsWith(LayerUnlockFile, StringComparison.Ordinal) ||
-                    suffix > 0 && Guid.TryParseExact(name.Substring(0, suffix), "N", out _);
-            }).ToArray();
+                if (name.StartsWith(LayerUnlockFile, StringComparison.Ordinal)) unlocks.Add(file);
+                else if (suffix > 0 && Guid.TryParseExact(name.Substring(0, suffix), "N", out _)) runs.Add(file);
+            }
+            var files = runs.OrderBy(file => Path.GetFileName(file).Substring(0, 32), StringComparer.Ordinal)
+                .ThenBy(file => Order(Path.GetFileName(file)))
+                .Concat(unlocks.OrderBy(file => Order(Path.GetFileName(file)))).ToArray();
             if (files.Length == 0) return null;
             string destination = Path.Combine(directory, "Archive",
                 "LayerReset_" + DateTime.UtcNow.ToString("yyyyMMdd_HHmmss") + "_" + Guid.NewGuid().ToString("N"));

@@ -65,7 +65,8 @@ namespace ThrowingWorld.Unity
         {
             var button = Instantiate(abandonRun, abandonRun.transform.parent);
             button.name = "Layer Reset";
-            button.onClick.RemoveAllListeners();
+            // Inspector에 저장된 연결까지 물려받지 않도록 클릭 이벤트 자체를 새로 만듭니다.
+            button.onClick = new Button.ButtonClickedEvent();
             button.onClick.AddListener(manager.AskToResetLayerUnlocks);
             button.GetComponentInChildren<Text>().text = "Layer Reset";
             var source = (RectTransform)abandonRun.transform;

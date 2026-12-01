@@ -361,6 +361,32 @@ public sealed partial class RunProgressTests
         });
     }
 
+    [Test]
+    public void LayerResetThatStopsHalfwayLeavesAConsistentRunAndUnlockUntilItIsRepeated()
+    {
+        InBossStore((directory, store) =>
+        {
+            var run = SaveFirstFloorClear(store);
+            string runFile = Path.Combine(directory, run.runId + ".json");
+            Assert.That(File.Exists(runFile + ".bak"), Is.True);
+
+            using (File.Open(runFile, FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.Catch<IOException>(() => store.ArchiveRunsAndLayerUnlocks());
+
+            // 백업은 먼저 옮겨졌지만 본 파일과 해금 파일은 남아, 다시 열어도 같은 런·같은 해금입니다.
+            Assert.That(File.Exists(runFile), Is.True);
+            Assert.That(File.Exists(UnlockPath(directory)), Is.True, "The unlock file moves only after every run.");
+            var reopened = BossStore();
+            Assert.That(reopened.LoadLatest().runId, Is.EqualTo(run.runId));
+            Assert.That(reopened.LoadLatest().phase, Is.EqualTo(RunPhase.NextFloor), "No older backup comes back.");
+            Assert.That(reopened.LoadUnlockedFloor(), Is.EqualTo(2));
+
+            Assert.That(store.ArchiveRunsAndLayerUnlocks(), Is.Not.Null, "Pressing again moves the rest.");
+            Assert.That(store.LoadLatest(), Is.Null);
+            Assert.That(store.LoadUnlockedFloor(), Is.EqualTo(1));
+        });
+    }
+
     // 2계층 보스까지 처치한 런입니다. 해금 파일은 2 → 3 순서로 기록되어 백업에는 2가 남습니다.
     private RunCheckpoint SaveSecondFloorClear(RunSaveStore store)
     {
