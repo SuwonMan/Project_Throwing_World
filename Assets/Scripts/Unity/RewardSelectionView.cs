@@ -160,7 +160,7 @@ namespace ThrowingWorld.Unity
                 claimLabel.resizeTextForBestFit = true;
                 claimLabel.resizeTextMinSize = 18;
                 claimLabel.resizeTextMaxSize = 36;
-                claimLabel.rectTransform.offsetMin = new Vector2(24, 4);
+                claimLabel.rectTransform.offsetMin = new Vector2(24, 12);
                 claimLabel.rectTransform.offsetMax = new Vector2(-24, -4);
                 return;
             }
@@ -208,11 +208,11 @@ namespace ThrowingWorld.Unity
             var skills = catalog.startingLoadout?.Catalog;
             if (id == null || skills == null || !skills.TryGetSkill(id, out var skill)) return;
             var art = catalog.equipmentArt ? catalog.equipmentArt : null;
-            Icon(card, LaneSprite(art, skill.LaneId), -83, 120, 48);
-            Icon(card, art?.attackIcon, -80, -115, 44);
-            Caption(card, skill.AttackPower.ToString(), -35, -115, 70, 44, 34);
-            Icon(card, art?.durabilityIcon, 40, -115, 44);
-            Caption(card, skill.InitialDurability.ToString(), 85, -115, 70, 44, 34);
+            Icon(card, LaneSprite(art, skill.LaneId), -73, 120, 48);
+            Icon(card, art?.attackIcon, -80, -110, 44);
+            Caption(card, skill.AttackPower.ToString(), -30, -110, 70, 44, 34);
+            Icon(card, art?.durabilityIcon, 35, -110, 44);
+            Caption(card, skill.InitialDurability.ToString(), 85, -110, 70, 44, 34);
         }
 
         // 라인에 맞는 메인 칸에 먼저 넣습니다: 하단(3) → 메인 1, 중단(2) → 메인 2, 상단(1) → 메인 3.
