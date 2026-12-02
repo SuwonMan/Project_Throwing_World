@@ -1,5 +1,6 @@
 using System;
 using ThrowingWorld.Core;
+using ThrowingWorld.StageMap;
 using ThrowingWorld.Unity;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,8 +22,10 @@ public sealed class StageMapHudView : MonoBehaviour
     private const int FloorMaxFont = 40, FloorMinFont = 28, HpValueFont = 28, HpLabelFont = 22;
     private const float FloorTextHeight = 52f, SafeGap = 24f;
 
-    // TEMP(U1): 확정 전 임시값입니다. 문구·색·그래픽이 정해지면 이 묶음만 바꾸고, main 병합 전에 확정합니다.
-    private const string TempHpLabel = "체력", TempStatusLabel = "상태", TempSettingsLabel = "설정";
+    // 체력 안내 문구는 확정(2026-12-02)입니다.
+    private const string HpLabel = "체력";
+    // TEMP(U1): 아직 미정인 값입니다. 버튼 문구는 버튼 이미지가 생기면 이미지로 바꾸고, HUD 색은 미정, 버튼은 당분간 단색 사각형입니다.
+    private const string TempStatusLabel = "상태", TempSettingsLabel = "설정";
     private static readonly Color TempHudBackground = new Color32(48, 36, 28, 230);
     private static readonly Color TempHpBack = new Color32(40, 24, 20, 255), TempHpFill = new Color32(196, 64, 54, 255);
     private static readonly Color TempPortraitFrame = new Color32(214, 178, 122, 255), TempPortrait = new Color32(120, 110, 100, 255);
@@ -33,7 +36,7 @@ public sealed class StageMapHudView : MonoBehaviour
     private Text floorText, hpValue;
     private Image portrait;
     private Button statusButton, settingsButton;
-    private Action openStatus;
+    private Action openStatus, openSettings;
     private string warnedPortrait;
     private GameManager manager;
     private Rect laidOutSafeArea;
@@ -88,7 +91,7 @@ public sealed class StageMapHudView : MonoBehaviour
         label.pivot = new Vector2(0f, 0.5f);
         label.anchoredPosition = new Vector2(HpBarLeft, HpBarCenterY + HpBarHeight / 2f + 16f);
         label.sizeDelta = new Vector2(HpBarMaxWidth, 28f);
-        AddText(label, font, HpLabelFont, TextAnchor.MiddleLeft, TempText).text = TempHpLabel;
+        AddText(label, font, HpLabelFont, TextAnchor.MiddleLeft, TempText).text = HpLabel;
 
         hud.hpBar = Box(root, "HpBar", new Vector2(0, 1), new Vector2(HpBarLeft + HpBarMaxWidth / 2f, HpBarCenterY),
             new Vector2(HpBarMaxWidth, HpBarHeight));
@@ -103,12 +106,13 @@ public sealed class StageMapHudView : MonoBehaviour
         value.offsetMin = value.offsetMax = Vector2.zero;
         hud.hpValue = AddText(value, font, HpValueFont, TextAnchor.MiddleCenter, Color.white);
 
-        // 상태창·환경 설정 버튼은 연결할 화면이 생기기 전까지 비활성입니다(기획서 7.2.6, 14.4).
+        // 상태창·환경 설정 버튼은 여는 동작이 연결되기 전까지 비활성입니다(기획서 7.2.6, 14.4).
         hud.statusButton = MakeButton(root, "StatusButton", StatusCenter, font, TempStatusLabel);
         hud.settingsButton = MakeButton(root, "SettingsButton", SettingsCenter, font, TempSettingsLabel);
         hud.statusButton.onClick.AddListener(() => hud.openStatus?.Invoke());
+        hud.settingsButton.onClick.AddListener(() => hud.openSettings?.Invoke());
         hud.SetStatusAction(null);
-        hud.settingsButton.interactable = false;
+        hud.SetSettingsAction(null);
         return hud;
     }
 
@@ -132,6 +136,13 @@ public sealed class StageMapHudView : MonoBehaviour
         statusButton.interactable = open != null;
     }
 
+    /// <summary>환경 설정 열기 동작을 연결합니다. null이면 버튼을 비활성으로 둡니다.</summary>
+    public void SetSettingsAction(Action open)
+    {
+        openSettings = open;
+        settingsButton.interactable = open != null;
+    }
+
     public void Refresh(RunData run)
     {
         if (run == null || run.Character == null) return;
@@ -149,9 +160,9 @@ public sealed class StageMapHudView : MonoBehaviour
 
         string region = ResolveRegionName(themeId, floor);
         if (region == null) Debug.LogWarning($"계층 {floor}의 지역명을 찾지 못했습니다(테마 {themeId}). 계층만 표시합니다.", this);
-        // 세계관 표시명 데이터가 아직 없어 표시명과 기본 지역명이 같습니다. 표시명이 생기면 floorFull만 바꿉니다.
-        floorFull = FloorText(floor, region);
-        floorFallback = floorFull;
+        // 세계관 표시명(예: 잔잔한 평원)을 쓰고, 최소 글자 크기로도 넘치면 기본 지역명(평원)으로 대체합니다.
+        floorFull = FloorText(floor, ResolveRegionDisplayName(themeId, floor));
+        floorFallback = FloorText(floor, region);
         floorText.text = floorFull;
 
         // 초상화 필드·리소스가 아직 없어(S2) 공통 임시 초상화를 보여 주고 로그를 남깁니다.
@@ -167,16 +178,30 @@ public sealed class StageMapHudView : MonoBehaviour
     /// <summary>지역 카탈로그에서 테마와 계층 순서로 기본 지역명을 찾습니다(C2). 없으면 null입니다.</summary>
     public static string ResolveRegionName(string themeId, int floor)
     {
+        var region = FindRegion(themeId, floor);
+        return region == null || string.IsNullOrEmpty(region.regionName) ? null : region.regionName;
+    }
+
+    /// <summary>계층별 세계관 표시명입니다(CSV region_display_name). 비어 있으면 기본 지역명, 지역이 없으면 null입니다.</summary>
+    public static string ResolveRegionDisplayName(string themeId, int floor)
+    {
+        var region = FindRegion(themeId, floor);
+        if (region == null) return null;
+        return string.IsNullOrEmpty(region.regionDisplayName) ? ResolveRegionName(themeId, floor) : region.regionDisplayName;
+    }
+
+    private static StageRegionDefinition FindRegion(string themeId, int floor)
+    {
         if (string.IsNullOrEmpty(themeId)) return null;
         var catalog = Resources.Load<StageRegionCatalog>(StageRegionCatalog.ResourcePath);
         if (catalog == null || catalog.regions == null) return null;
         foreach (var region in catalog.regions)
             if (region != null && region.order == floor && string.Equals(region.themeId, themeId, StringComparison.OrdinalIgnoreCase))
-                return string.IsNullOrEmpty(region.regionName) ? null : region.regionName;
+                return region;
         return null;
     }
 
-    // TEMP(U1): 지역명을 찾지 못했을 때는 계층만 표시합니다. 문구 확정 전 임시 처리입니다.
+    // 지역명을 찾지 못했을 때는 계층만 표시합니다(확정).
     public static string FloorText(int floor, string regionName) =>
         string.IsNullOrEmpty(regionName) ? $"{floor}계층" : $"{floor}계층 : {regionName}";
 

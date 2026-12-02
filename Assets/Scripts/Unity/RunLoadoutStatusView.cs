@@ -10,8 +10,8 @@ namespace ThrowingWorld.Unity
     /// </summary>
     public sealed class RunLoadoutStatusView : EquipmentSelectionView
     {
-        // TEMP(U1): 상태창 제목입니다. 기획서 예시 문구이며 확정 전 임시값입니다.
-        public const string TempTitle = "현재 무기 장착 상태";
+        // 상태창 제목(2026-12-02 확정).
+        public const string Title = "상태창";
         // 장착 창에서 실제로 보이고 눌러야 하는 영역입니다. 배경(1750×900)보다 닫기 버튼(중심 X 850, 너비 130 → 오른쪽 끝 915)과
         // 제목(중심 Y 440, 높이 133 → 위쪽 끝 506.5)이 바깥으로 나오므로, 가운데 기준 ±915 × ±506.5를 씁니다.
         // Safe Area보다 크면 이 영역 전체가 들어가도록 균일하게 줄입니다(16:10·4:3 등).
@@ -45,7 +45,7 @@ namespace ThrowingWorld.Unity
         private void Draw()
         {
             ClearView();
-            DrawEquipment(transform, catalog, loadout, null, TempTitle, RunSkillData.StorageSlots, Draw, null,
+            DrawEquipment(transform, catalog, loadout, null, Title, RunSkillData.StorageSlots, Draw, null,
                 () => close?.Invoke(), inspect: true);
         }
 

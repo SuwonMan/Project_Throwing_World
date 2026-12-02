@@ -447,7 +447,7 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(EventSystem.current.pixelDragThreshold,
             Is.EqualTo(Mathf.Max(1, Mathf.RoundToInt(10f * MapScroll.GetComponentInParent<Canvas>().rootCanvas.scaleFactor))));
         // 상단 HUD(기획서 7.2.3): 현재 런의 계층·지역과 체력을 표시하고, 연결 전 버튼은 비활성입니다.
-        AssertMapHud(Manager.CurrentRun, "1계층 : 평원");
+        AssertMapHud(Manager.CurrentRun, "1계층 : 잔잔한 평원");
         // 지도 팝업 호스트(기획서 7.2.6): 고정 UI 맨 위에 있고, 열고 닫아도 스크롤 위치가 그대로입니다.
         var popups = Object.FindAnyObjectByType<StageMapPopupHost>(FindObjectsInactive.Include);
         Assert.That(popups, Is.Not.Null);
@@ -471,6 +471,18 @@ public sealed partial class RunIntegrationPlayTests
         Click(ButtonNamed("닫기"));
         Assert.That(popups.IsOpen, Is.False, "One X closes the status window and the popup.");
         CollectionAssert.AreEqual(weaponsBefore, Manager.CurrentRun.Slots.Select(slot => slot.SkillId).ToArray());
+        yield return null;
+        // 환경 설정: 상태창과 같은 지도 위 팝업으로 열리고, X 한 번으로 지도로 돌아옵니다(세부 항목은 미정).
+        Click(GameObject.Find("SettingsButton").GetComponent<Button>());
+        Assert.That(popups.IsOpen, Is.True);
+        var settings = Object.FindAnyObjectByType<MapSettingsView>();
+        Assert.That(settings, Is.Not.Null);
+        Assert.That(settings.transform.IsChildOf(popups.Slot), Is.True);
+        Click(GameObject.Find("SettingsButton").GetComponent<Button>());
+        Assert.That(Object.FindObjectsByType<MapSettingsView>(FindObjectsSortMode.None).Length, Is.EqualTo(1), "Only one popup at a time.");
+        Click(ButtonNamed("닫기"));
+        Assert.That(popups.IsOpen, Is.False);
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(.3f).Within(.001f), "The map is unchanged.");
         yield return null;
         MapScroll.horizontalNormalizedPosition = .12f;
         MapScroll.velocity = new Vector2(1000f, 0f);
@@ -524,7 +536,7 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(Manager.GetStageSnapshot().mapScrollPosition, Is.EqualTo(.25f).Within(.001f));
         Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(ExpectedReturnScroll(2)).Within(.001f));
         AssertNextNodesClearTheLegend();
-        AssertMapHud(Manager.CurrentRun, "1계층 : 평원");
+        AssertMapHud(Manager.CurrentRun, "1계층 : 잔잔한 평원");
         Assert.That(GameObject.Find("HpValue").GetComponent<Text>().text, Is.EqualTo("23 / " + Math.Round(Manager.CurrentRun.Character.MaxHp, MidpointRounding.AwayFromZero).ToString("0")),
             "The HUD shows the HP carried back from the battle.");
     }
@@ -534,7 +546,7 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(GameObject.Find("FloorInfo").GetComponent<Text>().text, Is.EqualTo(floorText));
         string hp = $"{Math.Round(run.Character.CurrentHp, MidpointRounding.AwayFromZero):0} / {Math.Round(run.Character.MaxHp, MidpointRounding.AwayFromZero):0}";
         Assert.That(GameObject.Find("HpValue").GetComponent<Text>().text, Is.EqualTo(hp));
-        Assert.That(GameObject.Find("SettingsButton").GetComponent<Button>().interactable, Is.False);
+        Assert.That(GameObject.Find("SettingsButton").GetComponent<Button>().interactable, Is.True, "The settings popup is connected.");
         Assert.That(GameObject.Find("StatusButton").GetComponent<Button>().interactable, Is.True, "The status popup is connected.");
     }
 

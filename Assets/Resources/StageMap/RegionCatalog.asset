@@ -17,14 +17,17 @@ MonoBehaviour:
     themeName: "\uC721\uC9C0"
     regionId: LAND_01
     regionName: "\uD3C9\uC6D0"
+    regionDisplayName: "\uC794\uC794\uD55C \uD3C9\uC6D0"
     order: 1
   - themeId: LAND
     themeName: "\uC721\uC9C0"
     regionId: LAND_02
     regionName: "\uD611\uACE1"
+    regionDisplayName: "\uBC14\uB78C\uBD80\uB294 \uD611\uACE1"
     order: 2
   - themeId: LAND
     themeName: "\uC721\uC9C0"
     regionId: LAND_03
     regionName: "\uD654\uC0B0"
+    regionDisplayName: "\uD3ED\uBC1C\uD558\uB294 \uD654\uC0B0"
     order: 3

@@ -49,11 +49,21 @@ public class StageMapHudViewTests
         Assert.That(Static("ResolveRegionName", "sea", 1), Is.Null, "Only the LAND rows exist in the catalog for now.");
     }
 
+    // 세계관 표시명(2026-12-02 확정): 계층별 표시명을 쓰고, 표시명이 비면 기본 지역명으로 대체합니다.
+    [Test]
+    public void RegionDisplayNameComesFromTheCatalogByThemeAndFloor()
+    {
+        Assert.That(Static("ResolveRegionDisplayName", "land", 1), Is.EqualTo("잔잔한 평원"));
+        Assert.That(Static("ResolveRegionDisplayName", "LAND", 2), Is.EqualTo("바람부는 협곡"));
+        Assert.That(Static("ResolveRegionDisplayName", "land", 3), Is.EqualTo("폭발하는 화산"));
+        Assert.That(Static("ResolveRegionDisplayName", "sea", 1), Is.Null);
+    }
+
     [Test]
     public void FloorTextIsOneLineWithTheRegionName()
     {
         Assert.That(Static("FloorText", 1, "평원"), Is.EqualTo("1계층 : 평원"));
-        Assert.That(Static("FloorText", 2, null), Is.EqualTo("2계층"), "TEMP fallback while the region is missing.");
+        Assert.That(Static("FloorText", 2, null), Is.EqualTo("2계층"), "Confirmed fallback while the region is missing.");
     }
 
     [Test]
@@ -106,7 +116,7 @@ public class StageMapHudViewTests
         AssertBox(top, "StatusButton", new Vector2(1, 1), new Vector2(-204, -60), new Vector2(88, 88));
         AssertBox(top, "SettingsButton", new Vector2(1, 1), new Vector2(-76, -60), new Vector2(88, 88));
 
-        Assert.That(top.Find("SettingsButton").GetComponent<Button>().interactable, Is.False, "No settings UI yet: disabled.");
+        Assert.That(top.Find("SettingsButton").GetComponent<Button>().interactable, Is.False, "No settings popup connected yet: disabled.");
         Assert.That(top.Find("StatusButton").GetComponent<Button>().interactable, Is.False, "No status popup connected yet: disabled.");
         var info = new[] { top.Find("Portrait"), top.Find("HpBar"), fixedUi.Find("FloorInfo"), fixedUi.Find("HudBackground") };
         Assert.That(info.SelectMany(t => t.GetComponentsInChildren<Graphic>(true)).All(g => !g.raycastTarget), Is.True,
@@ -119,6 +129,7 @@ public class StageMapHudViewTests
     [Test]
     public void ShowUpdatesHpAndFloorWithoutChangingData()
     {
+        UseCanvasWidth(1920f);
         var hud = Create();
         var show = Hud.GetMethod("Show");
         show.Invoke(hud, new object[] { 2, "land", "pc_hero", 29.6f, 120f });
@@ -126,7 +137,7 @@ public class StageMapHudViewTests
         Assert.That(top.Find("HpBar/HpValue").GetComponent<Text>().text, Is.EqualTo("30 / 120"));
         Assert.That(((RectTransform)top.Find("HpBar/Fill")).anchorMax.x, Is.EqualTo(29.6f / 120f).Within(1e-4f));
         Assert.That(((RectTransform)top.Find("HpBar/Fill")).anchorMin.x, Is.EqualTo(0f), "Decreases from right to left.");
-        Assert.That(fixedUi.Find("FloorInfo").GetComponent<Text>().text, Is.EqualTo("2계층 : 협곡"));
+        Assert.That(fixedUi.Find("FloorInfo").GetComponent<Text>().text, Is.EqualTo("2계층 : 바람부는 협곡"));
 
         show.Invoke(hud, new object[] { 1, "land", "pc_hero", 500f, 120f });
         Assert.That(((RectTransform)top.Find("HpBar/Fill")).anchorMax.x, Is.EqualTo(1f));
@@ -135,12 +146,45 @@ public class StageMapHudViewTests
         Assert.That(top.Find("Portrait/Image").GetComponent<Image>().enabled, Is.True, "A placeholder portrait is shown.");
     }
 
+    // 기획서 7.2.3: 표시명이 최소 글자 크기로도 한 줄에 안 들어가면 기본 지역명으로 대체합니다.
+    [Test]
+    public void FloorFallsBackToTheBaseRegionNameWhenTheDisplayNameDoesNotFit()
+    {
+        UseCanvasWidth(1000f);
+        var hud = Create();
+        Hud.GetMethod("Show").Invoke(hud, new object[] { 2, "land", "pc_hero", 50f, 120f });
+        Assert.That(fixedUi.Find("FloorInfo").GetComponent<Text>().text, Is.EqualTo("2계층 : 협곡"));
+    }
+
+    // 배치 모드의 화면 크기에 기대지 않도록 기준 높이 1080의 월드 공간 Canvas로 고정합니다.
+    private void UseCanvasWidth(float width)
+    {
+        canvasObject.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+        ((RectTransform)canvasObject.transform).sizeDelta = new Vector2(width, 1080f);
+    }
+
     [Test]
     public void StatusButtonIsEnabledOnlyWithAnAction()
     {
         var hud = Create();
         var set = Hud.GetMethod("SetStatusAction");
         var button = hud.transform.Find("StatusButton").GetComponent<Button>();
+        int opened = 0;
+        set.Invoke(hud, new object[] { (Action)(() => opened++) });
+        Assert.That(button.interactable, Is.True);
+        button.onClick.Invoke();
+        Assert.That(opened, Is.EqualTo(1));
+        set.Invoke(hud, new object[] { null });
+        Assert.That(button.interactable, Is.False);
+    }
+
+    // 환경 설정 버튼(2026-12-02 확정): 상태창과 같이 지도 위 팝업을 엽니다. 동작이 연결될 때만 누를 수 있습니다.
+    [Test]
+    public void SettingsButtonIsEnabledOnlyWithAnAction()
+    {
+        var hud = Create();
+        var set = Hud.GetMethod("SetSettingsAction");
+        var button = hud.transform.Find("SettingsButton").GetComponent<Button>();
         int opened = 0;
         set.Invoke(hud, new object[] { (Action)(() => opened++) });
         Assert.That(button.interactable, Is.True);

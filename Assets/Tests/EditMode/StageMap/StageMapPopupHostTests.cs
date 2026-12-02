@@ -39,7 +39,7 @@ public class StageMapPopupHostTests
         Assert.That(dim.rectTransform.anchorMax, Is.EqualTo(Vector2.one));
         Assert.That(dim.raycastTarget, Is.True, "The dim blocks input behind the popup.");
         Assert.That(dim.color.r + dim.color.g + dim.color.b, Is.EqualTo(0f), "Black overlay.");
-        Assert.That(dim.color.a, Is.InRange(0.2f, 0.3f), "Recommended 20~30% until confirmed on screen.");
+        Assert.That(dim.color.a, Is.EqualTo(0.3f).Within(1e-4f), "Confirmed at 30%.");
         Assert.That(dim.GetComponents<Component>().OfType<IPointerClickHandler>(), Is.Empty, "Touching outside does not close.");
         Assert.That(root.Find("PopupSafeArea").GetComponent<SafeAreaFitter>(), Is.Not.Null, "Popup UI stays inside the Safe Area.");
 

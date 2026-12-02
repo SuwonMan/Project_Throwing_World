@@ -73,13 +73,14 @@ public class NodeMapStartGenerator : MonoBehaviour
             _popups.CanOpen = () => view.CanOpenPopup;
             _popups.Opened += view.OnPopupOpened;
             _popups.Closed += view.OnPopupClosed;
-            // 상태창: 기존 무기 장착 화면의 조회 모드를 팝업으로 엽니다(기획서 7.2.5). 설정 버튼은 화면이 없어 비활성입니다.
+            // 상태창: 기존 무기 장착 화면의 조회 모드를 팝업으로 엽니다(기획서 7.2.5). 환경 설정도 같은 지도 위 팝업입니다.
             var popups = _popups;
             _hud.SetStatusAction(() =>
             {
                 if (RunLoadoutStatusView.CanShowCurrentRun)
                     popups.Open(slot => RunLoadoutStatusView.ShowCurrentRun(slot, popups.Close));
             });
+            _hud.SetSettingsAction(() => popups.Open(slot => MapSettingsView.Show(slot, popups.Close)));
             return;
         }
 

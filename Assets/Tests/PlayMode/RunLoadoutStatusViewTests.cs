@@ -47,7 +47,7 @@ public class RunLoadoutStatusViewTests
         var view = RunLoadoutStatusView.Create(canvasObject.transform);
         view.Open(catalog, Loadout(), () => { });
 
-        Assert.That(Texts(), Has.Member(RunLoadoutStatusView.TempTitle), "Inspect title instead of '장착 위치 선택'.");
+        Assert.That(Texts(), Has.Member("상태창"), "Inspect title instead of '장착 위치 선택'.");
         Assert.That(Texts().Any(t => t.Contains("장착 위치 선택")), Is.False);
         for (int i = 1; i <= 4; i++) Assert.That(Find($"메인 {i}"), Is.Not.Null, $"메인 {i}");
         Assert.That(Find("메인 5"), Is.Null, "Only the run's actual main slots are shown.");

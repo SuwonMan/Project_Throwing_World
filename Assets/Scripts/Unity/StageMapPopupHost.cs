@@ -14,8 +14,8 @@ namespace ThrowingWorld.Unity
     public sealed class StageMapPopupHost : MonoBehaviour
     {
         public const string RootName = "PopupRoot";
-        // TEMP(U1): 배경 불투명도 확정 전 임시값입니다. 권장 범위 20~30%, Unity 화면 확인 후 main 병합 전에 확정합니다.
-        public const float TempDimAlpha = 0.25f;
+        // 배경 불투명도 30%(2026-12-02 확정).
+        public const float DimAlpha = 0.3f;
 
         private RectTransform slot;
         public RectTransform Slot => slot;
@@ -39,7 +39,7 @@ namespace ThrowingWorld.Unity
             var root = Stretch(MakeRect(RootName, fixedUi));
             root.SetAsLastSibling();
             var dim = Stretch(MakeRect("Dim", root)).gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, TempDimAlpha);
+            dim.color = new Color(0f, 0f, 0f, DimAlpha);
             dim.raycastTarget = true;
             var safeArea = Stretch(MakeRect("PopupSafeArea", root));
             safeArea.gameObject.AddComponent<SafeAreaFitter>();
