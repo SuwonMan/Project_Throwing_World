@@ -6,7 +6,7 @@ using Pose = ThrowingWorld.Editor.RigPose;
 
 namespace ThrowingWorld.Editor
 {
-    // 공성 골렘의 파츠 PNG로 BattleTest 미리보기용 클립·Controller·Prefab을 만듭니다. 다시 실행해도 같은 에셋을 갱신합니다.
+    // 공성 골렘의 파츠 PNG로 전투용 클립·Controller·Prefab을 만듭니다. 다시 실행해도 같은 에셋을 갱신합니다.
     // 동작 값은 이 파일이 원본입니다. 좌표는 원본 70x64 이미지 기준(왼쪽 위 원점, 아래가 +Y)이고 각도는 Unity와 같이 반시계가 +입니다.
     // 에셋을 만드는 공통 처리는 PartRigBuilder에 있습니다.
     public static class SiegeGolemSetup
@@ -17,8 +17,7 @@ namespace ThrowingWorld.Editor
             RigObjectName = "GolemRig",
             Label = "Siege golem",
             FootOrigin = new Vector2(31f, 59f),
-            // 세 라인을 모두 쓰는 몬스터를 빌려야 세 가지 발사 모션을 볼 수 있습니다.
-            PreviewDataMonsterId = "mon_troll_default",
+            PrefabName = "Golem_Valley",
             ShadowCenterX = 33f,
             ShadowWidth = 56f,
             Parts = new[]
@@ -40,7 +39,7 @@ namespace ThrowingWorld.Editor
             Pivot = new Vector2(pivotX, pivotY), Order = order
         };
 
-        [MenuItem("Tools/Throwing World/Configure Siege Golem Preview")]
+        [MenuItem("Tools/Throwing World/Configure Siege Golem")]
         public static void Configure()
         {
             Spec.AdjustSample = pose => KeepAboveGround(Spec, pose);

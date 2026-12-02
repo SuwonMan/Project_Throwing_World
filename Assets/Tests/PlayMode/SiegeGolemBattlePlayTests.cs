@@ -12,9 +12,9 @@ using UnityEngine.UI;
 
 namespace ThrowingWorld.Tests
 {
-    public sealed class SiegeGolemPreviewPlayTests
+    public sealed class SiegeGolemBattlePlayTests
     {
-        private const string Label = "SiegeGolem_Preview";
+        private const string Label = "협곡 골렘";
 
         [UnityTest]
         public IEnumerator BattleTestMenuShowsTheGolemWithAllThreeLaneAttacks()
@@ -37,10 +37,8 @@ namespace ThrowingWorld.Tests
 
             var session = Object.FindFirstObjectByType<BattleSessionInitializer>();
             var golem = session.Monster;
-            Assert.That(golem.name, Does.StartWith(Label));
-            Assert.That(golem.UnitId, Is.EqualTo("mon_troll_default"));
-            Assert.That(session.MonsterSkills.Values.Select(entry => entry.Skill.LaneId).Distinct(),
-                Is.EquivalentTo(new[] { 1, 2, 3 }));
+            Assert.That(golem.name, Does.StartWith("Golem_Valley"));
+            Assert.That(golem.UnitId, Is.EqualTo("mon_golem_valley"));
 
             var animator = golem.GetComponent<CombatantVisual>().Animator;
             var arm = golem.GetComponentsInChildren<Transform>().Single(item => item.name == "ArmRam");

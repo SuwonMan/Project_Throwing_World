@@ -16,8 +16,8 @@ namespace ThrowingWorld.Tests
         private const string GoblinPath = "Assets/SpumBattle/SPUM_Goblin_Default.prefab";
         private static readonly string[] PartRigPaths =
         {
-            "Assets/Art/Monsters/SiegeGolem/SiegeGolem_Preview.prefab",
-            "Assets/Art/Monsters/Sandworm/Sandworm_Preview.prefab"
+            "Assets/Art/Monsters/SiegeGolem/Golem_Valley.prefab",
+            "Assets/Art/Monsters/Sandworm/Sandworm_Default.prefab"
         };
 
         private static GameObject Load(string path) => AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -112,8 +112,8 @@ namespace ThrowingWorld.Tests
         public void LocatorFindsPrefabsByNameInEverySearchFolder()
         {
             Assert.That(MonsterPrefabLocator.Find("SPUM_Goblin_Default"), Is.EqualTo(GoblinPath));
-            Assert.That(MonsterPrefabLocator.Find("SiegeGolem_Preview"), Is.EqualTo(PartRigPaths[0]));
-            Assert.That(MonsterPrefabLocator.Find("Sandworm_Preview"), Is.EqualTo(PartRigPaths[1]));
+            Assert.That(MonsterPrefabLocator.Find("Golem_Valley"), Is.EqualTo(PartRigPaths[0]));
+            Assert.That(MonsterPrefabLocator.Find("Sandworm_Default"), Is.EqualTo(PartRigPaths[1]));
             Assert.That(MonsterPrefabLocator.Find("DoesNotExist"), Is.Null);
         }
 

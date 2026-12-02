@@ -12,9 +12,9 @@ using UnityEngine.UI;
 
 namespace ThrowingWorld.Tests
 {
-    public sealed class SandwormPreviewPlayTests
+    public sealed class SandwormBattlePlayTests
     {
-        private const string Label = "Sandworm_Preview";
+        private const string Label = "샌드웜";
 
         private BattleSessionInitializer session;
         private CombatantView worm;
@@ -52,10 +52,8 @@ namespace ThrowingWorld.Tests
         public IEnumerator BattleTestMenuShowsTheSandwormWithAllThreeLaneAttacks()
         {
             yield return ShowSandworm();
-            Assert.That(worm.name, Does.StartWith(Label));
-            Assert.That(worm.UnitId, Is.EqualTo("mon_troll_default"));
-            Assert.That(session.MonsterSkills.Values.Select(entry => entry.Skill.LaneId).Distinct(),
-                Is.EquivalentTo(new[] { 1, 2, 3 }));
+            Assert.That(worm.name, Does.StartWith("Sandworm_Default"));
+            Assert.That(worm.UnitId, Is.EqualTo("mon_sandworm_default"));
 
             var seen = new HashSet<int>();
             foreach (var attack in new[] { BattleAttack.Magic, BattleAttack.Slash, BattleAttack.Shoot })

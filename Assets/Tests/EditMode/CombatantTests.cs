@@ -425,7 +425,7 @@ namespace ThrowingWorld.Tests
             Assert.That(savedHero.AppearanceData,
                 Is.SameAs(savedHero.BattleViewPrefab.GetComponent<PixemSaveCharacter>().CharacterData));
             Assert.That(saved.Monsters.Select(d => d.Id), Is.EqualTo(catalog.Monsters.Select(d => d.Id)));
-            Assert.That(saved.Monsters.Count, Is.EqualTo(9));
+            Assert.That(saved.Monsters.Count, Is.EqualTo(11));
             var rows = File.ReadLines("Assets/Data/Pattern_Weight.csv").Skip(3).Select(row => row.Split(',')).ToArray();
             foreach (var expected in catalog.Monsters)
             {
@@ -654,7 +654,7 @@ namespace ThrowingWorld.Tests
 
         private static void AssertCatalogLink(CombatantDefinition definition, string prefabName)
         {
-            Assert.That(AssetDatabase.GetAssetPath(definition.BattleViewPrefab), Is.EqualTo($"Assets/SpumBattle/{prefabName}.prefab"));
+            Assert.That(AssetDatabase.GetAssetPath(definition.BattleViewPrefab), Is.EqualTo(ThrowingWorld.Editor.MonsterPrefabLocator.Find(prefabName)));
             Assert.That(definition.BattleViewPrefab.GetComponent<CombatantVisual>(), Is.Not.Null);
             Assert.That(definition.AppearanceData, Is.Null);
         }

@@ -10,7 +10,7 @@ namespace ThrowingWorld.Tests
 {
     public sealed class SandwormAssetTests
     {
-        private const string PrefabPath = "Assets/Art/Monsters/Sandworm/Sandworm_Preview.prefab";
+        private const string PrefabPath = "Assets/Art/Monsters/Sandworm/Sandworm_Default.prefab";
         private static readonly string[] States = { "Idle", "AttackHigh", "AttackMiddle", "AttackLow", "Hit", "Death" };
         private static readonly string[] Attacks = { "AttackHigh", "AttackMiddle", "AttackLow" };
         // 아래 마디부터 위 마디 순서입니다.
@@ -19,7 +19,7 @@ namespace ThrowingWorld.Tests
         private static GameObject Prefab() => AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
 
         [Test]
-        public void PreviewPrefabIsAValidBattleView()
+        public void PrefabIsAValidBattleView()
         {
             var prefab = Prefab();
             Assert.That(prefab, Is.Not.Null, PrefabPath);
@@ -183,19 +183,9 @@ namespace ThrowingWorld.Tests
             Assert.That(visual.AttackBlendSeconds, Is.EqualTo(0.08f).Within(0.0001f));
             Assert.That(visual.DeathBlendSeconds, Is.EqualTo(0.1f).Within(0.0001f));
             var golem = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Art/Monsters/SiegeGolem/SiegeGolem_Preview.prefab").GetComponent<CombatantVisual>();
+                "Assets/Art/Monsters/SiegeGolem/Golem_Valley.prefab").GetComponent<CombatantVisual>();
             Assert.That(golem.AttackBlendSeconds, Is.Zero);
             Assert.That(golem.DeathBlendSeconds, Is.Zero);
-        }
-
-        [Test]
-        public void PreviewBorrowsAMonsterThatUsesAllThreeLanes()
-        {
-            var source = Prefab().GetComponent<BattlePreviewMonsterSource>();
-            var catalog = AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
-            var monster = catalog.LoadMonster(source.MonsterId, 1);
-            var skills = catalog.MonsterPatterns.ResolveSkills(catalog.MonsterPatterns.Find(monster));
-            Assert.That(skills.Values.Select(entry => entry.Skill.LaneId).Distinct(), Is.EquivalentTo(new[] { 1, 2, 3 }));
         }
 
         private static void WithInstance(System.Action<GameObject, CombatantVisual> check)

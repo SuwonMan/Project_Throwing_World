@@ -51,7 +51,7 @@ namespace ThrowingWorld.Editor
         internal string Label; // 로그에 쓰는 이름
         internal RigPart[] Parts;
         internal Vector2 FootOrigin; // 발바닥 중앙의 원본 좌표
-        internal string PreviewDataMonsterId; // 정식 데이터가 생기기 전 BattleTest에서 빌려 올 몬스터
+        internal string PrefabName; // Monster.csv의 prefab_id와 같은 프리팹 이름입니다.
         internal float AttackBlendIn, DeathBlendIn, AttackBlendOut;
         internal float ShadowCenterX, ShadowWidth; // 그림자의 중심 x와 너비(원본 픽셀)
         internal Action<RigPose> AdjustSample; // 각 프레임을 클립에 쓰기 전에 보정합니다. 선택 사항입니다.
@@ -60,7 +60,7 @@ namespace ThrowingWorld.Editor
         internal string SpriteFolder => Folder + "/Sprites";
         internal string AnimationFolder => Folder + "/Animations";
         internal string ControllerPath => AnimationFolder + "/" + Name + ".controller";
-        internal string PrefabPath => Folder + "/" + Name + "_Preview.prefab";
+        internal string PrefabPath => Folder + "/" + PrefabName + ".prefab";
     }
 
     // 파츠 PNG를 Transform으로 움직이는 몬스터의 클립·Controller·Prefab을 만듭니다.
@@ -92,10 +92,9 @@ namespace ThrowingWorld.Editor
                 AssetDatabase.CreateFolder(spec.Folder, "Animations");
 
             var clips = motions.ToDictionary(motion => motion.State, motion => SaveClip(spec, motion));
-            var prefab = SavePrefab(spec, sprites, shadow, SaveController(spec, clips), clips, material);
-            AddToBattleTest(spec, prefab);
+            SavePrefab(spec, sprites, shadow, SaveController(spec, clips), clips, material);
             AssetDatabase.SaveAssets();
-            Debug.Log($"{spec.Label} preview configured: {spec.PrefabPath}");
+            Debug.Log($"{spec.Label} configured: {spec.PrefabPath}");
         }
 
         // 아래가 +Y인 원본 좌표에서 화면 기준 반시계로 회전합니다.
@@ -260,7 +259,11 @@ namespace ThrowingWorld.Editor
                 root = new GameObject(Path.GetFileNameWithoutExtension(spec.PrefabPath));
                 SceneManager.MoveGameObjectToScene(root, preview);
             }
-            else root = PrefabUtility.LoadPrefabContents(spec.PrefabPath);
+            else
+            {
+                root = PrefabUtility.LoadPrefabContents(spec.PrefabPath);
+                root.name = Path.GetFileNameWithoutExtension(spec.PrefabPath);
+            }
 
             try
             {
@@ -306,8 +309,6 @@ namespace ThrowingWorld.Editor
                     });
                 }
 
-                Assign(GetOrAdd<BattlePreviewMonsterSource>(root),
-                    data => data.FindProperty("monsterId").stringValue = spec.PreviewDataMonsterId);
                 // CombatantVisual은 Animator·배율 Transform·여섯 클립만 참조합니다.
                 Assign(GetOrAdd<CombatantVisual>(root), data =>
                 {
@@ -363,41 +364,6 @@ namespace ThrowingWorld.Editor
             using var data = new SerializedObject(target);
             write(data);
             data.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        // BattleTest의 미리보기 목록에 추가만 합니다. 기존 항목과 순서는 바꾸지 않습니다.
-        private static void AddToBattleTest(RigSpec spec, GameObject prefab)
-        {
-            var previous = SceneManager.GetActiveScene();
-            var scene = SceneManager.GetSceneByPath(BattleTestSceneSetup.ScenePath);
-            var opened = !scene.isLoaded;
-            if (opened) scene = EditorSceneManager.OpenScene(BattleTestSceneSetup.ScenePath, OpenSceneMode.Additive);
-            try
-            {
-                var menu = scene.GetRootGameObjects()
-                    .SelectMany(root => root.GetComponentsInChildren<BattleTestMenu>(true)).Single();
-                using var data = new SerializedObject(menu);
-                var previews = data.FindProperty("monsterPreviewPrefabs");
-                for (var i = 0; i < previews.arraySize; i++)
-                    if (previews.GetArrayElementAtIndex(i).objectReferenceValue == prefab) return;
-
-                if (scene.isDirty)
-                    throw new InvalidOperationException($"Save the BattleTest scene before adding the {spec.Label} preview.");
-                previews.arraySize++;
-                previews.GetArrayElementAtIndex(previews.arraySize - 1).objectReferenceValue = prefab;
-                data.ApplyModifiedPropertiesWithoutUndo();
-                EditorSceneManager.MarkSceneDirty(scene);
-                if (!EditorSceneManager.SaveScene(scene))
-                    throw new InvalidOperationException("Could not save " + BattleTestSceneSetup.ScenePath);
-            }
-            finally
-            {
-                if (opened)
-                {
-                    if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
-                    if (SceneManager.sceneCount > 1) EditorSceneManager.CloseScene(scene, true);
-                }
-            }
         }
     }
 }

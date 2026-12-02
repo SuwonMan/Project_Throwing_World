@@ -10136,8 +10136,6 @@ MonoBehaviour:
   - {fileID: 5491483313095703581, guid: 2092bd977fa20244e9561be98b65d6df, type: 3}
   - {fileID: 5693824461463175454, guid: 22249393bc169ed408f10e215af20982, type: 3}
   - {fileID: 7075832450991319658, guid: a69de3a994ba66547afd6e2c9803b556, type: 3}
-  - {fileID: 7141693432537461676, guid: beb8c5fe556a50c48bc6e0eb73e8cf5e, type: 3}
-  - {fileID: 3064954237124856037, guid: 08d82662ea2349543a2a60e85ffc7e5c, type: 3}
   slotCount: {fileID: 1062170553}
   slotSkills:
   - {fileID: 575377740}

@@ -10,13 +10,13 @@ namespace ThrowingWorld.Tests
 {
     public sealed class SiegeGolemAssetTests
     {
-        private const string PrefabPath = "Assets/Art/Monsters/SiegeGolem/SiegeGolem_Preview.prefab";
+        private const string PrefabPath = "Assets/Art/Monsters/SiegeGolem/Golem_Valley.prefab";
         private static readonly string[] States = { "Idle", "AttackHigh", "AttackMiddle", "AttackLow", "Hit", "Death" };
 
         private static GameObject Prefab() => AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
 
         [Test]
-        public void PreviewPrefabIsAValidBattleView()
+        public void PrefabIsAValidBattleView()
         {
             var prefab = Prefab();
             Assert.That(prefab, Is.Not.Null, PrefabPath);
@@ -101,16 +101,6 @@ namespace ThrowingWorld.Tests
                 }
             }
             finally { Object.DestroyImmediate(instance); }
-        }
-
-        [Test]
-        public void PreviewBorrowsAMonsterThatUsesAllThreeLanes()
-        {
-            var source = Prefab().GetComponent<BattlePreviewMonsterSource>();
-            var catalog = AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
-            var monster = catalog.LoadMonster(source.MonsterId, 1);
-            var skills = catalog.MonsterPatterns.ResolveSkills(catalog.MonsterPatterns.Find(monster));
-            Assert.That(skills.Values.Select(entry => entry.Skill.LaneId).Distinct(), Is.EquivalentTo(new[] { 1, 2, 3 }));
         }
 
         private static Transform Part(GameObject root, string name) =>

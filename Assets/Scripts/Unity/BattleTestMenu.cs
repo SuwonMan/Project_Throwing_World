@@ -193,10 +193,7 @@ namespace ThrowingWorld.Unity
         private void ChangeMonster(int _)
         {
             var preview = SelectedMonsterPreview;
-            var selected = preview == null ? monsters[monster.value]
-                : preview.TryGetComponent<BattlePreviewMonsterSource>(out var source)
-                    ? catalog.FindMonster(source.MonsterId)
-                    : previewMonsterData;
+            var selected = preview == null ? monsters[monster.value] : previewMonsterData;
             enemyLevels = PopulateLevels(monsterLevel, catalog.MonsterLevels, selected.Id, enemyLevels[monsterLevel.value].Level);
             Restart(0);
         }

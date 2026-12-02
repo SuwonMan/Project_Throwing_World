@@ -5,7 +5,7 @@ using Pose = ThrowingWorld.Editor.RigPose;
 
 namespace ThrowingWorld.Editor
 {
-    // 샌드웜의 파츠 PNG로 BattleTest 미리보기용 클립·Controller·Prefab을 만듭니다. 다시 실행해도 같은 에셋을 갱신합니다.
+    // 샌드웜의 파츠 PNG로 전투용 클립·Controller·Prefab을 만듭니다. 다시 실행해도 같은 에셋을 갱신합니다.
     // 동작 값은 이 파일이 원본입니다. 좌표는 원본 64x70 이미지 기준(왼쪽 위 원점, 아래가 +Y)이고 각도는 Unity와 같이 반시계가 +입니다.
     // 몸통 마디는 Base > Middle > Neck > Head로 중첩해, 마디를 관절에서 돌려도 위 마디가 함께 따라옵니다.
     // 에셋을 만드는 공통 처리는 PartRigBuilder에 있습니다.
@@ -24,8 +24,7 @@ namespace ThrowingWorld.Editor
             Label = "Sandworm",
             // 돌의 아랫선이 바닥입니다.
             FootOrigin = new Vector2(35f, 64f),
-            // 세 라인을 모두 쓰는 몬스터를 빌려야 세 가지 발사 모션을 볼 수 있습니다.
-            PreviewDataMonsterId = "mon_troll_default",
+            PrefabName = "Sandworm_Default",
             // 대기 자세에서 겹쳐 넘어가는 시간과, 발사가 끝나고 대기로 섞이는 시간입니다.
             AttackBlendIn = 0.08f,
             AttackBlendOut = 0.25f,
@@ -50,7 +49,7 @@ namespace ThrowingWorld.Editor
             Pivot = new Vector2(pivotX, pivotY), Order = order, Animated = animated
         };
 
-        [MenuItem("Tools/Throwing World/Configure Sandworm Preview")]
+        [MenuItem("Tools/Throwing World/Configure Sandworm")]
         public static void Configure() => PartRigBuilder.Configure(Spec, new[]
         {
             Motion("Idle", IdleLength, IdlePose, true),

@@ -14,6 +14,7 @@ namespace ThrowingWorld.Editor
         public const string AssetPath = "Assets/Data/Generated/MonsterPatternCatalog.asset";
         internal const string Master = "Assets/Data/Pattern_Master.csv";
         internal const string Weights = "Assets/Data/Pattern_Weight.csv";
+        public const int MaxSlots = 12;
 
         private sealed class PatternRows
         {
@@ -164,8 +165,8 @@ namespace ThrowingWorld.Editor
         private static MonsterPattern Finish(string path, string id, PatternRows data)
         {
             var context = $"{path} slot block [{id}]";
-            if (data.Slots.Count < 1 || data.Slots.Count > 5 || !data.Slots.Any(slot => slot.InitialWeight > 0))
-                throw new FormatException($"{context}: expected 1-5 slots and a positive initial weight sum.");
+            if (data.Slots.Count < 1 || data.Slots.Count > MaxSlots || !data.Slots.Any(slot => slot.InitialWeight > 0))
+                throw new FormatException($"{context}: expected 1-{MaxSlots} slots and a positive initial weight sum.");
 
             var pairs = new HashSet<(string, string)>();
             var ids = new HashSet<string>(data.Slots.Select(slot => slot.SlotId));

@@ -190,13 +190,13 @@ namespace ThrowingWorld.Tests
         }
 
         [UnityTest]
-        public IEnumerator AllNineMonsterIdsSpawnWithTheirOwnPatternAndPlayBattleMotions()
+        public IEnumerator AllCatalogMonstersSpawnWithTheirOwnPatternAndPlayBattleMotions()
         {
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return null;
             var session = UnityEngine.Object.FindFirstObjectByType<BattleSessionInitializer>();
             var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
-            Assert.That(catalog.Monsters.Count, Is.EqualTo(9));
+            Assert.That(catalog.Monsters.Count, Is.EqualTo(11));
             foreach (var id in catalog.Monsters.Select(monster => monster.Id))
             {
                 session.DisposePartial();
@@ -427,11 +427,16 @@ namespace ThrowingWorld.Tests
         }
 
         private static AnimatorStateInfo State(Animator animator) => animator.GetCurrentAnimatorStateInfo(0);
-        private static bool IsMotion(Animator animator, string motion) => State(animator).IsName("Base Layer." + motion);
+        // 겹쳐 넘어가는 몬스터(샌드웜)는 전환 중이므로 다음 상태가 요청한 모션입니다.
+        private static bool IsBlendingInto(Animator animator, string motion) => animator.IsInTransition(0) &&
+            animator.GetNextAnimatorStateInfo(0).IsName("Base Layer." + motion);
+        private static bool IsMotion(Animator animator, string motion) =>
+            IsBlendingInto(animator, motion) || State(animator).IsName("Base Layer." + motion);
         private static void AssertMotion(Animator animator, string motion)
         {
+            animator.Update(0f); // 시간은 진행하지 않고 요청한 상태를 바로 평가합니다.
             Assert.That(IsMotion(animator, motion), Is.True, motion);
-            var clips = animator.GetCurrentAnimatorClipInfo(0);
+            var clips = IsBlendingInto(animator, motion) ? animator.GetNextAnimatorClipInfo(0) : animator.GetCurrentAnimatorClipInfo(0);
             Assert.That(clips, Has.Length.EqualTo(1), motion);
             var view = animator.GetComponentInParent<CombatantView>();
             if (view.TryGetComponent<CombatantVisual>(out var spum))

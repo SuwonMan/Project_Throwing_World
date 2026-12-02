@@ -152,7 +152,7 @@ namespace ThrowingWorld.Tests
         public void EveryCatalogMonsterHasItsOwnPrefabAndNoLegacySheetPrefab()
         {
             var prefabs = Catalog().Monsters.Select(monster => monster.BattleViewPrefab).ToArray();
-            Assert.That(prefabs, Has.Length.EqualTo(9));
+            Assert.That(prefabs, Has.Length.EqualTo(11));
             Assert.That(prefabs, Is.Unique, "The king goblin no longer shares the goblin resource.");
             Assert.That(prefabs.All(prefab => prefab.GetComponent<CombatantVisual>() != null), Is.True);
             Assert.That(prefabs.Any(prefab => prefab.GetComponent<PixemSaveCharacter>() != null), Is.False);
@@ -181,8 +181,7 @@ namespace ThrowingWorld.Tests
                 var previews = new SerializedObject(menu).FindProperty("monsterPreviewPrefabs");
                 Assert.That(Enumerable.Range(0, previews.arraySize).Select(i =>
                     AssetDatabase.GetAssetPath(previews.GetArrayElementAtIndex(i).objectReferenceValue)),
-                    Is.EqualTo(legacy.Append("Assets/Art/Monsters/SiegeGolem/SiegeGolem_Preview.prefab")
-                        .Append("Assets/Art/Monsters/Sandworm/Sandworm_Preview.prefab")));
+                    Is.EqualTo(legacy));
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
