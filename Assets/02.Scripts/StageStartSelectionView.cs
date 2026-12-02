@@ -223,12 +223,22 @@ public sealed class StageStartSelectionView : MonoBehaviour
     public void OnPopupOpened()
     {
         popupOpen = true;
+        // StopMovement는 관성만 멈추므로, 팝업 전에 시작한 드래그까지 끊도록 ScrollRect를 끕니다(OnDisable이 드래그·관성 정리).
+        // 콘텐츠 위치는 그대로라 닫은 뒤 기존 스크롤 위치가 유지됩니다.
         StopMapScroll();
+        scrollEnabledBeforePopup = scroll.enabled;
+        scroll.enabled = false;
         movedSinceSelection = false;
         if (selection != null && selection.Selected.HasValue && selection.ClearSelection()) Refresh();
     }
 
-    public void OnPopupClosed() => popupOpen = false;
+    public void OnPopupClosed()
+    {
+        popupOpen = false;
+        scroll.enabled = scrollEnabledBeforePopup;
+    }
+
+    private bool scrollEnabledBeforePopup = true;
 
     // 지도 오른쪽을 덮는 고정 UI(범례)입니다. 복귀 위치 보정에 씁니다.
     private RectTransform rightOccluder;

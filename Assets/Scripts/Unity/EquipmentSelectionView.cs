@@ -176,6 +176,13 @@ namespace ThrowingWorld.Unity
                     {
                         subMain = main;
                         compare = -1;
+                        // 조회 모드는 서브 줄을 바꾸면서 누른 메인 무기의 정보도 바로 보여 줍니다(장착 모드는 기존대로 단계별).
+                        if (inspect)
+                        {
+                            compare = slot;
+                            compareMain = main;
+                            compareTitle = caption;
+                        }
                         redraw();
                         return;
                     }

@@ -63,6 +63,17 @@ public class StageMapHudViewTests
         Assert.That(Convert.ToSingle(Static("MaxFloorWidth", 960f, 512f, 1672f)), Is.EqualTo(848f));
     }
 
+    // 기획서 7.2.3: 한 줄로 40부터 28까지 가장 큰 크기를 고르고, 28로도 넘치면 0(기본 지역명으로 대체)입니다.
+    [Test]
+    public void FloorFontIsTheLargestSizeThatFitsOnOneLine()
+    {
+        Func<int, float> widthAt = size => size * 10f;
+        Assert.That(Static("PickFloorFontSize", widthAt, 500f), Is.EqualTo(40));
+        Assert.That(Static("PickFloorFontSize", widthAt, 350f), Is.EqualTo(35));
+        Assert.That(Static("PickFloorFontSize", widthAt, 280f), Is.EqualTo(28));
+        Assert.That(Static("PickFloorFontSize", widthAt, 279f), Is.EqualTo(0), "Does not fit even at 28.");
+    }
+
     [Test]
     public void HpBarShrinksFrom360To240OnlyWhenTheFloorTextNeedsRoom()
     {
@@ -84,9 +95,8 @@ public class StageMapHudViewTests
         var floor = fixedUi.Find("FloorInfo").GetComponent<Text>();
         Assert.That(floor.rectTransform.anchorMin, Is.EqualTo(new Vector2(0.5f, 1f)), "Centered on the screen, not the Safe Area.");
         Assert.That(floor.rectTransform.anchoredPosition, Is.EqualTo(new Vector2(0f, -60f)));
-        Assert.That(floor.resizeTextForBestFit, Is.True);
-        Assert.That(floor.resizeTextMaxSize, Is.EqualTo(40));
-        Assert.That(floor.resizeTextMinSize, Is.EqualTo(28));
+        Assert.That(floor.horizontalOverflow, Is.EqualTo(HorizontalWrapMode.Overflow), "One line: wrapping is off.");
+        Assert.That(floor.resizeTextForBestFit, Is.False, "The size is chosen to fit one line, not by wrapping best fit.");
         Assert.That(floor.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
 
         var top = (RectTransform)safeArea.Find("StageMapHud");

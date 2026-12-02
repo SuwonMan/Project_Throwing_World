@@ -87,6 +87,25 @@ public class StageMapPopupHostTests
         Assert.That(closed, Is.EqualTo(1), "Closing twice notifies once.");
     }
 
+    // 팝업 내용을 만들다 예외가 나면 배경·내용·열린 상태를 남기지 않고 되돌립니다(지도 입력이 잠긴 채 남지 않게).
+    [Test]
+    public void AFailedBuildLeavesNoHalfOpenPopup()
+    {
+        var host = StageMapPopupHost.Create(fixedUi);
+        int opened = 0;
+        host.Opened += () => opened++;
+        Assert.Throws<System.InvalidOperationException>(() => host.Open(slot =>
+        {
+            new GameObject("Partial", typeof(RectTransform)).transform.SetParent(slot, false);
+            throw new System.InvalidOperationException("build failed");
+        }));
+        Assert.That(host.IsOpen, Is.False);
+        Assert.That(host.gameObject.activeSelf, Is.False);
+        Assert.That(host.Slot.childCount, Is.EqualTo(0));
+        Assert.That(opened, Is.EqualTo(0));
+        Assert.That(host.Open(slot => { }), Is.True, "The popup can open again afterwards.");
+    }
+
     [Test]
     public void BackClosesAnOpenPopupFirst()
     {

@@ -57,7 +57,18 @@ namespace ThrowingWorld.Unity
             IsOpen = true;
             transform.SetAsLastSibling();
             gameObject.SetActive(true);
-            build(slot);
+            try
+            {
+                build(slot);
+            }
+            catch
+            {
+                // 내용을 만들다 실패하면 배경·부분 UI·열린 상태를 남기지 않습니다(지도 입력이 잠긴 채 남지 않게).
+                IsOpen = false;
+                ClearSlot();
+                gameObject.SetActive(false);
+                throw;
+            }
             Opened?.Invoke();
             return true;
         }
@@ -66,9 +77,14 @@ namespace ThrowingWorld.Unity
         {
             if (!IsOpen) return;
             IsOpen = false;
-            for (int i = slot.childCount - 1; i >= 0; i--) Release(slot.GetChild(i).gameObject);
+            ClearSlot();
             gameObject.SetActive(false);
             Closed?.Invoke();
+        }
+
+        private void ClearSlot()
+        {
+            for (int i = slot.childCount - 1; i >= 0; i--) Release(slot.GetChild(i).gameObject);
         }
 
         /// <summary>뒤로 가기 처리입니다. 열린 팝업이 있으면 닫고 true를 돌려줍니다.</summary>

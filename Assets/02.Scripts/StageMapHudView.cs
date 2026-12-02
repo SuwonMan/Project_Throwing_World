@@ -65,11 +65,10 @@ public sealed class StageMapHudView : MonoBehaviour
         floorRect.sizeDelta = new Vector2(800f, FloorTextHeight);
         floorRect.SetSiblingIndex(1);
         var floor = AddText(floorRect, font, FloorMaxFont, TextAnchor.MiddleCenter, TempText);
-        floor.resizeTextForBestFit = true;
-        floor.resizeTextMaxSize = FloorMaxFont;
-        floor.resizeTextMinSize = FloorMinFont;
-        floor.horizontalOverflow = HorizontalWrapMode.Wrap;
-        floor.verticalOverflow = VerticalWrapMode.Truncate;
+        // 한 줄·줄바꿈 없음(기획서 7.2.3). 글자 크기는 줄바꿈 자동 맞춤이 아니라 FitFloorText가 40~28에서 직접 고릅니다.
+        floor.resizeTextForBestFit = false;
+        floor.horizontalOverflow = HorizontalWrapMode.Overflow;
+        floor.verticalOverflow = VerticalWrapMode.Overflow;
 
         var root = TopStrip(MakeRect(RootName, safeArea));
         var hud = root.gameObject.AddComponent<StageMapHudView>();
@@ -150,7 +149,10 @@ public sealed class StageMapHudView : MonoBehaviour
 
         string region = ResolveRegionName(themeId, floor);
         if (region == null) Debug.LogWarning($"계층 {floor}의 지역명을 찾지 못했습니다(테마 {themeId}). 계층만 표시합니다.", this);
-        floorText.text = FloorText(floor, region);
+        // 세계관 표시명 데이터가 아직 없어 표시명과 기본 지역명이 같습니다. 표시명이 생기면 floorFull만 바꿉니다.
+        floorFull = FloorText(floor, region);
+        floorFallback = floorFull;
+        floorText.text = floorFull;
 
         // 초상화 필드·리소스가 아직 없어(S2) 공통 임시 초상화를 보여 주고 로그를 남깁니다.
         portrait.enabled = true;
@@ -194,13 +196,15 @@ public sealed class StageMapHudView : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         float center = fixedUi.rect.center.x;
         float barLeft = LocalX(hpBar, 0f);
-        float needed = PreferredWidth(floorText, FloorMinFont);
+        float needed = PreferredWidth(floorText, floorText.text, FloorMinFont);
         float width = FitHpBarWidth(center, barLeft, needed);
         hpBar.sizeDelta = new Vector2(width, HpBarHeight);
         hpBar.anchoredPosition = new Vector2(HpBarLeft + width / 2f, HpBarCenterY);
         float rightGroupLeft = LocalX((RectTransform)statusButton.transform, 0f);
         if (goldGroup != null) rightGroupLeft = Mathf.Min(rightGroupLeft, LocalX(goldGroup, 0f));
-        floorText.rectTransform.sizeDelta = new Vector2(MaxFloorWidth(center, barLeft + width, rightGroupLeft), FloorTextHeight);
+        float maxWidth = MaxFloorWidth(center, barLeft + width, rightGroupLeft);
+        floorText.rectTransform.sizeDelta = new Vector2(maxWidth, FloorTextHeight);
+        FitFloorText(maxWidth);
         layoutDirty = false;
     }
 
@@ -212,15 +216,51 @@ public sealed class StageMapHudView : MonoBehaviour
         return fixedUi.InverseTransformPoint(world).x;
     }
 
-    private static float PreferredWidth(Text text, int size)
+    private string floorFull, floorFallback;
+    private bool warnedFloorOverflow;
+
+    /// <summary>40부터 28까지 한 줄 너비가 maxWidth 안에 드는 가장 큰 글자 크기입니다. 28로도 넘치면 0입니다.</summary>
+    public static int PickFloorFontSize(Func<int, float> widthAtSize, float maxWidth)
     {
-        if (string.IsNullOrEmpty(text.text) || text.font == null) return 0f;
+        for (int size = FloorMaxFont; size >= FloorMinFont; size--)
+            if (widthAtSize(size) <= maxWidth) return size;
+        return 0;
+    }
+
+    // 기획서 7.2.3: 글자 크기 40~28 자동 축소 → 최소 크기에서도 넘치면 기본 지역명으로 대체.
+    // 기본 지역명도 넘치면 28로 두고 로그를 남깁니다(이후 단계는 반응형 HUD 정책으로 검토).
+    private void FitFloorText(float maxWidth)
+    {
+        if (string.IsNullOrEmpty(floorFull)) return;
+        string text = floorFull;
+        int size = PickFloorFontSize(s => PreferredWidth(floorText, text, s), maxWidth);
+        if (size == 0 && floorFallback != floorFull)
+        {
+            text = floorFallback;
+            size = PickFloorFontSize(s => PreferredWidth(floorText, text, s), maxWidth);
+        }
+        if (size == 0)
+        {
+            size = FloorMinFont;
+            if (!warnedFloorOverflow)
+            {
+                warnedFloorOverflow = true;
+                Debug.LogWarning($"계층 정보가 최소 글자 크기에서도 한 줄에 들어가지 않습니다: {text} (가용 너비 {maxWidth:0})", this);
+            }
+        }
+        floorText.text = text;
+        floorText.fontSize = size;
+    }
+
+    private static float PreferredWidth(Text text, string value, int size)
+    {
+        if (string.IsNullOrEmpty(value) || text.font == null) return 0f;
         var settings = text.GetGenerationSettings(new Vector2(float.MaxValue, FloorTextHeight));
         settings.resizeTextForBestFit = false;
         settings.fontSize = size;
         settings.horizontalOverflow = HorizontalWrapMode.Overflow;
         settings.scaleFactor = 1f;
-        return new TextGenerator().GetPreferredWidth(text.text, settings);
+        return new TextGenerator().GetPreferredWidth(value, settings);
     }
 
     private void OnEnable()

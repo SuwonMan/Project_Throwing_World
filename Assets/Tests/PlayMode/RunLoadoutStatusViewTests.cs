@@ -81,6 +81,12 @@ public class RunLoadoutStatusViewTests
         yield return null;
         Assert.That(Texts().Any(t => t.StartsWith("메인 1의 서브 1 : ")), Is.True, "Sub slots can be inspected too.");
 
+        // 서브 줄을 연 상태에서 다른 메인을 누르면 서브 줄이 바뀌면서 그 메인의 상세 정보도 나옵니다.
+        Find("메인 2").GetComponent<Button>().onClick.Invoke();
+        yield return null;
+        Assert.That(Find("메인 2의 서브 1"), Is.Not.Null, "The sub row switches to main 2.");
+        Assert.That(Texts(), Has.Member("메인 2 : 빈 슬롯"), "Main 2 is inspected at once.");
+
         CollectionAssert.AreEqual(before, loadout.weapons, "Inspecting never changes the loadout.");
         Assert.That(Find("장착하기"), Is.Null);
     }
@@ -98,6 +104,31 @@ public class RunLoadoutStatusViewTests
         yield return null;
         Find("닫기").GetComponent<Button>().onClick.Invoke();
         Assert.That(closed, Is.EqualTo(1), "One X closes the status even with a sub slot selected.");
+    }
+
+    // 축소 기준은 배경(1750×900)이 아니라 닫기 버튼·제목까지 포함한 실제 조작 영역입니다(기획서 7.2.6 Safe Area).
+    [Test]
+    public void FitSizeCoversTheCloseButtonAndTitle()
+    {
+        var view = RunLoadoutStatusView.Create(canvasObject.transform);
+        view.Open(catalog, Loadout(), () => { });
+        var half = RunLoadoutStatusView.InteractiveSize / 2f;
+        var corners = new Vector3[4];
+        foreach (var name in new[] { "Equipment", "Title", "닫기" })
+        {
+            ((RectTransform)Find(name)).GetWorldCorners(corners);
+            foreach (var corner in corners)
+            {
+                var local = view.transform.InverseTransformPoint(corner);
+                Assert.That(Mathf.Abs(local.x), Is.LessThanOrEqualTo(half.x + 0.01f), name);
+                Assert.That(Mathf.Abs(local.y), Is.LessThanOrEqualTo(half.y + 0.01f), name);
+            }
+        }
+        foreach (var available in new[] { new Vector2(1728, 1080), new Vector2(1440, 1080) })
+        {
+            float scale = StageMapPopupHost.FitScale(RunLoadoutStatusView.InteractiveSize, available);
+            Assert.That(915f * scale, Is.LessThanOrEqualTo(available.x / 2f + 0.01f), "Close button stays inside " + available);
+        }
     }
 
     // 장착하기 버튼이 없는 자리를 비워 두지 않고, 정보 패널이 슬롯 영역 너비만큼 가운데에 꽉 찹니다.

@@ -218,7 +218,10 @@ public class StageStartSelectionViewTests
             Assert.That(CanOpen(), Is.True);
             start.onClick.Invoke();
             Assert.That(start.transform.Find("SelectionCircle").gameObject.activeSelf, Is.True);
+            var scroll = generator.GetComponentInParent<ScrollRect>();
             viewType.GetMethod("OnPopupOpened").Invoke(view, null);
+            // 팝업 전에 시작한 드래그·관성도 끊고, 열린 동안 지도가 움직이지 않게 ScrollRect를 끕니다.
+            Assert.That(scroll.enabled, Is.False, "The map stops scrolling, including a drag started before the popup.");
             Assert.That(start.GetComponentsInChildren<Image>(true).Single(i => i.name == "SelectionCircle").gameObject.activeSelf, Is.False,
                 "The temporary selection is cleared.");
             Assert.That(start.interactable, Is.True, "Visited and unlocked state is unchanged.");
@@ -228,6 +231,7 @@ public class StageStartSelectionViewTests
             Assert.That(start.GetComponentsInChildren<Image>(true).Single(i => i.name == "SelectionCircle").gameObject.activeSelf, Is.False);
 
             viewType.GetMethod("OnPopupClosed").Invoke(view, null);
+            Assert.That(scroll.enabled, Is.True, "Scrolling comes back after the popup closes.");
             start.onClick.Invoke();
             Assert.That(requests, Is.EqualTo(0), "After closing, the first tap only selects again.");
             start.onClick.Invoke();
