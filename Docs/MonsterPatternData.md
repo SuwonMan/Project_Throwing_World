@@ -9,7 +9,7 @@
 | 파일 | 키 | 내용 |
 |---|---|---|
 | `Pattern.csv` | `pattern_id` | 선택 주기(초) 최소/최대, 회복 진입/복귀 스태미나 비율 |
-| `PatternSlot.csv` | `pattern_id` + `slot_id` | 슬롯에 연결한 `skill_id` (패턴당 1~5개, 슬롯 ID는 `slot_01`~`slot_05`) |
+| `PatternSlot.csv` | `pattern_id` + `slot_id` | 슬롯에 연결한 `skill_id` (패턴당 1~12개, 슬롯 ID는 `slot_01`~`slot_12`) |
 | `PatternTransition.csv` | `pattern_id` + `from_state` | 직전 사용 상태별 다음 슬롯 선택 가중치 |
 
 몬스터는 `Monster.csv`의 `pattern_id`로 패턴을 지정한다.
@@ -22,7 +22,7 @@
 ## 전이 가중치 규칙 (`PatternTransition.csv`)
 
 - `from_state`는 `START`(사용 이력 없음) 또는 슬롯 ID(그 슬롯을 직전에 사용). `START` 행은 패턴마다 필수이며 첫 선택의 초기 가중치다.
-- 가로로 `slot_01`~`slot_05` 선택 가중치를 쓴다. 패턴에 있는 슬롯 열은 **0도 명시**해야 하고, 없는 슬롯 열은 비운다.
+- 가로로 `slot_01`~`slot_12` 선택 가중치를 쓴다. 패턴에 있는 슬롯 열은 **0도 명시**해야 하고, 없는 슬롯 열은 비운다.
 - **행을 생략한 상태는 `START` 행의 가중치를 쓴다.** 초기 가중치와 다른 상태만 행을 추가한다. (예: `pat_devilsl_a`는 `slot_01`, `slot_03` 행만 추가)
 - 행 하나의 가중치 합은 0보다 커야 한다.
 - 임포트 시 모든 슬롯 쌍으로 펼쳐 `MonsterPatternCatalog`에 저장하므로 런타임 구조는 이전과 같다.

@@ -10,3 +10,5 @@ mon_bandit_archer,¸¶Àû,pat_bandit_b,SPUM_Bandit_Archer,,mon_bandit_archer,1,65,6
 mon_troll_default,Æ®·Ñ,pat_troll_a,SPUM_Troll_Default,,mon_troll_default,1,120,60,12,,,,
 mon_kinggob_default,Å· °íºí¸°,pat_kinggob_a,SPUM_Goblin_King,,mon_kinggob_default,1,220,60,12,,,,
 mon_devilsl_default,¸¶Á· Á¤Âû´ëÀå,pat_devilsl_a,SPUM_DevilSL_Default,,mon_devilsl_default,1,180,80,16,,,,
+mon_sandworm_default,»÷µå¿ú,pat_sandworm_a,Sandworm_Default,,mon_sandworm_default,1,200,40,8,,,,
+mon_golem_valley,Çù°î °ñ·½,pat_gollem_a,Golem_Valley,,mon_golem_valley,1,360,80,16,,,,

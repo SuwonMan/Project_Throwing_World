@@ -161,6 +161,7 @@ namespace ThrowingWorld.Tests
         [TestCase("transition", "pat_gob_a,START,30,70,,,", "pat_gob_a,START,30,70,,,\npat_gob_a,START,30,70,,,", "duplicate from_state")]
         [TestCase("slot", "pat_gob_a,slot_02,SK_RUSTYSWORD", "pat_gob_a,slot_01,SK_RUSTYSWORD", "duplicate slot_id")]
         [TestCase("slot", "SK_RUSTYSWORD", "SK_UNKNOWN", "missing skill")]
+        [TestCase("slot", "pat_gob_a,slot_02,SK_RUSTYSWORD", "pat_gob_a,slot_13,SK_RUSTYSWORD", "slot_id must be one of")]
         public void InvalidPatternReimportPreservesSavedCatalog(string file, string before, string after, string cause)
         {
             var path = Path.GetTempFileName();
@@ -434,7 +435,7 @@ namespace ThrowingWorld.Tests
             Assert.That(savedHero.AppearanceData,
                 Is.SameAs(savedHero.BattleViewPrefab.GetComponent<PixemSaveCharacter>().CharacterData));
             Assert.That(saved.Monsters.Select(d => d.Id), Is.EqualTo(catalog.Monsters.Select(d => d.Id)));
-            Assert.That(saved.Monsters.Count, Is.EqualTo(9));
+            Assert.That(saved.Monsters.Count, Is.EqualTo(11));
             var rows = File.ReadLines(SlotCsv).Skip(3).Select(row => row.Split(',')).ToArray();
             foreach (var expected in catalog.Monsters)
             {
@@ -663,8 +664,8 @@ namespace ThrowingWorld.Tests
 
         private static void AssertCatalogLink(CombatantDefinition definition, string prefabName)
         {
-            Assert.That(AssetDatabase.GetAssetPath(definition.BattleViewPrefab), Is.EqualTo($"Assets/SpumBattle/{prefabName}.prefab"));
-            Assert.That(definition.BattleViewPrefab.GetComponent<SpumCombatantVisual>(), Is.Not.Null);
+            Assert.That(AssetDatabase.GetAssetPath(definition.BattleViewPrefab), Is.EqualTo(ThrowingWorld.Editor.MonsterPrefabLocator.Find(prefabName)));
+            Assert.That(definition.BattleViewPrefab.GetComponent<CombatantVisual>(), Is.Not.Null);
             Assert.That(definition.AppearanceData, Is.Null);
         }
 

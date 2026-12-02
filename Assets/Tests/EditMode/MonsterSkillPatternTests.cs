@@ -54,10 +54,25 @@ namespace ThrowingWorld.Tests
         }
 
         [Test]
+        public void SixSlotPatternKeepsExplicitZerosAndStartFallbackRows()
+        {
+            var pattern = LoadCatalog().Patterns.Single(p => p.Id == "pat_gollem_a");
+            float[] Row(string previous) => pattern.Transitions.Where(t => t.PreviousSlotId == previous).Select(t => t.Weight).ToArray();
+            Assert.That(pattern.Slots.Count, Is.EqualTo(6));
+            Assert.That(pattern.Slots.Select(s => s.InitialWeight), Is.EqualTo(new[] { 30f, 30f, 30f, 0f, 0f, 0f }));
+            Assert.That(Row("slot_01"), Is.EqualTo(new[] { 0f, 0f, 0f, 0f, 50f, 50f }));
+            Assert.That(Row("slot_02"), Is.EqualTo(new[] { 0f, 0f, 0f, 50f, 0f, 50f }));
+            Assert.That(Row("slot_03"), Is.EqualTo(new[] { 0f, 0f, 0f, 50f, 50f, 0f }));
+            foreach (var previous in new[] { "slot_04", "slot_05", "slot_06" })
+                Assert.That(Row(previous), Is.EqualTo(new[] { 30f, 30f, 30f, 0f, 0f, 0f }), previous);
+            Assert.That(pattern.Transitions.Count, Is.EqualTo(36));
+        }
+
+        [Test]
         public void ImportedPatternsUseSecondsAndZeroToOneRecoveryRatios()
         {
             var patterns = LoadCatalog().Patterns;
-            Assert.That(patterns.Count, Is.EqualTo(9));
+            Assert.That(patterns.Count, Is.EqualTo(11));
             foreach (var pattern in patterns)
             {
                 Assert.That((pattern.MinSelectionIntervalSeconds, pattern.MaxSelectionIntervalSeconds), Is.EqualTo((1f, 4f)), pattern.Id);

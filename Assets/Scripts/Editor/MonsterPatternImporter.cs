@@ -19,7 +19,8 @@ namespace ThrowingWorld.Editor
 
         // 각 파일: 1행 컬럼명, 2행 한글 설명, 3행 타입, 4행부터 데이터.
         private const int HeaderRows = 3;
-        private static readonly string[] SlotColumns = { "slot_01", "slot_02", "slot_03", "slot_04", "slot_05" };
+        public const int MaxSlots = 12;
+        private static readonly string[] SlotColumns = Enumerable.Range(1, MaxSlots).Select(i => $"slot_{i:00}").ToArray();
 
         private sealed class PatternRows
         {
@@ -183,8 +184,8 @@ namespace ThrowingWorld.Editor
         private static MonsterPattern Finish(string slotPath, string transitionPath, string id, PatternRows data)
         {
             var context = $"{slotPath} slot block [{id}]";
-            if (data.Slots.Count < 1 || data.Slots.Count > 5)
-                throw new FormatException($"{context}: expected 1-5 slots.");
+            if (data.Slots.Count < 1 || data.Slots.Count > MaxSlots)
+                throw new FormatException($"{context}: expected 1-{MaxSlots} slots.");
 
             var columns = data.Slots.ToDictionary(slot => slot.SlotId, slot => Array.IndexOf(SlotColumns, slot.SlotId));
             foreach (var (state, (weights, location)) in data.States)

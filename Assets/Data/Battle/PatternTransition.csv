@@ -1,15 +1,20 @@
-pattern_id,from_state,slot_01,slot_02,slot_03,slot_04,slot_05
-패턴 ID,직전 사용 상태(START 또는 슬롯 ID),slot_01 선택 가중치,slot_02 선택 가중치,slot_03 선택 가중치,slot_04 선택 가중치,slot_05 선택 가중치
-string,string,float,float,float,float,float
-pat_gob_a,START,30,70,,,
-pat_kobold_a,START,70,30,,,
-pat_bandit_a,START,50,50,,,
-pat_gob_b,START,30,70,,,
-pat_kobold_b,START,70,30,,,
-pat_bandit_b,START,50,50,,,
-pat_troll_a,START,30,30,40,,
-pat_kinggob_a,START,30,30,30,10,
-pat_kinggob_a,slot_03,10,10,10,70,
-pat_devilsl_a,START,40,10,40,10,
-pat_devilsl_a,slot_01,10,70,10,10,
-pat_devilsl_a,slot_03,10,10,70,10,
+pattern_id,from_state,slot_01,slot_02,slot_03,slot_04,slot_05,slot_06,slot_07,slot_08,slot_09,slot_10,slot_11,slot_12
+패턴 ID,직전 사용 상태(START 또는 슬롯 ID),slot_01 선택 가중치,slot_02 선택 가중치,slot_03 선택 가중치,slot_04 선택 가중치,slot_05 선택 가중치,slot_06 선택 가중치,slot_07 선택 가중치,slot_08 선택 가중치,slot_09 선택 가중치,slot_10 선택 가중치,slot_11 선택 가중치,slot_12 선택 가중치
+string,string,float,float,float,float,float,float,float,float,float,float,float,float
+pat_gob_a,START,30,70,,,,,,,,,,
+pat_kobold_a,START,70,30,,,,,,,,,,
+pat_bandit_a,START,50,50,,,,,,,,,,
+pat_gob_b,START,30,70,,,,,,,,,,
+pat_kobold_b,START,70,30,,,,,,,,,,
+pat_bandit_b,START,50,50,,,,,,,,,,
+pat_troll_a,START,30,30,40,,,,,,,,,
+pat_kinggob_a,START,30,30,30,10,,,,,,,,
+pat_kinggob_a,slot_03,10,10,10,70,,,,,,,,
+pat_devilsl_a,START,40,10,40,10,,,,,,,,
+pat_devilsl_a,slot_01,10,70,10,10,,,,,,,,
+pat_devilsl_a,slot_03,10,10,70,10,,,,,,,,
+pat_sandworm_a,START,25,50,25,,,,,,,,,
+pat_gollem_a,START,30,30,30,0,0,0,,,,,,
+pat_gollem_a,slot_01,0,0,0,0,50,50,,,,,,
+pat_gollem_a,slot_02,0,0,0,50,0,50,,,,,,
+pat_gollem_a,slot_03,0,0,0,50,50,0,,,,,,

@@ -146,6 +146,30 @@ MonoBehaviour:
     initialStaminaRegenLevel: 0
     initialGold: 0
     hasInitialGold: 0
+  - id: mon_sandworm_default
+    displayName: "\uC0CC\uB4DC\uC6DC"
+    patternId: pat_sandworm_a
+    prefabId: Sandworm_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 3064954237124856037, guid: 08d82662ea2349543a2a60e85ffc7e5c, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_golem_valley
+    displayName: "\uD611\uACE1 \uACE8\uB818"
+    patternId: pat_gollem_a
+    prefabId: Golem_Valley
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 7141693432537461676, guid: beb8c5fe556a50c48bc6e0eb73e8cf5e, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
   characterLevels:
   - id: pc_hero
     level: 1
@@ -216,6 +240,16 @@ MonoBehaviour:
   - id: mon_devilsl_default
     level: 1
     maxHp: 180
+    maxStamina: 80
+    staminaRegenPerSec: 16
+  - id: mon_sandworm_default
+    level: 1
+    maxHp: 200
+    maxStamina: 40
+    staminaRegenPerSec: 8
+  - id: mon_golem_valley
+    level: 1
+    maxHp: 360
     maxStamina: 80
     staminaRegenPerSec: 16
   maxHpLevel: 5
