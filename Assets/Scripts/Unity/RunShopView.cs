@@ -23,10 +23,15 @@ namespace ThrowingWorld.Unity
         private static readonly Color Coin = new Color32(253, 221, 145, 255);
         private static readonly Color Disabled = new Color32(224, 214, 202, 255);
         private static readonly CharacterStat[] Stats = { CharacterStat.MaxHp, CharacterStat.MaxStamina, CharacterStat.StaminaRegen };
+        private const float FrameHeight = 814f;
+        private const float ExitButtonGap = 8f;
+
+        [SerializeField] private Button exitButtonPrefab;
 
         private GameManager manager;
         private RewardCatalog catalog;
         private RunContentTicket ticket;
+        private RectTransform safeArea;
         private RectTransform viewport;
         private Page page;
         private Modal modal;
@@ -111,13 +116,24 @@ namespace ThrowingWorld.Unity
                 PrototypeBackgroundView.AddLayers(transform, backgroundLayers, showBackgroundFloor);
             else
                 Stretch(Box(transform, "Shop backdrop", 0, 0, 0, 0, Backdrop), Vector2.zero, Vector2.one);
-            viewport = Box(transform, "Shop viewport", 0, 0, 0, 0, Color.clear);
-            viewport.GetComponent<Image>().raycastTarget = false;
-            FitViewport();
 
             var stock = manager.GetShopStock(ticket);
             if (stock == null) return;
-            var board = Box(viewport, "Shop frame", 0, 0, 1416, 814, Frame);
+
+            safeArea = new GameObject("Shop safe area", typeof(RectTransform)).GetComponent<RectTransform>();
+            safeArea.SetParent(transform, false);
+            var exitButton = Instantiate(exitButtonPrefab, safeArea, false);
+            exitButton.name = "상점 나가기";
+            exitButton.interactable = modal == Modal.Closed;
+            exitButton.targetGraphic.raycastTarget = exitButton.interactable;
+            exitButton.onClick.AddListener(ExitShop);
+
+            // Keep the popup and its blocker above the shared exit button.
+            viewport = new GameObject("Shop viewport", typeof(RectTransform)).GetComponent<RectTransform>();
+            viewport.SetParent(safeArea, false);
+            Stretch(viewport, Vector2.zero, Vector2.one);
+            FitViewport();
+            var board = Box(viewport, "Shop frame", 0, 0, 1416, FrameHeight, Frame);
             var panel = Box(board, "Shop panel", 0, 0, 1392, 790, Paper);
             var controls = board.gameObject.AddComponent<CanvasGroup>();
             controls.interactable = modal == Modal.Closed;
@@ -137,11 +153,6 @@ namespace ThrowingWorld.Unity
                     Draw();
                 });
 #endif
-            CloseButton(board, "상점 나가기", 661, 363, () =>
-            {
-                if (modal == Modal.Closed) manager.CompleteShop(ticket);
-            });
-
             switch (page)
             {
                 case Page.Select:
@@ -173,10 +184,23 @@ namespace ThrowingWorld.Unity
         {
             var area = Screen.safeArea;
             if (Screen.width > 0 && Screen.height > 0 && area.width > 0 && area.height > 0)
-                Stretch(viewport, new Vector2(area.xMin / Screen.width, area.yMin / Screen.height),
+                Stretch(safeArea, new Vector2(area.xMin / Screen.width, area.yMin / Screen.height),
                     new Vector2(area.xMax / Screen.width, area.yMax / Screen.height));
-            float scale = Mathf.Clamp01(Mathf.Min(viewport.rect.width / 1840f, viewport.rect.height / 980f));
+            else
+                Stretch(safeArea, Vector2.zero, Vector2.one);
+
+            var exitRect = (RectTransform)exitButtonPrefab.transform;
+            float clearance = exitRect.anchoredPosition.y + exitRect.rect.height + ExitButtonGap;
+            float availableFrameHeight = Mathf.Max(1f, viewport.rect.height - 2f * clearance);
+            float scale = Mathf.Clamp01(Mathf.Min(viewport.rect.width / 1840f, viewport.rect.height / 980f,
+                availableFrameHeight / FrameHeight));
             viewport.localScale = Vector3.one * (scale > 0f ? scale : 1f);
+        }
+
+        private void ExitShop()
+        {
+            if (open && modal == Modal.Closed && manager.CanUseShop(ticket, gameObject.scene))
+                manager.CompleteShop(ticket);
         }
 
         private void Navigate(Page next)
