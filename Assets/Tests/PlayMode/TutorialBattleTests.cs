@@ -7,6 +7,7 @@ using ThrowingWorld.Unity;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -202,6 +203,215 @@ namespace ThrowingWorld.Tests
 
             Assert.That(session.Manager, Is.Null);
             Assert.That(group.childCount, Is.Zero);
+        }
+
+        [SetUp]
+        public void ClearTargets() => TutorialTargets.Clear();
+
+        [Test]
+        public void MaskBlocksOutsideTheHoleAndPassesInside()
+        {
+            var area = new Rect(0f, 0f, 100f, 100f);
+            var hole = new Rect(20f, 20f, 30f, 30f);
+            Assert.That(TutorialMaskGraphic.IsBlocked(area, hole, new Vector2(5f, 5f)), Is.True);
+            Assert.That(TutorialMaskGraphic.IsBlocked(area, hole, new Vector2(30f, 30f)), Is.False);
+            Assert.That(TutorialMaskGraphic.IsBlocked(area, null, new Vector2(30f, 30f)), Is.True);
+            Assert.That(TutorialMaskGraphic.IsBlocked(area, hole, new Vector2(20f, 20f)), Is.False);
+            Assert.That(TutorialMaskGraphic.IsBlocked(area, hole, new Vector2(19.9f, 20f)), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator TargetRegistryPrefersLatestAndIgnoresDestroyed()
+        {
+            var first = new GameObject("First", typeof(RectTransform));
+            var second = new GameObject("Second", typeof(RectTransform));
+            try
+            {
+                TutorialTargets.Register("target", (RectTransform)first.transform);
+                TutorialTargets.Register("target", (RectTransform)second.transform);
+                Assert.That(TutorialTargets.TryGet("target", out var found), Is.True);
+                Assert.That(found, Is.SameAs(second.transform));
+
+                // 이미 밀려난 등록을 해제해도 마지막 등록은 남습니다.
+                TutorialTargets.Unregister("target", (RectTransform)first.transform);
+                Assert.That(TutorialTargets.TryGet("target", out found), Is.True);
+                Assert.That(found, Is.SameAs(second.transform));
+
+                Object.Destroy(second);
+                yield return null;
+                Assert.That(TutorialTargets.TryGet("target", out found), Is.False);
+                Assert.That(found, Is.Null);
+            }
+            finally
+            {
+                Object.Destroy(first);
+                if (second != null) Object.Destroy(second);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator BattleBindingRegistersSkillSlotsAndPlayerStamina()
+        {
+            yield return LoadBattle();
+            var heroPanel = (CombatantResourceUI)new SerializedObject(ui)
+                .FindProperty("characterResources").objectReferenceValue;
+            var staminaFill = (Image)new SerializedObject(heroPanel).FindProperty("staminaFill").objectReferenceValue;
+            heroPanel.SetTargetId("player_stamina");
+            try
+            {
+                StartTutorial();
+                Assert.That(TutorialTargets.TryGet("skill_slot_1", out var slot1), Is.True);
+                Assert.That(slot1.GetComponent<BattleSkillButton>(), Is.Not.Null);
+                Assert.That(TutorialTargets.TryGet("skill_slot_2", out var slot2), Is.True);
+                Assert.That(slot2, Is.Not.SameAs(slot1));
+                Assert.That(TutorialTargets.TryGet("skill_slot_3", out _), Is.False);
+                Assert.That(TutorialTargets.TryGet("player_stamina", out var stamina), Is.True);
+                Assert.That(stamina, Is.SameAs(staminaFill.transform.parent));
+            }
+            finally
+            {
+                session.Events.EndBattle();
+            }
+            // 전투가 끝나 바인딩이 풀리면 등록도 사라집니다.
+            Assert.That(TutorialTargets.TryGet("skill_slot_1", out _), Is.False);
+            Assert.That(TutorialTargets.TryGet("player_stamina", out _), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator OverlayDimsOnlyWhenThereIsTextOrTargetAndHidesTheBoxWithoutText()
+        {
+            var overlay = new GameObject("TutorialOverlay").AddComponent<TutorialOverlay>();
+            try
+            {
+                overlay.Show(Step("", TutorialTimeMode.Run, TutorialSignalKind.SkillUsed), null);
+                yield return null;
+                Assert.That(overlay.Mask.color.a, Is.Zero);
+                Assert.That(overlay.Mask.BlocksInput, Is.True);
+                Assert.That(overlay.DialogueVisible, Is.False);
+
+                overlay.Show(Step("멈춰서 들어 봐.", TutorialTimeMode.Pause, TutorialSignalKind.Tap), null);
+                yield return null;
+                Assert.That(overlay.Mask.color.a, Is.EqualTo(0.65f).Within(0.001f));
+                Assert.That(overlay.Mask.BlocksInput, Is.True);
+                Assert.That(overlay.DialogueVisible, Is.True);
+            }
+            finally
+            {
+                Object.Destroy(overlay.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TypingFinishesOnFirstTapAndAdvancesOnSecondTapWhileTimeScaleIsZero()
+        {
+            var overlay = new GameObject("TutorialOverlay").AddComponent<TutorialOverlay>();
+            var text = string.Concat(Enumerable.Repeat("천천히 한 글자씩 나타나는 아주 긴 튜토리얼 문장입니다. ", 20));
+            var advanced = 0;
+            overlay.TapAdvanced += () => advanced++;
+            Time.timeScale = 0f;
+            try
+            {
+                overlay.Show(Step(text, TutorialTimeMode.Pause, TutorialSignalKind.Tap), null);
+                yield return null;
+                // 배치 모드의 프레임은 아주 짧을 수 있으므로 첫 글자가 나올 때까지 실제 시간으로 기다립니다.
+                var deadline = Time.realtimeSinceStartup + 1f;
+                while (overlay.DisplayedText.Length == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(overlay.DisplayedText.Length, Is.GreaterThan(0));
+                Assert.That(overlay.DisplayedText.Length, Is.LessThan(text.Length));
+                Assert.That(text.StartsWith(overlay.DisplayedText), Is.True);
+
+                overlay.SimulateTapForTest();
+                Assert.That(overlay.DisplayedText, Is.EqualTo(text));
+                Assert.That(advanced, Is.Zero);
+
+                overlay.SimulateTapForTest();
+                Assert.That(advanced, Is.EqualTo(1));
+            }
+            finally
+            {
+                Time.timeScale = 1f;
+                Object.Destroy(overlay.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator NavigationEventsAreDisabledWhileShownAndRestoredOnHide()
+        {
+            GameObject createdSystem = null;
+            if (EventSystem.current == null)
+                createdSystem = new GameObject("EventSystem", typeof(EventSystem));
+            var system = EventSystem.current;
+            var original = system.sendNavigationEvents;
+            system.sendNavigationEvents = true;
+            var overlay = new GameObject("TutorialOverlay").AddComponent<TutorialOverlay>();
+            try
+            {
+                overlay.Show(Step("길 안내", TutorialTimeMode.Pause, TutorialSignalKind.Tap), null);
+                yield return null;
+                Assert.That(system.sendNavigationEvents, Is.False);
+                overlay.Hide();
+                Assert.That(system.sendNavigationEvents, Is.True);
+
+                // 파괴될 때도 복원합니다.
+                overlay.Show(Step("길 안내", TutorialTimeMode.Pause, TutorialSignalKind.Tap), null);
+                Assert.That(system.sendNavigationEvents, Is.False);
+                Object.Destroy(overlay.gameObject);
+                yield return null;
+                Assert.That(system.sendNavigationEvents, Is.True);
+            }
+            finally
+            {
+                if (overlay != null) Object.Destroy(overlay.gameObject);
+                system.sendNavigationEvents = original;
+                if (createdSystem != null) Object.Destroy(createdSystem);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator OverlayCutsAHoleOverTheTargetAndMovesTheBoxAwayFromIt()
+        {
+            var host = new GameObject("TargetCanvas", typeof(Canvas));
+            host.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var target = new GameObject("Target", typeof(RectTransform)).GetComponent<RectTransform>();
+            target.SetParent(host.transform, false);
+            target.anchorMin = target.anchorMax = target.pivot = Vector2.zero;
+            target.anchoredPosition = new Vector2(20f, 10f);
+            target.sizeDelta = new Vector2(60f, 30f);
+            var overlay = new GameObject("TutorialOverlay").AddComponent<TutorialOverlay>();
+            try
+            {
+                Assume.That(Screen.height, Is.GreaterThan(100));
+                overlay.Show(Step("여기를 봐.", TutorialTimeMode.Pause, TutorialSignalKind.Tap), target);
+                yield return null;
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                Assert.That(overlay.Mask.color.a, Is.EqualTo(0.65f).Within(0.001f));
+                Assert.That(overlay.Mask.Hole.HasValue, Is.True);
+
+                // 대상 중심은 구멍 안이라 통과하고, 화면 위쪽 중앙은 막힙니다.
+                var center = new Vector2(50f, 25f);
+                Assert.That(overlay.Mask.IsRaycastLocationValid(center, null), Is.False);
+                Assert.That(overlay.Mask.IsRaycastLocationValid(new Vector2(Screen.width * 0.5f, Screen.height * 0.75f), null),
+                    Is.True);
+
+                // 대상이 아래쪽 절반이므로 대사창은 위쪽에 붙습니다.
+                var box = (RectTransform)overlay.transform.Find("Root/SafeArea/Dialogue");
+                Assert.That(box.anchorMin.y, Is.EqualTo(1f));
+                overlay.Mask.BlocksInput = false;
+                Assert.That(overlay.Mask.IsRaycastLocationValid(new Vector2(Screen.width * 0.5f, Screen.height * 0.75f), null),
+                    Is.False);
+            }
+            finally
+            {
+                Object.Destroy(overlay.gameObject);
+                Object.Destroy(host);
+            }
+        }
+
+        private static TutorialStep Step(string text, TutorialTimeMode time, TutorialSignalKind completion)
+        {
+            return new TutorialStep("test_step", 1, "guide", "missing_portrait", text, time, "",
+                new[] { new TutorialRequirement(completion, "") }, TutorialEntryAction.None, 0f);
         }
 
         private IEnumerator LoadBattle()

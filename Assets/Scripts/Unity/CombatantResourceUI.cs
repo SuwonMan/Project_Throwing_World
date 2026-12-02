@@ -13,8 +13,11 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Text hpText;
         [SerializeField] private Image staminaFill;
         [SerializeField] private Text staminaText;
+        // 비어 있지 않으면 바인딩 중 스태미나 막대 영역을 이 ID로 튜토리얼 강조 대상에 등록합니다. (영웅 쪽: player_stamina)
+        [SerializeField] private string targetId;
 
         private Combatant combatant;
+        private string registeredTargetId;
         private Sprite fillSprite;
 
         private void Awake()
@@ -37,13 +40,40 @@ namespace ThrowingWorld.Unity
             nameText.text = displayName ?? string.Empty;
             if (isActiveAndEnabled) Subscribe();
             Refresh();
+            RegisterTarget();
         }
 
         public void Unbind()
         {
             Unsubscribe();
+            UnregisterTarget();
             combatant = null;
             if (nameText != null) nameText.text = string.Empty;
+        }
+
+        /// <summary>튜토리얼 강조 ID를 바꿉니다. 바인딩 중이면 바로 다시 등록합니다.</summary>
+        public void SetTargetId(string id)
+        {
+            targetId = id;
+            if (combatant == null) return;
+            UnregisterTarget();
+            RegisterTarget();
+        }
+
+        private void RegisterTarget()
+        {
+            if (string.IsNullOrEmpty(targetId) || staminaFill == null) return;
+            if (!(staminaFill.transform.parent is RectTransform area)) return;
+            TutorialTargets.Register(targetId, area);
+            registeredTargetId = targetId;
+        }
+
+        private void UnregisterTarget()
+        {
+            if (registeredTargetId == null) return;
+            if (staminaFill != null && staminaFill.transform.parent is RectTransform area)
+                TutorialTargets.Unregister(registeredTargetId, area);
+            registeredTargetId = null;
         }
 
         private void OnEnable()
