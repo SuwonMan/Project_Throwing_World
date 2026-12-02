@@ -41,6 +41,15 @@ namespace ThrowingWorld.Core
         public List<ShopFloor> shopFloors = new();
         public List<ShopStock> shops = new();
         public NodeReward pendingReward;
+        // 이벤트 결과가 정해지면 바로 저장합니다. 결과 확인 전에 종료해도 재개 시 같은 결과·금액·무기를 보여 줍니다.
+        // 예전 저장에는 없으므로 빈 값이면 결과 전 상태입니다. Event 단계에서만 값이 있습니다.
+        public string eventResultId;
+        public int eventResultGold;
+        public string eventResultWeapon;
+        // 계층 해금(LayerUnlockRules): 런 시작 때 해금된 가장 깊은 계층입니다. 예전 저장은 0이며 제한 없이 이어갑니다.
+        public int floorLimit;
+        // 해금으로 끝난 런이 새로 연 계층입니다. 0이면 해금 없이 끝났거나 진행 중입니다. 결과는 Success입니다.
+        public int unlockedFloor;
 
         // 저장에서 읽은 장비의 ID만 교체합니다. 슬롯의 인스턴스 번호와 강화 수치는 그대로 사용합니다.
         public void MigrateRetiredSkills()

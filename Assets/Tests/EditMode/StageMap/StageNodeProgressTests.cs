@@ -32,6 +32,34 @@ public class StageNodeProgressTests
     }
 
     [Test]
+    public void ReachableFollowsConnectionsFromStartsCurrentAndRequestedMove()
+    {
+        var state = new StageStartSelection(Graph());
+        var all = state.GetReachable();
+        Assert.That(all, Is.SupersetOf(new[] { (1, 1), (1, 3), (3, 1), (3, 3), (9, 0) }));
+
+        Complete(state, (1, 1));
+        var afterStart = state.GetReachable();
+        Assert.That(afterStart, Has.None.EqualTo((1, 1)).And.None.EqualTo((1, 3)), "Visited and skipped start nodes are behind.");
+        Assert.That(afterStart, Is.SupersetOf(new[] { (2, 2), (3, 1), (3, 3) }));
+
+        Complete(state, (2, 2));
+        Assert.That(state.TrySelect((3, 1)), Is.True);
+        Assert.That(state.GetReachable(), Has.Member((3, 3)), "Selecting alone does not close the other branch.");
+        Assert.That(state.TryRequestConfirmation(), Is.True);
+        var requested = state.GetReachable();
+        Assert.That(requested, Has.None.EqualTo((3, 3)).And.None.EqualTo((3, 1)));
+        Assert.That(requested, Is.SupersetOf(new[] { (4, 2), (9, 0) }));
+    }
+
+    [Test]
+    public void ReachableWithoutGraphIsOnlyTheStartingNodes()
+    {
+        var state = new StageStartSelection(new[] { (1, 2), (1, 4) });
+        Assert.That(state.GetReachable(), Is.EquivalentTo(new[] { (1, 2), (1, 4) }));
+    }
+
+    [Test]
     public void CompletionRequiresSavedConfirmationAndPreparedContent()
     {
         var state = new StageStartSelection(Graph());

@@ -30,6 +30,8 @@ public static class StageSaveBinding
         string error = new StageContentRules(graph).Validate(content);
         if (error != null) throw new InvalidDataException(error);
         StageStartSelection.Restore(graph, data);
+        StageRunProgress.Validate(data);
+        StagePrototypeEvents.Validate(data);
         return content;
     }
 }
