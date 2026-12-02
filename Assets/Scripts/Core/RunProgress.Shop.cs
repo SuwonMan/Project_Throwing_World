@@ -71,14 +71,7 @@ namespace ThrowingWorld.Core
 
             var candidate = Copy();
             CopyEquipment(candidate);
-            var replaced = loadout.At(slot);
-            if (!string.IsNullOrEmpty(replaced) && !RunSkillData.IsStartingWeapon(replaced) &&
-                !loadout.shopEquipmentSlots.Contains(slot))
-            {
-                // A legacy or battle-owned instance still excludes its ID after the shop replaces it.
-                candidate.acquiredRewards = new List<string>(loadout.acquired);
-                if (!candidate.acquiredRewards.Contains(replaced)) candidate.acquiredRewards.Add(replaced);
-            }
+            RecordReplacedWeapon(candidate, loadout, slot);
             Equip(candidate, slot, skillId, checked(LastEquipmentId(candidate) + 1), SkillAcquisition.Shop);
             var updated = stock.Copy();
             updated.weapons.Find(item => item.skillId == skillId).sold = true;
@@ -97,6 +90,18 @@ namespace ThrowingWorld.Core
         {
             candidate.slots = new List<RunSavedSlot>(candidate.slots);
             candidate.subs = new List<RunSavedSub>(candidate.subs ?? Enumerable.Empty<RunSavedSub>());
+        }
+
+        // 상점(BuyShopWeapon)과 이벤트(EquipEventWeapon)가 함께 쓰는 교체 무기 기록 규칙입니다.
+        // A legacy or battle-owned instance still excludes its ID after it is replaced.
+        // 시작 무기와 상점에서 산 무기는 기록하지 않습니다. 기록할 때만 획득 목록을 새로 만들어 candidate에 넣습니다.
+        private static void RecordReplacedWeapon(RunCheckpoint candidate, RewardRun loadout, int slot)
+        {
+            var replaced = loadout.At(slot);
+            if (string.IsNullOrEmpty(replaced) || RunSkillData.IsStartingWeapon(replaced) ||
+                loadout.shopEquipmentSlots.Contains(slot)) return;
+            candidate.acquiredRewards = new List<string>(loadout.acquired);
+            if (!candidate.acquiredRewards.Contains(replaced)) candidate.acquiredRewards.Add(replaced);
         }
 
         private static int LastEquipmentId(RunCheckpoint candidate) =>

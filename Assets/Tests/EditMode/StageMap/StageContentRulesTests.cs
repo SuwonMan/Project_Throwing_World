@@ -14,11 +14,9 @@ public class StageContentRulesTests
     [SetUp]
     public void LoadD2()
     {
-        var generator = Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);
         var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/05.Data/FallbackMap_D2.csv");
-        var args = new object[] { csv.text, new List<int[]>(), null, default(Vector2Int) };
-        Assert.That(generator.GetMethod("LoadFallback", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, args), Is.Null);
-        next = (Dictionary<(int, int), HashSet<(int, int)>>)args[2].GetType().GetField("Next").GetValue(args[2]);
+        Assert.That(StageMapStructure.FromCsv(csv.text, out var structure), Is.Null);
+        next = structure.Next;
         rules = new StageContentRules(next);
     }
 
@@ -161,17 +159,13 @@ public class StageContentRulesTests
     [Test]
     public void GeneratedGraphsAlsoSatisfyAllEnumeratedPaths()
     {
-        var generator = Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);
-        var build = generator.GetMethod("TryBuildRoutes", BindingFlags.NonPublic | BindingFlags.Static);
-        var graphType = generator.GetNestedType("StageGraph", BindingFlags.NonPublic);
         for (int seed = 0; seed < 100; seed++)
         {
             var routes = new List<int[]>();
             Func<int, int, int> random = new System.Random(seed).Next;
-            Assert.That(build.Invoke(null, new object[] { 1, 3, 5, 8, random, routes }), Is.True);
-            var graph = graphType.GetMethod("Merge").Invoke(null, new object[] { routes });
-            Assert.That(graphType.GetMethod("Validate").Invoke(graph, new object[] { routes, 1, 3 }), Is.Null);
-            var edges = (Dictionary<(int, int), HashSet<(int, int)>>)graphType.GetField("Next").GetValue(graph);
+            Assert.That(StageMapStructure.TryBuildRoutes(1, 3, 5, 8, random, routes), Is.True);
+            var edges = StageMapStructure.Merge(routes);
+            Assert.That(StageMapStructure.Validate(routes, 1, 3, edges), Is.Null);
             var result = StageContentAllocator.Allocate(edges, new System.Random(seed + 200).Next, new System.Random(seed + 300).Next);
             Assert.That(new StageContentRules(edges).Validate(result.Content), Is.Null, $"seed {seed}");
             AssertPathCountsIndependently(edges, result.Content);

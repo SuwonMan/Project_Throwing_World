@@ -280,11 +280,13 @@ namespace ThrowingWorld.Unity
                 var levels = runCatalog.GetInitialCharacterStatLevels(id);
                 RewardCatalog.ValidateDropSkills(rewardCatalog.startingLoadout, rewardCatalog.projectiles, rewardCatalog.entries, rewardCatalog.weapons);
                 var skills = rewardCatalog.NewRunWeapons();
+                // 계층 해금: 이번 런은 이 모드에서 해금된 가장 깊은 계층까지만 들어갑니다.
+                int floorLimit = store.LoadUnlockedFloor();
                 var started = NewProgress();
                 try
                 {
                     if (!started.Start(id, levels, initialGold, skills, prepareStage, theme, regions, subSlots,
-                        unlockedSkills)) return;
+                        unlockedSkills, floorLimit)) return;
                 }
                 finally
                 {
@@ -323,6 +325,37 @@ namespace ThrowingWorld.Unity
                     Restore(checkpoint);
                     Change(() => progress.Abandon(checkpoint.runId));
                 }, AskToAbandon);
+            }, "취소", HideOverlay);
+        }
+
+        /// <summary>
+        /// 테스트 런 로비의 Layer Reset 버튼을 쓸 수 있는지입니다. 에디터·개발 빌드의 테스트 모드에서, 로비 씬에 있고
+        /// 씬 전환·저장 대기·재시도 대기·독립 전투 테스트가 없을 때만 참입니다(CanStart).
+        /// </summary>
+        public bool CanResetLayerUnlocks => HasRunTestTools && CanStart && store != null &&
+            SceneManager.GetActiveScene().name == scenes.Lobby;
+
+        /// <summary>
+        /// 테스트 도구: 확인 후 테스트 런의 계층 해금을 1계층으로 되돌립니다. 테스트 런 저장도 보관 폴더로 옮겨
+        /// 이어할 수 없게 됩니다(빌드 런은 건드리지 않습니다). 실패하면 기존 재시도 화면을 띄웁니다.
+        /// </summary>
+        public void AskToResetLayerUnlocks()
+        {
+            if (!CanResetLayerUnlocks) return;
+            Panel().Show("계층 해금을 1계층으로 초기화합니다.\n테스트 런 저장은 보관 폴더로 옮겨져 이어할 수 없습니다.", "초기화", () =>
+            {
+                HideOverlay();
+                // 확인 창이 떠 있는 동안 상태가 바뀌었을 수 있으므로 다시 검사하고, 이 시점의 테스트 저장소로 고정합니다.
+                if (!CanResetLayerUnlocks) return;
+                var testStore = store;
+                void ResetLayers()
+                {
+                    string archived = testStore.ArchiveRunsAndLayerUnlocks();
+                    if (archived != null) Debug.Log("테스트 런 저장과 계층 해금을 보관했습니다: " + archived, this);
+                    ClearRunReferences();
+                    ReadAvailable();
+                }
+                Execute(ResetLayers, ResetLayers);
             }, "취소", HideOverlay);
         }
 
@@ -371,6 +404,43 @@ namespace ThrowingWorld.Unity
 
         public void CompleteShop(RunContentTicket ticket) => CompleteContent(RunPhase.Shop, ticket);
         public void CompleteEvent(RunContentTicket ticket) => CompleteContent(RunPhase.Event, ticket);
+
+        // 이벤트 결과의 골드·현재 체력·무기와 노드 완료를 한 번에 저장합니다. 오래된 티켓이나 중복 호출은 무시합니다.
+        public void CompleteEvent(RunContentTicket ticket, int goldDelta, float hpDelta = 0, string weapon = null, int weaponSlot = -1,
+            CharacterStat? statLevelUp = null)
+        {
+            if (IsCurrentContent(ticket))
+                Change(() => progress.CompleteEvent(ticket, goldDelta, hpDelta, weapon, weaponSlot, statLevelUp));
+        }
+
+        // 이벤트 무기 추첨과 장착 화면에 쓰는 현재 장비·획득 기록입니다(저장된 상태 기준).
+        internal RewardRun EventRewardSnapshot => progress.Saved.RewardSnapshot();
+
+        // 저장된 이벤트 결과입니다. 결과 전이면 null입니다.
+        internal (string ResultId, int Gold, string Weapon)? SavedEventResult =>
+            progress?.Saved is { phase: RunPhase.Event } saved && !string.IsNullOrEmpty(saved.eventResultId)
+                ? (saved.eventResultId, saved.eventResultGold, saved.eventResultWeapon)
+                : null;
+
+        // 결과가 정해지면 바로 저장해, 결과 확인 전에 종료해도 재개 시 같은 결과창을 보여 줍니다.
+        // 저장에 실패하면 공통 재시도 화면을 띄우고, 재시도가 성공하면 이벤트 화면을 다시 열어 저장된 결과를 보여 줍니다.
+        public bool RecordEventResult(RunContentTicket ticket, string resultId, int goldDelta, string weapon)
+        {
+            if (Busy || progress == null || !IsCurrentContent(ticket)) return false;
+            bool saved = false;
+            Execute(() =>
+            {
+                saved = progress.RecordEventResult(ticket, resultId, goldDelta, weapon);
+                if (saved) available = progress.Saved;
+            }, Retry);
+            return saved;
+        }
+
+        // 결과가 전투인 이벤트를 같은 노드의 일반 전투로 잇습니다. 이후 승리·보상·패배는 일반 전투와 같습니다.
+        public void StartEventBattle(RunContentTicket ticket)
+        {
+            if (IsCurrentContent(ticket)) Change(() => progress.StartEventBattle(ticket));
+        }
 
         internal RewardCatalog ShopPresentation => rewardCatalog;
         internal RunSkillData ShopLoadout => progress.Saved.RewardSnapshot();
@@ -581,7 +651,10 @@ namespace ThrowingWorld.Unity
                         if (progress.Current.Phase == RunPhase.Reward) ShowReward(progress.Current.Content);
                         RunGoldChanged?.Invoke(progress.Current);
                     }
-                    else if (previous != null && !previous.StatLevels.Equals(progress.Current.StatLevels))
+                    // 능력치만 바뀐 저장(상점·테스트 성장)은 같은 화면을 갱신합니다.
+                    // 이벤트 완료처럼 단계까지 바뀐 저장은 아래 RouteCurrent로 다음 화면에 보냅니다.
+                    else if (previous != null && previous.Phase == progress.Current.Phase &&
+                        !previous.StatLevels.Equals(progress.Current.StatLevels))
                     {
                         if (LastStatLevelChange is { Status: StatLevelChangeStatus.SaveFailed } failed)
                             LastStatLevelChange = new StatLevelChangeResult(failed.Stat, failed.RequestedDelta,
@@ -757,6 +830,7 @@ namespace ThrowingWorld.Unity
                     string runId = run.RunId;
                     string message = run.Outcome switch
                     {
+                        RunOutcome.Success when run.UnlockedFloor > 0 => LayerUnlockMessage(run.UnlockedFloor),
                         RunOutcome.Success => "런 성공",
                         RunOutcome.Defeat => "런 패배",
                         _ => "런 포기"
@@ -765,6 +839,11 @@ namespace ThrowingWorld.Unity
                     break;
             }
         }
+
+        // 해금으로 끝난 성공 런의 안내입니다. 최종 계층은 따로 강조합니다.
+        internal static string LayerUnlockMessage(int floor) => floor >= RunStageRules.FloorCount
+            ? $"최종 계층이 해금되었습니다!\n지금부터 {floor}계층에 진입할 수 있게 되었습니다."
+            : $"{floor}계층이 해금되었습니다!\n지금부터 {floor}계층에 진입할 수 있게 되었습니다.";
 
         // 처음 진입하면 추첨부터 저장하고, 재개할 때는 같은 후보와 선택을 다시 표시합니다.
         private void ShowReward(RunContentTicket ticket)

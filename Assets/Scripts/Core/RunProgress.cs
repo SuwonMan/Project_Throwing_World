@@ -50,9 +50,11 @@ namespace ThrowingWorld.Core
 
         public bool Start(string characterId, CharacterStatLevels levels, int initialGold, IReadOnlyList<string> skillIds,
             Func<StageSaveData> prepare, string theme, string[] regions, int subSlots = RunSkillData.DefaultSubSlots,
-            IEnumerable<string> unlockedSkills = null)
+            IEnumerable<string> unlockedSkills = null, int floorLimit = RunStageRules.FloorCount)
         {
             if (NeedsSave || Current?.IsActive == true) return false;
+            if (floorLimit < LayerUnlockRules.FirstFloor || floorLimit > RunStageRules.FloorCount)
+                throw new ArgumentOutOfRangeException(nameof(floorLimit));
             if (initialGold < 0 || initialGold > maxGold)
                 throw new ArgumentOutOfRangeException(nameof(initialGold), $"Initial gold must be between 0 and {maxGold}.");
             if (!RunStageRules.IsValidRoute(theme, regions)) throw new ArgumentException("Invalid run route.", nameof(regions));
@@ -77,7 +79,8 @@ namespace ThrowingWorld.Core
                 staminaRegen = hero.StaminaRegenPerSec,
                 rewardSubSlots = subSlots,
                 themeId = theme,
-                regionIds = (string[])regions.Clone()
+                regionIds = (string[])regions.Clone(),
+                floorLimit = floorLimit
             };
             first.themeId = theme;
             first.layer = 1;
@@ -156,7 +159,6 @@ namespace ThrowingWorld.Core
 
         private StatLevelChangeResult ChangeStatLevel(CharacterStat stat, int delta, ShopStock purchase, int price)
         {
-            var levels = Current?.StatLevels ?? default;
             var previous = Current?.StatLevels.GetLevel(stat);
             if (NeedsSave || writing) return Unchanged(StatLevelChangeStatus.SavePending);
             if (Current?.IsActive != true) return Unchanged(StatLevelChangeStatus.NoActiveRun);
@@ -164,46 +166,18 @@ namespace ThrowingWorld.Core
             if (!previous.HasValue) return Unchanged(StatLevelChangeStatus.InvalidStat);
             if (delta == 0) return Unchanged(StatLevelChangeStatus.ZeroDelta);
 
+            var candidate = Copy();
             int updated;
-            CharacterData stats;
             try
             {
-                var cap = statCaps().GetLevel(stat).Value;
-                if (delta > 0 && previous.Value >= cap) return Unchanged(StatLevelChangeStatus.AtMaximum);
-                updated = (int)Math.Clamp((long)previous.Value + delta, 1L, cap);
-                if (updated == previous)
+                var applied = ApplyStatLevel(candidate, stat, delta, addGainedHp: Current.Phase == RunPhase.Shop);
+                if (!applied.HasValue)
                     return Unchanged(delta > 0 ? StatLevelChangeStatus.AtMaximum : StatLevelChangeStatus.AtMinimum);
-
-                var requested = new CharacterStatLevels(
-                    stat == CharacterStat.MaxHp ? updated : levels.MaxHpLevel,
-                    stat == CharacterStat.MaxStamina ? updated : levels.MaxStaminaLevel,
-                    stat == CharacterStat.StaminaRegen ? updated : levels.StaminaRegenLevel);
-                stats = loadCharacter(Saved.characterId, requested);
+                updated = applied.Value;
             }
             catch (Exception error)
             {
                 return Unchanged(StatLevelChangeStatus.LookupFailed, error);
-            }
-
-            // Only replace the selected stat. The other values may come from a saved balance snapshot.
-            var candidate = Copy();
-            switch (stat)
-            {
-                case CharacterStat.MaxHp:
-                    var purchasedHp = Current.Phase == RunPhase.Shop && updated > previous
-                        ? Math.Max(0f, stats.MaxHp - candidate.maxHp) : 0f;
-                    candidate.maxHpLevel = updated;
-                    candidate.maxHp = stats.MaxHp;
-                    candidate.hp = Math.Min(candidate.hp + purchasedHp, candidate.maxHp);
-                    break;
-                case CharacterStat.MaxStamina:
-                    candidate.maxStaminaLevel = updated;
-                    candidate.maxStamina = stats.MaxStamina;
-                    break;
-                case CharacterStat.StaminaRegen:
-                    candidate.staminaRegenLevel = updated;
-                    candidate.staminaRegen = stats.StaminaRegenPerSec;
-                    break;
             }
 
             if (purchase != null)
@@ -227,6 +201,47 @@ namespace ThrowingWorld.Core
 
             StatLevelChangeResult Unchanged(StatLevelChangeStatus status, Exception error = null) =>
                 new(stat, delta, status, previous, error: error);
+        }
+
+        // 상점(ChangeStatLevel)과 이벤트(CompleteEvent)가 함께 쓰는 능력치 레벨 변경입니다.
+        // 레벨을 delta만큼 1~상한(statCaps) 사이로 바꾸고 레벨 표(loadCharacter)의 값을 candidate에 넣습니다.
+        // 레벨이 그대로면(이미 상한·하한) candidate를 건드리지 않고 null을 돌려줍니다. 표 조회 실패는 예외로 그대로 올립니다.
+        // addGainedHp: 최대 체력이 오르면 오른 만큼 현재 체력도 올립니다(상점 구매·이벤트 결과).
+        // false면 현재 체력을 유지하고 새 최대 체력을 넘지 않게만 맞춥니다(이벤트 중 능력치 테스트 조정).
+        private int? ApplyStatLevel(RunCheckpoint candidate, CharacterStat stat, int delta, bool addGainedHp)
+        {
+            var levels = candidate.StatLevels;
+            int previous = levels.GetLevel(stat) ?? throw new ArgumentOutOfRangeException(nameof(stat));
+            int cap = statCaps().GetLevel(stat) ?? throw new ArgumentOutOfRangeException(nameof(stat));
+            if (delta > 0 && previous >= cap) return null;
+            int updated = (int)Math.Clamp((long)previous + delta, 1L, cap);
+            if (updated == previous) return null;
+
+            var requested = new CharacterStatLevels(
+                stat == CharacterStat.MaxHp ? updated : levels.MaxHpLevel,
+                stat == CharacterStat.MaxStamina ? updated : levels.MaxStaminaLevel,
+                stat == CharacterStat.StaminaRegen ? updated : levels.StaminaRegenLevel);
+            var stats = loadCharacter(Saved.characterId, requested);
+
+            // Only replace the selected stat. The other values may come from a saved balance snapshot.
+            switch (stat)
+            {
+                case CharacterStat.MaxHp:
+                    var gainedHp = addGainedHp && updated > previous ? Math.Max(0f, stats.MaxHp - candidate.maxHp) : 0f;
+                    candidate.maxHpLevel = updated;
+                    candidate.maxHp = stats.MaxHp;
+                    candidate.hp = Math.Min(candidate.hp + gainedHp, candidate.maxHp);
+                    break;
+                case CharacterStat.MaxStamina:
+                    candidate.maxStaminaLevel = updated;
+                    candidate.maxStamina = stats.MaxStamina;
+                    break;
+                case CharacterStat.StaminaRegen:
+                    candidate.staminaRegenLevel = updated;
+                    candidate.staminaRegen = stats.StaminaRegenPerSec;
+                    break;
+            }
+            return updated;
         }
 
         public StageContent? GetEnterableNodeType(string stageId, int row, int col)
@@ -327,7 +342,9 @@ namespace ThrowingWorld.Core
 
         private void SetBattleGoldReward(RunCheckpoint candidate)
         {
-            var (ruleId, amount) = rollBattleGold(candidate.Floor, candidate.nodeType);
+            // 이벤트 전투는 이벤트 전투 규칙이 생기기 전까지 일반 전투 보상을 받습니다.
+            var rewardNode = candidate.nodeType == StageContent.Event ? StageContent.Battle : candidate.nodeType;
+            var (ruleId, amount) = rollBattleGold(candidate.Floor, rewardNode);
             if (string.IsNullOrWhiteSpace(ruleId) || amount < 0)
                 throw new InvalidOperationException("Invalid battle gold reward.");
             candidate.rewardGoldRuleId = ruleId;
@@ -379,11 +396,13 @@ namespace ThrowingWorld.Core
             candidate.phase = RunPhase.Map;
             if (ticket.NodeType == StageContent.Boss)
             {
-                if (candidate.Floor < RunStageRules.FloorCount) candidate.phase = RunPhase.NextFloor;
+                if (candidate.Floor < LayerUnlockRules.EffectiveLimit(candidate.floorLimit)) candidate.phase = RunPhase.NextFloor;
                 else
                 {
+                    // 해금된 가장 깊은 계층의 보스: 다음 계층을 해금하고 런을 성공으로 마칩니다. 최종 계층은 해금할 계층이 없습니다.
                     candidate.phase = RunPhase.Ended;
                     candidate.outcome = RunOutcome.Success;
+                    if (candidate.Floor < RunStageRules.FloorCount) candidate.unlockedFloor = candidate.Floor + 1;
                 }
             }
             return Commit(candidate);
@@ -455,6 +474,7 @@ namespace ThrowingWorld.Core
             candidate.rewardGold = 0;
             candidate.rewardGoldTaken = false;
             candidate.nodeType = default;
+            ClearEventResult(candidate);
         }
 
         private bool Commit(RunCheckpoint candidate, bool goldChange = false, bool shopPurchase = false)
@@ -515,6 +535,7 @@ namespace ThrowingWorld.Core
                 data.gold < 0 || data.slots == null || data.slots.Count == 0 ||
                 !RunStageRules.IsValidRoute(data.themeId, data.regionIds) ||
                 data.stages == null || data.Floor < 1 || data.Floor > RunStageRules.FloorCount ||
+                !LayerUnlockRules.IsValidLimit(data.floorLimit) || data.Floor > LayerUnlockRules.EffectiveLimit(data.floorLimit) ||
                 !Enum.IsDefined(typeof(RunPhase), data.phase) || !Enum.IsDefined(typeof(RunOutcome), data.outcome))
                 throw new InvalidDataException("Invalid run checkpoint.");
 
@@ -564,6 +585,7 @@ namespace ThrowingWorld.Core
             }
             RunStageRules.ValidateMonsterPools(data, validateMonster);
             ValidateShopState(data);
+            ValidateEventResult(data);
 
             bool terminal = data.phase is RunPhase.Ended or RunPhase.Main;
             bool defeat = data.outcome == RunOutcome.Defeat;
@@ -579,7 +601,8 @@ namespace ThrowingWorld.Core
                 var node = current.content.Find(item => item.row == current.pending.row && item.col == current.pending.col);
                 bool battle = data.phase is RunPhase.Battle or RunPhase.Reward || defeat;
                 if (node == null || node.type != data.nodeType ||
-                    (battle && ((node.type != StageContent.Battle && node.type != StageContent.Boss) ||
+                    // 이벤트 노드도 결과가 전투면 같은 노드에서 일반 전투·보상 단계를 거칩니다(RunProgress.Event).
+                    (battle && ((node.type != StageContent.Battle && node.type != StageContent.Boss && node.type != StageContent.Event) ||
                         string.IsNullOrWhiteSpace(data.monsterId) || data.monsterLevel < 1 ||
                         !float.IsFinite(data.entryHp) || data.entryHp <= 0 || data.entryHp > data.maxHp)) ||
                     (data.phase == RunPhase.Battle && data.hp != data.entryHp) ||
@@ -621,9 +644,15 @@ namespace ThrowingWorld.Core
             }
 
             bool atBoss = current.completed.Count > 0 && current.completed[current.completed.Count - 1].row == 9;
+            int limit = LayerUnlockRules.EffectiveLimit(data.floorLimit);
+            // 해금으로 끝난 성공 런은 진입 제한 계층의 보스를 처치하고 바로 다음 계층을 연 경우뿐입니다.
+            bool unlockSuccess = data.unlockedFloor != 0;
+            if (unlockSuccess && (data.outcome != RunOutcome.Success || data.Floor != limit ||
+                    data.Floor >= RunStageRules.FloorCount || data.unlockedFloor != data.Floor + 1))
+                throw new InvalidDataException("Invalid layer unlock result.");
             if ((data.phase == RunPhase.Map && atBoss) ||
-                ((data.phase is RunPhase.NextFloor or RunPhase.PreparingFloor) && (!atBoss || data.Floor >= RunStageRules.FloorCount)) ||
-                (data.outcome == RunOutcome.Success && (!atBoss || data.Floor != RunStageRules.FloorCount)))
+                ((data.phase is RunPhase.NextFloor or RunPhase.PreparingFloor) && (!atBoss || data.Floor >= limit)) ||
+                (data.outcome == RunOutcome.Success && (!atBoss || (data.Floor != RunStageRules.FloorCount && !unlockSuccess))))
                 throw new InvalidDataException("Invalid boss progression.");
         }
     }

@@ -1,0 +1,4 @@
+theme_id,theme_name,stage_order,region_id,region_name
+LAND,육지,1,LAND_01,평원
+LAND,육지,2,LAND_02,협곡
+LAND,육지,3,LAND_03,화산
