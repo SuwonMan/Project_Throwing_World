@@ -469,9 +469,7 @@ public sealed partial class RunIntegrationPlayTests
         yield return null;
         Assert.That(GameObject.Find("장착하기"), Is.Null);
         Click(ButtonNamed("닫기"));
-        yield return null;
-        Click(ButtonNamed("닫기"));
-        Assert.That(popups.IsOpen, Is.False, "Closing the status window closes the popup.");
+        Assert.That(popups.IsOpen, Is.False, "One X closes the status window and the popup.");
         CollectionAssert.AreEqual(weaponsBefore, Manager.CurrentRun.Slots.Select(slot => slot.SkillId).ToArray());
         yield return null;
         MapScroll.horizontalNormalizedPosition = .12f;

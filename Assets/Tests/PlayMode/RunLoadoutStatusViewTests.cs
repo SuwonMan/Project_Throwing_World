@@ -85,18 +85,29 @@ public class RunLoadoutStatusViewTests
         Assert.That(Find("장착하기"), Is.Null);
     }
 
+    // 상태창은 장착 실수를 막을 필요가 없으므로 X는 단계별로 되돌리지 않고 바로 지도로 나갑니다.
     [UnityTest]
-    public IEnumerator CloseStepsBackThenLeavesTheStatus()
+    public IEnumerator CloseLeavesTheStatusAtOnce()
     {
         int closed = 0;
         var view = RunLoadoutStatusView.Create(canvasObject.transform);
         view.Open(catalog, Loadout(), () => closed++);
-        Find("메인 1").GetComponent<Button>().onClick.Invoke();
+        Find("Sub").GetComponent<Button>().onClick.Invoke();
+        yield return null;
+        Find("메인 1의 서브 1").GetComponent<Button>().onClick.Invoke();
         yield return null;
         Find("닫기").GetComponent<Button>().onClick.Invoke();
-        yield return null;
-        Assert.That(closed, Is.EqualTo(0), "The first X clears the selected slot.");
-        Find("닫기").GetComponent<Button>().onClick.Invoke();
-        Assert.That(closed, Is.EqualTo(1));
+        Assert.That(closed, Is.EqualTo(1), "One X closes the status even with a sub slot selected.");
+    }
+
+    // 장착하기 버튼이 없는 자리를 비워 두지 않고, 정보 패널이 슬롯 영역 너비만큼 가운데에 꽉 찹니다.
+    [Test]
+    public void InfoPanelSpansTheWindowWithoutTheEquipButtonGap()
+    {
+        var view = RunLoadoutStatusView.Create(canvasObject.transform);
+        view.Open(catalog, Loadout(), () => { });
+        var info = (RectTransform)Find("Info");
+        Assert.That(info.anchoredPosition.x, Is.EqualTo(0f), "Centered in the window.");
+        Assert.That(info.sizeDelta.x, Is.EqualTo(1461f).Within(0.5f), "From the old info panel's left edge to the old equip button's right edge.");
     }
 }

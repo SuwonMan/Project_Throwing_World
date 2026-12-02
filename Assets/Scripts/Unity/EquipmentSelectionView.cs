@@ -21,6 +21,8 @@ namespace ThrowingWorld.Unity
         private static readonly Color Better = new Color32(30, 140, 60, 255);
         private static readonly Color Worse = new Color32(205, 45, 35, 255);
         private int subMain = -1, compare = -1, compareMain;
+        // 장착 화면 정보 패널(중심 -243, 너비 975)의 왼쪽 끝 -730.5부터 장착하기 버튼(중심 569, 너비 322)의 오른쪽 끝 730까지입니다.
+        private const float InspectInfoWidth = 1461f;
         private string compareTitle = "";
 
         protected void ResetEquipmentSelection()
@@ -102,7 +104,8 @@ namespace ThrowingWorld.Unity
                 }
 
             // 아래 정보 패널: 현재 → 장착 후 비교
-            var info = Box(panel, "Info", -243, -258, 975, 225, Card);
+            // 조회 모드는 장착하기 버튼 자리를 비워 두지 않고, 기존 정보 패널 왼쪽 끝부터 버튼 오른쪽 끝까지 가운데로 채웁니다.
+            var info = inspect ? Box(panel, "Info", 0, -258, InspectInfoWidth, 225, Card) : Box(panel, "Info", -243, -258, 975, 225, Card);
             Skin(info, art?.infoPanel, true);
             Absorb(info, null);
             if (inspect)
@@ -141,6 +144,8 @@ namespace ThrowingWorld.Unity
             closeButton.targetGraphic = close.GetComponent<Image>();
             closeButton.onClick.AddListener(() =>
             {
+                // 조회 모드는 장착 실수를 막을 필요가 없으므로 단계별로 되돌리지 않고 바로 나갑니다.
+                if (inspect) { cancel(); return; }
                 if (compare >= 0) compare = -1;
                 else if (subMain >= 0) subMain = -1;
                 else { cancel(); return; }
@@ -294,21 +299,23 @@ namespace ThrowingWorld.Unity
             string id = loadout.At(compare);
             if (string.IsNullOrEmpty(id))
             {
-                Caption(info, $"{compareTitle} : 빈 슬롯", 0, 0, 850, 56, 32);
+                Caption(info, $"{compareTitle} : 빈 슬롯", 0, 0, info.sizeDelta.x - 125f, 56, 32);
                 return;
             }
             string name = skills.TryGetSkill(id, out var own) ? own.DisplayName : id;
             var current = compare == compareMain ? MainStats(loadout, compareMain, skills, catalog.projectiles, id) : own;
-            Caption(info, $"{compareTitle} : {name}", 0, 62, 850, 38, 27);
+            // 패널 너비에 맞춰 여섯 칸(수치 5개 + 라인)을 고르게 나눕니다. 장착 화면 너비 975에서는 기존 간격 150과 같습니다.
+            float width = info.sizeDelta.x, step = width / 6.5f;
+            Caption(info, $"{compareTitle} : {name}", 0, 62, width - 125f, 38, 27);
             var rows = StatRows(art, catalog);
             for (int i = 0; i < rows.Length; i++)
             {
-                float cx = (i - 2.5f) * 150f;
+                float cx = (i - 2.5f) * step;
                 Icon(info, rows[i].icon, cx - 40, 6, 40);
                 Caption(info, rows[i].caption, cx + 22, 6, 76, 32, 22);
                 Caption(info, current != null ? rows[i].show(rows[i].read(current)) : "-", cx, -46, 146, 36, 24);
             }
-            float lx = 2.5f * 150f;
+            float lx = 2.5f * step;
             Caption(info, "라인", lx, 6, 76, 32, 22);
             Icon(info, LaneSprite(art, current != null ? current.LaneId : 0), lx, -46, 34);
         }
