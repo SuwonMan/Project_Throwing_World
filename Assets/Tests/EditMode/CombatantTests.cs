@@ -162,7 +162,7 @@ namespace ThrowingWorld.Tests
         [TestCase("slot", "pat_gob_a,slot_02,SK_RUSTYSWORD", "pat_gob_a,slot_01,SK_RUSTYSWORD", "duplicate slot_id")]
         [TestCase("slot", "SK_RUSTYSWORD", "SK_UNKNOWN", "missing skill")]
         [TestCase("slot", "pat_gob_a,slot_02,SK_RUSTYSWORD", "pat_gob_a,slot_13,SK_RUSTYSWORD", "slot_id must be one of")]
-        [TestCase("slot", "pat_lizardman_a,slot_01,,", "pat_lizardman_a,slot_01,SK_RUSTYDAGGER,", "blank for")]
+        [TestCase("slot", "pat_lizardman_a,slot_01,SK_CARROT,", "pat_lizardman_a,slot_01,,", "blank for")]
         [TestCase("transition", "pat_sandworm_b,slot_02,5,0,5,90,0,", "pat_sandworm_b,slot_02,0,0,0,0,0,", "sum is zero")]
         public void InvalidPatternReimportPreservesSavedCatalog(string file, string before, string after, string cause)
         {
@@ -437,7 +437,7 @@ namespace ThrowingWorld.Tests
             Assert.That(savedHero.AppearanceData,
                 Is.SameAs(savedHero.BattleViewPrefab.GetComponent<PixemSaveCharacter>().CharacterData));
             Assert.That(saved.Monsters.Select(d => d.Id), Is.EqualTo(catalog.Monsters.Select(d => d.Id)));
-            Assert.That(saved.Monsters.Count, Is.EqualTo(11));
+            Assert.That(saved.Monsters.Count, Is.EqualTo(17));
             var rows = File.ReadLines(SlotCsv).Skip(3).Select(row => row.Split(',')).ToArray();
             foreach (var expected in catalog.Monsters)
             {
@@ -611,7 +611,6 @@ namespace ThrowingWorld.Tests
         }
 
         [TestCase("pat_gob_a", "pat_missing", "missing pattern")]
-        [TestCase("pat_gob_a", "pat_lizardman_a", "unassigned draft")]
         [TestCase("SPUM_Goblin_Default", "MissingPrefab_1", "prefab not found")]
         [TestCase("SPUM_Goblin_Default", "Goblin_1", "prefab not found")]
         public void BrokenMonsterReferencesPreserveBothCatalogs(string source, string replacement, string cause)

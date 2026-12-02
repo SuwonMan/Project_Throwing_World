@@ -5,7 +5,7 @@
 | 방식 | 대상 | 외형 컴포넌트 | 만드는 도구 |
 |---|---|---|---|
 | 기존 시트 | 플레이어, BattleTest의 `[Legacy]` 미리보기 | `PixemSaveCharacter` | `Configure Battle Views` |
-| SPUM | 몬스터 9종 | `CombatantVisual` | `Configure SPUM Monsters` |
+| SPUM | 몬스터 12종 | `CombatantVisual` | `Configure SPUM Monsters` |
 | 파츠 조립 | 협곡 골렘(`Golem_Valley`), 샌드웜(`Sandworm_Default`) | `CombatantVisual` | `Configure Siege Golem`, `Configure Sandworm` |
 
 ## CombatantVisual

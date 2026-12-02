@@ -72,10 +72,7 @@ namespace ThrowingWorld.Tests
         public void ImportedPatternsUseSecondsAndZeroToOneRecoveryRatios()
         {
             var patterns = LoadCatalog().Patterns;
-            // 스킬이 비어 있는 초안 패턴은 카탈로그에 들어가지 않는다.
-            Assert.That(patterns.Count, Is.EqualTo(11));
-            Assert.That(patterns.Select(p => p.Id), Has.None.Matches<string>(id =>
-                id is "pat_lizardman_a" or "pat_devilsc_a" or "pat_vkobold_a" or "pat_lizardman_b" or "pat_vkobold_b" or "pat_sandworm_b"));
+            Assert.That(patterns.Count, Is.EqualTo(17));
             foreach (var pattern in patterns)
             {
                 Assert.That((pattern.MinSelectionIntervalSeconds, pattern.MaxSelectionIntervalSeconds), Is.EqualTo((1f, 4f)), pattern.Id);

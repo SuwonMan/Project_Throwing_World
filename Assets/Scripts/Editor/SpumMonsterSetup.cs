@@ -75,7 +75,10 @@ namespace ThrowingWorld.Editor
             ("SPUM_Bandit_Archer", "MOB_BANDIT_ARCHER", Horse),
             ("SPUM_Troll_Default", "MOB_TROLL_DEFAULT", Unit),
             ("SPUM_Goblin_King", "MOB_GOB_KING", Unit),
-            ("SPUM_DevilSL_Default", "MOB_DEVILSL_DEFAULT", Horse)
+            ("SPUM_DevilSL_Default", "MOB_DEVILSL_DEFAULT", Horse),
+            ("SPUM_DevilSC_Default", "MOB_DEVELSC_DEFAULT", Unit),
+            ("SPUM_Lizardman_Default", "MOB_LIZARDMAN_DEFAULT", Unit),
+            ("SPUM_Lizardman_Soldier", "MOB_LIZARDMAN_SOLDIER", Unit)
         };
 
         // 기존 시트 방식은 BattleTest의 레거시 미리보기에만 남깁니다.
