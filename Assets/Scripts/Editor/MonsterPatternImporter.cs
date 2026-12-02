@@ -60,10 +60,29 @@ namespace ThrowingWorld.Editor
             var patterns = ReadMaster(masterPath);
             ReadSlots(slotPath, patterns, skills, projectiles, resources);
             ReadTransitions(transitionPath, patterns);
-            var definitions = patterns.Select(pair => Finish(slotPath, transitionPath, pair.Key, pair.Value)).ToArray();
+            // 모든 슬롯의 skill_id가 비어 있으면 스킬 미배정 초안이다. 가중치는 검증하지만 카탈로그에는 넣지 않는다.
+            var drafts = new HashSet<string>();
+            foreach (var (id, rows) in patterns)
+            {
+                var blank = rows.Slots.Count(slot => slot.SkillId == "");
+                if (blank == 0) continue;
+                if (blank != rows.Slots.Count)
+                    throw new FormatException($"{slotPath} [{id}]: skill_id is blank for {blank} of {rows.Slots.Count} slots " +
+                        "(leave every slot blank to keep the pattern as an unassigned draft).");
+                drafts.Add(id);
+            }
+            var finished = patterns.Select(pair => (pair.Key, Pattern: Finish(slotPath, transitionPath, pair.Key, pair.Value))).ToArray();
+            var definitions = finished.Where(entry => !drafts.Contains(entry.Key)).Select(entry => entry.Pattern).ToArray();
+            if (drafts.Count > 0)
+                Debug.LogWarning($"{slotPath}: skipped unassigned draft patterns (no skill_id): {string.Join(", ", drafts)}");
             foreach (var monster in monsters)
+            {
                 if (!patterns.ContainsKey(monster.PatternId))
                     throw new FormatException($"{monsterPath} [{monster.Id}]: missing pattern '{monster.PatternId}' in {masterPath}.");
+                if (drafts.Contains(monster.PatternId))
+                    throw new FormatException($"{monsterPath} [{monster.Id}]: pattern '{monster.PatternId}' is an unassigned draft " +
+                        $"(no skill_id in {slotPath}).");
+            }
 
             var existing = AssetDatabase.LoadMainAssetAtPath(AssetPath);
             if (existing != null && !(existing is MonsterPatternCatalog))
@@ -136,7 +155,8 @@ namespace ThrowingWorld.Editor
         private static void ReadSlots(string path, Dictionary<string, PatternRows> patterns, SkillCatalog skills,
             ProjectileCatalog projectiles, ProjectileResourceCatalog resources)
         {
-            foreach (var (line, fields) in Read(path, "pattern_id,slot_id,skill_id"))
+            // note(비고)는 기획용 메모라 읽지 않는다.
+            foreach (var (line, fields) in Read(path, "pattern_id,slot_id,skill_id,note"))
             {
                 if (fields.All(string.IsNullOrWhiteSpace)) continue;
                 var id = Cell(fields, 0);
@@ -148,6 +168,12 @@ namespace ThrowingWorld.Editor
                     throw new FormatException($"{context}: slot_id must be one of {string.Join(", ", SlotColumns)}.");
                 if (data.Slots.Any(s => s.SlotId == slot))
                     throw new FormatException($"{context}: duplicate slot_id.");
+                if (skill == "")
+                {
+                    // 스킬 미배정 슬롯: 패턴 전체가 미배정이면 초안으로 취급한다(Prepare에서 판정).
+                    data.Slots.Add((slot, "", context));
+                    continue;
+                }
                 if (!skills.TryGetSkill(skill, out var definition))
                     throw new FormatException($"{context}: missing skill definition.");
                 if (!projectiles.TryGetProjectile(definition.ProjectileId, out _))

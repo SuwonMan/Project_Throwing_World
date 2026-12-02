@@ -9,7 +9,7 @@
 | 파일 | 키 | 내용 |
 |---|---|---|
 | `Pattern.csv` | `pattern_id` | 선택 주기(초) 최소/최대, 회복 진입/복귀 스태미나 비율 |
-| `PatternSlot.csv` | `pattern_id` + `slot_id` | 슬롯에 연결한 `skill_id` (패턴당 1~12개, 슬롯 ID는 `slot_01`~`slot_12`) |
+| `PatternSlot.csv` | `pattern_id` + `slot_id` | 슬롯에 연결한 `skill_id` (패턴당 1~12개, 슬롯 ID는 `slot_01`~`slot_12`). `note`는 기획용 비고(하단·중단·상단 등)이며 임포트하지 않는다 |
 | `PatternTransition.csv` | `pattern_id` + `from_state` | 직전 사용 상태별 다음 슬롯 선택 가중치 |
 
 몬스터는 `Monster.csv`의 `pattern_id`로 패턴을 지정한다.
@@ -26,6 +26,13 @@
 - **행을 생략한 상태는 `START` 행의 가중치를 쓴다.** 초기 가중치와 다른 상태만 행을 추가한다. (예: `pat_devilsl_a`는 `slot_01`, `slot_03` 행만 추가)
 - 행 하나의 가중치 합은 0보다 커야 한다.
 - 임포트 시 모든 슬롯 쌍으로 펼쳐 `MonsterPatternCatalog`에 저장하므로 런타임 구조는 이전과 같다.
+
+## 스킬 미배정 초안 패턴
+
+- 패턴의 **모든 슬롯 `skill_id`를 비워 두면** 스킬 미배정 초안이다. 슬롯·전이 가중치는 검증하지만 `MonsterPatternCatalog`에는 넣지 않고 경고만 남긴다.
+- 일부 슬롯만 비우면 오류다. 스킬을 모두 배정하면 다음 임포트부터 정식 패턴이 된다.
+- 초안 패턴을 `Monster.csv`가 참조하면 임포트 오류다.
+- 현재 초안: `pat_lizardman_a`, `pat_devilsc_a`, `pat_vkobold_a`, `pat_lizardman_b`, `pat_vkobold_b`, `pat_sandworm_b`. 선택 주기·회복 비율은 기존 패턴과 같은 기본값(1~4초, 0.2/0.4)을 임시로 넣었다.
 
 ## 새 패턴을 추가하는 순서
 
