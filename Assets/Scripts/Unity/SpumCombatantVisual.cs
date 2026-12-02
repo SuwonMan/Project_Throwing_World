@@ -20,8 +20,16 @@ namespace ThrowingWorld.Unity
         [SerializeField] private AnimationClip hit;
         [SerializeField] private AnimationClip death;
 
+        [Header("Blend into the clip (0 switches instantly)")]
+        [SerializeField, Min(0f), Tooltip("현재 자세에서 발사 클립으로 겹쳐 넘어가는 시간(초)입니다.")]
+        private float attackBlendSeconds;
+        [SerializeField, Min(0f), Tooltip("현재 자세에서 사망 클립으로 겹쳐 넘어가는 시간(초)입니다.")]
+        private float deathBlendSeconds;
+
         public Animator Animator => animator;
         public Transform ScaleRoot => scaleRoot;
+        public float AttackBlendSeconds => attackBlendSeconds;
+        public float DeathBlendSeconds => deathBlendSeconds;
 
         public AnimationClip ClipFor(string state) => state switch
         {

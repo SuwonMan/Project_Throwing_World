@@ -181,7 +181,8 @@ namespace ThrowingWorld.Tests
                 var previews = new SerializedObject(menu).FindProperty("monsterPreviewPrefabs");
                 Assert.That(Enumerable.Range(0, previews.arraySize).Select(i =>
                     AssetDatabase.GetAssetPath(previews.GetArrayElementAtIndex(i).objectReferenceValue)),
-                    Is.EqualTo(legacy.Append("Assets/Art/Monsters/SiegeGolem/SiegeGolem_Preview.prefab")));
+                    Is.EqualTo(legacy.Append("Assets/Art/Monsters/SiegeGolem/SiegeGolem_Preview.prefab")
+                        .Append("Assets/Art/Monsters/Sandworm/Sandworm_Preview.prefab")));
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
