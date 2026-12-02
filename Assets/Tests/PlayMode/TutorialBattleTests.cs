@@ -460,6 +460,170 @@ namespace ThrowingWorld.Tests
             }
         }
 
+        private const string RewardSkillId = "SK_OLDCLUB";
+        private GameObject rewardRoot;
+        private GameObject rewardSystem;
+
+        [TearDown]
+        public void DestroyRewardCanvas()
+        {
+            if (rewardRoot != null) Object.Destroy(rewardRoot);
+            if (rewardSystem != null) Object.Destroy(rewardSystem);
+            rewardRoot = rewardSystem = null;
+            TutorialTargets.Clear();
+        }
+
+        [UnityTest]
+        public IEnumerator PopupShowsOneCardNoGoldCardAndNoSkipButton()
+        {
+            var popup = OpenReward<TutorialRewardPopup>(out _);
+            yield return null;
+            Assert.That(TutorialTargets.TryGet("reward_card_1", out var card), Is.True);
+            Assert.That(TutorialTargets.TryGet("reward_card_2", out _), Is.False);
+            Assert.That(card.GetComponent<Button>().interactable, Is.True);
+            var label = card.GetComponentsInChildren<Text>().Select(t => t.text).FirstOrDefault(t => !string.IsNullOrEmpty(t));
+            Assert.That(label, Is.Not.Null.And.Not.Empty);
+            var texts = popup.GetComponentsInChildren<Text>().Select(t => t.text).ToList();
+            Assert.That(texts, Has.None.Contains("넘기기"));
+            Assert.That(texts, Has.None.Contains("골드"));
+            Assert.That(texts, Has.Some.Contains("튜토리얼 보상"));
+        }
+
+        [UnityTest]
+        public IEnumerator FullFlowRaisesInteractionsInOrderAndEquipsSlotThree()
+        {
+            var popup = OpenReward<TutorialRewardPopup>(out var session);
+            var log = new System.Collections.Generic.List<(RewardInteraction kind, int arg)>();
+            var foundAtSignal = new System.Collections.Generic.List<bool>();
+            popup.Interacted += (kind, arg) =>
+            {
+                log.Add((kind, arg));
+                // 신호를 받는 즉시 다음 화면의 대상을 찾을 수 있어야 합니다.
+                foundAtSignal.Add(kind switch
+                {
+                    RewardInteraction.CardChosen => TutorialTargets.TryGet("equip_main_3", out _),
+                    RewardInteraction.SlotChosen => TutorialTargets.TryGet("equip_confirm", out var c) &&
+                        c.GetComponent<Button>().interactable,
+                    RewardInteraction.EquipConfirmed => TutorialTargets.TryGet("reward_claim", out _),
+                    _ => !popup.gameObject.activeSelf
+                });
+            };
+            yield return null;
+
+            Click("reward_card_1");
+            yield return null;
+            Click("equip_main_3");
+            yield return null;
+            Click("equip_confirm");
+            yield return null;
+            Click("reward_claim");
+            yield return null;
+
+            Assert.That(log, Is.EqualTo(new[]
+            {
+                (RewardInteraction.CardChosen, 1),
+                (RewardInteraction.SlotChosen, 3),
+                (RewardInteraction.EquipConfirmed, 3),
+                (RewardInteraction.Claimed, 0)
+            }));
+            Assert.That(foundAtSignal, Is.All.True);
+            var run = session.Snapshot;
+            Assert.That(run.weapons, Has.Count.EqualTo(3));
+            Assert.That(run.weapons[2], Is.EqualTo(RewardSkillId));
+            Assert.That(run.pending, Is.Null);
+            Assert.That(popup.gameObject.activeSelf, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator TargetsAreRegisteredAfterEachRedraw()
+        {
+            OpenReward<TutorialRewardPopup>(out _);
+            yield return null;
+            Assert.That(TutorialTargets.TryGet("reward_card_1", out var card), Is.True);
+            Assert.That(TutorialTargets.TryGet("equip_main_3", out _), Is.False);
+
+            Click("reward_card_1");
+            yield return null;
+            Assert.That(card == null, Is.True, "The previous screen is destroyed.");
+            Assert.That(TutorialTargets.TryGet("reward_card_1", out _), Is.False);
+            Assert.That(TutorialTargets.TryGet("equip_main_3", out var main3), Is.True);
+            Assert.That(main3.GetComponent<Button>().interactable, Is.True);
+            Assert.That(TutorialTargets.TryGet("equip_confirm", out var confirm), Is.True);
+            Assert.That(confirm.GetComponent<Button>().interactable, Is.False);
+
+            // 칸을 고르면 다시 그려진 새 확인 버튼이 등록됩니다.
+            Click("equip_main_3");
+            yield return null;
+            Assert.That(confirm == null, Is.True);
+            Assert.That(TutorialTargets.TryGet("equip_confirm", out var newConfirm), Is.True);
+            Assert.That(newConfirm.GetComponent<Button>().interactable, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator OtherPopupsKeepSkipButtonAndRaiseNoRequiredSideEffects()
+        {
+            var popup = OpenReward<RunRewardPopup>(out _);
+            yield return null;
+            Assert.That(popup.GetComponentsInChildren<Text>().Select(t => t.text), Has.Some.Contains("넘기기"));
+
+            // 구독자가 없어도 카드 선택과 장착 화면 전환은 그대로 동작합니다.
+            Click("reward_card_1");
+            yield return null;
+            Assert.That(popup.gameObject.activeSelf, Is.True);
+            Assert.That(popup.GetComponentsInChildren<Text>().Select(t => t.text), Has.Some.Contains("장착하기"));
+        }
+
+        [Test]
+        public void SessionDoesNotWriteAnyFile()
+        {
+            int Count() => System.IO.Directory.Exists(Application.persistentDataPath)
+                ? System.IO.Directory.GetFiles(Application.persistentDataPath, "rewards-*.json").Length : 0;
+            var before = Count();
+            var session = TutorialRewardPopup.CreateSession(Rewards(), RewardSkillId, "SK_RUSTYDAGGER", "SK_FRYINGPAN");
+            session.Select(RewardSkillId, 2);
+            session.Claim();
+            Assert.That(session.Snapshot.pending, Is.Null);
+            Assert.That(Count(), Is.EqualTo(before));
+        }
+
+        private static RewardCatalog Rewards()
+        {
+            var rewards = Resources.Load<RewardCatalog>("RewardCatalog");
+            Assert.That(rewards, Is.Not.Null);
+            return rewards;
+        }
+
+        private T OpenReward<T>(out RewardSession session) where T : RewardSelectionView
+        {
+            if (EventSystem.current == null)
+                rewardSystem = new GameObject("EventSystem", typeof(EventSystem));
+            rewardRoot = new GameObject("RewardCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler),
+                typeof(GraphicRaycaster));
+            rewardRoot.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = rewardRoot.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            var layer = new GameObject("Popup", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)layer.transform;
+            rect.SetParent(rewardRoot.transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var popup = layer.AddComponent<T>();
+            var catalog = Rewards();
+            session = TutorialRewardPopup.CreateSession(catalog, RewardSkillId, "SK_RUSTYDAGGER", "SK_FRYINGPAN");
+            popup.Open(session, catalog, () => { });
+            return popup;
+        }
+
+        private static void Click(string targetId)
+        {
+            Assert.That(TutorialTargets.TryGet(targetId, out var target), Is.True, targetId);
+            var button = target.GetComponent<Button>();
+            Assert.That(button.interactable, Is.True, targetId);
+            button.onClick.Invoke();
+        }
+
         private static TutorialStep Step(string text, TutorialTimeMode time, TutorialSignalKind completion)
         {
             return new TutorialStep("test_step", 1, "guide", "missing_portrait", text, time, "",

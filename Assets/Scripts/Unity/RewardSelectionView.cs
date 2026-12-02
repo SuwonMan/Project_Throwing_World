@@ -39,20 +39,27 @@ namespace ThrowingWorld.Unity
             page = 0;
         }
 
+        // false면 보상 카드 화면에 넘기기 버튼을 그리지 않습니다.
+        protected virtual bool AllowSkip => true;
+
         // 저장 성공 후에만 다음 화면을 그립니다. 실패하면 같은 결과로 다시 시도할 수 있습니다.
-        private void Apply(Action change)
+        // afterDraw는 변경이 저장된 경우에만 다시 그린 뒤 호출합니다.
+        private void Apply(Action change, Action afterDraw = null)
         {
             if (!gameObject.activeInHierarchy) return;
-            try { change(); }
+            bool applied = false;
+            try { change(); applied = true; }
             catch (System.IO.IOException e) { Debug.LogException(e); }
             catch (UnauthorizedAccessException e) { Debug.LogException(e); }
             ResetSelection();
             Draw();
+            if (applied && !session.NeedsSave) afterDraw?.Invoke();
         }
 
         private void Draw()
         {
             ClearView();
+            ReleaseTargets();
             var run = session.Snapshot;
             updated?.Invoke();
             if (session.NeedsSave)
@@ -112,15 +119,20 @@ namespace ThrowingWorld.Unity
             {
                 bool enabled = i == r.nextGroup;
                 foreach (var id in r.groups[i].choices)
+                {
+                    int number = cards.Count + 1;
                     cards.Add((Name(id), catalog.skillArt?.GetProjectileSpriteOrDefault(id),
-                        enabled ? (Action)(() => { skill = id; Draw(); }) : null));
+                        enabled ? (Action)(() => { skill = id; Draw(); RaiseInteraction(RewardInteraction.CardChosen, number); }) : null));
+                }
             }
             if (!r.goldTaken)
                 cards.Add(($"골드 +{r.gold}", catalog.coin, () => Apply(session.TakeGold)));
             if (cards.Count == 0)
             {
                 // 처음 색을 어두운 Navy로 주면 테두리선이 붙지 않습니다. 스프라이트를 입힌 뒤 흰색으로 바꿉니다.
-                var claim = Tile(transform, "수령 완료", -40, -110, 240, 110, Navy, () => Apply(session.Claim));
+                var claim = Tile(transform, "수령 완료", -40, -110, 240, 110, Navy,
+                    () => Apply(session.Claim, () => RaiseInteraction(RewardInteraction.Claimed, 0)));
+                RegisterTarget("reward_claim", (RectTransform)claim.transform);
                 var art = catalog.equipmentArt ? catalog.equipmentArt : null;
                 var claimImage = claim.GetComponent<Image>();
                 if (art != null && art.confirmButton != null)
@@ -157,6 +169,7 @@ namespace ThrowingWorld.Unity
                 button.targetGraphic = image;
                 button.interactable = card.action != null;
                 if (card.action != null) button.onClick.AddListener(() => card.action());
+                RegisterTarget($"reward_card_{page * perPage + j + 1}", rect);
                 if (card.icon != null)
                 {
                     // 스킬, 골드 스프라이트 크기 조정
@@ -173,7 +186,7 @@ namespace ThrowingWorld.Unity
             }
             if (cards.Count > perPage)
                 Tile(transform, "다음 선택지", -40, -362, 220, 66, Card, () => { page = (page + 1) % ((cards.Count + perPage - 1) / perPage); Draw(); });
-            DrawExitButton(transform, catalog, "넘기기", () => { warning = true; Draw(); });
+            if (AllowSkip) DrawExitButton(transform, catalog, "넘기기", () => { warning = true; Draw(); });
         }
 
         private string Name(string id) => catalog.entries.FirstOrDefault(e => e.skill == id)?.displayName ?? id;
