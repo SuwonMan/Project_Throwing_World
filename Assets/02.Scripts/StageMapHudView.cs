@@ -113,6 +113,19 @@ public sealed class StageMapHudView : MonoBehaviour
         return hud;
     }
 
+    // 우측 그룹(골드 → 상태창 → 설정)에서 가장 왼쪽에 오는 골드 그룹입니다. 자릿수가 늘면 왼쪽으로 넓어집니다.
+    private RectTransform goldGroup;
+    private bool layoutDirty;
+
+    /// <summary>골드 그룹을 우측 그룹에 포함해 계층 정보 최대 너비(DR)를 계산합니다(기획서 7.2.3·7.2.4).</summary>
+    public void SetGoldGroup(RectTransform group)
+    {
+        goldGroup = group;
+        layoutDirty = true;
+    }
+
+    private void OnGoldChanged(RunData _) => layoutDirty = true;
+
     /// <summary>상태창 열기 동작을 연결합니다. null이면 버튼을 비활성으로 둡니다.</summary>
     public void SetStatusAction(Action open)
     {
@@ -185,8 +198,10 @@ public sealed class StageMapHudView : MonoBehaviour
         float width = FitHpBarWidth(center, barLeft, needed);
         hpBar.sizeDelta = new Vector2(width, HpBarHeight);
         hpBar.anchoredPosition = new Vector2(HpBarLeft + width / 2f, HpBarCenterY);
-        float statusLeft = LocalX((RectTransform)statusButton.transform, 0f);
-        floorText.rectTransform.sizeDelta = new Vector2(MaxFloorWidth(center, barLeft + width, statusLeft), FloorTextHeight);
+        float rightGroupLeft = LocalX((RectTransform)statusButton.transform, 0f);
+        if (goldGroup != null) rightGroupLeft = Mathf.Min(rightGroupLeft, LocalX(goldGroup, 0f));
+        floorText.rectTransform.sizeDelta = new Vector2(MaxFloorWidth(center, barLeft + width, rightGroupLeft), FloorTextHeight);
+        layoutDirty = false;
     }
 
     // 요소 안의 가로 위치(0 왼쪽, 1 오른쪽)를 고정 UI 루트 좌표로 바꿉니다.
@@ -211,7 +226,11 @@ public sealed class StageMapHudView : MonoBehaviour
     private void OnEnable()
     {
         manager = GameManager.Instance;
-        if (manager != null) manager.RunStatsChanged += Refresh;
+        if (manager != null)
+        {
+            manager.RunStatsChanged += Refresh;
+            manager.RunGoldChanged += OnGoldChanged;
+        }
     }
 
     private void Start()
@@ -221,13 +240,17 @@ public sealed class StageMapHudView : MonoBehaviour
 
     private void OnDisable()
     {
-        if (manager != null) manager.RunStatsChanged -= Refresh;
+        if (manager != null)
+        {
+            manager.RunStatsChanged -= Refresh;
+            manager.RunGoldChanged -= OnGoldChanged;
+        }
         manager = null;
     }
 
     private void LateUpdate()
     {
-        if (floorText != null && (Screen.safeArea != laidOutSafeArea || Screen.width != laidOutScreen.x || Screen.height != laidOutScreen.y))
+        if (floorText != null && (layoutDirty || Screen.safeArea != laidOutSafeArea || Screen.width != laidOutScreen.x || Screen.height != laidOutScreen.y))
             ApplyLayout();
     }
 

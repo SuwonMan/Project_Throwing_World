@@ -261,7 +261,7 @@ public sealed partial class RunIntegrationPlayTests
         yield return WaitForScene(GameManager.MapScene);
         var oldScene = SceneManager.GetActiveScene();
         var label = GameObject.Find("Run Gold").GetComponent<Text>();
-        Assert.That(label.text, Is.EqualTo($"골드 {fixture.gold}"));
+        Assert.That(label.text, Is.EqualTo(MapGoldText(fixture.gold)));
         Assert.That(Manager.ChangeGold(default, oldScene, 7).Status, Is.EqualTo(RunGoldChangeStatus.InvalidPhase));
 
         bool shop = kind == StageContent.Shop;
@@ -337,32 +337,43 @@ public sealed partial class RunIntegrationPlayTests
         var label = AssertMapGold(initialGold);
         var view = label.GetComponent<MapGoldView>();
         Assert.That(label.raycastTarget, Is.False);
-        Assert.That(label.rectTransform.anchorMin, Is.EqualTo(new Vector2(0, 1)));
-        Assert.That(label.rectTransform.parent, Is.SameAs(MapScroll.transform.parent));
+        // 기획서 7.2.4 확정 UI안: 골드 아이콘과 금액이 HUD 우측 버튼 그룹 왼쪽에 붙고, 금액 오른쪽 끝을 고정합니다.
+        var group = (RectTransform)label.transform.parent;
+        Assert.That(group.name, Is.EqualTo("GoldGroup"));
+        Assert.That(group.parent.name, Is.EqualTo("StageMapHud"));
+        Assert.That(group.anchorMin, Is.EqualTo(new Vector2(1, 1)));
+        Assert.That(group.pivot, Is.EqualTo(new Vector2(1, 0.5f)));
+        Assert.That(group.anchoredPosition, Is.EqualTo(new Vector2(-280, -60)), "Gold ends 32 left of the status button.");
+        Assert.That(label.fontSize, Is.EqualTo(40));
+        var coin = group.Find("Coin").GetComponent<Image>();
+        Assert.That(coin.rectTransform.sizeDelta, Is.EqualTo(new Vector2(52, 52)));
+        Assert.That(coin.raycastTarget, Is.False);
+        Assert.That(-coin.rectTransform.anchoredPosition.x, Is.EqualTo(label.preferredWidth + 16f).Within(.5f), "16 between the coin and the amount.");
         Assert.That(Object.FindObjectsByType<MapGoldView>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
 
         var goldChanged = typeof(GameManager).GetField(nameof(GameManager.RunGoldChanged), BindingFlags.Instance | BindingFlags.NonPublic);
         int Subscriptions() => (goldChanged.GetValue(Manager) as Delegate)?.GetInvocationList().Count(handler => ReferenceEquals(handler.Target, view)) ?? 0;
         Assert.That(Subscriptions(), Is.EqualTo(1));
-        // 배경판·동전은 라벨의 형제라서 라벨이 꺼지면 함께 숨고, 다시 켜지면 함께 보여야 합니다.
-        var plateImages = GameObject.Find("Run Gold Plate").GetComponentsInChildren<Image>();
-        Assert.That(plateImages, Has.Length.EqualTo(2));
-        Assert.That(plateImages.All(image => image.enabled), Is.True);
+        // HUD 안에서는 HUD 배경을 쓰므로 기존 배경판은 숨기고, 동전은 라벨과 함께 숨고 보입니다.
+        Assert.That(Object.FindObjectsByType<Image>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(image => image.name == "Run Gold Plate").All(image => !image.isActiveAndEnabled), Is.True);
+        Assert.That(coin.enabled, Is.True);
         for (var i = 0; i < 2; i++)
         {
             view.gameObject.SetActive(false);
             Assert.That(Subscriptions(), Is.Zero);
-            Assert.That(plateImages.All(image => !image.enabled), Is.True, "The plate hides with the label.");
+            Assert.That(coin.enabled, Is.False, "The coin hides with the label.");
             label.text = "stale";
             view.gameObject.SetActive(true);
-            Assert.That(label.text, Is.EqualTo($"골드 {initialGold}"));
+            Assert.That(label.text, Is.EqualTo(MapGoldText(initialGold)));
             Assert.That(Subscriptions(), Is.EqualTo(1));
-            Assert.That(plateImages.All(image => image.enabled), Is.True);
+            Assert.That(coin.enabled, Is.True);
         }
         Object.Destroy(view.gameObject);
         yield return null;
         yield return null;
-        Assert.That(GameObject.Find("Run Gold Plate"), Is.Null, "Destroying the label removes its plate.");
+        Assert.That(Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Any(t => t.name == "Run Gold Plate"), Is.False, "Destroying the label removes its plate.");
     }
 
     [UnityTest]
@@ -446,6 +457,23 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(popups.HandleBack(), Is.True, "Back closes the popup first.");
         Assert.That(popups.IsOpen, Is.False);
         Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(.3f).Within(.001f));
+        // 상태창(기획서 7.2.5): HUD 버튼이 장착 화면을 조회 모드로 열고, 장착 데이터는 바뀌지 않습니다.
+        var weaponsBefore = Manager.CurrentRun.Slots.Select(slot => slot.SkillId).ToArray();
+        Click(GameObject.Find("StatusButton").GetComponent<Button>());
+        Assert.That(popups.IsOpen, Is.True);
+        var status = Object.FindAnyObjectByType<RunLoadoutStatusView>();
+        Assert.That(status, Is.Not.Null);
+        Assert.That(status.transform.IsChildOf(popups.Slot), Is.True);
+        Assert.That(GameObject.Find("장착하기"), Is.Null, "No equip button in the status window.");
+        Click(ButtonNamed("메인 1"));
+        yield return null;
+        Assert.That(GameObject.Find("장착하기"), Is.Null);
+        Click(ButtonNamed("닫기"));
+        yield return null;
+        Click(ButtonNamed("닫기"));
+        Assert.That(popups.IsOpen, Is.False, "Closing the status window closes the popup.");
+        CollectionAssert.AreEqual(weaponsBefore, Manager.CurrentRun.Slots.Select(slot => slot.SkillId).ToArray());
+        yield return null;
         MapScroll.horizontalNormalizedPosition = .12f;
         MapScroll.velocity = new Vector2(1000f, 0f);
         EnterNode(start);
@@ -509,7 +537,7 @@ public sealed partial class RunIntegrationPlayTests
         string hp = $"{Math.Round(run.Character.CurrentHp, MidpointRounding.AwayFromZero):0} / {Math.Round(run.Character.MaxHp, MidpointRounding.AwayFromZero):0}";
         Assert.That(GameObject.Find("HpValue").GetComponent<Text>().text, Is.EqualTo(hp));
         Assert.That(GameObject.Find("SettingsButton").GetComponent<Button>().interactable, Is.False);
-        Assert.That(GameObject.Find("StatusButton").GetComponent<Button>().interactable, Is.False, "Enabled once the status popup exists (P8).");
+        Assert.That(GameObject.Find("StatusButton").GetComponent<Button>().interactable, Is.True, "The status popup is connected.");
     }
 
     // 기획서 7.2.8: 지도 복귀 시 다음 선택 가능 노드는 화면 안에 있고 범례에 가려지지 않습니다.
@@ -1850,10 +1878,13 @@ public sealed partial class RunIntegrationPlayTests
     {
         var label = GameObject.Find("Run Gold").GetComponent<Text>();
         Assert.That(label.enabled, Is.True);
-        Assert.That(label.text, Is.EqualTo($"골드 {expected}"));
+        Assert.That(label.text, Is.EqualTo(MapGoldText(expected)));
         Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(expected));
         return label;
     }
+
+    // 기획서 7.2.4: HUD 골드는 아이콘 옆에 실제 골드를 천 단위 쉼표로 표시합니다.
+    private static string MapGoldText(int gold) => gold.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
 
     private static Button ButtonNamed(string name)
     {

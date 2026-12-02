@@ -61,11 +61,25 @@ public class NodeMapStartGenerator : MonoBehaviour
             view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col, view.MapScrollPosition);
             // 상단 HUD(초상화·체력·계층 정보·버튼)입니다. 팝업보다 먼저 만들어 팝업 배경 뒤에 그립니다(기획서 7.2.3).
             _hud = StageMapHudView.Create(_fixedUi, _safeArea);
+            // 골드는 기존 MapGoldView가 계속 갱신하고, 위치만 HUD 우측 그룹으로 옮깁니다(기획서 7.2.4).
+            var gold = _fixedUi.parent.GetComponentInChildren<MapGoldView>(true);
+            if (gold != null)
+            {
+                gold.PlaceInHud((RectTransform)_hud.transform);
+                _hud.SetGoldGroup(gold.HudGroup);
+            }
             // 상태창·설정 팝업 틀입니다. 열리면 지도 입력을 멈추고 임시 선택을 지웁니다(기획서 7.2.6).
             _popups = StageMapPopupHost.Create(_fixedUi);
             _popups.CanOpen = () => view.CanOpenPopup;
             _popups.Opened += view.OnPopupOpened;
             _popups.Closed += view.OnPopupClosed;
+            // 상태창: 기존 무기 장착 화면의 조회 모드를 팝업으로 엽니다(기획서 7.2.5). 설정 버튼은 화면이 없어 비활성입니다.
+            var popups = _popups;
+            _hud.SetStatusAction(() =>
+            {
+                if (RunLoadoutStatusView.CanShowCurrentRun)
+                    popups.Open(slot => RunLoadoutStatusView.ShowCurrentRun(slot, popups.Close));
+            });
             return;
         }
 
