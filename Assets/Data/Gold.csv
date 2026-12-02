@@ -1,4 +1,4 @@
 gold_config,,,gold_value,,,
 max_gold,gold_value_id,,gold_value_id,value_1f,value_2f,value_3f
 int,string,,string,float,float,float
-9999,DEFAULT,,DEFAULT,1,1.5,2
+9999,DEFAULT,,DEFAULT,1,0.9,1.2

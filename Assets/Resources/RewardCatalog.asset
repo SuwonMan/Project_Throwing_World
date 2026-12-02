@@ -24,13 +24,13 @@ MonoBehaviour:
   - id: GD_F1_NORMAL
     sequenceType: battle_normal
     floor: 1
-    amount: 10
-    variance: 5
+    amount: 13
+    variance: 7
   - id: GD_F1_EVENT_EARN
     sequenceType: event
     floor: 1
-    amount: 20
-    variance: 5
+    amount: 26
+    variance: 7
   - id: GD_F1_EVENT_SPENT
     sequenceType: event
     floor: 1
@@ -39,23 +39,23 @@ MonoBehaviour:
   - id: GD_F1_EVENT_ELITE
     sequenceType: battle_event
     floor: 1
-    amount: 20
-    variance: 10
+    amount: 26
+    variance: 13
   - id: GD_F1_BOSS
     sequenceType: battle_boss
     floor: 1
-    amount: 30
-    variance: 15
+    amount: 39
+    variance: 20
   - id: GD_F2_NORMAL
     sequenceType: battle_normal
     floor: 2
-    amount: 15
-    variance: 8
+    amount: 20
+    variance: 10
   - id: GD_F2_EVENT_EARN
     sequenceType: event
     floor: 2
-    amount: 30
-    variance: 7
+    amount: 39
+    variance: 9
   - id: GD_F2_EVENT_SPENT
     sequenceType: event
     floor: 2
@@ -64,23 +64,23 @@ MonoBehaviour:
   - id: GD_F2_EVENT_ELITE
     sequenceType: battle_event
     floor: 2
-    amount: 30
-    variance: 15
+    amount: 39
+    variance: 20
   - id: GD_F2_BOSS
     sequenceType: battle_boss
     floor: 2
-    amount: 45
-    variance: 23
+    amount: 59
+    variance: 30
   - id: GD_F3_NORMAL
     sequenceType: battle_normal
     floor: 3
-    amount: 20
-    variance: 10
+    amount: 26
+    variance: 13
   - id: GD_F3_EVENT_EARN
     sequenceType: event
     floor: 3
-    amount: 40
-    variance: 10
+    amount: 52
+    variance: 13
   - id: GD_F3_EVENT_SPENT
     sequenceType: event
     floor: 3
@@ -89,8 +89,8 @@ MonoBehaviour:
   - id: GD_F3_EVENT_ELITE
     sequenceType: battle_event
     floor: 3
-    amount: 40
-    variance: 20
+    amount: 52
+    variance: 26
   - id: GD_F3_BOSS
     sequenceType: battle_boss
     floor: 3
@@ -290,3 +290,108 @@ MonoBehaviour:
     attack: 22
     durability: 22
     needsUnlock: 1
+  - pool: POOL_F2_BASE
+    skill: SK_TAINTEDCRYSTAL
+    displayName: "\uC624\uC5FC\uB41C \uD68C\uBCF5 \uACB0\uC815"
+    weight: 1
+    attack: 20
+    durability: 20
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_STRANGEMUSHROOM
+    displayName: "\uC218\uC0C1\uD55C \uBC84\uC12F"
+    weight: 1
+    attack: 10
+    durability: 40
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_STEELARROW
+    displayName: "\uAC15\uCCA0 \uD654\uC0B4"
+    weight: 1
+    attack: 40
+    durability: 16
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_GREATARROW
+    displayName: "\uB300\uD615 \uD654\uC0B4"
+    weight: 1
+    attack: 40
+    durability: 40
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_STRANGETUBE
+    displayName: "\uC218\uC0C1\uD55C \uC2DC\uD5D8\uAD00"
+    weight: 1
+    attack: 10
+    durability: 16
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_HOE
+    displayName: "\uD638\uBBF8"
+    weight: 1
+    attack: 20
+    durability: 20
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_STEELSHOVEL
+    displayName: "\uAC15\uCCA0 \uC0BD"
+    weight: 1
+    attack: 10
+    durability: 40
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_CHAKRAM
+    displayName: "\uCC28\uD06C\uB78C"
+    weight: 1
+    attack: 40
+    durability: 16
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_HALBERD
+    displayName: "\uD560\uBC84\uB4DC"
+    weight: 1
+    attack: 40
+    durability: 40
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_SCYTHE
+    displayName: "\uAC15\uCCA0 \uB0AB"
+    weight: 1
+    attack: 10
+    durability: 16
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_STONEPILLAR
+    displayName: "\uB3CC\uAE30\uB465"
+    weight: 1
+    attack: 20
+    durability: 20
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_BOULDER
+    displayName: "\uBC14\uC704"
+    weight: 1
+    attack: 10
+    durability: 40
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_HAMMER
+    displayName: "\uB9DD\uCE58"
+    weight: 1
+    attack: 40
+    durability: 16
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_MORNINGSTAR
+    displayName: "\uBAA8\uB2DD\uC2A4\uD0C0"
+    weight: 1
+    attack: 40
+    durability: 40
+    needsUnlock: 0
+  - pool: POOL_F2_BASE
+    skill: SK_BRICK
+    displayName: "\uBCBD\uB3CC"
+    weight: 1
+    attack: 10
+    durability: 16
+    needsUnlock: 0

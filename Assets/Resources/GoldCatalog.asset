@@ -17,5 +17,5 @@ MonoBehaviour:
   values:
   - id: DEFAULT
     value1F: 1
-    value2F: 1.5
-    value3F: 2
+    value2F: 0.9
+    value3F: 1.2

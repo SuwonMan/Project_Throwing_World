@@ -70,3 +70,48 @@ MonoBehaviour:
   - id: PR_HOLYRADISH
     projectileArrivalTime: 1
     projectileRotationSpeed: 0
+  - id: PR_TAINTEDCRYSTAL
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 0
+  - id: PR_STRANGEMUSHROOM
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 0
+  - id: PR_STEELARROW
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 0
+  - id: PR_GREATARROW
+    projectileArrivalTime: 2.2
+    projectileRotationSpeed: 0
+  - id: PR_STRANGETUBE
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 0
+  - id: PR_HOE
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 4
+  - id: PR_STEELSHOVEL
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 3
+  - id: PR_CHAKRAM
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 3
+  - id: PR_HALBERD
+    projectileArrivalTime: 2.2
+    projectileRotationSpeed: 1
+  - id: PR_SCYTHE
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 5
+  - id: PR_STONEPILLAR
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 1
+  - id: PR_BOULDER
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 1
+  - id: PR_HAMMER
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 3
+  - id: PR_MORNINGSTAR
+    projectileArrivalTime: 2.2
+    projectileRotationSpeed: 3
+  - id: PR_BRICK
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 5
