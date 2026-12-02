@@ -1297,7 +1297,7 @@ public sealed partial class RunIntegrationPlayTests
     [UnityTest]
     public IEnumerator RealShopCarrotAliasesResumeAndMatchTheNextBattleProjectile()
     {
-        var (fixture, node) = SeedMap(2, StageContent.Shop, 1000, legacyShopData: true, needsNextBattle: true);
+        var (fixture, node) = SeedMap(3, StageContent.Shop, 1000, legacyShopData: true, needsNextBattle: true);
         var route = fixture.Stage.routes.First(item =>
             item.columns[node.row - 1] == node.col &&
             fixture.Stage.completed.All(step => item.columns[step.row - 1] == step.col) &&
@@ -1305,14 +1305,14 @@ public sealed partial class RunIntegrationPlayTests
         var nextBattle = FindNode(fixture.Stage, node.row + 1, route.columns[node.row]);
         yield return Resume();
         yield return WaitForScene(GameManager.MapScene);
-        Assert.That(MakeStore().Load(fixture.runId).shopFloors.Single().floor, Is.EqualTo(2));
+        Assert.That(MakeStore().Load(fixture.runId).shopFloors.Single().floor, Is.EqualTo(3));
         EnterNode(node);
         yield return WaitForScene(GameManager.ShopScene);
         var ticket = Manager.CurrentRun.Content;
         var stock = Manager.GetShopStock(ticket);
         var initialOffers = stock.weapons.Select(offer => (offer.skillId, offer.price)).ToArray();
         Assert.That(stock.weapons.Select(offer => offer.skillId).Distinct().Count(), Is.EqualTo(3));
-        Assert.That(stock.weapons.All(offer => offer.skillId.StartsWith("SK_SHOP_TMP_F2_", StringComparison.Ordinal)), Is.True);
+        Assert.That(stock.weapons.All(offer => offer.skillId.StartsWith("SK_SHOP_TMP_F3_", StringComparison.Ordinal)), Is.True);
         var table = MakeStore().Load(fixture.runId).shopFloors.Single().table;
         Assert.That(table.GroupBy(offer => offer.rarity).Select(g => g.Sum(row => row.weight)),
             Is.EqualTo(new[] { 80d, 15d, 5d }).Within(1e-9));
