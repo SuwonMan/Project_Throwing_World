@@ -59,7 +59,10 @@ namespace ThrowingWorld.Unity
 
         private void OnDestroy()
         {
-            if (slicedPanel != null) Destroy(slicedPanel);
+            if (slicedPanel == null) return;
+            // 팝업 틀(StageMapPopupHost.Release)과 같이 Play 중에만 Destroy, 아니면 바로 지웁니다.
+            if (Application.isPlaying) Destroy(slicedPanel);
+            else DestroyImmediate(slicedPanel);
         }
 
         private void Draw(Action onClose, RewardCatalog catalog)
