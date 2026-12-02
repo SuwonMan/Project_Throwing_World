@@ -257,17 +257,26 @@ public class StageMapHudViewTests
         }
     }
 
-    // 초상화: 틀은 Player_HUD_Pannel, 얼굴은 현재 체력 비율로 고릅니다.
+    // 초상화: 틀은 Player_HUD_Pannel, 얼굴은 화면에 보이는 체력 숫자(반올림한 현재/최대)의 비율로 고릅니다(2026-12-02 결정).
     // 100~51% 왼쪽(_0), 50~11% 가운데(_1), 10% 이하(0 포함) 오른쪽(_2).
-    [Test]
-    public void PortraitStageFollowsTheHpRatio()
+    [TestCase(120f, 120f, 0)]
+    [TestCase(61f, 120f, 0)]
+    [TestCase(60.5f, 120f, 0)]   // 61 / 120으로 보임
+    [TestCase(60.4f, 120f, 1)]   // 60 / 120으로 보임 → 정확히 50%
+    [TestCase(60f, 120f, 1)]
+    [TestCase(13f, 120f, 1)]
+    [TestCase(12.5f, 120f, 1)]   // 13 / 120으로 보임
+    [TestCase(12.4f, 120f, 2)]   // 12 / 120으로 보임 → 정확히 10%
+    [TestCase(12f, 120f, 2)]
+    [TestCase(0f, 120f, 2)]
+    [TestCase(150f, 120f, 0)]
+    [TestCase(10f, 0f, 2)]
+    [TestCase(10f, 0.4f, 2)]     // 최대 체력이 0으로 보임
+    [TestCase(5f, 10f, 1)]       // 정확히 50%
+    [TestCase(1f, 10f, 2)]       // 정확히 10%
+    public void PortraitStageFollowsTheDisplayedHp(float currentHp, float maxHp, int stage)
     {
-        Assert.That(Static("PortraitStage", 1f), Is.EqualTo(0));
-        Assert.That(Static("PortraitStage", 0.51f), Is.EqualTo(0));
-        Assert.That(Static("PortraitStage", 0.5f), Is.EqualTo(1));
-        Assert.That(Static("PortraitStage", 0.11f), Is.EqualTo(1));
-        Assert.That(Static("PortraitStage", 0.1f), Is.EqualTo(2));
-        Assert.That(Static("PortraitStage", 0f), Is.EqualTo(2));
+        Assert.That(Static("PortraitStage", currentHp, maxHp), Is.EqualTo(stage));
     }
 
     [Test]
@@ -282,8 +291,8 @@ public class StageMapHudViewTests
         Assert.That(frame.color, Is.EqualTo(Color.white));
 
         foreach (var (hp, sprite) in new[] { (120f, "PlayerTransformHP_Icon_0"), (62f, "PlayerTransformHP_Icon_0"),
-                     (60f, "PlayerTransformHP_Icon_1"), (14f, "PlayerTransformHP_Icon_1"),
-                     (12f, "PlayerTransformHP_Icon_2"), (0f, "PlayerTransformHP_Icon_2") })
+                     (60.4f, "PlayerTransformHP_Icon_1"), (60f, "PlayerTransformHP_Icon_1"), (14f, "PlayerTransformHP_Icon_1"),
+                     (12.4f, "PlayerTransformHP_Icon_2"), (12f, "PlayerTransformHP_Icon_2"), (0f, "PlayerTransformHP_Icon_2") })
         {
             show.Invoke(hud, new object[] { 1, "land", "pc_hero", hp, 120f });
             Assert.That(face.sprite, Is.Not.Null, hp.ToString());

@@ -179,7 +179,7 @@ public sealed class StageMapHudView : MonoBehaviour
         hpFill.anchorMax = new Vector2(ratio, 1f);
         hpFill.gameObject.SetActive(ratio > 0f);
         // 전투 HUD(CombatantResourceUI)와 같은 반올림·표기입니다.
-        hpValue.text = $"{Math.Round(currentHp, MidpointRounding.AwayFromZero):0} / {Math.Round(maxHp, MidpointRounding.AwayFromZero):0}";
+        hpValue.text = $"{DisplayedHp(currentHp)} / {DisplayedHp(maxHp)}";
 
         string region = ResolveRegionName(themeId, floor);
         if (region == null) Debug.LogWarning($"계층 {floor}의 지역명을 찾지 못했습니다(테마 {themeId}). 계층만 표시합니다.", this);
@@ -188,9 +188,9 @@ public sealed class StageMapHudView : MonoBehaviour
         floorFallback = FloorText(floor, region);
         floorText.text = floorFull;
 
-        // 체력 비율 구간에 맞는 얼굴입니다. 캐릭터별 초상화가 생기기 전까지 모든 캐릭터가 같은 얼굴을 씁니다.
+        // 화면에 보이는 체력 숫자 구간에 맞는 얼굴입니다. 캐릭터별 초상화가 생기기 전까지 모든 캐릭터가 같은 얼굴을 씁니다.
         portrait.enabled = true;
-        if (portraitFaces != null) portrait.sprite = portraitFaces[PortraitStage(ratio)];
+        if (portraitFaces != null) portrait.sprite = portraitFaces[PortraitStage(currentHp, maxHp)];
         ApplyLayout();
     }
 
@@ -390,8 +390,21 @@ public sealed class StageMapHudView : MonoBehaviour
         return text;
     }
 
-    /// <summary>체력 비율의 초상화 단계입니다: 51~100% → 0, 11~50% → 1, 10% 이하 → 2.</summary>
-    public static int PortraitStage(float ratio) => ratio > 0.5f ? 0 : ratio > 0.1f ? 1 : 2;
+    /// <summary>
+    /// 초상화 단계입니다: 51~100% → 0, 11~50% → 1, 10% 이하 → 2.
+    /// 화면에 보이는 체력 숫자(반올림한 현재/최대)로 판정해 숫자와 얼굴이 어긋나지 않게 합니다(2026-12-02 결정).
+    /// 정수끼리 비교하므로 정확히 50%·10%에서 부동소수 오차가 없습니다.
+    /// </summary>
+    public static int PortraitStage(float currentHp, float maxHp)
+    {
+        long current = DisplayedHp(currentHp), max = DisplayedHp(maxHp);
+        if (max <= 0) return 2;
+        if (current * 2 > max) return 0;
+        return current * 10 > max ? 1 : 2;
+    }
+
+    // 전투 HUD(CombatantResourceUI)와 같은 반올림입니다.
+    private static long DisplayedHp(float hp) => (long)Math.Round(hp, MidpointRounding.AwayFromZero);
 
     // 가로 3칸으로 잘린 얼굴 스프라이트(_0·_1·_2)를 이름순으로 읽습니다. 3칸이 아니면 null입니다.
     private static Sprite[] LoadFaces(string resourcePath)
