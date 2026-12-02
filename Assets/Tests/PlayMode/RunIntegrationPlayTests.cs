@@ -842,7 +842,12 @@ public sealed partial class RunIntegrationPlayTests
                 Contains.Item(new MonsterPoolEntry(bossSave.monsterId, bossSave.monsterLevel)));
         else
         {
-            Assert.That(bossSave.monsterId, Is.EqualTo(RunStageRules.DefaultMonsterId));
+            // 2층(협곡)은 풀에 등록된 보스, 3층(화산)은 아직 풀이 비어 기본 몬스터입니다.
+            if (floor == 2)
+                Assert.That(MonsterPoolCatalog.Load().Find("VALLEY", MonsterBattleType.BOSS).Items,
+                    Contains.Item(new MonsterPoolEntry(bossSave.monsterId, bossSave.monsterLevel)));
+            else
+                Assert.That(bossSave.monsterId, Is.EqualTo(RunStageRules.DefaultMonsterId));
             var panel = GameObject.Find("Background Panel").GetComponent<RawImage>();
             Assert.That(panel.texture.name, Is.EqualTo(floor == 2 ? "PANEL_VALLEY" : "PANEL_VALCANO"));
         }
@@ -900,13 +905,19 @@ public sealed partial class RunIntegrationPlayTests
         {
             var pool = Manager.CurrentRun.GetMonsterPool(type).Value;
             Assert.That(pool.PoolId, Is.EqualTo($"{Manager.CurrentRun.RegionId}_{type}"));
-            Assert.That(pool.Original, Is.EqualTo(new[] { defaultMonster }));
+            // 풀이 채워진 지역은 CSV 구성, 비어 있는 지역은 기본 몬스터 1종입니다.
+            var configured = MonsterPoolCatalog.Load().Find(Manager.CurrentRun.RegionId, type);
+            var expectedPool = configured.Items != null && configured.Items.Count > 0
+                ? configured.Items.ToArray() : new[] { defaultMonster };
+            Assert.That(pool.Original, Is.EqualTo(expectedPool));
             Assert.That(pool.Remaining, Is.EqualTo(pool.Original));
         }
+        var normalPool = Manager.CurrentRun.GetMonsterPool(MonsterBattleType.NORMAL).Value.Original;
         EnterNode(FindNode(nextStage, 1, nextStage.routes[0].columns[0]));
         yield return WaitForScene(GameManager.Arena);
-        Assert.That(Battle.Monster.UnitId, Is.EqualTo(defaultMonster.MonsterId));
-        Assert.That(Manager.CurrentRun.GetMonsterPool(MonsterBattleType.NORMAL).Value.Remaining, Is.Empty);
+        Assert.That(normalPool.Select(entry => entry.MonsterId), Contains.Item(Battle.Monster.UnitId));
+        Assert.That(Manager.CurrentRun.GetMonsterPool(MonsterBattleType.NORMAL).Value.Remaining.Count,
+            Is.EqualTo(normalPool.Count - 1));
     }
 
     [UnityTest]

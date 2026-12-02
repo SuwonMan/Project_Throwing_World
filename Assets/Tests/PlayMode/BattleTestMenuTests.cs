@@ -80,7 +80,7 @@ namespace ThrowingWorld.Tests
             Assert.That(initial.UnitId, Is.EqualTo("mon_gob_default"));
             var monster = fields["monster"];
             // 카탈로그 몬스터 11종(SPUM 9종, 공성 골렘, 샌드웜)과 기존 시트 외형의 레거시 미리보기 8개입니다.
-            Assert.That(monster.options.Count, Is.EqualTo(19));
+            Assert.That(monster.options.Count, Is.EqualTo(25));
             Assert.That(monster.options.Skip(11).Select(option => option.text), Is.EqualTo(new[]
             {
                 "[Legacy] Goblin_1", "[Legacy] Kobold_1", "[Legacy] Bandit_1", "[Legacy] GoblinArcher_1",
