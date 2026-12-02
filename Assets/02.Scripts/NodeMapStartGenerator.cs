@@ -274,6 +274,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             var legend = GetComponent<StageMapLegendView>();
             if (legend == null) legend = gameObject.AddComponent<StageMapLegendView>();
             legend.Show(EnsureFixedUi(), _battleIcon, _eventIcon, _shopIcon, _bossIcon);
+            selectionView.SetRightOccluder(legend.Panel);
         }
 
         Canvas.ForceUpdateCanvases();

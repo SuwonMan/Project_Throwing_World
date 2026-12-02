@@ -471,6 +471,7 @@ public sealed partial class RunIntegrationPlayTests
         // 저장 필드는 가로 값을 기록하지만, 복귀 위치는 저장값이 아니라 완료 노드 기준으로 계산합니다(C3).
         Assert.That(progress.mapScrollPosition, Is.EqualTo(.12f).Within(.001f));
         Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(ExpectedReturnScroll(1)).Within(.001f));
+        AssertNextNodesClearTheLegend();
 
         MapScroll.horizontalNormalizedPosition = .25f;
         EnterNode(FindNode(progress, 2, route.columns[1]));
@@ -485,6 +486,27 @@ public sealed partial class RunIntegrationPlayTests
         yield return WaitForScene(GameManager.MapScene);
         Assert.That(Manager.GetStageSnapshot().mapScrollPosition, Is.EqualTo(.25f).Within(.001f));
         Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(ExpectedReturnScroll(2)).Within(.001f));
+        AssertNextNodesClearTheLegend();
+    }
+
+    // 기획서 7.2.8: 지도 복귀 시 다음 선택 가능 노드는 화면 안에 있고 범례에 가려지지 않습니다.
+    private static void AssertNextNodesClearTheLegend()
+    {
+        Canvas.ForceUpdateCanvases();
+        var legend = (RectTransform)GameObject.Find("StageMapLegend").transform.Find("Panel");
+        var corners = new Vector3[4];
+        legend.GetWorldCorners(corners);
+        float legendLeft = corners[0].x;
+        MapScroll.viewport.GetWorldCorners(corners);
+        float viewLeft = corners[0].x;
+        var next = MapScroll.content.GetComponentsInChildren<Button>().Where(button => button.interactable).ToArray();
+        Assert.That(next, Is.Not.Empty);
+        foreach (var node in next)
+        {
+            ((RectTransform)node.transform).GetWorldCorners(corners);
+            Assert.That(corners[2].x, Is.LessThanOrEqualTo(legendLeft + .5f), node.name + " is hidden behind the legend.");
+            Assert.That(corners[0].x, Is.GreaterThanOrEqualTo(viewLeft - .5f), node.name + " is off the left edge.");
+        }
     }
 
     // 기획서 7.2.8: S = clamp(X노드 − V/3, 0, Smax). 실제 Viewport·Content 너비로 계산한 정규화 값입니다.

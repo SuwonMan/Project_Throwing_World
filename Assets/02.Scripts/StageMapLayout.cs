@@ -45,4 +45,16 @@ public static class StageMapLayout
         float target = NodeX(completedRow.Value) - viewportWidth / 3f;
         return Math.Min(Math.Max(target, 0f), Math.Max(0f, maxScroll));
     }
+
+    /// <summary>
+    /// 노드가 [visibleLeft, visibleRight] 안에 다 보이도록 스크롤을 최소한으로 보정합니다(기획서 7.2.8).
+    /// 오른쪽(범례)에 가리면 오른쪽으로, 왼쪽 끝을 벗어나면 왼쪽으로 옮기고 0~maxScroll로 제한합니다.
+    /// 좌표는 모두 Content·Viewport 왼쪽 끝 기준입니다.
+    /// </summary>
+    public static float RevealScroll(float scroll, float nodeLeft, float nodeRight, float visibleLeft, float visibleRight, float maxScroll)
+    {
+        if (nodeRight - scroll > visibleRight) scroll = nodeRight - visibleRight;
+        if (nodeLeft - scroll < visibleLeft) scroll = nodeLeft - visibleLeft;
+        return Math.Min(Math.Max(scroll, 0f), Math.Max(0f, maxScroll));
+    }
 }

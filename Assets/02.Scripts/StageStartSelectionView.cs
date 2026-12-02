@@ -193,9 +193,28 @@ public sealed class StageStartSelectionView : MonoBehaviour
         float viewport = scroll.viewport != null ? scroll.viewport.rect.width : ((RectTransform)scroll.transform).rect.width;
         float max = StageMapLayout.MaxScroll(scroll.content.rect.width, viewport);
         float target = StageMapLayout.ReturnScroll(selection.Current?.row, viewport, max);
+        // 다음 선택 가능 노드(확대 크기 기준)가 범례에 가려지면 가려지지 않는 위치까지 옮깁니다.
+        if (rightOccluder != null && scroll.viewport != null)
+        {
+            var corners = new Vector3[4];
+            rightOccluder.GetWorldCorners(corners);
+            float visibleRight = scroll.viewport.InverseTransformPoint(corners[0]).x - scroll.viewport.rect.xMin;
+            foreach (var pair in buttons)
+            {
+                if (!selection.CanSelect(pair.Key)) continue;
+                var node = (RectTransform)pair.Value.transform;
+                float half = node.sizeDelta.x * selectableScale * 0.5f;
+                float x = node.anchoredPosition.x;
+                target = StageMapLayout.RevealScroll(target, x - half, x + half, 0f, visibleRight, max);
+            }
+        }
         scroll.StopMovement();
         scroll.horizontalNormalizedPosition = max > 0f ? target / max : 0f;
     }
+
+    // 지도 오른쪽을 덮는 고정 UI(범례)입니다. 복귀 위치 보정에 씁니다.
+    private RectTransform rightOccluder;
+    public void SetRightOccluder(RectTransform occluder) => rightOccluder = occluder;
 
     private void OnDestroy()
     {

@@ -60,4 +60,47 @@ public class StageMapLayoutTests
     {
         Assert.That(Call("ReturnScroll", null, 1920f, 1000f), Is.EqualTo(0f));
     }
+
+    // 기획서 7.2.8: 다음 선택 가능 노드가 범례에 가려지면 가려지지 않는 위치까지 보정합니다.
+    // RevealScroll(현재 스크롤, 노드 왼쪽, 노드 오른쪽, 보이는 왼쪽 끝, 보이는 오른쪽 끝, 최대 스크롤)
+    [Test]
+    public void RevealScrollKeepsAVisibleNodeWhereItIs()
+    {
+        Assert.That(Call("RevealScroll", 140f, 717f, 843f, 0f, 1626f, 1000f), Is.EqualTo(140f));
+    }
+
+    [Test]
+    public void RevealScrollMovesRightJustEnoughToClearTheLegend()
+    {
+        // 노드 오른쪽 끝 1500이 보이는 오른쪽 끝 1100을 넘으면 400 이상 스크롤해야 합니다.
+        Assert.That(Call("RevealScroll", 100f, 1374f, 1500f, 0f, 1100f, 1000f), Is.EqualTo(400f));
+    }
+
+    [Test]
+    public void RevealScrollNeverPassesTheMaximum()
+    {
+        Assert.That(Call("RevealScroll", 100f, 2397f, 2523f, 0f, 1100f, 1000f), Is.EqualTo(1000f));
+    }
+
+    [Test]
+    public void RevealScrollKeepsTheNodeLeftEdgeVisible()
+    {
+        Assert.That(Call("RevealScroll", 600f, 437f, 563f, 0f, 1626f, 1000f), Is.EqualTo(437f));
+    }
+
+    // 기획서 7.2.2·7.2.7: 최대 스크롤에서 확대된 보스의 선택 원(130×1.15×1.4)은 범례(여백 24, 너비 270) 앞에서 끝나며,
+    // 오른쪽 Safe Area 여백을 Content에 더하므로 간격 61.35가 화면비와 여백에 관계없이 유지됩니다.
+    [TestCase(1920f, 0f)]
+    [TestCase(1440f, 0f)]
+    [TestCase(2400f, 0f)]
+    [TestCase(2400f, 48f)]
+    [TestCase(1728f, 32f)]
+    public void BossSelectionCircleClearsTheLegendAtMaximumScroll(float viewport, float rightInset)
+    {
+        float content = Call("ContentWidth", rightInset);
+        float bossCenterOnScreen = Call("NodeX", 9) - Call("MaxScroll", content, viewport);
+        float circleRight = bossCenterOnScreen + 130f * 1.15f * 1.4f / 2f;
+        float legendLeft = viewport - rightInset - 24f - 270f;
+        Assert.That(legendLeft - circleRight, Is.EqualTo(61.35f).Within(0.01f));
+    }
 }
