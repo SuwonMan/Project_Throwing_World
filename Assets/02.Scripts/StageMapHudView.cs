@@ -1,0 +1,295 @@
+using System;
+using ThrowingWorld.Core;
+using ThrowingWorld.Unity;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// 지도 상단 HUD입니다(기획서 7.2.3·7.2.7). 초상화 → 체력 → 계층 정보 → (골드) → 상태창 → 환경 설정 순서로 표시합니다.
+/// 정보만 보여 주며 런 데이터를 바꾸지 않습니다. 지도 씬은 콘텐츠에서 돌아올 때마다 새로 열리므로
+/// 시작할 때 현재 런을 한 번 읽고, 이후에는 GameManager.RunStatsChanged만 받습니다(매 프레임 갱신 없음).
+/// 골드는 PD 협의(H1) 전까지 기존 MapGoldView가 맡습니다.
+/// </summary>
+public sealed class StageMapHudView : MonoBehaviour
+{
+    public const string RootName = "StageMapHud";
+    private const float HudHeight = StageMapLayout.HudHeight;
+    // 기획서 7.2.3 기준 좌표(Safe Area 좌상단·우상단 기준)와 크기입니다.
+    private static readonly Vector2 PortraitCenter = new Vector2(76, -60), PortraitSize = new Vector2(104, 104);
+    private const float HpBarLeft = 152f, HpBarCenterY = -68f, HpBarHeight = 44f, HpBarMaxWidth = 360f, HpBarMinWidth = 240f;
+    private static readonly Vector2 StatusCenter = new Vector2(-204, -60), SettingsCenter = new Vector2(-76, -60), ButtonSize = new Vector2(88, 88);
+    private const int FloorMaxFont = 40, FloorMinFont = 28, HpValueFont = 28, HpLabelFont = 22;
+    private const float FloorTextHeight = 52f, SafeGap = 24f;
+
+    // TEMP(U1): 확정 전 임시값입니다. 문구·색·그래픽이 정해지면 이 묶음만 바꾸고, main 병합 전에 확정합니다.
+    private const string TempHpLabel = "체력", TempStatusLabel = "상태", TempSettingsLabel = "설정";
+    private static readonly Color TempHudBackground = new Color32(48, 36, 28, 230);
+    private static readonly Color TempHpBack = new Color32(40, 24, 20, 255), TempHpFill = new Color32(196, 64, 54, 255);
+    private static readonly Color TempPortraitFrame = new Color32(214, 178, 122, 255), TempPortrait = new Color32(120, 110, 100, 255);
+    private static readonly Color TempButton = new Color32(245, 227, 196, 255), TempText = new Color32(245, 233, 210, 255);
+    private static readonly Color TempButtonText = new Color32(56, 43, 53, 255);
+
+    private RectTransform fixedUi, hpBar, hpFill;
+    private Text floorText, hpValue;
+    private Image portrait;
+    private Button statusButton, settingsButton;
+    private Action openStatus;
+    private string warnedPortrait;
+    private GameManager manager;
+    private Rect laidOutSafeArea;
+    private Vector2Int laidOutScreen;
+
+    public Button StatusButton => statusButton;
+    public Button SettingsButton => settingsButton;
+
+    /// <summary>고정 UI 루트에 HUD를 만듭니다. 이미 있으면 그대로 돌려줍니다.</summary>
+    public static StageMapHudView Create(RectTransform fixedUi, RectTransform safeArea)
+    {
+        if (fixedUi == null) throw new ArgumentNullException(nameof(fixedUi));
+        if (safeArea == null) throw new ArgumentNullException(nameof(safeArea));
+        var existing = safeArea.Find(RootName);
+        if (existing != null && existing.TryGetComponent<StageMapHudView>(out var found)) return found;
+
+        var font = GameFont.Current != null ? GameFont.Current : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        // 상단 HUD 배경은 Safe Area와 관계없이 화면 전체 너비입니다. 지도 고정 UI 중 가장 뒤에 그립니다.
+        var background = TopStrip(MakeRect("HudBackground", fixedUi));
+        background.SetSiblingIndex(0);
+        AddImage(background, TempHudBackground);
+
+        // 계층 정보는 Safe Area가 아니라 화면 정중앙 기준입니다.
+        var floorRect = MakeRect("FloorInfo", fixedUi);
+        floorRect.anchorMin = floorRect.anchorMax = new Vector2(0.5f, 1f);
+        floorRect.pivot = new Vector2(0.5f, 0.5f);
+        floorRect.anchoredPosition = new Vector2(0f, -HudHeight / 2f);
+        floorRect.sizeDelta = new Vector2(800f, FloorTextHeight);
+        floorRect.SetSiblingIndex(1);
+        var floor = AddText(floorRect, font, FloorMaxFont, TextAnchor.MiddleCenter, TempText);
+        floor.resizeTextForBestFit = true;
+        floor.resizeTextMaxSize = FloorMaxFont;
+        floor.resizeTextMinSize = FloorMinFont;
+        floor.horizontalOverflow = HorizontalWrapMode.Wrap;
+        floor.verticalOverflow = VerticalWrapMode.Truncate;
+
+        var root = TopStrip(MakeRect(RootName, safeArea));
+        var hud = root.gameObject.AddComponent<StageMapHudView>();
+        hud.fixedUi = fixedUi;
+        hud.floorText = floor;
+
+        var frame = Box(root, "Portrait", new Vector2(0, 1), PortraitCenter, PortraitSize);
+        AddImage(frame, TempPortraitFrame);
+        var portraitRect = MakeRect("Image", frame);
+        portraitRect.anchorMin = Vector2.zero; portraitRect.anchorMax = Vector2.one;
+        portraitRect.offsetMin = new Vector2(6, 6); portraitRect.offsetMax = new Vector2(-6, -6);
+        hud.portrait = AddImage(portraitRect, TempPortrait);
+        hud.portrait.preserveAspect = true;
+
+        var label = MakeRect("HpLabel", root);
+        label.anchorMin = label.anchorMax = new Vector2(0, 1);
+        label.pivot = new Vector2(0f, 0.5f);
+        label.anchoredPosition = new Vector2(HpBarLeft, HpBarCenterY + HpBarHeight / 2f + 16f);
+        label.sizeDelta = new Vector2(HpBarMaxWidth, 28f);
+        AddText(label, font, HpLabelFont, TextAnchor.MiddleLeft, TempText).text = TempHpLabel;
+
+        hud.hpBar = Box(root, "HpBar", new Vector2(0, 1), new Vector2(HpBarLeft + HpBarMaxWidth / 2f, HpBarCenterY),
+            new Vector2(HpBarMaxWidth, HpBarHeight));
+        AddImage(hud.hpBar, TempHpBack);
+        // 체력 비율만큼 왼쪽부터 채웁니다. 줄어들면 오른쪽에서 왼쪽으로 감소합니다. 지도에서는 애니메이션이 없습니다.
+        hud.hpFill = MakeRect("Fill", hud.hpBar);
+        hud.hpFill.anchorMin = Vector2.zero; hud.hpFill.anchorMax = Vector2.one;
+        hud.hpFill.offsetMin = hud.hpFill.offsetMax = Vector2.zero;
+        AddImage(hud.hpFill, TempHpFill);
+        var value = MakeRect("HpValue", hud.hpBar);
+        value.anchorMin = Vector2.zero; value.anchorMax = Vector2.one;
+        value.offsetMin = value.offsetMax = Vector2.zero;
+        hud.hpValue = AddText(value, font, HpValueFont, TextAnchor.MiddleCenter, Color.white);
+
+        // 상태창·환경 설정 버튼은 연결할 화면이 생기기 전까지 비활성입니다(기획서 7.2.6, 14.4).
+        hud.statusButton = MakeButton(root, "StatusButton", StatusCenter, font, TempStatusLabel);
+        hud.settingsButton = MakeButton(root, "SettingsButton", SettingsCenter, font, TempSettingsLabel);
+        hud.statusButton.onClick.AddListener(() => hud.openStatus?.Invoke());
+        hud.SetStatusAction(null);
+        hud.settingsButton.interactable = false;
+        return hud;
+    }
+
+    /// <summary>상태창 열기 동작을 연결합니다. null이면 버튼을 비활성으로 둡니다.</summary>
+    public void SetStatusAction(Action open)
+    {
+        openStatus = open;
+        statusButton.interactable = open != null;
+    }
+
+    public void Refresh(RunData run)
+    {
+        if (run == null || run.Character == null) return;
+        Show(run.Floor, run.ThemeId, run.Character.CharacterId, run.Character.CurrentHp, run.Character.MaxHp);
+    }
+
+    /// <summary>표시 값만 바꿉니다. 런 데이터는 읽기만 합니다.</summary>
+    public void Show(int floor, string themeId, string characterId, float currentHp, float maxHp)
+    {
+        float ratio = maxHp > 0f ? Mathf.Clamp01(currentHp / maxHp) : 0f;
+        hpFill.anchorMax = new Vector2(ratio, 1f);
+        hpFill.gameObject.SetActive(ratio > 0f);
+        // 전투 HUD(CombatantResourceUI)와 같은 반올림·표기입니다.
+        hpValue.text = $"{Math.Round(currentHp, MidpointRounding.AwayFromZero):0} / {Math.Round(maxHp, MidpointRounding.AwayFromZero):0}";
+
+        string region = ResolveRegionName(themeId, floor);
+        if (region == null) Debug.LogWarning($"계층 {floor}의 지역명을 찾지 못했습니다(테마 {themeId}). 계층만 표시합니다.", this);
+        floorText.text = FloorText(floor, region);
+
+        // 초상화 필드·리소스가 아직 없어(S2) 공통 임시 초상화를 보여 주고 로그를 남깁니다.
+        portrait.enabled = true;
+        if (warnedPortrait != characterId)
+        {
+            warnedPortrait = characterId;
+            Debug.LogWarning($"캐릭터 초상화 리소스가 없습니다({characterId}). 공통 임시 초상화를 표시합니다.", this);
+        }
+        ApplyLayout();
+    }
+
+    /// <summary>지역 카탈로그에서 테마와 계층 순서로 기본 지역명을 찾습니다(C2). 없으면 null입니다.</summary>
+    public static string ResolveRegionName(string themeId, int floor)
+    {
+        if (string.IsNullOrEmpty(themeId)) return null;
+        var catalog = Resources.Load<StageRegionCatalog>(StageRegionCatalog.ResourcePath);
+        if (catalog == null || catalog.regions == null) return null;
+        foreach (var region in catalog.regions)
+            if (region != null && region.order == floor && string.Equals(region.themeId, themeId, StringComparison.OrdinalIgnoreCase))
+                return string.IsNullOrEmpty(region.regionName) ? null : region.regionName;
+        return null;
+    }
+
+    // TEMP(U1): 지역명을 찾지 못했을 때는 계층만 표시합니다. 문구 확정 전 임시 처리입니다.
+    public static string FloorText(int floor, string regionName) =>
+        string.IsNullOrEmpty(regionName) ? $"{floor}계층" : $"{floor}계층 : {regionName}";
+
+    /// <summary>계층 정보 최대 너비 W = 2 × min(DL, DR). 모두 같은 좌표계의 X 값입니다.</summary>
+    public static float MaxFloorWidth(float centerX, float leftGroupRight, float rightGroupLeft) =>
+        Mathf.Max(0f, 2f * Mathf.Min(centerX - leftGroupRight - SafeGap, rightGroupLeft - SafeGap - centerX));
+
+    /// <summary>계층 정보(최소 글자 크기 기준 너비)가 들어가도록 체력 바를 360~240 사이로 줄입니다(기획서 7.2.7).</summary>
+    public static float FitHpBarWidth(float centerX, float barLeft, float floorTextWidth) =>
+        Mathf.Clamp(centerX - SafeGap - floorTextWidth / 2f - barLeft, HpBarMinWidth, HpBarMaxWidth);
+
+    // 화면·Safe Area가 바뀌었을 때만 다시 배치합니다.
+    private void ApplyLayout()
+    {
+        laidOutSafeArea = Screen.safeArea;
+        laidOutScreen = new Vector2Int(Screen.width, Screen.height);
+        Canvas.ForceUpdateCanvases();
+        float center = fixedUi.rect.center.x;
+        float barLeft = LocalX(hpBar, 0f);
+        float needed = PreferredWidth(floorText, FloorMinFont);
+        float width = FitHpBarWidth(center, barLeft, needed);
+        hpBar.sizeDelta = new Vector2(width, HpBarHeight);
+        hpBar.anchoredPosition = new Vector2(HpBarLeft + width / 2f, HpBarCenterY);
+        float statusLeft = LocalX((RectTransform)statusButton.transform, 0f);
+        floorText.rectTransform.sizeDelta = new Vector2(MaxFloorWidth(center, barLeft + width, statusLeft), FloorTextHeight);
+    }
+
+    // 요소 안의 가로 위치(0 왼쪽, 1 오른쪽)를 고정 UI 루트 좌표로 바꿉니다.
+    private float LocalX(RectTransform rect, float normalized)
+    {
+        var r = rect.rect;
+        var world = rect.TransformPoint(new Vector3(r.xMin + r.width * normalized, r.center.y, 0f));
+        return fixedUi.InverseTransformPoint(world).x;
+    }
+
+    private static float PreferredWidth(Text text, int size)
+    {
+        if (string.IsNullOrEmpty(text.text) || text.font == null) return 0f;
+        var settings = text.GetGenerationSettings(new Vector2(float.MaxValue, FloorTextHeight));
+        settings.resizeTextForBestFit = false;
+        settings.fontSize = size;
+        settings.horizontalOverflow = HorizontalWrapMode.Overflow;
+        settings.scaleFactor = 1f;
+        return new TextGenerator().GetPreferredWidth(text.text, settings);
+    }
+
+    private void OnEnable()
+    {
+        manager = GameManager.Instance;
+        if (manager != null) manager.RunStatsChanged += Refresh;
+    }
+
+    private void Start()
+    {
+        if (manager != null) Refresh(manager.CurrentRun);
+    }
+
+    private void OnDisable()
+    {
+        if (manager != null) manager.RunStatsChanged -= Refresh;
+        manager = null;
+    }
+
+    private void LateUpdate()
+    {
+        if (floorText != null && (Screen.safeArea != laidOutSafeArea || Screen.width != laidOutScreen.x || Screen.height != laidOutScreen.y))
+            ApplyLayout();
+    }
+
+    private static RectTransform MakeRect(string name, Transform parent)
+    {
+        var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        rect.gameObject.layer = parent.gameObject.layer;
+        return rect;
+    }
+
+    private static RectTransform TopStrip(RectTransform rect)
+    {
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = new Vector2(0f, HudHeight);
+        return rect;
+    }
+
+    private static RectTransform Box(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size)
+    {
+        var rect = MakeRect(name, parent);
+        rect.anchorMin = rect.anchorMax = anchor;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        return rect;
+    }
+
+    private static Image AddImage(RectTransform rect, Color color)
+    {
+        var image = rect.gameObject.AddComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    private static Text AddText(RectTransform rect, Font font, int size, TextAnchor alignment, Color color)
+    {
+        var text = rect.gameObject.AddComponent<Text>();
+        text.font = font;
+        text.fontSize = size;
+        text.alignment = alignment;
+        text.color = color;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private static Button MakeButton(Transform parent, string name, Vector2 position, Font font, string caption)
+    {
+        var rect = Box(parent, name, new Vector2(1, 1), position, ButtonSize);
+        var image = rect.gameObject.AddComponent<Image>();
+        image.color = TempButton;
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        var label = MakeRect("Label", rect);
+        label.anchorMin = Vector2.zero; label.anchorMax = Vector2.one;
+        label.offsetMin = label.offsetMax = Vector2.zero;
+        AddText(label, font, 26, TextAnchor.MiddleCenter, TempButtonText).text = caption;
+        return button;
+    }
+}

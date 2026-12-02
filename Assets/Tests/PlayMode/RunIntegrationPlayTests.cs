@@ -435,6 +435,8 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(0f).Within(.001f));
         Assert.That(EventSystem.current.pixelDragThreshold,
             Is.EqualTo(Mathf.Max(1, Mathf.RoundToInt(10f * MapScroll.GetComponentInParent<Canvas>().rootCanvas.scaleFactor))));
+        // 상단 HUD(기획서 7.2.3): 현재 런의 계층·지역과 체력을 표시하고, 연결 전 버튼은 비활성입니다.
+        AssertMapHud(Manager.CurrentRun, "1계층 : 평원");
         // 지도 팝업 호스트(기획서 7.2.6): 고정 UI 맨 위에 있고, 열고 닫아도 스크롤 위치가 그대로입니다.
         var popups = Object.FindAnyObjectByType<StageMapPopupHost>(FindObjectsInactive.Include);
         Assert.That(popups, Is.Not.Null);
@@ -496,6 +498,18 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(Manager.GetStageSnapshot().mapScrollPosition, Is.EqualTo(.25f).Within(.001f));
         Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(ExpectedReturnScroll(2)).Within(.001f));
         AssertNextNodesClearTheLegend();
+        AssertMapHud(Manager.CurrentRun, "1계층 : 평원");
+        Assert.That(GameObject.Find("HpValue").GetComponent<Text>().text, Is.EqualTo("23 / " + Math.Round(Manager.CurrentRun.Character.MaxHp, MidpointRounding.AwayFromZero).ToString("0")),
+            "The HUD shows the HP carried back from the battle.");
+    }
+
+    private static void AssertMapHud(RunData run, string floorText)
+    {
+        Assert.That(GameObject.Find("FloorInfo").GetComponent<Text>().text, Is.EqualTo(floorText));
+        string hp = $"{Math.Round(run.Character.CurrentHp, MidpointRounding.AwayFromZero):0} / {Math.Round(run.Character.MaxHp, MidpointRounding.AwayFromZero):0}";
+        Assert.That(GameObject.Find("HpValue").GetComponent<Text>().text, Is.EqualTo(hp));
+        Assert.That(GameObject.Find("SettingsButton").GetComponent<Button>().interactable, Is.False);
+        Assert.That(GameObject.Find("StatusButton").GetComponent<Button>().interactable, Is.False, "Enabled once the status popup exists (P8).");
     }
 
     // 기획서 7.2.8: 지도 복귀 시 다음 선택 가능 노드는 화면 안에 있고 범례에 가려지지 않습니다.

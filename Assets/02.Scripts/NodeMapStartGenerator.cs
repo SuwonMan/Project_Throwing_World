@@ -59,6 +59,8 @@ public class NodeMapStartGenerator : MonoBehaviour
             var view = DrawMap(runStructure, runContent, null, true, true);
             view.RestoreRunProgress(runStructure.Next, snapshot);
             view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col, view.MapScrollPosition);
+            // 상단 HUD(초상화·체력·계층 정보·버튼)입니다. 팝업보다 먼저 만들어 팝업 배경 뒤에 그립니다(기획서 7.2.3).
+            _hud = StageMapHudView.Create(_fixedUi, _safeArea);
             // 상태창·설정 팝업 틀입니다. 열리면 지도 입력을 멈추고 임시 선택을 지웁니다(기획서 7.2.6).
             _popups = StageMapPopupHost.Create(_fixedUi);
             _popups.CanOpen = () => view.CanOpenPopup;
@@ -140,7 +142,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             try
             {
                 var candidate = StageSaveBinding.Create(structure.Routes, stageContent);
-                var catalog = Resources.Load<StageRegionCatalog>("StageMap/RegionCatalog");
+                var catalog = Resources.Load<StageRegionCatalog>(StageRegionCatalog.ResourcePath);
                 if (catalog == null) throw new System.IO.InvalidDataException("Prototype region catalog is missing.");
                 ThrowingWorld.StageMap.StageRunProgress.Start(candidate, catalog.regions);
                 ThrowingWorld.StageMap.StagePrototypeEvents.Assign(candidate, Random.Range);
@@ -412,6 +414,8 @@ public class NodeMapStartGenerator : MonoBehaviour
     public const string FixedUiName = "StageMapFixedUI";
     private RectTransform _fixedUi, _safeArea, _mapArea;
     private StageMapPopupHost _popups;
+    private StageMapHudView _hud;
+    public StageMapHudView Hud => _hud;
     public RectTransform FixedUi => _fixedUi;
     public RectTransform SafeAreaRoot => _safeArea;
     public StageMapPopupHost Popups => _popups;
