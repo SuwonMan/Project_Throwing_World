@@ -37,7 +37,12 @@ public sealed class MonsterPoolImporterTests
         Assert.That(current.Find("PLANE", MonsterBattleType.ELITE).Items.Single().MonsterId, Is.EqualTo("mon_troll_default"));
         Assert.That(current.Find("PLANE", MonsterBattleType.BOSS).Items.Select(item => item.MonsterId),
             Is.EquivalentTo(new[] { "mon_kinggob_default", "mon_devilsl_default" }));
-        Assert.That(imported.Where(pool => pool.AreaId != "PLANE").All(pool => pool.Items.Count == 0), Is.True);
+        Assert.That(current.Find("VALLEY", MonsterBattleType.NORMAL).Items.Select(item => item.MonsterId),
+            Is.EquivalentTo(new[] { "mon_lizardman_default", "mon_sandworm_default", "mon_devilsc_default",
+                "mon_vkobold_default", "mon_lizardman_solder", "mon_vkobold_archer" }));
+        Assert.That(current.Find("VALLEY", MonsterBattleType.ELITE).Items.Single().MonsterId, Is.EqualTo("mon_sandworm_mutant"));
+        Assert.That(current.Find("VALLEY", MonsterBattleType.BOSS).Items.Single().MonsterId, Is.EqualTo("mon_golem_valley"));
+        Assert.That(imported.Where(pool => pool.AreaId is not ("PLANE" or "VALLEY")).All(pool => pool.Items.Count == 0), Is.True);
     }
 
     [Test]
