@@ -435,6 +435,15 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(0f).Within(.001f));
         Assert.That(EventSystem.current.pixelDragThreshold,
             Is.EqualTo(Mathf.Max(1, Mathf.RoundToInt(10f * MapScroll.GetComponentInParent<Canvas>().rootCanvas.scaleFactor))));
+        // 지도 팝업 호스트(기획서 7.2.6): 고정 UI 맨 위에 있고, 열고 닫아도 스크롤 위치가 그대로입니다.
+        var popups = Object.FindAnyObjectByType<StageMapPopupHost>(FindObjectsInactive.Include);
+        Assert.That(popups, Is.Not.Null);
+        Assert.That(popups.transform.parent.name, Is.EqualTo("StageMapFixedUI"));
+        MapScroll.horizontalNormalizedPosition = .3f;
+        Assert.That(popups.Open(slot => { }), Is.True);
+        Assert.That(popups.HandleBack(), Is.True, "Back closes the popup first.");
+        Assert.That(popups.IsOpen, Is.False);
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(.3f).Within(.001f));
         MapScroll.horizontalNormalizedPosition = .12f;
         MapScroll.velocity = new Vector2(1000f, 0f);
         EnterNode(start);

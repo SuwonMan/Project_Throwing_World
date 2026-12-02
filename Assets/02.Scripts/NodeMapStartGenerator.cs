@@ -59,6 +59,11 @@ public class NodeMapStartGenerator : MonoBehaviour
             var view = DrawMap(runStructure, runContent, null, true, true);
             view.RestoreRunProgress(runStructure.Next, snapshot);
             view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col, view.MapScrollPosition);
+            // 상태창·설정 팝업 틀입니다. 열리면 지도 입력을 멈추고 임시 선택을 지웁니다(기획서 7.2.6).
+            _popups = StageMapPopupHost.Create(_fixedUi);
+            _popups.CanOpen = () => view.CanOpenPopup;
+            _popups.Opened += view.OnPopupOpened;
+            _popups.Closed += view.OnPopupClosed;
             return;
         }
 
@@ -406,8 +411,10 @@ public class NodeMapStartGenerator : MonoBehaviour
     // StageMapFixedUI(전체 화면) → SafeArea(SafeAreaFitter, 하나만) → MapArea(상단 HUD 120 제외).
     public const string FixedUiName = "StageMapFixedUI";
     private RectTransform _fixedUi, _safeArea, _mapArea;
+    private StageMapPopupHost _popups;
     public RectTransform FixedUi => _fixedUi;
     public RectTransform SafeAreaRoot => _safeArea;
+    public StageMapPopupHost Popups => _popups;
 
     private RectTransform EnsureFixedUi()
     {
@@ -416,7 +423,8 @@ public class NodeMapStartGenerator : MonoBehaviour
             throw new System.InvalidOperationException("A parent map ScrollRect is required.");
         var host = scroll.transform.parent;
         _fixedUi = FixedChild(host, FixedUiName);
-        _fixedUi.SetSiblingIndex(Mathf.Min(scroll.transform.GetSiblingIndex() + 1, host.childCount - 1));
+        // 지도·기존 골드 표시보다 앞에 그려 팝업 배경이 화면 전체를 덮게 합니다.
+        _fixedUi.SetAsLastSibling();
         _safeArea = FixedChild(_fixedUi, "SafeArea");
         if (!_safeArea.TryGetComponent<SafeAreaFitter>(out _)) _safeArea.gameObject.AddComponent<SafeAreaFitter>();
         _mapArea = FixedChild(_safeArea, "MapArea");

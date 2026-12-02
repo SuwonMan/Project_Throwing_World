@@ -153,7 +153,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
     /// <summary>First tap selects; tapping the selected node again after the entry delay enters it.</summary>
     public void SelectNode(int row, int col)
     {
-        if (saveFault || resumePending || selection == null) return;
+        if (saveFault || resumePending || popupOpen || selection == null) return;
         if (selection.Selected == (row, col) && selection.CanConfirm)
         {
             // 선택 후 드래그·관성으로 지도가 움직였다면 이번 탭은 다시 고른 것으로 봅니다(기획서 7.2.9).
@@ -212,6 +212,24 @@ public sealed class StageStartSelectionView : MonoBehaviour
         scroll.horizontalNormalizedPosition = max > 0f ? target / max : 0f;
     }
 
+    // 지도 팝업(상태창·설정)이 열려 있는 동안입니다. 저장 실패·재개 대기(resumePending)와 따로 관리합니다(기획서 7.2.6).
+    private bool popupOpen;
+
+    /// <summary>이동 요청·콘텐츠 진행·저장 실패·재개 대기 중이 아니면 팝업을 열 수 있습니다.</summary>
+    public bool CanOpenPopup => selection != null && !saveFault && !resumePending && !popupOpen &&
+                                !selection.Requested.HasValue && !selection.ContentActive;
+
+    /// <summary>팝업이 열리면 스크롤을 멈추고 임시 선택·재탭 판정을 지웁니다. 방문·해금 정보는 그대로입니다.</summary>
+    public void OnPopupOpened()
+    {
+        popupOpen = true;
+        StopMapScroll();
+        movedSinceSelection = false;
+        if (selection != null && selection.Selected.HasValue && selection.ClearSelection()) Refresh();
+    }
+
+    public void OnPopupClosed() => popupOpen = false;
+
     // 지도 오른쪽을 덮는 고정 UI(범례)입니다. 복귀 위치 보정에 씁니다.
     private RectTransform rightOccluder;
     public void SetRightOccluder(RectTransform occluder) => rightOccluder = occluder;
@@ -223,7 +241,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
 
     public void RequestConfirmation()
     {
-        if (saveFault || resumePending || selection == null || !selection.TryRequestConfirmation()) return;
+        if (saveFault || resumePending || popupOpen || selection == null || !selection.TryRequestConfirmation()) return;
         StopMapScroll();
         Refresh();
         var target = selection.Requested.Value;

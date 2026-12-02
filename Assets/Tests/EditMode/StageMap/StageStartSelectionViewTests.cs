@@ -198,6 +198,45 @@ public class StageStartSelectionViewTests
         finally { EditorSceneManager.CloseScene(scene, true); }
     }
 
+    // 기획서 7.2.6: 팝업을 열면 임시 선택과 재탭 판정을 지우고, 열려 있는 동안 노드 입력을 받지 않습니다.
+    [Test]
+    public void OpeningAPopupClearsTheTemporarySelectionAndPausesNodeInput()
+    {
+        var scene = EditorSceneManager.OpenScene("Assets/Scenes/Tests/StageSystem_Test.unity", OpenSceneMode.Additive);
+        try
+        {
+            var generator = StartD2Map(scene);
+            var viewType = Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
+            var view = generator.GetComponent(viewType);
+            viewType.GetField("entryDelay", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(view, 0f);
+            int requests = 0;
+            Action<int, int> handler = (row, col) => requests++;
+            viewType.GetEvent("ConfirmationRequested").AddEventHandler(view, handler);
+            var start = generator.GetComponentsInChildren<Button>().First(button => button.interactable);
+            bool CanOpen() => (bool)viewType.GetProperty("CanOpenPopup").GetValue(view);
+
+            Assert.That(CanOpen(), Is.True);
+            start.onClick.Invoke();
+            Assert.That(start.transform.Find("SelectionCircle").gameObject.activeSelf, Is.True);
+            viewType.GetMethod("OnPopupOpened").Invoke(view, null);
+            Assert.That(start.GetComponentsInChildren<Image>(true).Single(i => i.name == "SelectionCircle").gameObject.activeSelf, Is.False,
+                "The temporary selection is cleared.");
+            Assert.That(start.interactable, Is.True, "Visited and unlocked state is unchanged.");
+            start.onClick.Invoke();
+            start.onClick.Invoke();
+            Assert.That(requests, Is.EqualTo(0), "Nodes ignore input while a popup is open.");
+            Assert.That(start.GetComponentsInChildren<Image>(true).Single(i => i.name == "SelectionCircle").gameObject.activeSelf, Is.False);
+
+            viewType.GetMethod("OnPopupClosed").Invoke(view, null);
+            start.onClick.Invoke();
+            Assert.That(requests, Is.EqualTo(0), "After closing, the first tap only selects again.");
+            start.onClick.Invoke();
+            Assert.That(requests, Is.EqualTo(1));
+            Assert.That(CanOpen(), Is.False, "No popup while a move is being requested.");
+        }
+        finally { EditorSceneManager.CloseScene(scene, true); }
+    }
+
     private static Component StartD2Map(Scene scene)
     {
         var generatorType = Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);
