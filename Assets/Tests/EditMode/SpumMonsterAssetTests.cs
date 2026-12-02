@@ -52,12 +52,12 @@ namespace ThrowingWorld.Tests
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/SpumBattle/{prefabId}.prefab");
             var view = prefab.GetComponent<CombatantView>();
-            var spum = prefab.GetComponent<SpumCombatantVisual>();
+            var spum = prefab.GetComponent<CombatantVisual>();
             Assert.That(view.FindPrefabIssue(), Is.Null);
             foreach (var node in prefab.GetComponentsInChildren<Transform>(true))
                 Assert.That(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(node.gameObject), Is.Zero, node.name);
             Assert.That(prefab.GetComponentsInChildren<MonoBehaviour>(true).Select(item => item.GetType()),
-                Is.EquivalentTo(new[] { typeof(CombatantView), typeof(SpumCombatantVisual) }));
+                Is.EquivalentTo(new[] { typeof(CombatantView), typeof(CombatantVisual) }));
             foreach (var renderer in prefab.GetComponentsInChildren<SpriteRenderer>(true))
                 Assert.That(renderer.sharedMaterial.shader.name, Does.StartWith("Universal Render Pipeline/"), renderer.name);
             Assert.That(prefab.GetComponentInChildren<Animator>(true).writeDefaultValuesOnDisable, Is.True);
@@ -154,7 +154,7 @@ namespace ThrowingWorld.Tests
             var prefabs = Catalog().Monsters.Select(monster => monster.BattleViewPrefab).ToArray();
             Assert.That(prefabs, Has.Length.EqualTo(9));
             Assert.That(prefabs, Is.Unique, "The king goblin no longer shares the goblin resource.");
-            Assert.That(prefabs.All(prefab => prefab.GetComponent<SpumCombatantVisual>() != null), Is.True);
+            Assert.That(prefabs.All(prefab => prefab.GetComponent<CombatantVisual>() != null), Is.True);
             Assert.That(prefabs.Any(prefab => prefab.GetComponent<PixemSaveCharacter>() != null), Is.False);
         }
 
@@ -196,7 +196,7 @@ namespace ThrowingWorld.Tests
             var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GoblinPrefab));
             try
             {
-                using var data = new SerializedObject(instance.GetComponent<SpumCombatantVisual>());
+                using var data = new SerializedObject(instance.GetComponent<CombatantVisual>());
                 data.FindProperty(field).objectReferenceValue = null;
                 data.ApplyModifiedPropertiesWithoutUndo();
                 Assert.That(instance.GetComponent<CombatantView>().FindPrefabIssue(), Does.Contain(message));
@@ -210,7 +210,7 @@ namespace ThrowingWorld.Tests
             var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GoblinPrefab));
             try
             {
-                var visual = instance.GetComponent<SpumCombatantVisual>();
+                var visual = instance.GetComponent<CombatantVisual>();
                 var view = instance.GetComponent<CombatantView>();
                 using (var data = new SerializedObject(visual))
                 {

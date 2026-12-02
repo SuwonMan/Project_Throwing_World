@@ -134,7 +134,7 @@ namespace ThrowingWorld.Tests
             if (view.TryGetComponent<PixemSaveCharacter>(out _))
                 Assert.That(foot, Is.EqualTo(view.transform.parent.position));
             else
-                Assert.That(view.GetComponent<SpumCombatantVisual>().ScaleRoot.position, Is.EqualTo(view.transform.parent.position));
+                Assert.That(view.GetComponent<CombatantVisual>().ScaleRoot.position, Is.EqualTo(view.transform.parent.position));
 
             AssertFixedHitbox(view);
         }
@@ -148,11 +148,11 @@ namespace ThrowingWorld.Tests
                 return (body.transform, (Vector2)body.transform.lossyScale / body.sprite.pixelsPerUnit);
             }
 
-            var animator = view.GetComponent<SpumCombatantVisual>().Animator;
+            var animator = view.GetComponent<CombatantVisual>().Animator;
             var root = animator.GetComponentsInChildren<Transform>(true).Single(part => part.name == "Root");
             var part = root.GetComponentsInChildren<SpriteRenderer>(true)
                 .Single(renderer => renderer.name == "Body" && renderer.sprite != null);
-            var scaleRoot = view.GetComponent<SpumCombatantVisual>().ScaleRoot;
+            var scaleRoot = view.GetComponent<CombatantVisual>().ScaleRoot;
             var fixedScale = scaleRoot.lossyScale * 0.8f;
             return (scaleRoot, new Vector2(fixedScale.x, fixedScale.y) / part.sprite.pixelsPerUnit);
         }
@@ -256,7 +256,7 @@ namespace ThrowingWorld.Tests
             var animator = AnimatorOf(view);
             view.TryGetComponent<PixemSaveCharacter>(out var pixem);
             var body = pixem != null ? pixem.Body : null;
-            var visual = pixem != null ? null : view.GetComponent<SpumCombatantVisual>().ScaleRoot;
+            var visual = pixem != null ? null : view.GetComponent<CombatantVisual>().ScaleRoot;
             var initialFlip = body != null && body.flipX;
             var initialScale = visual != null ? visual.localScale : Vector3.one;
             var foot = Texel(view).transform.position;
@@ -310,9 +310,9 @@ namespace ThrowingWorld.Tests
             AssertView(hero, camera, "HeroSlot", true, heroBody.transform);
             AssertSpriteSheet(heroBody, heroSheet);
             Assert.That(heroBody.flipX, Is.True);
-            AssertView(enemy, camera, "EnemySlot", false, enemy.GetComponent<SpumCombatantVisual>().ScaleRoot);
+            AssertView(enemy, camera, "EnemySlot", false, enemy.GetComponent<CombatantVisual>().ScaleRoot);
             // SPUM 원본은 왼쪽(플레이어 쪽)을 보므로 몬스터는 반전하지 않습니다.
-            Assert.That(enemy.GetComponent<SpumCombatantVisual>().ScaleRoot.localScale.x, Is.GreaterThan(0f));
+            Assert.That(enemy.GetComponent<CombatantVisual>().ScaleRoot.localScale.x, Is.GreaterThan(0f));
 
             var events = initializer.Events;
             var heroAnimator = AnimatorOf(hero);
@@ -370,7 +370,7 @@ namespace ThrowingWorld.Tests
             Assert.That(initializer.Monster.name, Is.EqualTo("SPUM_Goblin_King(Clone)"));
             Assert.That(initializer.Monster.transform.parent, Is.SameAs(enemySlot));
             AssertView(initializer.Monster, camera, "EnemySlot", false,
-                initializer.Monster.GetComponent<SpumCombatantVisual>().ScaleRoot);
+                initializer.Monster.GetComponent<CombatantVisual>().ScaleRoot);
 
             events.PublishHit(initializer.Monster.UnitId);
             AssertMotion(AnimatorOf(initializer.Monster), "Hit");
@@ -434,7 +434,7 @@ namespace ThrowingWorld.Tests
             var clips = animator.GetCurrentAnimatorClipInfo(0);
             Assert.That(clips, Has.Length.EqualTo(1), motion);
             var view = animator.GetComponentInParent<CombatantView>();
-            if (view.TryGetComponent<SpumCombatantVisual>(out var spum))
+            if (view.TryGetComponent<CombatantVisual>(out var spum))
             {
                 Assert.That(clips[0].clip, Is.SameAs(spum.ClipFor(motion)));
                 return;

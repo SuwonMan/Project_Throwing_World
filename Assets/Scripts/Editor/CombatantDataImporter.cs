@@ -71,20 +71,24 @@ namespace ThrowingWorld.Editor
             Debug.Log($"Combatant import complete: {characters.Definitions.Count} characters / {characters.Levels.Count} levels; {monsters.Definitions.Count} monsters / {monsters.Levels.Count} levels.");
         }
 
-        // 전투 몬스터는 SPUM 외형만 사용합니다. 기존 시트 프리팹은 BattleTest의 레거시 미리보기 전용입니다.
+        // 전투 몬스터는 CombatantVisual(SPUM 또는 파츠 조립) 외형만 사용합니다. 기존 시트 프리팹은 BattleTest의 레거시 미리보기 전용입니다.
         private static void LinkMonsterPrefab(string csvPath, CombatantDefinition definition)
         {
-            var path = SpumMonsterSetup.PrefabPath(definition.PrefabId);
-            var context = $"{csvPath} [{definition.Id}] prefab_id '{definition.PrefabId}' ({path})";
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            var context = $"{csvPath} [{definition.Id}] prefab_id '{definition.PrefabId}'";
+            string path;
+            try { path = MonsterPrefabLocator.Find(definition.PrefabId); }
+            catch (InvalidOperationException error) { throw new FormatException($"{context}: {error.Message}"); }
+            var prefab = path == null ? null : AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (prefab == null)
-                throw new FormatException($"{context}: prefab not found.");
-            if (!prefab.TryGetComponent<SpumCombatantVisual>(out _))
-                throw new FormatException($"{context}: missing SpumCombatantVisual. Monster prefabs must use the SPUM view.");
+                throw new FormatException(
+                    $"{context}: prefab not found (looked for {definition.PrefabId}.prefab under {string.Join(", ", MonsterPrefabLocator.SearchFolders)}).");
+            context += $" ({path})";
+            if (!prefab.TryGetComponent<CombatantVisual>(out _))
+                throw new FormatException($"{context}: missing CombatantVisual. Monster prefabs must use an animated view.");
             var view = prefab.GetComponent<CombatantView>();
             var issue = view == null ? "missing root CombatantView" : view.FindPrefabIssue();
             if (issue != null) throw new FormatException($"{context}: {issue}");
-            // SPUM 외형은 Pixem AppearanceData를 사용하지 않습니다.
+            // 애니메이션 외형은 Pixem AppearanceData를 사용하지 않습니다.
             definition.SetMonsterPresentation(prefab, null);
         }
 

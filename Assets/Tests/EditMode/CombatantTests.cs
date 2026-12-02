@@ -655,7 +655,7 @@ namespace ThrowingWorld.Tests
         private static void AssertCatalogLink(CombatantDefinition definition, string prefabName)
         {
             Assert.That(AssetDatabase.GetAssetPath(definition.BattleViewPrefab), Is.EqualTo($"Assets/SpumBattle/{prefabName}.prefab"));
-            Assert.That(definition.BattleViewPrefab.GetComponent<SpumCombatantVisual>(), Is.Not.Null);
+            Assert.That(definition.BattleViewPrefab.GetComponent<CombatantVisual>(), Is.Not.Null);
             Assert.That(definition.AppearanceData, Is.Null);
         }
 

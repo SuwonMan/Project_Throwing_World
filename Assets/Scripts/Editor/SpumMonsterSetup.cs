@@ -348,7 +348,7 @@ namespace ThrowingWorld.Editor
             foreach (var renderer in root.GetComponentsInChildren<SpriteRenderer>(true))
                 renderer.sharedMaterial = material;
 
-            if (!root.TryGetComponent<SpumCombatantVisual>(out var spum)) spum = root.AddComponent<SpumCombatantVisual>();
+            if (!root.TryGetComponent<CombatantVisual>(out var spum)) spum = root.AddComponent<CombatantVisual>();
             var settings = new SerializedObject(spum);
             settings.FindProperty("animator").objectReferenceValue = animator;
             settings.FindProperty("scaleRoot").objectReferenceValue = visual;

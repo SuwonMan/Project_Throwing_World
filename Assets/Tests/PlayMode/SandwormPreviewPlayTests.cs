@@ -41,7 +41,7 @@ namespace ThrowingWorld.Tests
 
             session = Object.FindFirstObjectByType<BattleSessionInitializer>();
             worm = session.Monster;
-            animator = worm.GetComponent<SpumCombatantVisual>().Animator;
+            animator = worm.GetComponent<CombatantVisual>().Animator;
             middle = Part("Middle");
             body = Part("Base");
             session.SetPaused(true);

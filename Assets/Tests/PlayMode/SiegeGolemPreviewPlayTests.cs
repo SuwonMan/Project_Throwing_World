@@ -42,7 +42,7 @@ namespace ThrowingWorld.Tests
             Assert.That(session.MonsterSkills.Values.Select(entry => entry.Skill.LaneId).Distinct(),
                 Is.EquivalentTo(new[] { 1, 2, 3 }));
 
-            var animator = golem.GetComponent<SpumCombatantVisual>().Animator;
+            var animator = golem.GetComponent<CombatantVisual>().Animator;
             var arm = golem.GetComponentsInChildren<Transform>().Single(item => item.name == "ArmRam");
             var seen = new HashSet<int>();
             session.SetPaused(true);

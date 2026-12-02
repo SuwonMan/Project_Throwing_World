@@ -24,7 +24,7 @@ namespace ThrowingWorld.Tests
             var prefab = Prefab();
             Assert.That(prefab, Is.Not.Null, PrefabPath);
             Assert.That(prefab.GetComponent<CombatantView>().FindPrefabIssue(), Is.Null);
-            foreach (var renderer in prefab.GetComponentsInChildren<SpriteRenderer>(true))
+            foreach (var renderer in prefab.GetComponentsInChildren<SpriteRenderer>(true).Where(node => node.name != "Shadow"))
             {
                 Assert.That(renderer.sprite, Is.Not.Null, renderer.name);
                 Assert.That(renderer.sprite.texture.filterMode, Is.EqualTo(FilterMode.Point), renderer.name);
@@ -35,7 +35,7 @@ namespace ThrowingWorld.Tests
         [Test]
         public void SegmentsAreDrawnFromTheBaseUpWithRocksBehindTheBody()
         {
-            var order = Prefab().GetComponentsInChildren<SpriteRenderer>(true)
+            var order = Prefab().GetComponentsInChildren<SpriteRenderer>(true).Where(node => node.name != "Shadow")
                 .OrderBy(renderer => renderer.sortingOrder).Select(renderer => renderer.name);
             Assert.That(order, Is.EqualTo(new[] { "Base", "Rocks", "Middle", "Neck", "Head" }));
         }
@@ -43,7 +43,7 @@ namespace ThrowingWorld.Tests
         [Test]
         public void OnlyIdleLoops()
         {
-            var visual = Prefab().GetComponent<SpumCombatantVisual>();
+            var visual = Prefab().GetComponent<CombatantVisual>();
             foreach (var state in States)
                 Assert.That(AnimationUtility.GetAnimationClipSettings(visual.ClipFor(state)).loopTime,
                     Is.EqualTo(state == "Idle"), state);
@@ -52,7 +52,7 @@ namespace ThrowingWorld.Tests
         [Test]
         public void RocksAreNeverAnimated()
         {
-            var visual = Prefab().GetComponent<SpumCombatantVisual>();
+            var visual = Prefab().GetComponent<CombatantVisual>();
             foreach (var state in States)
                 Assert.That(AnimationUtility.GetCurveBindings(visual.ClipFor(state)).Select(binding => binding.path),
                     Has.None.Contains("Rocks"), state);
@@ -152,7 +152,7 @@ namespace ThrowingWorld.Tests
             WithInstance((instance, visual) =>
             {
                 var foot = visual.Animator.transform.parent;
-                var renderers = instance.GetComponentsInChildren<SpriteRenderer>(true);
+                var renderers = instance.GetComponentsInChildren<SpriteRenderer>(true).Where(node => node.name != "Shadow");
                 var pixels = renderers.ToDictionary(renderer => renderer, OpaquePixels);
                 foreach (var state in States)
                 {
@@ -179,11 +179,11 @@ namespace ThrowingWorld.Tests
         [Test]
         public void OnlyTheSandwormOptsIntoBlending()
         {
-            var visual = Prefab().GetComponent<SpumCombatantVisual>();
+            var visual = Prefab().GetComponent<CombatantVisual>();
             Assert.That(visual.AttackBlendSeconds, Is.EqualTo(0.08f).Within(0.0001f));
             Assert.That(visual.DeathBlendSeconds, Is.EqualTo(0.1f).Within(0.0001f));
             var golem = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Art/Monsters/SiegeGolem/SiegeGolem_Preview.prefab").GetComponent<SpumCombatantVisual>();
+                "Assets/Art/Monsters/SiegeGolem/SiegeGolem_Preview.prefab").GetComponent<CombatantVisual>();
             Assert.That(golem.AttackBlendSeconds, Is.Zero);
             Assert.That(golem.DeathBlendSeconds, Is.Zero);
         }
@@ -198,10 +198,10 @@ namespace ThrowingWorld.Tests
             Assert.That(skills.Values.Select(entry => entry.Skill.LaneId).Distinct(), Is.EquivalentTo(new[] { 1, 2, 3 }));
         }
 
-        private static void WithInstance(System.Action<GameObject, SpumCombatantVisual> check)
+        private static void WithInstance(System.Action<GameObject, CombatantVisual> check)
         {
             var instance = Object.Instantiate(Prefab(), Vector3.zero, Quaternion.identity);
-            try { check(instance, instance.GetComponent<SpumCombatantVisual>()); }
+            try { check(instance, instance.GetComponent<CombatantVisual>()); }
             finally { Object.DestroyImmediate(instance); }
         }
 

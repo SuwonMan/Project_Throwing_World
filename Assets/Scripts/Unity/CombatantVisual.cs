@@ -3,11 +3,12 @@ using UnityEngine;
 
 namespace ThrowingWorld.Unity
 {
-    // SPUM 외형 참조만 보관합니다. 전투 상태와 재생 정책은 CombatantView가 담당합니다.
+    // 애니메이션으로 그리는 전투원(SPUM, 파츠 조립 몬스터)의 외형 참조만 보관합니다.
+    // 전투 상태와 재생 정책은 CombatantView가, 판정은 루트의 히트박스가 담당하며 외형은 판정에 영향을 주지 않습니다.
     [DisallowMultipleComponent]
-    public sealed class SpumCombatantVisual : MonoBehaviour
+    public sealed class CombatantVisual : MonoBehaviour
     {
-        [SerializeField, Tooltip("SPUM 원본의 UnitRoot에 있는 Animator입니다. 클립 경로는 이 Transform을 기준으로 합니다.")]
+        [SerializeField, Tooltip("외형을 움직이는 Animator입니다. 클립 경로는 이 Transform을 기준으로 합니다.")]
         private Animator animator;
         [SerializeField, Tooltip("CombatantView의 표시 배율과 좌우 반전을 적용합니다. 애니메이션이 수정하지 않는 Transform이어야 합니다.")]
         private Transform scaleRoot;
@@ -44,17 +45,17 @@ namespace ThrowingWorld.Unity
 
         internal string FindIssue()
         {
-            if (!enabled) return "SpumCombatantVisual must be enabled.";
+            if (!enabled) return "CombatantVisual must be enabled.";
             if (scaleRoot == null || scaleRoot == transform || !scaleRoot.IsChildOf(transform))
-                return "SpumCombatantVisual.scaleRoot must reference a child of the prefab root.";
+                return "CombatantVisual.scaleRoot must reference a child of the prefab root.";
             var scale = scaleRoot.localScale;
             if (scale.x == 0f || scale.y == 0f)
-                return "SpumCombatantVisual.scaleRoot must have a non-zero authored scale.";
+                return "CombatantVisual.scaleRoot must have a non-zero authored scale.";
 
             if (animator == null || !animator.enabled)
-                return "SpumCombatantVisual.animator is missing or disabled.";
+                return "CombatantVisual.animator is missing or disabled.";
             if (animator.transform == scaleRoot || !animator.transform.IsChildOf(scaleRoot))
-                return "SpumCombatantVisual.animator must be below scaleRoot so clips cannot overwrite the display scale.";
+                return "CombatantVisual.animator must be below scaleRoot so clips cannot overwrite the display scale.";
             for (var node = animator.transform; node != transform; node = node.parent)
                 if (!node.gameObject.activeSelf)
                     return $"SPUM visual object '{node.name}' must be active.";
@@ -67,7 +68,7 @@ namespace ThrowingWorld.Unity
             foreach (var state in new[] { "Idle", "AttackHigh", "AttackMiddle", "AttackLow", "Hit", "Death" })
             {
                 var clip = ClipFor(state);
-                if (clip == null) return $"SpumCombatantVisual is missing the {state} clip.";
+                if (clip == null) return $"CombatantVisual is missing the {state} clip.";
                 if (Array.IndexOf(clips, clip) < 0)
                     return $"The SPUM Animator Controller does not contain the {state} clip '{clip.name}'.";
             }

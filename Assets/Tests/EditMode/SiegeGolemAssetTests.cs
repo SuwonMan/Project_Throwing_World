@@ -21,7 +21,7 @@ namespace ThrowingWorld.Tests
             var prefab = Prefab();
             Assert.That(prefab, Is.Not.Null, PrefabPath);
             Assert.That(prefab.GetComponent<CombatantView>().FindPrefabIssue(), Is.Null);
-            foreach (var renderer in prefab.GetComponentsInChildren<SpriteRenderer>(true))
+            foreach (var renderer in prefab.GetComponentsInChildren<SpriteRenderer>(true).Where(node => node.name != "Shadow"))
             {
                 Assert.That(renderer.sprite, Is.Not.Null, renderer.name);
                 Assert.That(renderer.sprite.texture.filterMode, Is.EqualTo(FilterMode.Point), renderer.name);
@@ -32,7 +32,7 @@ namespace ThrowingWorld.Tests
         [Test]
         public void RamArmIsDrawnInFrontOfHeadAndTorso()
         {
-            var order = Prefab().GetComponentsInChildren<SpriteRenderer>(true)
+            var order = Prefab().GetComponentsInChildren<SpriteRenderer>(true).Where(node => node.name != "Shadow")
                 .OrderBy(renderer => renderer.sortingOrder).Select(renderer => renderer.name);
             Assert.That(order, Is.EqualTo(new[] { "LegFar", "ArmFar", "LegNear", "Torso", "Head", "ArmRam" }));
         }
@@ -40,7 +40,7 @@ namespace ThrowingWorld.Tests
         [Test]
         public void OnlyIdleLoops()
         {
-            var visual = Prefab().GetComponent<SpumCombatantVisual>();
+            var visual = Prefab().GetComponent<CombatantVisual>();
             foreach (var state in States)
                 Assert.That(AnimationUtility.GetAnimationClipSettings(visual.ClipFor(state)).loopTime,
                     Is.EqualTo(state == "Idle"), state);
@@ -52,7 +52,7 @@ namespace ThrowingWorld.Tests
             var instance = Object.Instantiate(Prefab());
             try
             {
-                var visual = instance.GetComponent<SpumCombatantVisual>();
+                var visual = instance.GetComponent<CombatantVisual>();
                 var arm = Part(instance, "ArmRam");
                 float AngleAtStart(string state)
                 {
@@ -76,9 +76,9 @@ namespace ThrowingWorld.Tests
             var instance = Object.Instantiate(Prefab(), Vector3.zero, Quaternion.identity);
             try
             {
-                var visual = instance.GetComponent<SpumCombatantVisual>();
+                var visual = instance.GetComponent<CombatantVisual>();
                 var foot = visual.Animator.transform.parent;
-                var renderers = instance.GetComponentsInChildren<SpriteRenderer>(true);
+                var renderers = instance.GetComponentsInChildren<SpriteRenderer>(true).Where(node => node.name != "Shadow");
                 var pixels = renderers.ToDictionary(renderer => renderer, OpaquePixels);
                 foreach (var state in States)
                 {
