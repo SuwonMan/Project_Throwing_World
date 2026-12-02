@@ -28,6 +28,7 @@ namespace ThrowingWorld.Unity
         private Vector3 baseScale;
         // SPUM은 여러 부위를 함께 뒤집으므로 표시 배율의 X 부호로 방향을 유지합니다. Pixem은 flipX를 사용합니다.
         private float facingSign = 1f;
+        private float attackBlend, deathBlend;
         private bool refreshVisualScale;
 
         public Combatant State { get; private set; }
@@ -40,12 +41,12 @@ namespace ThrowingWorld.Unity
                 return "The prefab root and CombatantView must be active.";
 
             var hasPixem = TryGetComponent<PixemSaveCharacter>(out var pixem);
-            if (TryGetComponent<SpumCombatantVisual>(out var spum))
+            if (TryGetComponent<CombatantVisual>(out var spum))
                 return hasPixem
-                    ? "Use either PixemSaveCharacter or SpumCombatantVisual on the prefab root, not both."
+                    ? "Use either PixemSaveCharacter or CombatantVisual on the prefab root, not both."
                     : spum.FindIssue();
             if (!hasPixem || !pixem.enabled)
-                return "Missing or disabled root PixemSaveCharacter (SPUM prefabs require a root SpumCombatantVisual).";
+                return "Missing or disabled root PixemSaveCharacter (SPUM prefabs require a root CombatantVisual).";
 
             var rootAnimator = GetComponent<Animator>();
             if (rootAnimator == null || !rootAnimator.enabled || pixem.CharacterAnimator != rootAnimator)
@@ -70,12 +71,14 @@ namespace ThrowingWorld.Unity
             if (state == null) throw new ArgumentNullException(nameof(state));
 
             var flip = faceRight != spriteFacesRight;
-            if (TryGetComponent<SpumCombatantVisual>(out var spum))
+            if (TryGetComponent<CombatantVisual>(out var spum))
             {
                 // AppearanceData는 Pixem 전용입니다. 전달되어도 보관만 하고 SPUM 외형에는 주입하지 않습니다.
                 var issue = spum.FindIssue();
                 if (issue != null) throw new InvalidOperationException($"'{name}': {issue}");
                 animator = spum.Animator;
+                attackBlend = spum.AttackBlendSeconds;
+                deathBlend = spum.DeathBlendSeconds;
                 facingSign = flip ? -1f : 1f;
             }
             else
@@ -112,7 +115,7 @@ namespace ThrowingWorld.Unity
             };
 
             if (immediate || (pendingAttacks.Count == 0 && IsIdle))
-                Play(motion);
+                Play(motion, attackBlend);
             else
                 pendingAttacks.Enqueue(motion);
         }
@@ -128,11 +131,12 @@ namespace ThrowingWorld.Unity
 
             dead = true;
             pendingAttacks.Clear();
-            Play(Death);
+            Play(Death, deathBlend);
         }
 
         private bool CanPlay => State != null && !dead && isActiveAndEnabled && Application.isPlaying;
-        private bool IsIdle => animator.GetCurrentAnimatorStateInfo(0).fullPathHash == Idle;
+        // 겹쳐 넘어가는 동안에는 현재 상태가 아직 Idle이므로, 전환 중이면 Idle로 보지 않습니다.
+        private bool IsIdle => !animator.IsInTransition(0) && animator.GetCurrentAnimatorStateInfo(0).fullPathHash == Idle;
         private float ValidVisualScale => visualScale > 0f && float.IsFinite(visualScale) ? visualScale : DefaultVisualScale;
 
         private void OnEnable() => ApplyVisualScale();
@@ -147,7 +151,7 @@ namespace ThrowingWorld.Unity
         {
             if (refreshVisualScale) ApplyVisualScale();
             if (pendingAttacks.Count > 0 && IsIdle)
-                Play(pendingAttacks.Dequeue());
+                Play(pendingAttacks.Dequeue(), attackBlend);
         }
 
         private void ApplyVisualScale()
@@ -168,13 +172,14 @@ namespace ThrowingWorld.Unity
 
         private Transform FindScaleTarget()
         {
-            if (TryGetComponent<SpumCombatantVisual>(out var spum)) return spum.ScaleRoot;
+            if (TryGetComponent<CombatantVisual>(out var spum)) return spum.ScaleRoot;
             return TryGetComponent<PixemSaveCharacter>(out var pixem) && pixem.Body != null ? pixem.Body.transform : null;
         }
 
-        private void Play(int state)
+        private void Play(int state, float blendSeconds = 0f)
         {
-            animator.Play(state, 0, 0f);
+            if (blendSeconds > 0f) animator.CrossFadeInFixedTime(state, blendSeconds, 0, 0f);
+            else animator.Play(state, 0, 0f);
             animator.Update(0f);
         }
     }

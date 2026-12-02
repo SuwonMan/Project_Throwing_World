@@ -1,0 +1,20 @@
+pattern_id,min_selection_interval_seconds,max_selection_interval_seconds,recovery_enter_ratio,recovery_exit_ratio
+패턴 ID,최소 선택 주기(초),최대 선택 주기(초),회복 진입 스태미나 비율,공격 복귀 스태미나 비율
+string,float,float,float,float
+pat_gob_a,1,4,0.2,0.4
+pat_kobold_a,1,4,0.2,0.4
+pat_bandit_a,1,4,0.2,0.4
+pat_gob_b,1,4,0.2,0.4
+pat_kobold_b,1,4,0.2,0.4
+pat_bandit_b,1,4,0.2,0.4
+pat_troll_a,1,4,0.2,0.4
+pat_kinggob_a,1,4,0.2,0.4
+pat_devilsl_a,1,4,0.2,0.4
+pat_lizardman_a,1,4,0.2,0.4
+pat_sandworm_a,1,4,0.2,0.4
+pat_devilsc_a,1,4,0.2,0.4
+pat_vkobold_a,1,4,0.2,0.4
+pat_lizardman_b,1,4,0.2,0.4
+pat_vkobold_b,1,4,0.2,0.4
+pat_sandworm_b,1,4,0.2,0.4
+pat_gollem_a,1,4,0.2,0.4

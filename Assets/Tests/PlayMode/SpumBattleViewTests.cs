@@ -540,8 +540,8 @@ namespace ThrowingWorld.Tests
             public override double NextDouble() => value;
         }
 
-        private static Animator Animator(CombatantView view) => view.GetComponent<SpumCombatantVisual>().Animator;
-        private static Transform Visual(CombatantView view) => view.GetComponent<SpumCombatantVisual>().ScaleRoot;
+        private static Animator Animator(CombatantView view) => view.GetComponent<CombatantVisual>().Animator;
+        private static Transform Visual(CombatantView view) => view.GetComponent<CombatantVisual>().ScaleRoot;
         private static AnimatorStateInfo State(CombatantView view) => Animator(view).GetCurrentAnimatorStateInfo(0);
         private static bool IsMotion(CombatantView view, string motion) => State(view).IsName("Base Layer." + motion);
 
@@ -550,7 +550,7 @@ namespace ThrowingWorld.Tests
             Assert.That(IsMotion(view, motion), Is.True, motion);
             var clips = Animator(view).GetCurrentAnimatorClipInfo(0);
             Assert.That(clips, Has.Length.EqualTo(1), motion);
-            Assert.That(clips[0].clip, Is.SameAs(view.GetComponent<SpumCombatantVisual>().ClipFor(motion)));
+            Assert.That(clips[0].clip, Is.SameAs(view.GetComponent<CombatantVisual>().ClipFor(motion)));
         }
 
         private static Transform Part(CombatantView view, string name) =>

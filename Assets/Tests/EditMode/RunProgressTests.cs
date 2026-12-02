@@ -96,21 +96,21 @@ public sealed partial class RunProgressTests
     public void EmptyAndMissingPoolsUseTheDefaultAndIdentifyTheReason()
     {
         var warnings = new List<string>();
-        var valley = RunStageRules.CreateMonsterPools("second", "VALLEY", Pools.Find,
+        var volcano = RunStageRules.CreateMonsterPools("second", "VOLCANO", Pools.Find,
             catalog.ValidateEncounterMonster, warnings.Add);
         var coast = RunStageRules.CreateMonsterPools("first", "coast", Pools.Find,
             catalog.ValidateEncounterMonster, warnings.Add);
 
         Assert.That(warnings.Count, Is.EqualTo(6));
-        foreach (var pool in valley.Concat(coast))
+        foreach (var pool in volcano.Concat(coast))
         {
             var fallback = new MonsterPoolEntry(RunStageRules.DefaultMonsterId, RunStageRules.DefaultMonsterLevel);
             Assert.That(pool.original, Is.EqualTo(new[] { fallback }));
             Assert.That(pool.remaining, Is.EqualTo(pool.original));
             Assert.That(warnings.Any(message => message.Contains($"{pool.areaId}/{pool.battleType}") &&
-                message.Contains(pool.areaId == "VALLEY" ? "empty pool" : "missing pool")), Is.True);
+                message.Contains(pool.areaId == "VOLCANO" ? "empty pool" : "missing pool")), Is.True);
         }
-        Assert.That(valley.Select(pool => pool.poolId), Is.All.Not.Empty);
+        Assert.That(volcano.Select(pool => pool.poolId), Is.All.Not.Empty);
         Assert.That(coast.Select(pool => pool.poolId), Is.All.Null);
         Assert.Throws<KeyNotFoundException>(() => RunStageRules.CreateMonsterPools("stage", "PLANE", Pools.Find,
             (_, _) => throw new KeyNotFoundException()));

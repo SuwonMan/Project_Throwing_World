@@ -23,13 +23,13 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/RunBuild/BuildRunIntermission.unity
     guid: e4d36402bce09f94987d6f20168dceb8
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Battle.unity
     guid: 4cf524b8c05bada419977b306a8f1a30
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Tests/StageSystem_Test.unity
     guid: f1120f1f3f97c534e87b7022d62e7fb1
   - enabled: 1

@@ -75,7 +75,10 @@ namespace ThrowingWorld.Editor
             ("SPUM_Bandit_Archer", "MOB_BANDIT_ARCHER", Horse),
             ("SPUM_Troll_Default", "MOB_TROLL_DEFAULT", Unit),
             ("SPUM_Goblin_King", "MOB_GOB_KING", Unit),
-            ("SPUM_DevilSL_Default", "MOB_DEVILSL_DEFAULT", Horse)
+            ("SPUM_DevilSL_Default", "MOB_DEVILSL_DEFAULT", Horse),
+            ("SPUM_DevilSC_Default", "MOB_DEVELSC_DEFAULT", Unit),
+            ("SPUM_Lizardman_Default", "MOB_LIZARDMAN_DEFAULT", Unit),
+            ("SPUM_Lizardman_Soldier", "MOB_LIZARDMAN_SOLDIER", Unit)
         };
 
         // 기존 시트 방식은 BattleTest의 레거시 미리보기에만 남깁니다.
@@ -348,7 +351,7 @@ namespace ThrowingWorld.Editor
             foreach (var renderer in root.GetComponentsInChildren<SpriteRenderer>(true))
                 renderer.sharedMaterial = material;
 
-            if (!root.TryGetComponent<SpumCombatantVisual>(out var spum)) spum = root.AddComponent<SpumCombatantVisual>();
+            if (!root.TryGetComponent<CombatantVisual>(out var spum)) spum = root.AddComponent<CombatantVisual>();
             var settings = new SerializedObject(spum);
             settings.FindProperty("animator").objectReferenceValue = animator;
             settings.FindProperty("scaleRoot").objectReferenceValue = visual;
@@ -360,6 +363,10 @@ namespace ThrowingWorld.Editor
             if (issue != null) throw new InvalidOperationException($"{path}: {issue}");
             Debug.Log($"{root.name} fixed correction: {pixelsPerUnit} PPU, authored Root scale {authored}, Model scale {correction:F6}.");
         }
+
+        // 카탈로그 몬스터(SPUM, 파츠 조립)는 드롭다운에 몬스터 목록으로 나오므로 미리보기 목록에서 뺍니다.
+        private static bool IsCatalogMonsterPrefab(string path) => MonsterPrefabLocator.SearchFolders.Any(folder =>
+            path.StartsWith(folder + "/", StringComparison.Ordinal));
 
         // BattleTest의 미리보기 목록에는 기존 시트 프리팹(레거시)을 둡니다. SPUM은 카탈로그 몬스터로 표시됩니다.
         private static void ConfigureTestScene()
@@ -381,7 +388,7 @@ namespace ThrowingWorld.Editor
                     .Select(i => (GameObject)previews.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
                 // 레거시를 정해진 순서로 두고, 직접 추가한 다른 항목은 뒤에 보존합니다.
                 var desired = legacy.Concat(current.Where(item => item != null && !legacy.Contains(item) &&
-                    !AssetDatabase.GetAssetPath(item).StartsWith(OutputFolder + "/", StringComparison.Ordinal))).ToArray();
+                    !IsCatalogMonsterPrefab(AssetDatabase.GetAssetPath(item)))).ToArray();
                 if (current.SequenceEqual(desired)) return;
 
                 if (scene.isDirty)

@@ -9,13 +9,18 @@ namespace ThrowingWorld.Tests
 {
     public sealed class MonsterSkillPatternTests
     {
+        // NextDouble() 호출 순서대로 값을 돌려준다. 호출 순서: 첫 주기 추첨 -> (슬롯 추첨 -> 다음 주기 추첨)을 반복.
+        // 마지막 값은 이후 호출에도 반복된다. 주기는 min + draw * (max - min)이므로 draw 0은 최소, 1은 최대 주기다.
         private sealed class FixedRandom : Random
         {
-            public double Roll;
-            public bool ChooseMaximum;
-            public override double NextDouble() => Roll;
-            public override int Next(int min, int max) => ChooseMaximum ? max - 1 : min;
+            private readonly double[] draws;
+            private int index;
+            public FixedRandom(params double[] draws) => this.draws = draws;
+            public override double NextDouble() => draws[Math.Min(index++, draws.Length - 1)];
         }
+
+        private static MonsterPatternCatalog LoadCatalog() =>
+            AssetDatabase.LoadAssetAtPath<MonsterPatternCatalog>("Assets/Data/Generated/MonsterPatternCatalog.asset");
 
         [TestCase("pat_kinggob_a", 0.7, 2, 0.6, 3)]
         [TestCase("pat_kinggob_a", 0.95, 3, 0.61, 2)]
@@ -23,42 +28,80 @@ namespace ThrowingWorld.Tests
         [TestCase("pat_troll_a", 0.2, 0, 0.75, 2)]
         public void ImportedPatternsUseInitialThenSuccessfulSlotRow(string id, double first, int a, double next, int b)
         {
-            var catalog = AssetDatabase.LoadAssetAtPath<MonsterPatternCatalog>("Assets/Data/Generated/MonsterPatternCatalog.asset");
-            var pattern = catalog.Patterns.Single(p => p.Id == id);
-            var random = new FixedRandom { Roll = first };
-            var rules = pattern.CreateDecisions(random);
+            var pattern = LoadCatalog().Patterns.Single(p => p.Id == id);
+            var rules = pattern.CreateDecisions(new FixedRandom(0, first, 0, next, 0));
             var owner = new Combatant("test", 1, 1, 10, 0);
             var skills = new SkillManager(owner, pattern.Slots.Select(s => new SkillSlotSettings(0, 0)).ToArray());
             skills.StartBattle(0);
-            var interval = pattern.MinSelectionIntervalFrames / 30d;
+            double interval = pattern.MinSelectionIntervalSeconds;
             rules.Tick(interval / 2, owner, skills, _ => throw new AssertionException("Early selection"));
             rules.Tick(interval / 2, owner, skills, _ => true);
             Assert.That(rules.LastSuccess, Is.EqualTo(a));
-            random.Roll = next;
             rules.Tick(interval, owner, skills, _ => true);
             Assert.That(rules.LastSuccess, Is.EqualTo(b));
         }
 
-        [TestCase(false, 30)]
-        [TestCase(true, 120)]
-        public void IntervalUsesInclusiveFramesAndLowStaminaCancelsPendingChoice(bool maximum, int frames)
+        [Test]
+        public void OmittedFromStateRowsUseStartWeightsAndExplicitRowsOverrideThem()
         {
-            var pattern = AssetDatabase.LoadAssetAtPath<MonsterPatternCatalog>("Assets/Data/Generated/MonsterPatternCatalog.asset")
-                .Patterns.Single(p => p.Id == "pat_gob_a");
-            var rules = pattern.CreateDecisions(new FixedRandom { ChooseMaximum = maximum });
+            var pattern = LoadCatalog().Patterns.Single(p => p.Id == "pat_devilsl_a");
+            float[] Row(string previous) => pattern.Transitions.Where(t => t.PreviousSlotId == previous).Select(t => t.Weight).ToArray();
+            Assert.That(pattern.Slots.Select(s => s.InitialWeight), Is.EqualTo(new[] { 40f, 10f, 40f, 10f }));
+            Assert.That(Row("slot_01"), Is.EqualTo(new[] { 10f, 70f, 10f, 10f }));
+            Assert.That(Row("slot_02"), Is.EqualTo(new[] { 40f, 10f, 40f, 10f }));
+            Assert.That(Row("slot_03"), Is.EqualTo(new[] { 10f, 10f, 70f, 10f }));
+            Assert.That(Row("slot_04"), Is.EqualTo(new[] { 40f, 10f, 40f, 10f }));
+        }
+
+        [Test]
+        public void SixSlotPatternKeepsExplicitZerosAndStartFallbackRows()
+        {
+            var pattern = LoadCatalog().Patterns.Single(p => p.Id == "pat_gollem_a");
+            float[] Row(string previous) => pattern.Transitions.Where(t => t.PreviousSlotId == previous).Select(t => t.Weight).ToArray();
+            Assert.That(pattern.Slots.Count, Is.EqualTo(6));
+            Assert.That(pattern.Slots.Select(s => s.InitialWeight), Is.EqualTo(new[] { 30f, 30f, 30f, 0f, 0f, 0f }));
+            Assert.That(Row("slot_01"), Is.EqualTo(new[] { 0f, 0f, 0f, 0f, 50f, 50f }));
+            Assert.That(Row("slot_02"), Is.EqualTo(new[] { 0f, 0f, 0f, 50f, 0f, 50f }));
+            Assert.That(Row("slot_03"), Is.EqualTo(new[] { 0f, 0f, 0f, 50f, 50f, 0f }));
+            foreach (var previous in new[] { "slot_04", "slot_05", "slot_06" })
+                Assert.That(Row(previous), Is.EqualTo(new[] { 30f, 30f, 30f, 0f, 0f, 0f }), previous);
+            Assert.That(pattern.Transitions.Count, Is.EqualTo(36));
+        }
+
+        [Test]
+        public void ImportedPatternsUseSecondsAndZeroToOneRecoveryRatios()
+        {
+            var patterns = LoadCatalog().Patterns;
+            Assert.That(patterns.Count, Is.EqualTo(17));
+            foreach (var pattern in patterns)
+            {
+                Assert.That((pattern.MinSelectionIntervalSeconds, pattern.MaxSelectionIntervalSeconds), Is.EqualTo((1f, 4f)), pattern.Id);
+                Assert.That((pattern.RecoveryEnterRatio, pattern.RecoveryExitRatio), Is.EqualTo((0.2f, 0.4f)), pattern.Id);
+            }
+        }
+
+        [TestCase(0.0, 1.0)]
+        [TestCase(1.0, 4.0)]
+        public void IntervalUsesSecondsRangeAndLowStaminaCancelsPendingChoice(double draw, double seconds)
+        {
+            var pattern = LoadCatalog().Patterns.Single(p => p.Id == "pat_gob_a");
+            Assert.That((pattern.MinSelectionIntervalSeconds, pattern.MaxSelectionIntervalSeconds), Is.EqualTo((1f, 4f)));
+            // 첫 주기, 회복 복귀 후 새 주기, 마지막 슬롯 추첨(slot_01).
+            var rules = pattern.CreateDecisions(new FixedRandom(draw, draw, 0));
             var owner = new Combatant("test", 1, 1, 10, 1);
             var skills = new SkillManager(owner, pattern.Slots.Select(_ => new SkillSlotSettings(0, 0)).ToArray());
             skills.StartBattle(0);
+            const double tick = 1 / 30d;
             bool Unexpected(int _) => throw new AssertionException("Early selection");
-            rules.Tick((frames - 1) / 30d, owner, skills, Unexpected);
+            rules.Tick(seconds - tick, owner, skills, Unexpected);
             owner.TrySpendStamina(8);
-            rules.Tick(1 / 30d, owner, skills, Unexpected);
+            rules.Tick(tick, owner, skills, Unexpected);
             Assert.That(rules.Recovering);
             owner.TickRegen(2);
             rules.Tick(1, owner, skills, Unexpected);
             Assert.That(rules.Recovering, Is.False);
-            rules.Tick((frames - 1) / 30d, owner, skills, Unexpected);
-            rules.Tick(1 / 30d, owner, skills, _ => true);
+            rules.Tick(seconds - tick, owner, skills, Unexpected);
+            rules.Tick(tick, owner, skills, _ => true);
             Assert.That(rules.LastSuccess, Is.Zero);
         }
 

@@ -909,7 +909,7 @@ namespace ThrowingWorld.Tests
             temporaryObjects.Add(catalog);
             var skills = NewAsset<SkillCatalog>();
             skills.SetImportedData(new[] { new SkillDefinition("AI_SHARED", "Test", 1, 4, 3, 3f, 7f, "PR_CARROT") });
-            var pattern = new MonsterPattern("pat_gob_a", 1, 1, 0f, 0.4f,
+            var pattern = new MonsterPattern("pat_gob_a", 1f / 30f, 1f / 30f, 0f, 0.4f,
                 new[] { new MonsterPatternSlot("slot_20", "AI_SHARED", 0f), new MonsterPatternSlot("slot_03", "AI_SHARED", 1f) },
                 new[]
                 {

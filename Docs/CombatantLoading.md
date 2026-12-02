@@ -18,7 +18,7 @@
 
 `Tools > Throwing World > Import Combatant CSV`를 실행한다.
 
-- 원본은 `Charactor.csv`, `Monster.csv`, `Pattern_Master.csv`, `Pattern_Weight.csv`다.
+- 원본은 `Charactor.csv`, `Monster.csv`, `Battle/Pattern.csv`, `Battle/PatternSlot.csv`, `Battle/PatternTransition.csv`다. 패턴 데이터 규칙은 [MonsterPatternData.md](MonsterPatternData.md)를 따른다.
 - `Assets/Data/Generated`의 `CombatantCatalog.asset`과 `MonsterPatternCatalog.asset`을 갱신한다.
 - 현재 원본은 CP949이다. 엄격한 UTF-8 해독이 실패하면 CP949로 읽으며, 원본을 재인코딩하지 않는다.
 - 각 파일의 1행은 표 이름, 2행은 컬럼명, 3행은 타입이다. 왼쪽 식별 정보와 오른쪽 레벨 표는 ID로 결합하며 행 순서로 결합하지 않는다.

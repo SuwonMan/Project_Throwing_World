@@ -134,7 +134,7 @@ namespace ThrowingWorld.Tests
             if (view.TryGetComponent<PixemSaveCharacter>(out _))
                 Assert.That(foot, Is.EqualTo(view.transform.parent.position));
             else
-                Assert.That(view.GetComponent<SpumCombatantVisual>().ScaleRoot.position, Is.EqualTo(view.transform.parent.position));
+                Assert.That(view.GetComponent<CombatantVisual>().ScaleRoot.position, Is.EqualTo(view.transform.parent.position));
 
             AssertFixedHitbox(view);
         }
@@ -148,11 +148,11 @@ namespace ThrowingWorld.Tests
                 return (body.transform, (Vector2)body.transform.lossyScale / body.sprite.pixelsPerUnit);
             }
 
-            var animator = view.GetComponent<SpumCombatantVisual>().Animator;
+            var animator = view.GetComponent<CombatantVisual>().Animator;
             var root = animator.GetComponentsInChildren<Transform>(true).Single(part => part.name == "Root");
             var part = root.GetComponentsInChildren<SpriteRenderer>(true)
                 .Single(renderer => renderer.name == "Body" && renderer.sprite != null);
-            var scaleRoot = view.GetComponent<SpumCombatantVisual>().ScaleRoot;
+            var scaleRoot = view.GetComponent<CombatantVisual>().ScaleRoot;
             var fixedScale = scaleRoot.lossyScale * 0.8f;
             return (scaleRoot, new Vector2(fixedScale.x, fixedScale.y) / part.sprite.pixelsPerUnit);
         }
@@ -190,13 +190,13 @@ namespace ThrowingWorld.Tests
         }
 
         [UnityTest]
-        public IEnumerator AllNineMonsterIdsSpawnWithTheirOwnPatternAndPlayBattleMotions()
+        public IEnumerator AllCatalogMonstersSpawnWithTheirOwnPatternAndPlayBattleMotions()
         {
             yield return SceneManager.LoadSceneAsync("Battle");
             yield return null;
             var session = UnityEngine.Object.FindFirstObjectByType<BattleSessionInitializer>();
             var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
-            Assert.That(catalog.Monsters.Count, Is.EqualTo(9));
+            Assert.That(catalog.Monsters.Count, Is.EqualTo(17));
             foreach (var id in catalog.Monsters.Select(monster => monster.Id))
             {
                 session.DisposePartial();
@@ -256,7 +256,7 @@ namespace ThrowingWorld.Tests
             var animator = AnimatorOf(view);
             view.TryGetComponent<PixemSaveCharacter>(out var pixem);
             var body = pixem != null ? pixem.Body : null;
-            var visual = pixem != null ? null : view.GetComponent<SpumCombatantVisual>().ScaleRoot;
+            var visual = pixem != null ? null : view.GetComponent<CombatantVisual>().ScaleRoot;
             var initialFlip = body != null && body.flipX;
             var initialScale = visual != null ? visual.localScale : Vector3.one;
             var foot = Texel(view).transform.position;
@@ -310,9 +310,9 @@ namespace ThrowingWorld.Tests
             AssertView(hero, camera, "HeroSlot", true, heroBody.transform);
             AssertSpriteSheet(heroBody, heroSheet);
             Assert.That(heroBody.flipX, Is.True);
-            AssertView(enemy, camera, "EnemySlot", false, enemy.GetComponent<SpumCombatantVisual>().ScaleRoot);
+            AssertView(enemy, camera, "EnemySlot", false, enemy.GetComponent<CombatantVisual>().ScaleRoot);
             // SPUM 원본은 왼쪽(플레이어 쪽)을 보므로 몬스터는 반전하지 않습니다.
-            Assert.That(enemy.GetComponent<SpumCombatantVisual>().ScaleRoot.localScale.x, Is.GreaterThan(0f));
+            Assert.That(enemy.GetComponent<CombatantVisual>().ScaleRoot.localScale.x, Is.GreaterThan(0f));
 
             var events = initializer.Events;
             var heroAnimator = AnimatorOf(hero);
@@ -370,7 +370,7 @@ namespace ThrowingWorld.Tests
             Assert.That(initializer.Monster.name, Is.EqualTo("SPUM_Goblin_King(Clone)"));
             Assert.That(initializer.Monster.transform.parent, Is.SameAs(enemySlot));
             AssertView(initializer.Monster, camera, "EnemySlot", false,
-                initializer.Monster.GetComponent<SpumCombatantVisual>().ScaleRoot);
+                initializer.Monster.GetComponent<CombatantVisual>().ScaleRoot);
 
             events.PublishHit(initializer.Monster.UnitId);
             AssertMotion(AnimatorOf(initializer.Monster), "Hit");
@@ -427,14 +427,19 @@ namespace ThrowingWorld.Tests
         }
 
         private static AnimatorStateInfo State(Animator animator) => animator.GetCurrentAnimatorStateInfo(0);
-        private static bool IsMotion(Animator animator, string motion) => State(animator).IsName("Base Layer." + motion);
+        // 겹쳐 넘어가는 몬스터(샌드웜)는 전환 중이므로 다음 상태가 요청한 모션입니다.
+        private static bool IsBlendingInto(Animator animator, string motion) => animator.IsInTransition(0) &&
+            animator.GetNextAnimatorStateInfo(0).IsName("Base Layer." + motion);
+        private static bool IsMotion(Animator animator, string motion) =>
+            IsBlendingInto(animator, motion) || State(animator).IsName("Base Layer." + motion);
         private static void AssertMotion(Animator animator, string motion)
         {
+            animator.Update(0f); // 시간은 진행하지 않고 요청한 상태를 바로 평가합니다.
             Assert.That(IsMotion(animator, motion), Is.True, motion);
-            var clips = animator.GetCurrentAnimatorClipInfo(0);
+            var clips = IsBlendingInto(animator, motion) ? animator.GetNextAnimatorClipInfo(0) : animator.GetCurrentAnimatorClipInfo(0);
             Assert.That(clips, Has.Length.EqualTo(1), motion);
             var view = animator.GetComponentInParent<CombatantView>();
-            if (view.TryGetComponent<SpumCombatantVisual>(out var spum))
+            if (view.TryGetComponent<CombatantVisual>(out var spum))
             {
                 Assert.That(clips[0].clip, Is.SameAs(spum.ClipFor(motion)));
                 return;
