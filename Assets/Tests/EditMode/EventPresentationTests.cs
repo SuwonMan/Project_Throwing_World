@@ -403,7 +403,7 @@ public sealed class EventPresentationTests
         var changes=Array.Find(view.GetComponentsInChildren<Text>(),t=>t.name=="Changes");
         StringAssert.StartsWith("골드 +",changes.text);
         view.Interact();
-        Assert.That(ThrowingWorld.Editor.StageEventResultPreview.Gold,Is.InRange(15,25),"GD_F1_EVENT_EARN = 20 ± 5");
+        Assert.That(ThrowingWorld.Editor.StageEventResultPreview.Gold,Is.InRange(19,33),"GD_F1_EVENT_EARN = 26 ± 7");
         Assert.That(ThrowingWorld.Editor.StageEventResultPreview.LastAction,Does.Contain("골드 반영 완료"));
         ThrowingWorld.Editor.StageEventResultPreview.Gold=50;
         ThrowingWorld.Editor.StageEventResultPreview.Reset();

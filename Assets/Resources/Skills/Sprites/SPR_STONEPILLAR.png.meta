@@ -1,16 +1,10 @@
 fileFormatVersion: 2
-guid: 7c6ace4f2ce47ad4b945865b6842726e
+guid: 4ce5b5c842160c141814317187c38868
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -3995622744195995053
-    second: SK_TREE_0
-  - first:
-      213: 2935313512894144552
-    second: SK_TREE_1
-  - first:
-      213: 9113624096559029607
-    second: SK_TREE_2
+      213: -2006054432315987191
+    second: SPR_STONEPILLAR_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -145,13 +139,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SK_TREE_0
+      name: SPR_STONEPILLAR_0
       rect:
         serializedVersion: 2
-        x: 96
-        y: 32
-        width: 1183
-        height: 1121
+        x: 6
+        y: 7
+        width: 36
+        height: 35
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -160,52 +154,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 35ae9bba842bc88c0800000000000000
-      internalID: -3995622744195995053
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: SK_TREE_1
-      rect:
-        serializedVersion: 2
-        x: 1084
-        y: 1068
-        width: 11
-        height: 11
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 820a57886145cb820800000000000000
-      internalID: 2935313512894144552
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: SK_TREE_2
-      rect:
-        serializedVersion: 2
-        x: 830
-        y: 987
-        width: 17
-        height: 20
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 76d57db64d81a7e70800000000000000
-      internalID: 9113624096559029607
+      spriteID: 90b25b15f101924e0800000000000000
+      internalID: -2006054432315987191
       vertices: []
       indices: 
       edges: []
@@ -224,9 +174,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SK_TREE_0: -3995622744195995053
-      SK_TREE_1: 2935313512894144552
-      SK_TREE_2: 9113624096559029607
+      SPR_STONEPILLAR_0: -2006054432315987191
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
