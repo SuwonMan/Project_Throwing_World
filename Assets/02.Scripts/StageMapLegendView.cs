@@ -1,10 +1,12 @@
 using System;
+using ThrowingWorld.Unity;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 지도 왼쪽에 노드 종류 범례([아이콘] 이름)를 표시합니다. 화면 표시만 담당하며 지도 상태를 바꾸지 않습니다.
+/// 지도 영역 오른쪽 가운데에 노드 종류 범례([아이콘] 이름)를 표시합니다(기획서 7.2.2). 화면 표시만 담당하며 지도 상태를 바꾸지 않습니다.
 /// 아이콘은 NodeMapStartGenerator가 노드에 쓰는 Sprite를 그대로 받아 지도와 항상 같게 유지합니다.
+/// Safe Area는 부모(고정 UI 루트의 MapArea)가 맡으므로 범례는 따로 계산하지 않습니다.
 /// </summary>
 public sealed class StageMapLegendView : MonoBehaviour
 {
@@ -17,43 +19,35 @@ public sealed class StageMapLegendView : MonoBehaviour
     private const float Width = 270f, RowHeight = 78f, PadX = 36f, PadY = 44f, IconSize = 56f, Margin = 24f;
     private static readonly Color LabelColor = new Color(0.29f, 0.18f, 0.08f, 1f);
 
-    private RectTransform safeArea;
     private RectTransform panel;
-    private Rect lastArea;
-    private Vector2Int lastSize;
 
     public RectTransform Panel => panel;
 
-    // 지도 ScrollRect의 부모(화면 고정 영역)에 범례를 만듭니다. 다시 호출하면 기존 범례를 재사용해 중복 생성하지 않습니다.
-    public void Show(Sprite battle, Sprite eventIcon, Sprite shop, Sprite boss)
+    // 지도 영역(MapArea)에 범례를 만듭니다. 다시 호출하면 기존 범례를 지우고 하나만 남깁니다.
+    public void Show(Transform mapArea, Sprite battle, Sprite eventIcon, Sprite shop, Sprite boss)
     {
-        var scroll = GetComponentInParent<ScrollRect>();
-        if (scroll == null || scroll.transform.parent == null)
-            throw new InvalidOperationException("A parent map ScrollRect is required.");
-        var host = scroll.transform.parent;
-        var existing = host.Find(RootName);
+        if (mapArea == null) throw new ArgumentNullException(nameof(mapArea));
+        var existing = mapArea.Find(RootName);
         if (existing != null) Release(existing.gameObject);
 
-        // 화면 고정 영역 안에서 Safe Area만큼 들여 배치합니다(왼쪽 노치·펀치홀 대응).
-        safeArea = MakeRect(RootName, host);
-        safeArea.anchorMin = Vector2.zero; safeArea.anchorMax = Vector2.one;
-        safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
-        lastSize = Vector2Int.zero;
-        ApplySafeArea();
+        var root = MakeRect(RootName, mapArea);
+        root.anchorMin = Vector2.zero; root.anchorMax = Vector2.one;
+        root.offsetMin = root.offsetMax = Vector2.zero;
 
         var icons = new[] { battle, eventIcon, shop, boss };
-        panel = MakeRect("Panel", safeArea);
-        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0f, 0.5f);
-        panel.anchoredPosition = new Vector2(Margin, 0f);
+        panel = MakeRect("Panel", root);
+        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(1f, 0.5f);
+        panel.anchoredPosition = new Vector2(-Margin, 0f);
         panel.sizeDelta = new Vector2(Width, PadY * 2 + RowHeight * Labels.Length);
         var background = panel.gameObject.AddComponent<Image>();
         // 밝은 양피지 위에 검은 분필 아이콘이 잘 보이도록 합니다.
         background.sprite = Resources.Load<Sprite>(BackgroundPath);
         if (background.sprite == null)
             throw new InvalidOperationException("Legend background sprite missing: Resources/" + BackgroundPath);
-        // 범례가 지도 드래그·노드 클릭을 막지 않도록 입력을 받지 않습니다.
-        background.raycastTarget = false;
+        // 배경이 입력을 받아 범례 뒤쪽 노드가 눌리지 않게 합니다. 범례 위에서 시작한 드래그는 막힐 수 있습니다.
+        background.raycastTarget = true;
 
+        var font = GameFont.Current != null ? GameFont.Current : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         for (int i = 0; i < Labels.Length; i++)
         {
             var row = MakeRect("Row_" + Labels[i], panel);
@@ -74,26 +68,13 @@ public sealed class StageMapLegendView : MonoBehaviour
             labelRect.anchorMin = Vector2.zero; labelRect.anchorMax = Vector2.one;
             labelRect.offsetMin = new Vector2(IconSize + 20f, 0f); labelRect.offsetMax = Vector2.zero;
             var label = labelRect.gameObject.AddComponent<Text>();
-            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.font = font;
             label.fontSize = 30;
             label.alignment = TextAnchor.MiddleLeft;
             label.color = LabelColor;
             label.raycastTarget = false;
             label.text = Labels[i];
         }
-    }
-
-    private void Update() => ApplySafeArea();
-
-    private void ApplySafeArea()
-    {
-        if (safeArea == null) return;
-        var area = Screen.safeArea;
-        var size = new Vector2Int(Screen.width, Screen.height);
-        if (size.x <= 0 || size.y <= 0 || (area == lastArea && size == lastSize)) return;
-        lastArea = area; lastSize = size;
-        safeArea.anchorMin = new Vector2(area.xMin / size.x, area.yMin / size.y);
-        safeArea.anchorMax = new Vector2(area.xMax / size.x, area.yMax / size.y);
     }
 
     // 에디터 테스트처럼 Play가 아닐 때도 지도를 그리므로 두 경우 모두 정리합니다.

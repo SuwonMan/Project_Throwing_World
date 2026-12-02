@@ -270,10 +270,10 @@ public class NodeMapStartGenerator : MonoBehaviour
             var dash = _pathDashPrefab != null && _pathDashPrefab.TryGetComponent<RawImage>(out var raw) ? raw.texture : null;
             selectionView.ShowPaths(paths, dash, Resources.Load<Texture2D>(DimPathTexture));
             _selectionView = selectionView;
-            // 노드 종류 범례: 지도와 같은 아이콘을 왼쪽 패널에 표시합니다.
+            // 노드 종류 범례: 지도와 같은 아이콘을 지도 영역 오른쪽 가운데에 표시합니다.
             var legend = GetComponent<StageMapLegendView>();
             if (legend == null) legend = gameObject.AddComponent<StageMapLegendView>();
-            legend.Show(_battleIcon, _eventIcon, _shopIcon, _bossIcon);
+            legend.Show(EnsureFixedUi(), _battleIcon, _eventIcon, _shopIcon, _bossIcon);
         }
 
         Canvas.ForceUpdateCanvases();
@@ -399,6 +399,43 @@ public class NodeMapStartGenerator : MonoBehaviour
     private void OnRectTransformDimensionsChange()
     {
         _layoutDirty = true;
+    }
+
+    // 지도 위에 고정되는 UI(범례·HUD·팝업)의 공용 루트입니다(기획서 7.2.7).
+    // StageMapFixedUI(전체 화면) → SafeArea(SafeAreaFitter, 하나만) → MapArea(상단 HUD 120 제외).
+    public const string FixedUiName = "StageMapFixedUI";
+    private RectTransform _fixedUi, _safeArea, _mapArea;
+    public RectTransform FixedUi => _fixedUi;
+    public RectTransform SafeAreaRoot => _safeArea;
+
+    private RectTransform EnsureFixedUi()
+    {
+        var scroll = GetComponentInParent<ScrollRect>();
+        if (scroll == null || scroll.transform.parent == null)
+            throw new System.InvalidOperationException("A parent map ScrollRect is required.");
+        var host = scroll.transform.parent;
+        _fixedUi = FixedChild(host, FixedUiName);
+        _fixedUi.SetSiblingIndex(Mathf.Min(scroll.transform.GetSiblingIndex() + 1, host.childCount - 1));
+        _safeArea = FixedChild(_fixedUi, "SafeArea");
+        if (!_safeArea.TryGetComponent<SafeAreaFitter>(out _)) _safeArea.gameObject.AddComponent<SafeAreaFitter>();
+        _mapArea = FixedChild(_safeArea, "MapArea");
+        _mapArea.offsetMax = new Vector2(0f, -StageMapLayout.HudHeight);
+        return _mapArea;
+    }
+
+    private static RectTransform FixedChild(Transform parent, string name)
+    {
+        var rect = parent.Find(name) as RectTransform;
+        if (rect == null)
+        {
+            rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.gameObject.layer = parent.gameObject.layer;
+        }
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        return rect;
     }
 
     // 보스 이후 여백에 오른쪽 Safe Area 여백(Canvas 단위)을 더해 Content 너비를 맞춥니다(기획서 7.2.7).
