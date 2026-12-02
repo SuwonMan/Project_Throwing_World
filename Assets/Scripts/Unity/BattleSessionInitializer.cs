@@ -159,6 +159,33 @@ namespace ThrowingWorld.Unity
                 loadout, monsterPreviewPrefab: monsterPreviewPrefab);
         }
 
+        // 튜토리얼 전투: 몬스터 HP 덮어쓰기, 시작 쿨타임 0, 몬스터 AI 끔. 발사는 Manager.TryFireMonsterSkill로 지시합니다.
+        public void InitializeTutorial(TutorialBattleOptions options, Action<BattleManager, bool, float> onResult)
+        {
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            if (options.Hero == null) throw new ArgumentNullException(nameof(options), "Tutorial battle requires a hero.");
+            if (options.Loadout == null) throw new ArgumentNullException(nameof(options), "Tutorial battle requires a loadout.");
+            if (options.Projectiles == null)
+                throw new ArgumentNullException(nameof(options), "Tutorial battle requires a projectile catalog.");
+            if (options.Loadout.Length == 0 || Array.IndexOf(options.Loadout, null) >= 0)
+                throw new ArgumentException("Tutorial loadout must contain at least one skill and no empty entries.", nameof(options));
+            if (!(options.MonsterMaxHp > 0f && float.IsFinite(options.MonsterMaxHp)))
+                throw new ArgumentException("Tutorial monster max HP must be positive.", nameof(options));
+            if (options.DisplaySlotCount != 0 && options.DisplaySlotCount < options.Loadout.Length)
+                throw new ArgumentException("Tutorial display slot count must be 0 or at least the loadout size.", nameof(options));
+
+            EnsureNoSession();
+            Validate();
+            StartSession(catalog.FindCharacter(options.Hero.CharacterId), options.Hero,
+                catalog.FindMonster(options.MonsterId), options.MonsterLevel, options.Loadout,
+                onPrepared: manager =>
+                {
+                    manager.SetMonsterAiEnabled(false);
+                    manager.Result += onResult;
+                },
+                shots: options.Projectiles, tutorial: options);
+        }
+
         public void Initialize(BattleCharacterData character, CharacterStatLevels levels, float? currentHp,
             BattleMonsterData monster, int monsterLevel)
         {
@@ -225,7 +252,8 @@ namespace ThrowingWorld.Unity
         private void StartSession(CombatantDefinition character, CharacterData characterData,
             CombatantDefinition monster, int monsterLevel, SkillDefinition[] testLoadout = null,
             BattleStartData entry = null, Func<BattleResult, Action, bool> acceptResult = null,
-            Action<BattleManager> onPrepared = null, ProjectileCatalog shots = null, GameObject monsterPreviewPrefab = null)
+            Action<BattleManager> onPrepared = null, ProjectileCatalog shots = null, GameObject monsterPreviewPrefab = null,
+            TutorialBattleOptions tutorial = null)
         {
             var heroContext = $"{catalog.Describe(CombatantCatalog.CharactorsList, character.Id)} / {HeroSlotName}";
             var enemyContext = $"{catalog.Describe(CombatantCatalog.MonstersList, monster.Id)} / {EnemySlotName}";
@@ -237,6 +265,9 @@ namespace ThrowingWorld.Unity
 
             var heroState = characterData.CreateCombatant();
             var monsterData = catalog.LoadMonster(monster, monsterLevel);
+            if (tutorial != null)
+                monsterData = new MonsterData(monsterData.MonsterId, monsterData.PatternId, tutorial.MonsterMaxHp,
+                    monsterData.MaxStamina, monsterData.StaminaRegenPerSec);
             var enemyState = monsterData.CreateCombatant();
             if (catalog.MonsterPatterns == null)
                 throw new InvalidOperationException($"Monster.csv [{monster.Id}]: missing MonsterPatternCatalog.");
@@ -257,15 +288,16 @@ namespace ThrowingWorld.Unity
                 if (definitions != null)
                 {
                     skills = new SkillManager(heroState, Array.ConvertAll(definitions,
-                        skill => new SkillSlotSettings(skill.StaminaCost, skill.MaxCooldownSec)));
+                        skill => new SkillSlotSettings(skill.StaminaCost, skill.MaxCooldownSec)), startReady: tutorial != null);
                 }
                 var aiSlots = ResolveMonsterSlots(pattern, slots, out var settings);
-                var cooldowns = new SkillManager(enemyState, settings);
+                var cooldowns = new SkillManager(enemyState, settings, startReady: tutorial != null);
                 sessionProjectiles = shots;
                 Manager = new BattleManager(this, hero, enemy, skills, definitions, pattern, slots,
                     aiSlots, cooldowns, pattern.CreateDecisions(new System.Random()), entry, acceptResult);
                 if (skillUI != null)
-                    skillUI.Bind(heroState, character.DisplayName, enemyState, monster.DisplayName, skills, definitions, this);
+                    skillUI.Bind(heroState, character.DisplayName, enemyState, monster.DisplayName, skills, definitions, this,
+                        tutorial?.DisplaySlotCount ?? 0);
                 onPrepared?.Invoke(Manager);
                 Manager.Begin();
             }

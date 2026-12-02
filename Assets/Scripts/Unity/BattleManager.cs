@@ -18,6 +18,7 @@ namespace ThrowingWorld.Unity
         private SkillManager monsterCooldowns;
         private ResolvedMonsterSkill[] monsterSlots;
         private int monsterStep;
+        private bool monsterAiEnabled = true;
         private Func<int, bool> useMonsterSlot;
         private int projectileResumeFrame = -1;
         private SkillDefinition[] equippedSkills;
@@ -217,7 +218,21 @@ namespace ThrowingWorld.Unity
                 monster.State.TickRegen(Time.fixedDeltaTime);
             if (Monster != monster || !CanTickRegen) return;
             monsterCooldowns.TickCooldowns(Time.fixedDeltaTime, ++monsterStep);
-            decisions.Tick(Time.fixedDeltaTime, monster.State, monsterCooldowns, useMonsterSlot);
+            if (monsterAiEnabled)
+                decisions.Tick(Time.fixedDeltaTime, monster.State, monsterCooldowns, useMonsterSlot);
+        }
+
+        // false면 몬스터가 스스로 스킬을 고르지 않습니다. 쿨타임과 회복은 계속 진행됩니다.
+        public void SetMonsterAiEnabled(bool enabled) => monsterAiEnabled = enabled;
+
+        // 지정한 스킬의 첫 칸을 AI와 같은 발사 경로로 사용합니다. 칸이 없거나 사용할 수 없으면 false입니다.
+        public bool TryFireMonsterSkill(string skillId)
+        {
+            var slots = monsterSlots;
+            if (slots == null || resolved || string.IsNullOrEmpty(skillId)) return false;
+            for (var i = 0; i < slots.Length; i++)
+                if (slots[i]?.Skill?.Id == skillId) return TryUseMonsterSlot(i);
+            return false;
         }
 
         internal void TickCharacterCooldowns()
