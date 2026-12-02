@@ -108,8 +108,11 @@ namespace ThrowingWorld.Unity
             return Mathf.Min(1f, available.x / design.x, available.y / design.y);
         }
 
+        // Play 중 Destroy는 프레임 끝에 일어나므로, 먼저 끄고 슬롯에서 떼어 같은 프레임에 다시 열어도 남지 않게 합니다.
         private static void Release(GameObject target)
         {
+            target.SetActive(false);
+            target.transform.SetParent(null, false);
             if (Application.isPlaying) Destroy(target);
             else DestroyImmediate(target);
         }

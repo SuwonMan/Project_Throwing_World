@@ -156,6 +156,46 @@ public class StageMapHudViewTests
         Assert.That(fixedUi.Find("FloorInfo").GetComponent<Text>().text, Is.EqualTo("2계층 : 협곡"));
     }
 
+    // 부록 A 17.1 순서: 글자 축소 → 기본 지역명 대체 → (간격 축소) → 체력 바 축소.
+    // 체력 바 360에서 표시명은 안 들어가고 기본 지역명은 들어가는 너비면, 체력 바를 줄이지 않고 기본 지역명을 씁니다.
+    [Test]
+    public void FloorSwitchesToTheBaseNameBeforeShrinkingTheHpBar()
+    {
+        var hud = Create();
+        var floor = fixedUi.Find("FloorInfo").GetComponent<Text>();
+        float full = Measure(floor, "2계층 : 바람부는 협곡", 28), basic = Measure(floor, "2계층 : 협곡", 28);
+        Assert.That(full, Is.GreaterThan(basic));
+        // 체력 바 360일 때 계층 정보 최대 너비 = 캔버스 너비 − 1072(왼쪽 152+360+24, 중앙 기준 대칭).
+        UseCanvasWidth(1072f + (full + basic) / 2f);
+        Hud.GetMethod("Show").Invoke(hud, new object[] { 2, "land", "pc_hero", 50f, 120f });
+        Assert.That(floor.text, Is.EqualTo("2계층 : 협곡"));
+        Assert.That(((RectTransform)hud.transform.Find("HpBar")).sizeDelta.x, Is.EqualTo(360f), "The HP bar is not shrunk first.");
+    }
+
+    // 다시 배치해도 직전에 표시한 문자열이 아니라 원래 표시명·기본 지역명과 현재 공간만으로 결정합니다.
+    [Test]
+    public void RelayoutDoesNotDependOnThePreviouslyShownText()
+    {
+        UseCanvasWidth(1000f);
+        var hud = Create();
+        Hud.GetMethod("Show").Invoke(hud, new object[] { 2, "land", "pc_hero", 50f, 120f });
+        var floor = fixedUi.Find("FloorInfo").GetComponent<Text>();
+        var bar = (RectTransform)hud.transform.Find("HpBar");
+        var first = (floor.text, floor.fontSize, bar.sizeDelta.x);
+        Hud.GetMethod("ApplyLayout", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(hud, null);
+        Assert.That((floor.text, floor.fontSize, bar.sizeDelta.x), Is.EqualTo(first));
+    }
+
+    private static float Measure(Text text, string value, int size)
+    {
+        var settings = text.GetGenerationSettings(new Vector2(float.MaxValue, 52f));
+        settings.resizeTextForBestFit = false;
+        settings.fontSize = size;
+        settings.horizontalOverflow = HorizontalWrapMode.Overflow;
+        settings.scaleFactor = 1f;
+        return new TextGenerator().GetPreferredWidth(value, settings);
+    }
+
     // 배치 모드의 화면 크기에 기대지 않도록 기준 높이 1080의 월드 공간 Canvas로 고정합니다.
     private void UseCanvasWidth(float width)
     {
@@ -192,6 +232,8 @@ public class StageMapHudViewTests
         Assert.That(opened, Is.EqualTo(1));
         set.Invoke(hud, new object[] { null });
         Assert.That(button.interactable, Is.False);
+        button.onClick.Invoke();
+        Assert.That(opened, Is.EqualTo(1), "The removed action is not called.");
     }
 
     private static void AssertBox(Transform root, string name, Vector2 anchor, Vector2 position, Vector2 size)

@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// 지도 상단 HUD입니다(기획서 7.2.3·7.2.7). 초상화 → 체력 → 계층 정보 → (골드) → 상태창 → 환경 설정 순서로 표시합니다.
 /// 정보만 보여 주며 런 데이터를 바꾸지 않습니다. 지도 씬은 콘텐츠에서 돌아올 때마다 새로 열리므로
 /// 시작할 때 현재 런을 한 번 읽고, 이후에는 GameManager.RunStatsChanged만 받습니다(매 프레임 갱신 없음).
-/// 골드는 PD 협의(H1) 전까지 기존 MapGoldView가 맡습니다.
+/// 골드는 기존 MapGoldView를 HUD 오른쪽 그룹에 배치해 씁니다(H1 확정).
 /// </summary>
 public sealed class StageMapHudView : MonoBehaviour
 {
@@ -68,7 +68,7 @@ public sealed class StageMapHudView : MonoBehaviour
         floorRect.sizeDelta = new Vector2(800f, FloorTextHeight);
         floorRect.SetSiblingIndex(1);
         var floor = AddText(floorRect, font, FloorMaxFont, TextAnchor.MiddleCenter, TempText);
-        // 한 줄·줄바꿈 없음(기획서 7.2.3). 글자 크기는 줄바꿈 자동 맞춤이 아니라 FitFloorText가 40~28에서 직접 고릅니다.
+        // 한 줄·줄바꿈 없음(기획서 7.2.3). 글자 크기는 줄바꿈 자동 맞춤이 아니라 ApplyLayout이 40~28에서 직접 고릅니다.
         floor.resizeTextForBestFit = false;
         floor.horizontalOverflow = HorizontalWrapMode.Overflow;
         floor.verticalOverflow = VerticalWrapMode.Overflow;
@@ -213,7 +213,9 @@ public sealed class StageMapHudView : MonoBehaviour
     public static float FitHpBarWidth(float centerX, float barLeft, float floorTextWidth) =>
         Mathf.Clamp(centerX - SafeGap - floorTextWidth / 2f - barLeft, HpBarMinWidth, HpBarMaxWidth);
 
-    // 화면·Safe Area가 바뀌었을 때만 다시 배치합니다.
+    // 화면·Safe Area·골드가 바뀌었을 때만 다시 배치합니다.
+    // 부록 A 17.1 순서: 체력 바 360에서 글자 축소(40~28) → 기본 지역명 대체 → (간격 축소: 미구현) → 체력 바 축소(360~240).
+    // 입력은 원래 표시명·기본 지역명과 현재 공간뿐이라, 직전에 무엇을 표시했든 같은 조건이면 같은 결과가 나옵니다.
     private void ApplyLayout()
     {
         laidOutSafeArea = Screen.safeArea;
@@ -221,17 +223,45 @@ public sealed class StageMapHudView : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         float center = fixedUi.rect.center.x;
         float barLeft = LocalX(hpBar, 0f);
-        float needed = PreferredWidth(floorText, floorText.text, FloorMinFont);
-        float width = FitHpBarWidth(center, barLeft, needed);
-        hpBar.sizeDelta = new Vector2(width, HpBarHeight);
-        hpBar.anchoredPosition = new Vector2(HpBarLeft + width / 2f, HpBarCenterY);
         float rightGroupLeft = LocalX((RectTransform)statusButton.transform, 0f);
         if (goldGroup != null) rightGroupLeft = Mathf.Min(rightGroupLeft, LocalX(goldGroup, 0f));
+
+        float width = HpBarMaxWidth;
         float maxWidth = MaxFloorWidth(center, barLeft + width, rightGroupLeft);
+        string text = floorFull;
+        int size = FitFont(text, maxWidth);
+        if (size == 0 && floorFallback != floorFull)
+        {
+            text = floorFallback;
+            size = FitFont(text, maxWidth);
+        }
+        if (size == 0 && !string.IsNullOrEmpty(text))
+        {
+            // 기본 지역명도 안 들어가면 그 글자가 최소 크기로 들어가도록 체력 바를 줄입니다.
+            width = FitHpBarWidth(center, barLeft, PreferredWidth(floorText, text, FloorMinFont));
+            maxWidth = MaxFloorWidth(center, barLeft + width, rightGroupLeft);
+            size = FitFont(text, maxWidth);
+        }
+        if (size == 0)
+        {
+            size = FloorMinFont;
+            if (!warnedFloorOverflow && !string.IsNullOrEmpty(text))
+            {
+                warnedFloorOverflow = true;
+                Debug.LogWarning($"계층 정보가 최소 글자 크기에서도 한 줄에 들어가지 않습니다: {text} (가용 너비 {maxWidth:0})", this);
+            }
+        }
+
+        hpBar.sizeDelta = new Vector2(width, HpBarHeight);
+        hpBar.anchoredPosition = new Vector2(HpBarLeft + width / 2f, HpBarCenterY);
         floorText.rectTransform.sizeDelta = new Vector2(maxWidth, FloorTextHeight);
-        FitFloorText(maxWidth);
+        if (text != null) floorText.text = text;
+        floorText.fontSize = size;
         layoutDirty = false;
     }
+
+    private int FitFont(string text, float maxWidth) =>
+        string.IsNullOrEmpty(text) ? FloorMaxFont : PickFloorFontSize(s => PreferredWidth(floorText, text, s), maxWidth);
 
     // 요소 안의 가로 위치(0 왼쪽, 1 오른쪽)를 고정 UI 루트 좌표로 바꿉니다.
     private float LocalX(RectTransform rect, float normalized)
@@ -250,31 +280,6 @@ public sealed class StageMapHudView : MonoBehaviour
         for (int size = FloorMaxFont; size >= FloorMinFont; size--)
             if (widthAtSize(size) <= maxWidth) return size;
         return 0;
-    }
-
-    // 기획서 7.2.3: 글자 크기 40~28 자동 축소 → 최소 크기에서도 넘치면 기본 지역명으로 대체.
-    // 기본 지역명도 넘치면 28로 두고 로그를 남깁니다(이후 단계는 반응형 HUD 정책으로 검토).
-    private void FitFloorText(float maxWidth)
-    {
-        if (string.IsNullOrEmpty(floorFull)) return;
-        string text = floorFull;
-        int size = PickFloorFontSize(s => PreferredWidth(floorText, text, s), maxWidth);
-        if (size == 0 && floorFallback != floorFull)
-        {
-            text = floorFallback;
-            size = PickFloorFontSize(s => PreferredWidth(floorText, text, s), maxWidth);
-        }
-        if (size == 0)
-        {
-            size = FloorMinFont;
-            if (!warnedFloorOverflow)
-            {
-                warnedFloorOverflow = true;
-                Debug.LogWarning($"계층 정보가 최소 글자 크기에서도 한 줄에 들어가지 않습니다: {text} (가용 너비 {maxWidth:0})", this);
-            }
-        }
-        floorText.text = text;
-        floorText.fontSize = size;
     }
 
     private static float PreferredWidth(Text text, string value, int size)

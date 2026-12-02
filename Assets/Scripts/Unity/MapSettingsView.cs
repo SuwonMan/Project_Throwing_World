@@ -26,11 +26,23 @@ namespace ThrowingWorld.Unity
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var view = go.AddComponent<MapSettingsView>();
             view.Draw(onClose);
-            // 창과 바깥으로 나온 X(가로 +40, 세로 +45씩)가 Safe Area보다 크면 균일하게 줄입니다.
-            var interactive = TempWindowSize + new Vector2(80f, 90f);
-            rect.localScale = Vector3.one * StageMapPopupHost.FitScale(interactive, slot.rect.size);
+            view.fitted = true;
+            view.ApplyFit();
             return view;
         }
+
+        // 창과 바깥으로 나온 X(가로 +40, 세로 +45씩)가 Safe Area보다 크면 균일하게 줄입니다.
+        // 창은 슬롯을 가득 채우므로, 열린 뒤 Safe Area가 바뀌면 자기 크기 변경 알림으로 다시 맞춥니다.
+        private static Vector2 InteractiveSize => TempWindowSize + new Vector2(80f, 90f);
+        private bool fitted;
+
+        private void OnRectTransformDimensionsChange()
+        {
+            if (fitted) ApplyFit();
+        }
+
+        private void ApplyFit() =>
+            transform.localScale = Vector3.one * StageMapPopupHost.FitScale(InteractiveSize, ((RectTransform)transform).rect.size);
 
         private void Draw(Action onClose)
         {

@@ -49,6 +49,26 @@ namespace ThrowingWorld.Unity
                 () => close?.Invoke(), inspect: true);
         }
 
+        private bool fitToSlot;
+
+        /// <summary>
+        /// 조작 영역이 슬롯(팝업 Safe Area)에 들어가도록 균일하게 줄이고, 이후 슬롯 크기가 바뀔 때마다 다시 맞춥니다.
+        /// 창은 슬롯을 가득 채우므로 자기 크기 변경 알림으로 슬롯 변경을 받습니다(자기 배율은 크기에 영향 없음).
+        /// </summary>
+        public void FitToSlot()
+        {
+            fitToSlot = true;
+            ApplyFit();
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            if (fitToSlot) ApplyFit();
+        }
+
+        private void ApplyFit() =>
+            transform.localScale = Vector3.one * StageMapPopupHost.FitScale(DesignSize, ((RectTransform)transform).rect.size);
+
         /// <summary>통합 런 지도에서 현재 장착 상태를 열 수 있는지 알려 줍니다.</summary>
         public static bool CanShowCurrentRun
         {
@@ -66,7 +86,7 @@ namespace ThrowingWorld.Unity
             var manager = GameManager.Instance;
             var view = Create(slot);
             view.Open(manager.ShopPresentation, manager.ShopLoadout, onClose);
-            view.transform.localScale = Vector3.one * StageMapPopupHost.FitScale(DesignSize, slot.rect.size);
+            view.FitToSlot();
             return view;
         }
     }

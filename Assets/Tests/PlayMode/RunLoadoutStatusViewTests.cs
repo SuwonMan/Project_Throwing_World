@@ -106,6 +106,23 @@ public class RunLoadoutStatusViewTests
         Assert.That(closed, Is.EqualTo(1), "One X closes the status even with a sub slot selected.");
     }
 
+    // 열린 상태창도 Safe Area가 바뀌면 조작 영역(1830×1013) 기준으로 배율을 다시 계산합니다.
+    [Test]
+    public void FittedStatusRescalesWhenItsSlotChanges()
+    {
+        canvasObject.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+        var canvasRect = (RectTransform)canvasObject.transform;
+        canvasRect.sizeDelta = new Vector2(1920f, 1080f);
+        var view = RunLoadoutStatusView.Create(canvasObject.transform);
+        view.Open(catalog, Loadout(), () => { });
+        view.FitToSlot();
+        Assert.That(view.transform.localScale.x, Is.EqualTo(1f).Within(1e-4f));
+
+        canvasRect.sizeDelta = new Vector2(1440f, 1080f);
+        Assert.That(view.transform.localScale.x,
+            Is.EqualTo(StageMapPopupHost.FitScale(RunLoadoutStatusView.InteractiveSize, new Vector2(1440f, 1080f))).Within(1e-3f));
+    }
+
     // 축소 기준은 배경(1750×900)이 아니라 닫기 버튼·제목까지 포함한 실제 조작 영역입니다(기획서 7.2.6 Safe Area).
     [Test]
     public void FitSizeCoversTheCloseButtonAndTitle()

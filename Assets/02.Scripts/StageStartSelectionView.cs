@@ -235,7 +235,8 @@ public sealed class StageStartSelectionView : MonoBehaviour
     public void OnPopupClosed()
     {
         popupOpen = false;
-        scroll.enabled = scrollEnabledBeforePopup;
+        // 지도 뷰·스크롤이 먼저 파괴된 경우(씬 정리 순서)에는 복구할 대상이 없습니다.
+        if (scroll != null) scroll.enabled = scrollEnabledBeforePopup;
     }
 
     private bool scrollEnabledBeforePopup = true;
