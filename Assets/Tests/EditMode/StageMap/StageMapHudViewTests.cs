@@ -143,7 +143,7 @@ public class StageMapHudViewTests
         Assert.That(((RectTransform)top.Find("HpBar/Fill")).anchorMax.x, Is.EqualTo(1f));
         show.Invoke(hud, new object[] { 1, "land", "pc_hero", 0f, 0f });
         Assert.That(((RectTransform)top.Find("HpBar/Fill")).anchorMax.x, Is.EqualTo(0f));
-        Assert.That(top.Find("Portrait/Image").GetComponent<Image>().enabled, Is.True, "A placeholder portrait is shown.");
+        Assert.That(top.Find("Portrait/Image").GetComponent<Image>().enabled, Is.True, "A portrait is shown.");
     }
 
     // 기획서 7.2.3: 표시명이 최소 글자 크기로도 한 줄에 안 들어가면 기본 지역명으로 대체합니다.
@@ -216,6 +216,88 @@ public class StageMapHudViewTests
         Assert.That(opened, Is.EqualTo(1));
         set.Invoke(hud, new object[] { null });
         Assert.That(button.interactable, Is.False);
+    }
+
+    // 버튼은 문구 대신 아이콘을 보여 줍니다(상태창 = 가방, 환경 설정 = 톱니바퀴). 아이콘은 입력을 받지 않습니다.
+    [Test]
+    public void HudButtonsShowTheirIcons()
+    {
+        var top = Create().transform;
+        foreach (var (button, sprite) in new[] { ("StatusButton", "Backpack_Icon"), ("SettingsButton", "Setting_Icon") })
+        {
+            var icon = top.Find(button + "/Icon")?.GetComponent<Image>();
+            Assert.That(icon, Is.Not.Null, button);
+            Assert.That(icon.sprite, Is.Not.Null, button);
+            Assert.That(icon.sprite.name, Is.EqualTo(sprite), button);
+            Assert.That(icon.preserveAspect, Is.True, button);
+            Assert.That(icon.raycastTarget, Is.False, button + ": the button takes the tap.");
+            Assert.That(top.Find(button).GetComponentsInChildren<Text>(true).Where(t => t.gameObject.activeSelf), Is.Empty,
+                button + ": no text label while the icon exists.");
+        }
+    }
+
+    // HUD 배경은 패널 이미지를 9분할로 화면 너비만큼 늘려 씁니다. 아이콘 버튼은 베이지 바탕 없이 아이콘만 보이고,
+    // 누르는 영역(88×88)은 투명한 바탕이 그대로 받습니다.
+    [Test]
+    public void HudUsesThePanelImageAndIconButtonsHaveNoBox()
+    {
+        var top = Create().transform;
+        var background = fixedUi.Find("HudBackground").GetComponent<Image>();
+        Assert.That(background.sprite, Is.Not.Null);
+        Assert.That(background.sprite.name, Is.EqualTo("HUD_Panel"));
+        Assert.That(background.type, Is.EqualTo(Image.Type.Sliced));
+        Assert.That(background.color, Is.EqualTo(Color.white), "The panel's own colours are shown as drawn.");
+
+        foreach (var name in new[] { "StatusButton", "SettingsButton" })
+        {
+            var box = top.Find(name).GetComponent<Image>();
+            Assert.That(box.color.a, Is.EqualTo(0f), name + ": no beige box behind the icon.");
+            Assert.That(box.raycastTarget, Is.True, name + ": the whole 88×88 area still takes the tap.");
+            Assert.That(((RectTransform)box.transform).sizeDelta, Is.EqualTo(new Vector2(88, 88)), name);
+        }
+    }
+
+    // 초상화: 틀은 Player_HUD_Pannel, 얼굴은 현재 체력 비율로 고릅니다.
+    // 100~51% 왼쪽(_0), 50~11% 가운데(_1), 10% 이하(0 포함) 오른쪽(_2).
+    [Test]
+    public void PortraitStageFollowsTheHpRatio()
+    {
+        Assert.That(Static("PortraitStage", 1f), Is.EqualTo(0));
+        Assert.That(Static("PortraitStage", 0.51f), Is.EqualTo(0));
+        Assert.That(Static("PortraitStage", 0.5f), Is.EqualTo(1));
+        Assert.That(Static("PortraitStage", 0.11f), Is.EqualTo(1));
+        Assert.That(Static("PortraitStage", 0.1f), Is.EqualTo(2));
+        Assert.That(Static("PortraitStage", 0f), Is.EqualTo(2));
+    }
+
+    [Test]
+    public void PortraitShowsTheFrameAndTheFaceForTheCurrentHp()
+    {
+        var hud = Create();
+        var show = Hud.GetMethod("Show");
+        var frame = hud.transform.Find("Portrait").GetComponent<Image>();
+        var face = hud.transform.Find("Portrait/Image").GetComponent<Image>();
+        Assert.That(frame.sprite, Is.Not.Null);
+        Assert.That(frame.sprite.name, Is.EqualTo("Player_HUD_Pannel"));
+        Assert.That(frame.color, Is.EqualTo(Color.white));
+
+        foreach (var (hp, sprite) in new[] { (120f, "PlayerTransformHP_Icon_0"), (62f, "PlayerTransformHP_Icon_0"),
+                     (60f, "PlayerTransformHP_Icon_1"), (14f, "PlayerTransformHP_Icon_1"),
+                     (12f, "PlayerTransformHP_Icon_2"), (0f, "PlayerTransformHP_Icon_2") })
+        {
+            show.Invoke(hud, new object[] { 1, "land", "pc_hero", hp, 120f });
+            Assert.That(face.sprite, Is.Not.Null, hp.ToString());
+            Assert.That(face.sprite.name, Is.EqualTo(sprite), hp.ToString());
+            Assert.That(face.color, Is.EqualTo(Color.white), hp.ToString());
+        }
+    }
+
+    // 아이콘 리소스가 없으면 글자 버튼으로 남아 화면이 깨지지 않습니다.
+    [Test]
+    public void MissingIconLoadsAsNull()
+    {
+        Assert.That(Static("LoadIcon", "StageMap/NoSuchIcon"), Is.Null);
+        Assert.That(Static("LoadIcon", "StageMap/Backpack_Icon"), Is.Not.Null);
     }
 
     // 환경 설정 버튼(2026-12-02 확정): 상태창과 같이 지도 위 팝업을 엽니다. 동작이 연결될 때만 누를 수 있습니다.

@@ -20,13 +20,20 @@ public sealed class StageMapHudView : MonoBehaviour
     private const float HpBarLeft = 152f, HpBarCenterY = -68f, HpBarHeight = 44f, HpBarMaxWidth = 360f, HpBarMinWidth = 240f;
     private static readonly Vector2 StatusCenter = new Vector2(-204, -60), SettingsCenter = new Vector2(-76, -60), ButtonSize = new Vector2(88, 88);
     private const int FloorMaxFont = 40, FloorMinFont = 28, HpValueFont = 28, HpLabelFont = 22;
-    private const float FloorTextHeight = 52f, SafeGap = 24f;
+    private const float FloorTextHeight = 52f, SafeGap = 24f, ButtonIconInset = 8f;
 
     // 체력 안내 문구는 확정(2026-12-02)입니다.
     private const string HpLabel = "체력";
-    // TEMP(U1): 아직 미정인 값입니다. 버튼 문구는 버튼 이미지가 생기면 이미지로 바꾸고, HUD 색은 미정, 버튼은 당분간 단색 사각형입니다.
+    // 버튼 아이콘(Resources/StageMap, 임포트 도구: Tools/Stage Map/Import HUD Images). 없으면 아래 문구로 표시합니다.
+    public const string StatusIconPath = "StageMap/Backpack_Icon", SettingsIconPath = "StageMap/Setting_Icon";
+    public const string PanelPath = "StageMap/HUD_Panel";
+    // 초상화 틀과 체력 구간별 얼굴(_0 51~100%, _1 11~50%, _2 10% 이하)입니다. 모든 캐릭터가 같은 얼굴을 씁니다.
+    public const string PortraitFramePath = "StageMap/Player_HUD_Pannel", PortraitFacePath = "StageMap/PlayerTransformHP_Icon";
+    private const float PortraitFaceInset = 12f;
+    // TEMP(U1): 아직 미정인 값입니다. 문구는 아이콘이 없을 때만 쓰고, HUD 색은 미정, 버튼 바탕은 당분간 단색 사각형입니다.
     private const string TempStatusLabel = "상태", TempSettingsLabel = "설정";
-    private static readonly Color TempHudBackground = new Color32(48, 36, 28, 230);
+    // HUD 배경: 패널 이미지(HUD_Panel)가 없을 때만 쓰는 단색입니다. 밝은 글자와의 명도 대비 약 5.5:1입니다.
+    private static readonly Color TempHudBackground = new Color32(120, 86, 56, 235);
     private static readonly Color TempHpBack = new Color32(40, 24, 20, 255), TempHpFill = new Color32(196, 64, 54, 255);
     private static readonly Color TempPortraitFrame = new Color32(214, 178, 122, 255), TempPortrait = new Color32(120, 110, 100, 255);
     private static readonly Color TempButton = new Color32(245, 227, 196, 255), TempText = new Color32(245, 233, 210, 255);
@@ -37,7 +44,7 @@ public sealed class StageMapHudView : MonoBehaviour
     private Image portrait;
     private Button statusButton, settingsButton;
     private Action openStatus, openSettings;
-    private string warnedPortrait;
+    private Sprite[] portraitFaces;
     private GameManager manager;
     private Rect laidOutSafeArea;
     private Vector2Int laidOutScreen;
@@ -56,9 +63,17 @@ public sealed class StageMapHudView : MonoBehaviour
         var font = GameFont.Current != null ? GameFont.Current : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         // 상단 HUD 배경은 Safe Area와 관계없이 화면 전체 너비입니다. 지도 고정 UI 중 가장 뒤에 그립니다.
+        // 패널 이미지(1920×120)를 9분할로 써서 좌우 장식은 그대로 두고 가운데만 화면 너비만큼 늘립니다. 없으면 단색입니다.
         var background = TopStrip(MakeRect("HudBackground", fixedUi));
         background.SetSiblingIndex(0);
-        AddImage(background, TempHudBackground);
+        var panel = LoadIcon(PanelPath);
+        var backgroundImage = AddImage(background, panel != null ? Color.white : TempHudBackground);
+        if (panel != null)
+        {
+            backgroundImage.sprite = panel;
+            backgroundImage.type = Image.Type.Sliced;
+        }
+        else Debug.LogWarning("HUD 패널 이미지가 없어 단색 배경으로 표시합니다: " + PanelPath);
 
         // 계층 정보는 Safe Area가 아니라 화면 정중앙 기준입니다.
         var floorRect = MakeRect("FloorInfo", fixedUi);
@@ -78,13 +93,21 @@ public sealed class StageMapHudView : MonoBehaviour
         hud.fixedUi = fixedUi;
         hud.floorText = floor;
 
+        // 초상화: 금색 틀 안에 현재 체력 구간의 얼굴을 보여 줍니다. 이미지가 없으면 단색 임시 틀·얼굴입니다.
         var frame = Box(root, "Portrait", new Vector2(0, 1), PortraitCenter, PortraitSize);
-        AddImage(frame, TempPortraitFrame);
+        var frameSprite = LoadIcon(PortraitFramePath);
+        var frameImage = AddImage(frame, frameSprite != null ? Color.white : TempPortraitFrame);
+        frameImage.sprite = frameSprite;
+        frameImage.preserveAspect = frameSprite != null;
+        if (frameSprite == null) Debug.LogWarning("초상화 틀 이미지가 없어 단색으로 표시합니다: " + PortraitFramePath);
         var portraitRect = MakeRect("Image", frame);
         portraitRect.anchorMin = Vector2.zero; portraitRect.anchorMax = Vector2.one;
-        portraitRect.offsetMin = new Vector2(6, 6); portraitRect.offsetMax = new Vector2(-6, -6);
-        hud.portrait = AddImage(portraitRect, TempPortrait);
+        float inset = frameSprite != null ? PortraitFaceInset : 6f;
+        portraitRect.offsetMin = new Vector2(inset, inset); portraitRect.offsetMax = new Vector2(-inset, -inset);
+        hud.portraitFaces = LoadFaces(PortraitFacePath);
+        hud.portrait = AddImage(portraitRect, hud.portraitFaces != null ? Color.white : TempPortrait);
         hud.portrait.preserveAspect = true;
+        if (hud.portraitFaces == null) Debug.LogWarning("체력 구간별 초상화 이미지(3칸)가 없어 단색으로 표시합니다: " + PortraitFacePath);
 
         var label = MakeRect("HpLabel", root);
         label.anchorMin = label.anchorMax = new Vector2(0, 1);
@@ -107,8 +130,8 @@ public sealed class StageMapHudView : MonoBehaviour
         hud.hpValue = AddText(value, font, HpValueFont, TextAnchor.MiddleCenter, Color.white);
 
         // 상태창·환경 설정 버튼은 여는 동작이 연결되기 전까지 비활성입니다(기획서 7.2.6, 14.4).
-        hud.statusButton = MakeButton(root, "StatusButton", StatusCenter, font, TempStatusLabel);
-        hud.settingsButton = MakeButton(root, "SettingsButton", SettingsCenter, font, TempSettingsLabel);
+        hud.statusButton = MakeButton(root, "StatusButton", StatusCenter, font, TempStatusLabel, LoadIcon(StatusIconPath));
+        hud.settingsButton = MakeButton(root, "SettingsButton", SettingsCenter, font, TempSettingsLabel, LoadIcon(SettingsIconPath));
         hud.statusButton.onClick.AddListener(() => hud.openStatus?.Invoke());
         hud.settingsButton.onClick.AddListener(() => hud.openSettings?.Invoke());
         hud.SetStatusAction(null);
@@ -165,13 +188,9 @@ public sealed class StageMapHudView : MonoBehaviour
         floorFallback = FloorText(floor, region);
         floorText.text = floorFull;
 
-        // 초상화 필드·리소스가 아직 없어(S2) 공통 임시 초상화를 보여 주고 로그를 남깁니다.
+        // 체력 비율 구간에 맞는 얼굴입니다. 캐릭터별 초상화가 생기기 전까지 모든 캐릭터가 같은 얼굴을 씁니다.
         portrait.enabled = true;
-        if (warnedPortrait != characterId)
-        {
-            warnedPortrait = characterId;
-            Debug.LogWarning($"캐릭터 초상화 리소스가 없습니다({characterId}). 공통 임시 초상화를 표시합니다.", this);
-        }
+        if (portraitFaces != null) portrait.sprite = portraitFaces[PortraitStage(ratio)];
         ApplyLayout();
     }
 
@@ -371,14 +390,49 @@ public sealed class StageMapHudView : MonoBehaviour
         return text;
     }
 
-    private static Button MakeButton(Transform parent, string name, Vector2 position, Font font, string caption)
+    /// <summary>체력 비율의 초상화 단계입니다: 51~100% → 0, 11~50% → 1, 10% 이하 → 2.</summary>
+    public static int PortraitStage(float ratio) => ratio > 0.5f ? 0 : ratio > 0.1f ? 1 : 2;
+
+    // 가로 3칸으로 잘린 얼굴 스프라이트(_0·_1·_2)를 이름순으로 읽습니다. 3칸이 아니면 null입니다.
+    private static Sprite[] LoadFaces(string resourcePath)
+    {
+        var sprites = Resources.LoadAll<Sprite>(resourcePath);
+        if (sprites.Length != 3) return null;
+        Array.Sort(sprites, (a, b) => string.CompareOrdinal(a.name, b.name));
+        return sprites;
+    }
+
+    /// <summary>Resources의 아이콘 스프라이트입니다(한 칸으로 잘린 Multiple 스프라이트). 없으면 null입니다.</summary>
+    public static Sprite LoadIcon(string resourcePath)
+    {
+        var sprites = Resources.LoadAll<Sprite>(resourcePath);
+        return sprites.Length > 0 ? sprites[0] : null;
+    }
+
+    private static Button MakeButton(Transform parent, string name, Vector2 position, Font font, string caption, Sprite icon)
     {
         var rect = Box(parent, name, new Vector2(1, 1), position, ButtonSize);
         var image = rect.gameObject.AddComponent<Image>();
-        image.color = TempButton;
+        // 아이콘이 있으면 베이지 상자 없이 아이콘만 보입니다. 투명한 바탕이 88×88 전체에서 누르기를 받습니다.
+        image.color = icon != null ? new Color(1f, 1f, 1f, 0f) : TempButton;
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
         button.navigation = new Navigation { mode = Navigation.Mode.None };
+        if (icon != null)
+        {
+            // 아이콘은 버튼 안쪽 8 여백(72×72)에 비율을 유지해 그리고, 누르기는 버튼 바탕이 받습니다.
+            var iconRect = MakeRect("Icon", rect);
+            iconRect.anchorMin = Vector2.zero; iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = new Vector2(ButtonIconInset, ButtonIconInset);
+            iconRect.offsetMax = new Vector2(-ButtonIconInset, -ButtonIconInset);
+            var iconImage = AddImage(iconRect, Color.white);
+            iconImage.sprite = icon;
+            iconImage.preserveAspect = true;
+            // 눌림·비활성 색 변화는 보이는 아이콘에 줍니다.
+            button.targetGraphic = iconImage;
+            return button;
+        }
+        Debug.LogWarning($"HUD 버튼 아이콘이 없어 문구로 표시합니다: {name}");
         var label = MakeRect("Label", rect);
         label.anchorMin = Vector2.zero; label.anchorMax = Vector2.one;
         label.offsetMin = label.offsetMax = Vector2.zero;
