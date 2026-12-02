@@ -470,6 +470,13 @@ namespace ThrowingWorld.Tests
             if (rewardRoot != null) Object.Destroy(rewardRoot);
             if (rewardSystem != null) Object.Destroy(rewardSystem);
             rewardRoot = rewardSystem = null;
+            // 튜토리얼 테스트가 중간에 실패해도 다음 테스트에 정지·입력 차단이 남지 않게 합니다.
+            if (controller != null) Object.Destroy(controller.gameObject);
+            controller = null;
+            Time.timeScale = 1f;
+            if (navigationSystem != null) navigationSystem.sendNavigationEvents = originalNavigation;
+            navigationSystem = null;
+            if (session != null && session.Manager != null) session.Events.EndBattle();
             TutorialTargets.Clear();
         }
 
@@ -584,6 +591,390 @@ namespace ThrowingWorld.Tests
             session.Claim();
             Assert.That(session.Snapshot.pending, Is.Null);
             Assert.That(Count(), Is.EqualTo(before));
+        }
+
+        // ---- Task 7: 컨트롤러와 전체 흐름 ----
+
+        private TutorialBattleController controller;
+        private EventSystem navigationSystem;
+        private bool originalNavigation;
+
+        [UnityTest]
+        public IEnumerator FullTutorialRunsFromFirstPauseToClaimWithSpecTimings()
+        {
+            yield return LoadBattle();
+            var c = BeginTutorial();
+            var completed = 0;
+            string failure = null;
+            c.Completed += () => completed++;
+            c.Failed += reason => failure = reason;
+            var overlay = c.Overlay;
+            Assert.That(overlay, Is.Not.Null);
+            var hero = session.Character;
+            var monster = session.Monster;
+            var heroState = hero.State;
+            var monsterState = monster.State;
+
+            // 시간은 첫 재개(슬롯 1 사용)를 0초로 하는 실제 시간입니다.
+            var t0 = -1f;
+            float Now() => Time.realtimeSinceStartup - t0;
+            float enemyFire = float.NaN, daggerHit = float.NaN, enemyHit = float.NaN, staminaReady = float.NaN,
+                step4 = float.NaN;
+            float step4Scale = -1f, step4HeroHp = -1f, step4Stamina = -1f, step4Cooldown = -1f, step4MonsterHp = -1f;
+            var step4Shots = -1;
+
+            void OnAttacked(string unitId, BattleAttack attack)
+            {
+                if (t0 >= 0f && unitId == monster.UnitId && float.IsNaN(enemyFire)) enemyFire = Now();
+            }
+
+            void OnHit(BattleProjectile shot, CombatantView owner, CombatantView target, SkillDefinition skill, int power,
+                Vector2 point)
+            {
+                if (t0 < 0f) return;
+                if (owner == hero && target == monster && skill.Id == "SK_RUSTYDAGGER" && float.IsNaN(daggerHit))
+                    daggerHit = Now();
+                if (target == hero && float.IsNaN(enemyHit)) enemyHit = Now();
+            }
+
+            void OnStamina(Combatant state)
+            {
+                if (t0 >= 0f && float.IsNaN(staminaReady) && state.CurrentStamina >= 10f) staminaReady = Now();
+            }
+
+            void OnStep(TutorialStep step)
+            {
+                if (step.Id != "explain_cooldown") return;
+                step4 = Now();
+                // 컨트롤러의 스태미나 구독이 먼저 불려 같은 호출 안에서 4단계에 들어가므로, 그 순간을 도달 시점으로 기록합니다.
+                if (float.IsNaN(staminaReady) && heroState.CurrentStamina >= 10f) staminaReady = step4;
+                step4Scale = Time.timeScale;
+                step4HeroHp = heroState.CurrentHp;
+                step4Stamina = heroState.CurrentStamina;
+                step4Cooldown = session.CharacterSkills.GetRemainingCooldown(1);
+                step4MonsterHp = monsterState.CurrentHp;
+                step4Shots = Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None).Length;
+            }
+
+            session.Events.Attacked += OnAttacked;
+            session.Events.ProjectileHit += OnHit;
+            heroState.StaminaChanged += OnStamina;
+            c.Runner.StepEntered += OnStep;
+            try
+            {
+                // ① 첫 정지: 스태미나 설명
+                yield return WaitFor(() => c.ShownStepId == "explain_stamina", "explain_stamina shown");
+                Assert.That(c.Runner.Current.Id, Is.EqualTo("explain_stamina"));
+                Assert.That(Time.timeScale, Is.Zero);
+                Assert.That(monsterState.MaxHp, Is.EqualTo(20f));
+                yield return TapUntil(c, "press_slot_1");
+                Assert.That(Time.timeScale, Is.Zero);
+
+                // ② 슬롯 1 사용 → 같은 프레임에 재개
+                t0 = Time.realtimeSinceStartup;
+                Assert.That(ui.RequestSkillUse(1), Is.EqualTo(SkillUseResult.Success));
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                Assert.That(c.Runner.Current.Id, Is.EqualTo("enemy_turn"));
+                Assert.That(heroState.CurrentStamina, Is.Zero);
+
+                // ③ 고블린 반격과 두 번째 정지
+                yield return WaitFor(() => !float.IsNaN(enemyFire), "enemy fire", 0.6f);
+                Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None)
+                    .Any(shot => shot.Owner == monster), Is.True);
+                yield return WaitFor(() => c.Runner.Current?.Id == "explain_cooldown", "explain_cooldown", 3f);
+                Debug.Log($"Tutorial timeline (real s since first resume): slot1=0.000 enemyFire={enemyFire:F3} " +
+                    $"daggerHit={daggerHit:F3} enemyHit={enemyHit:F3} staminaReady={staminaReady:F3} step4={step4:F3} | " +
+                    $"at step4: heroHp={step4HeroHp} stamina={step4Stamina:F2} slot1Cooldown={step4Cooldown:F3} " +
+                    $"monsterHp={step4MonsterHp} projectilesLeft={step4Shots}");
+                Assert.That(step4Scale, Is.Zero);
+                Assert.That(step4HeroHp, Is.EqualTo(40f));
+                Assert.That(step4Stamina, Is.GreaterThanOrEqualTo(10f));
+                Assert.That(step4Cooldown, Is.GreaterThan(0f));
+                Assert.That(step4MonsterHp, Is.EqualTo(10f));
+                Assert.That(step4, Is.GreaterThanOrEqualTo(enemyHit));
+                Assert.That(step4, Is.GreaterThanOrEqualTo(staminaReady));
+
+                // ④ 슬롯 2 사용 → 마무리
+                yield return WaitFor(() => c.ShownStepId == "explain_cooldown", "explain_cooldown shown");
+                yield return TapUntil(c, "press_slot_2");
+                Assert.That(ui.RequestSkillUse(2), Is.EqualTo(SkillUseResult.Success));
+                Assert.That(c.Runner.Current.Id, Is.EqualTo("finish_battle"));
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                yield return WaitFor(() => monsterState.CurrentHp <= 0f, "goblin defeated");
+                Assert.That(monsterState.CurrentHp, Is.Zero);
+
+                // ⑤ 사망 연출 대기 뒤 보상 화면
+                yield return WaitFor(() => c.Runner.Current?.Id == "pick_weapon", "pick_weapon");
+                var wonAt = Time.realtimeSinceStartup;
+                yield return WaitFor(() => TutorialTargets.TryGet("reward_card_1", out _), "reward card", 3f);
+                var rewardDelay = Time.realtimeSinceStartup - wonAt;
+                Debug.Log($"Tutorial reward card appeared {rewardDelay:F3}s after battle_won.");
+                Assert.That(rewardDelay, Is.InRange(1.2f, 3f));
+                yield return WaitFor(() => c.ShownStepId == "pick_weapon", "pick_weapon shown");
+
+                Click("reward_card_1");
+                Assert.That(c.Runner.Current.Id, Is.EqualTo("pick_slot"));
+                yield return WaitFor(() => c.ShownStepId == "pick_slot", "pick_slot shown");
+                Click("equip_main_3");
+                Assert.That(c.Runner.Current.Id, Is.EqualTo("confirm_equip"));
+                yield return WaitFor(() => c.ShownStepId == "confirm_equip", "confirm_equip shown");
+                Click("equip_confirm");
+                Assert.That(c.Runner.Current.Id, Is.EqualTo("claim"));
+                yield return WaitFor(() => c.ShownStepId == "claim", "claim shown");
+                var reward = c.RewardSession;
+                Click("reward_claim");
+
+                Assert.That(failure, Is.Null);
+                Assert.That(completed, Is.EqualTo(1));
+                Assert.That(c.Runner.IsCompleted, Is.True);
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                Assert.That(reward.Snapshot.weapons[2], Is.EqualTo(RewardSkillId));
+                Assert.That(overlay.IsShown, Is.False);
+                yield return null;
+                Assert.That(overlay == null, Is.True, "The overlay is destroyed after completion.");
+                Assert.That(c == null, Is.True, "The controller is destroyed after completion.");
+                Assert.That(Object.FindObjectsByType<TutorialRewardPopup>(FindObjectsSortMode.None), Is.Empty);
+                Assert.That(navigationSystem == null || navigationSystem.sendNavigationEvents == originalNavigation, Is.True);
+            }
+            finally
+            {
+                session.Events.Attacked -= OnAttacked;
+                session.Events.ProjectileHit -= OnHit;
+                heroState.StaminaChanged -= OnStamina;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator OnlyTheHighlightedTargetReceivesInput()
+        {
+            yield return LoadBattle();
+            var c = BeginTutorial();
+            yield return WaitFor(() => c.ShownStepId == "explain_stamina", "explain_stamina shown");
+            yield return TapUntil(c, "press_slot_1");
+            yield return WaitFor(() => c.ShownStepId == "press_slot_1", "press_slot_1 shown");
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            Assert.That(TutorialTargets.TryGet("skill_slot_1", out var slot1), Is.True);
+            Assert.That(TutorialTargets.TryGet("skill_slot_2", out var slot2), Is.True);
+            var slot1Center = ScreenCenter(slot1);
+            var slot2Center = ScreenCenter(slot2);
+
+            var top = TopHit(slot1Center);
+            Assert.That(top, Is.Not.Null);
+            Assert.That(top.GetComponentInParent<BattleSkillButton>(), Is.SameAs(slot1.GetComponent<BattleSkillButton>()));
+            Assert.That(TopHit(slot2Center).GetComponent<TutorialMaskGraphic>(), Is.Not.Null);
+            Assert.That(TopHit(new Vector2(Screen.width * 0.5f, Screen.height * 0.6f)).GetComponent<TutorialMaskGraphic>(),
+                Is.Not.Null);
+
+            // 3단계(재개, 마스크 없음)에서도 입력은 막힙니다.
+            Assert.That(ui.RequestSkillUse(1), Is.EqualTo(SkillUseResult.Success));
+            Assert.That(c.Runner.Current.Id, Is.EqualTo("enemy_turn"));
+            Assert.That(TopHit(slot1Center).GetComponent<TutorialMaskGraphic>(), Is.Not.Null);
+            yield return null;
+            Assert.That(TopHit(slot1Center).GetComponent<TutorialMaskGraphic>(), Is.Not.Null);
+            Assert.That(TopHit(slot2Center).GetComponent<TutorialMaskGraphic>(), Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator MissingTargetAbortsAndRestoresTimeAndInput()
+        {
+            yield return LoadBattle();
+            var source = TutorialData.Load();
+            var data = ScriptableObject.CreateInstance<TutorialData>();
+            // 보상 화면은 열리지만 강조 대상(reward_card_9)은 등록되지 않는 단계입니다.
+            data.SetImportedData(source.Battle, new[]
+            {
+                new TutorialStepRecord("pick_weapon", 1, "guide", "", "보상을 고르자.", "pause", "reward_card_9",
+                    "reward_card_chosen", "show_reward", "", 0f)
+            });
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Tutorial battle failed.*reward_card_9"));
+            var c = BeginTutorial(data, enableNavigation: true);
+            string failure = null;
+            var failures = 0;
+            c.Failed += reason => { failure = reason; failures++; };
+            var overlay = c.Overlay;
+            try
+            {
+                yield return WaitFor(() => c.Runner.Current?.Id == "pick_weapon", "pick_weapon");
+                var enteredAt = Time.realtimeSinceStartup;
+                Assert.That(Time.timeScale, Is.Zero);
+                Assert.That(Object.FindObjectsByType<TutorialRewardPopup>(FindObjectsSortMode.None), Is.Not.Empty);
+                Assert.That(navigationSystem.sendNavigationEvents, Is.False, "The overlay blocks navigation while waiting.");
+                yield return WaitFor(() => failure != null, "failure");
+                var waited = Time.realtimeSinceStartup - enteredAt;
+                Assert.That(waited, Is.GreaterThanOrEqualTo(0.9f));
+                Assert.That(failure, Does.Contain("reward_card_9"));
+                Assert.That(failures, Is.EqualTo(1));
+                Assert.That(Time.timeScale, Is.EqualTo(1f));
+                Assert.That(navigationSystem.sendNavigationEvents, Is.True);
+                Assert.That(overlay == null || !overlay.IsShown, Is.True);
+                yield return null;
+                Assert.That(overlay == null, Is.True);
+                Assert.That(Object.FindObjectsByType<TutorialRewardPopup>(FindObjectsSortMode.None), Is.Empty);
+                Assert.That(Object.FindObjectsByType<TutorialOverlay>(FindObjectsSortMode.None), Is.Empty);
+            }
+            finally
+            {
+                Object.Destroy(data);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator InvalidConfigFailsBeforeAnyPauseOrMask()
+        {
+            yield return LoadBattle();
+            var source = TutorialData.Load().Battle;
+            var noHp = new TutorialBattleConfig(source.CharacterId, source.MonsterId, source.MonsterLevel,
+                source.CharacterMaxHp, source.CharacterMaxStamina, source.CharacterStaminaRecoveryPerSec, 0,
+                source.Slot1SkillId, source.Slot1CooldownSec, source.Slot2SkillId, source.SlotCount, source.MonsterSkillId,
+                source.RewardSkillId);
+            var badSkill = new TutorialBattleConfig(source.CharacterId, source.MonsterId, source.MonsterLevel,
+                source.CharacterMaxHp, source.CharacterMaxStamina, source.CharacterStaminaRecoveryPerSec,
+                source.MonsterMaxHp, source.Slot1SkillId, source.Slot1CooldownSec, "SK_NONE", source.SlotCount,
+                source.MonsterSkillId, source.RewardSkillId);
+            var badMonsterSkill = new TutorialBattleConfig(source.CharacterId, source.MonsterId, source.MonsterLevel,
+                source.CharacterMaxHp, source.CharacterMaxStamina, source.CharacterStaminaRecoveryPerSec,
+                source.MonsterMaxHp, source.Slot1SkillId, source.Slot1CooldownSec, source.Slot2SkillId, source.SlotCount,
+                "SK_NONE", source.RewardSkillId);
+            foreach (var config in new[] { noHp, badSkill, badMonsterSkill })
+            {
+                var data = ScriptableObject.CreateInstance<TutorialData>();
+                data.SetImportedData(config, new[]
+                {
+                    new TutorialStepRecord("explain_stamina", 1, "guide", "", "설명", "pause", "player_stamina", "tap",
+                        "", "", 0f)
+                });
+                try
+                {
+                    LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Tutorial battle failed"));
+                    var c = BeginTutorial(data, enableNavigation: true);
+                    string failure = null;
+                    c.Failed += reason => failure = reason;
+                    Assert.That(Time.timeScale, Is.EqualTo(1f));
+                    Assert.That(c.Overlay, Is.Null);
+                    Assert.That(session.Manager, Is.Null);
+                    yield return WaitFor(() => failure != null, "failure");
+                    Assert.That(Time.timeScale, Is.EqualTo(1f));
+                    Assert.That(session.Manager, Is.Null, "No battle session is created.");
+                    Assert.That(navigationSystem.sendNavigationEvents, Is.True);
+                    Assert.That(Object.FindObjectsByType<TutorialOverlay>(FindObjectsSortMode.None), Is.Empty);
+                    yield return null;
+                    Assert.That(c == null, Is.True);
+                }
+                finally
+                {
+                    Object.Destroy(data);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DestroyingTheControllerMidPauseRestoresTimeScale()
+        {
+            yield return LoadBattle();
+            var c = BeginTutorial(enableNavigation: true);
+            yield return WaitFor(() => c.ShownStepId == "explain_stamina", "explain_stamina shown");
+            yield return TapUntil(c, "press_slot_1");
+            yield return WaitFor(() => c.ShownStepId == "press_slot_1", "press_slot_1 shown");
+            Assert.That(Time.timeScale, Is.Zero);
+            Assert.That(navigationSystem.sendNavigationEvents, Is.False);
+            Object.Destroy(c.gameObject);
+            yield return null;
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(navigationSystem.sendNavigationEvents, Is.True);
+            Assert.That(Object.FindObjectsByType<TutorialOverlay>(FindObjectsSortMode.None), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator NormalBattleAfterTutorialIsUnchanged()
+        {
+            yield return LoadBattle();
+            var c = BeginTutorial();
+            var completed = false;
+            c.Completed += () => completed = true;
+            yield return DriveToCompletion(c);
+            Assert.That(completed, Is.True);
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+
+            session.Events.EndBattle();
+            yield return null;
+            var group = ui.GetComponentInChildren<CharacterSkillUI>(true).transform;
+            var loadout = (CharacterSkillLoadout)new SerializedObject(session)
+                .FindProperty("characterSkillLoadout").objectReferenceValue;
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), null, "mon_gob_default", 1);
+            Assert.That(session.CharacterSkills.GetRemainingCooldown(1), Is.GreaterThan(0f));
+            Assert.That(group.GetComponentsInChildren<BattleSkillButton>(), Has.Length.EqualTo(loadout.SlotCount));
+            Assert.That(session.Monster.State.MaxHp, Is.Not.EqualTo(20f));
+            Assert.That(Object.FindObjectsByType<TutorialOverlay>(FindObjectsSortMode.None), Is.Empty);
+        }
+
+        private TutorialBattleController BeginTutorial(TutorialData data = null, bool enableNavigation = false)
+        {
+            // 메뉴와 같이 영웅 스태미나 영역을 강조 대상으로 등록합니다.
+            var heroPanel = (CombatantResourceUI)new SerializedObject(ui)
+                .FindProperty("characterResources").objectReferenceValue;
+            heroPanel.SetTargetId("player_stamina");
+            navigationSystem = EventSystem.current;
+            Assert.That(navigationSystem, Is.Not.Null, "Battle scene provides an EventSystem.");
+            originalNavigation = navigationSystem.sendNavigationEvents;
+            if (enableNavigation) navigationSystem.sendNavigationEvents = true;
+            controller = TutorialBattleController.Begin(session, data != null ? data : TutorialData.Load(), Rewards());
+            Assert.That(controller, Is.Not.Null);
+            return controller;
+        }
+
+        private IEnumerator DriveToCompletion(TutorialBattleController c)
+        {
+            yield return WaitFor(() => c.ShownStepId == "explain_stamina", "explain_stamina shown");
+            yield return TapUntil(c, "press_slot_1");
+            Assert.That(ui.RequestSkillUse(1), Is.EqualTo(SkillUseResult.Success));
+            yield return WaitFor(() => c.ShownStepId == "explain_cooldown", "explain_cooldown shown");
+            yield return TapUntil(c, "press_slot_2");
+            Assert.That(ui.RequestSkillUse(2), Is.EqualTo(SkillUseResult.Success));
+            yield return WaitFor(() => c.ShownStepId == "pick_weapon", "pick_weapon shown");
+            Click("reward_card_1");
+            Click("equip_main_3");
+            Click("equip_confirm");
+            Click("reward_claim");
+        }
+
+        private static IEnumerator TapUntil(TutorialBattleController c, string nextStepId)
+        {
+            for (var i = 0; i < 3 && c.Runner.Current?.Id != nextStepId; i++)
+            {
+                c.Overlay.SimulateTapForTest();
+                yield return null;
+            }
+            Assert.That(c.Runner.Current?.Id, Is.EqualTo(nextStepId));
+        }
+
+        private static IEnumerator WaitFor(System.Func<bool> condition, string what, float timeoutSec = 10f)
+        {
+            var deadline = Time.realtimeSinceStartup + timeoutSec;
+            while (!condition())
+            {
+                if (Time.realtimeSinceStartup > deadline) Assert.Fail($"Timed out after {timeoutSec}s waiting for {what}.");
+                yield return null;
+            }
+        }
+
+        private static Vector2 ScreenCenter(RectTransform rect)
+        {
+            var canvas = rect.GetComponentInParent<Canvas>().rootCanvas;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return RectTransformUtility.WorldToScreenPoint(camera, (corners[0] + corners[2]) * 0.5f);
+        }
+
+        private static GameObject TopHit(Vector2 screenPoint)
+        {
+            var system = EventSystem.current;
+            var pointer = new PointerEventData(system) { position = screenPoint };
+            var hits = new System.Collections.Generic.List<RaycastResult>();
+            system.RaycastAll(pointer, hits);
+            return hits.Count > 0 ? hits[0].gameObject : null;
         }
 
         private static RewardCatalog Rewards()
