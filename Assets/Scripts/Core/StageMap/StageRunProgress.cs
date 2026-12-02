@@ -7,6 +7,8 @@ namespace ThrowingWorld.StageMap
     public sealed class StageRegionDefinition
     {
         public string themeId, themeName, regionId, regionName;
+        // Lore display name per floor (CSV region_display_name). Empty falls back to regionName.
+        public string regionDisplayName;
         public int order;
     }
 

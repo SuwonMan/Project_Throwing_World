@@ -50,6 +50,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             Debug.LogError("Node Prefab에 MapNode 프리팹을 연결해 주세요.", this);
             return;
         }
+        FitContentWidth();
 
         var manager = GameManager.Instance;
         if (manager != null && manager.TryGetRunMap(gameObject.scene, out var snapshot))
@@ -58,6 +59,28 @@ public class NodeMapStartGenerator : MonoBehaviour
             var view = DrawMap(runStructure, runContent, null, true, true);
             view.RestoreRunProgress(runStructure.Next, snapshot);
             view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col, view.MapScrollPosition);
+            // 상단 HUD(초상화·체력·계층 정보·버튼)입니다. 팝업보다 먼저 만들어 팝업 배경 뒤에 그립니다(기획서 7.2.3).
+            _hud = StageMapHudView.Create(_fixedUi, _safeArea);
+            // 골드는 기존 MapGoldView가 계속 갱신하고, 위치만 HUD 우측 그룹으로 옮깁니다(기획서 7.2.4).
+            var gold = _fixedUi.parent.GetComponentInChildren<MapGoldView>(true);
+            if (gold != null)
+            {
+                gold.PlaceInHud((RectTransform)_hud.transform);
+                _hud.SetGoldGroup(gold.HudGroup);
+            }
+            // 상태창·설정 팝업 틀입니다. 열리면 지도 입력을 멈추고 임시 선택을 지웁니다(기획서 7.2.6).
+            _popups = StageMapPopupHost.Create(_fixedUi);
+            _popups.CanOpen = () => view.CanOpenPopup;
+            _popups.Opened += view.OnPopupOpened;
+            _popups.Closed += view.OnPopupClosed;
+            // 상태창: 기존 무기 장착 화면의 조회 모드를 팝업으로 엽니다(기획서 7.2.5). 환경 설정도 같은 지도 위 팝업입니다.
+            var popups = _popups;
+            _hud.SetStatusAction(() =>
+            {
+                if (RunLoadoutStatusView.CanShowCurrentRun)
+                    popups.Open(slot => RunLoadoutStatusView.ShowCurrentRun(slot, popups.Close));
+            });
+            _hud.SetSettingsAction(() => popups.Open(slot => MapSettingsView.Show(slot, popups.Close)));
             return;
         }
 
@@ -134,7 +157,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             try
             {
                 var candidate = StageSaveBinding.Create(structure.Routes, stageContent);
-                var catalog = Resources.Load<StageRegionCatalog>("StageMap/RegionCatalog");
+                var catalog = Resources.Load<StageRegionCatalog>(StageRegionCatalog.ResourcePath);
                 if (catalog == null) throw new System.IO.InvalidDataException("Prototype region catalog is missing.");
                 ThrowingWorld.StageMap.StageRunProgress.Start(candidate, catalog.regions);
                 ThrowingWorld.StageMap.StagePrototypeEvents.Assign(candidate, Random.Range);
@@ -231,7 +254,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             Debug.Log(report.ToString(), this);
             foreach (var pair in stageContent)
             {
-                if (pair.Key.row == 1 || pair.Key.row == 9) continue;
+                if (pair.Key.row == 1 || pair.Key.row == StageMapStructure.Boss.row) continue;
                 Sprite icon = pair.Value == ThrowingWorld.StageMap.StageContent.Event ? _eventIcon :
                     pair.Value == ThrowingWorld.StageMap.StageContent.Shop ? _shopIcon : _battleIcon;
                 var node = GetNode(pair.Key.row, pair.Key.col);
@@ -269,10 +292,11 @@ public class NodeMapStartGenerator : MonoBehaviour
             var dash = _pathDashPrefab != null && _pathDashPrefab.TryGetComponent<RawImage>(out var raw) ? raw.texture : null;
             selectionView.ShowPaths(paths, dash, Resources.Load<Texture2D>(DimPathTexture));
             _selectionView = selectionView;
-            // 노드 종류 범례: 지도와 같은 아이콘을 왼쪽 패널에 표시합니다.
+            // 노드 종류 범례: 지도와 같은 아이콘을 지도 영역 오른쪽 가운데에 표시합니다.
             var legend = GetComponent<StageMapLegendView>();
             if (legend == null) legend = gameObject.AddComponent<StageMapLegendView>();
-            legend.Show(_battleIcon, _eventIcon, _shopIcon, _bossIcon);
+            legend.Show(EnsureFixedUi(), _battleIcon, _eventIcon, _shopIcon, _bossIcon);
+            selectionView.SetRightOccluder(legend.Panel);
         }
 
         Canvas.ForceUpdateCanvases();
@@ -320,7 +344,8 @@ public class NodeMapStartGenerator : MonoBehaviour
         var key = (row, column);
         if (!_nodes.TryGetValue(key, out var node))
         {
-            node = row == 9 ? CreateNode(9, 3, "Boss_R9") : CreateNode(row, column);
+            int boss = StageMapStructure.Boss.row;
+            node = row == boss ? CreateNode(boss, StageMapLayout.BossDisplayColumn, "Boss_R" + boss) : CreateNode(row, column);
             _nodes.Add(key, node);
         }
         return node;
@@ -336,7 +361,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             from = to;
         }
         // 0은 열이 없는 공통 보스의 키이며 화면 위치는 중앙입니다.
-        if (includeBoss) AddSegment(from, GetNode(9, 0));
+        if (includeBoss) AddSegment(from, GetNode(StageMapStructure.Boss.row, StageMapStructure.Boss.col));
     }
 
     private void AddSegment(RectTransform from, RectTransform to)
@@ -357,16 +382,17 @@ public class NodeMapStartGenerator : MonoBehaviour
 
     private void CreateGridPreview()
     {
-        for (int row = 1; row <= 8; row++)
+        for (int row = 1; row <= StageMapStructure.RouteRowCount; row++)
         {
-            for (int column = 1; column <= 5; column++)
+            for (int column = 1; column <= StageMapStructure.ColumnCount; column++)
             {
                 CreateNode(row, column, $"Preview_R{row}_C{column}");
             }
         }
 
-        // 보스는 열 좌표가 없는 공통 노드이며, 화면에서는 가운데에 표시합니다.
-        CreateNode(9, 3, "Preview_R9_Boss");
+        // 보스는 열 좌표가 없는 공통 노드이며, 화면에서는 세로 가운데에 표시합니다.
+        int boss = StageMapStructure.Boss.row;
+        CreateNode(boss, StageMapLayout.BossDisplayColumn, $"Preview_R{boss}_Boss");
     }
 
     private RectTransform CreateNode(int row, int column, string displayName = null)
@@ -374,15 +400,13 @@ public class NodeMapStartGenerator : MonoBehaviour
         RectTransform node = Instantiate(_nodePrefab, transform, false);
         node.name = displayName ?? (row == 1 ? $"StartNode_R1_C{column}" : $"Node_R{row}_C{column}");
 
-        // 행의 높이는 양피지 전체 높이에 비례합니다. 1행은 10%, 9행은 90%입니다.
-        Vector2 anchor = new Vector2(0.5f, row / 10f);
-        node.anchorMin = anchor;
-        node.anchorMax = anchor;
-        node.anchoredPosition = new Vector2((column - 3) * 180f, 0f);
+        // 수평 지도: 행은 왼쪽에서 오른쪽(X), 열은 위에서 아래(Y)입니다. Content 좌상단 기준 좌표입니다.
+        node.anchorMin = node.anchorMax = new Vector2(0f, 1f);
+        node.anchoredPosition = new Vector2(StageMapLayout.NodeX(row), -StageMapLayout.NodeY(column));
 
         Sprite icon = null;
         if (row == 1) icon = _battleIcon;
-        if (row == 9)
+        if (row == StageMapStructure.Boss.row)
         {
             icon = _bossIcon;
             node.sizeDelta = Vector2.one * _bossNodeSize;
@@ -400,8 +424,69 @@ public class NodeMapStartGenerator : MonoBehaviour
         _layoutDirty = true;
     }
 
+    // 지도 위에 고정되는 UI(범례·HUD·팝업)의 공용 루트입니다(기획서 7.2.7).
+    // StageMapFixedUI(전체 화면) → SafeArea(SafeAreaFitter, 하나만) → MapArea(상단 HUD 120 제외).
+    public const string FixedUiName = "StageMapFixedUI";
+    private RectTransform _fixedUi, _safeArea, _mapArea;
+    private StageMapPopupHost _popups;
+    private StageMapHudView _hud;
+    public StageMapHudView Hud => _hud;
+    public RectTransform FixedUi => _fixedUi;
+    public RectTransform SafeAreaRoot => _safeArea;
+    public StageMapPopupHost Popups => _popups;
+
+    private RectTransform EnsureFixedUi()
+    {
+        var scroll = GetComponentInParent<ScrollRect>();
+        if (scroll == null || scroll.transform.parent == null)
+            throw new System.InvalidOperationException("A parent map ScrollRect is required.");
+        var host = scroll.transform.parent;
+        _fixedUi = FixedChild(host, FixedUiName);
+        // 지도·기존 골드 표시보다 앞에 그려 팝업 배경이 화면 전체를 덮게 합니다.
+        _fixedUi.SetAsLastSibling();
+        _safeArea = FixedChild(_fixedUi, "SafeArea");
+        if (!_safeArea.TryGetComponent<SafeAreaFitter>(out _)) _safeArea.gameObject.AddComponent<SafeAreaFitter>();
+        _mapArea = FixedChild(_safeArea, "MapArea");
+        _mapArea.offsetMax = new Vector2(0f, -StageMapLayout.HudHeight);
+        return _mapArea;
+    }
+
+    private static RectTransform FixedChild(Transform parent, string name)
+    {
+        var rect = parent.Find(name) as RectTransform;
+        if (rect == null)
+        {
+            rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.gameObject.layer = parent.gameObject.layer;
+        }
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        return rect;
+    }
+
+    // 보스 이후 여백에 오른쪽 Safe Area 여백(Canvas 단위)을 더해 Content 너비를 맞춥니다(기획서 7.2.7).
+    private Rect _fittedSafeArea;
+    private Vector2Int _fittedScreen;
+
+    private void FitContentWidth()
+    {
+        _fittedSafeArea = Screen.safeArea;
+        _fittedScreen = new Vector2Int(Screen.width, Screen.height);
+        var canvas = GetComponentInParent<Canvas>();
+        float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 0f;
+        float inset = scale > 0f ? (_fittedScreen.x - _fittedSafeArea.xMax) / scale : 0f;
+        var content = (RectTransform)transform;
+        float width = StageMapLayout.ContentWidth(inset);
+        if (!Mathf.Approximately(content.sizeDelta.x, width))
+            content.sizeDelta = new Vector2(width, content.sizeDelta.y);
+    }
+
     private void LateUpdate()
     {
+        if (Screen.safeArea != _fittedSafeArea || Screen.width != _fittedScreen.x || Screen.height != _fittedScreen.y)
+            FitContentWidth();
         if (!_layoutDirty) return;
         _layoutDirty = false;
 
