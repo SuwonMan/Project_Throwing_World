@@ -36,9 +36,10 @@ namespace ThrowingWorld.Unity
             return view;
         }
 
-        // 창과 바깥으로 나온 X(가로 +40, 세로 +45씩)가 Safe Area보다 크면 균일하게 줄입니다.
+        // 창과 바깥으로 나온 부분이 Safe Area보다 크면 균일하게 줄입니다. 가로는 X가 양쪽 40씩,
+        // 세로는 제목판(중심 h/2-10, 높이 133)이 위로 56.5 나오므로 위아래 대칭으로 +113입니다(1080×713).
         // 창은 슬롯을 가득 채우므로, 열린 뒤 Safe Area가 바뀌면 자기 크기 변경 알림으로 다시 맞춥니다.
-        private static Vector2 InteractiveSize => TempWindowSize + new Vector2(80f, 90f);
+        private static Vector2 InteractiveSize => TempWindowSize + new Vector2(80f, 113f);
         private bool fitted;
 
         private void OnRectTransformDimensionsChange()
