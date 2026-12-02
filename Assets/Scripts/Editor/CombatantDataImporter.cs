@@ -47,8 +47,8 @@ namespace ThrowingWorld.Editor
                 EnsureNoRemovedIds(catalog.Monsters, monsters.Definitions, migratePrototype);
                 EnsureNoRemovedLevels(catalog.MonsterLevels, monsters.Levels, migratePrototype);
             }
-            var patterns = MonsterPatternImporter.Prepare(MonsterPatternImporter.Master, MonsterPatternImporter.Weights,
-                monsterCsvPath, monsters.Definitions);
+            var patterns = MonsterPatternImporter.Prepare(MonsterPatternImporter.Master, MonsterPatternImporter.Slots,
+                MonsterPatternImporter.Transitions, monsterCsvPath, monsters.Definitions);
             foreach (var definition in monsters.Definitions)
                 LinkMonsterPrefab(monsterCsvPath, definition);
             foreach (var warning in characters.Warnings) Debug.LogWarning($"{characterCsvPath}: {warning}");

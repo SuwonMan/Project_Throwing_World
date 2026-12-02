@@ -1,0 +1,26 @@
+pattern_id,slot_id,skill_id
+패턴 ID,슬롯 ID,스킬 ID
+string,string,string
+pat_gob_a,slot_01,SK_RUSTYDAGGER
+pat_gob_a,slot_02,SK_RUSTYSWORD
+pat_kobold_a,slot_01,SK_RUSTYDAGGER
+pat_kobold_a,slot_02,SK_RUSTYSWORD
+pat_bandit_a,slot_01,SK_RUSTYDAGGER
+pat_bandit_a,slot_02,SK_RUSTYSWORD
+pat_gob_b,slot_01,SK_RUSTYSWORD
+pat_gob_b,slot_02,SK_OLDCLUB
+pat_kobold_b,slot_01,SK_RUSTYSWORD
+pat_kobold_b,slot_02,SK_OLDCLUB
+pat_bandit_b,slot_01,SK_RUSTYSWORD
+pat_bandit_b,slot_02,SK_OLDCLUB
+pat_troll_a,slot_01,SK_RUSTYDAGGER
+pat_troll_a,slot_02,SK_RUSTYSWORD
+pat_troll_a,slot_03,SK_OLDCLUB
+pat_kinggob_a,slot_01,SK_RUSTYDAGGER
+pat_kinggob_a,slot_02,SK_RUSTYSWORD
+pat_kinggob_a,slot_03,SK_WOODLOG
+pat_kinggob_a,slot_04,SK_CLUB
+pat_devilsl_a,slot_01,SK_RUSTYDAGGER
+pat_devilsl_a,slot_02,SK_DAGGER
+pat_devilsl_a,slot_03,SK_RUSTYSWORD
+pat_devilsl_a,slot_04,SK_SWORD

@@ -147,30 +147,39 @@ namespace ThrowingWorld.Tests
         private static (float, float, float) StatTuple(CharacterData data) =>
             (data.MaxHp, data.MaxStamina, data.StaminaRegenPerSec);
 
-        [TestCase("pat_gob_a,slot_01,slot_01,30", "pat_gob_a,slot_01,slot_01,0", "sum is zero")]
-        [TestCase(",,pat_gob_a,slot_01,slot_01,30", "", "missing transition")]
-        [TestCase("pat_gob_a,slot_01,slot_01,30", "pat_gob_a,slot_01,slot_99,30", "undefined")]
-        [TestCase("pat_gob_a,slot_02,70,SK_RUSTYSWORD", "pat_gob_a,slot_01,70,SK_RUSTYSWORD", "duplicate slot_id")]
-        [TestCase("SK_RUSTYSWORD", "SK_UNKNOWN", "missing skill")]
-        [TestCase("slot_02,70,SK_RUSTYSWORD", "slot_02,NaN,SK_RUSTYSWORD", "finite")]
-        public void InvalidWeightReimportPreservesSavedCatalog(string before, string after, string cause)
+        private const string MasterCsv = "Assets/Data/Battle/Pattern.csv";
+        private const string SlotCsv = "Assets/Data/Battle/PatternSlot.csv";
+        private const string TransitionCsv = "Assets/Data/Battle/PatternTransition.csv";
+
+        // file: 蹂寃쏀븷 ?뚯씪(slot | transition), before/after: ?대떦 ?뚯씪 ?띿뒪??移섑솚
+        [TestCase("transition", "pat_gob_a,START,30,70,,,", "pat_gob_a,START,0,0,,,", "sum is zero")]
+        [TestCase("transition", "pat_gob_a,START,30,70,,,", "", "missing START")]
+        [TestCase("transition", "pat_kinggob_a,slot_03,10,10,10,70,", "pat_kinggob_a,slot_99,10,10,10,70,", "undefined")]
+        [TestCase("transition", "pat_kinggob_a,slot_03,10,10,10,70,", "pat_kinggob_a,slot_03,10,10,,70,", "missing weight")]
+        [TestCase("transition", "pat_gob_a,START,30,70,,,", "pat_gob_a,START,30,70,5,,", "not a slot")]
+        [TestCase("transition", "pat_gob_a,START,30,70,,,", "pat_gob_a,START,NaN,70,,,", "finite")]
+        [TestCase("transition", "pat_gob_a,START,30,70,,,", "pat_gob_a,START,30,70,,,\npat_gob_a,START,30,70,,,", "duplicate from_state")]
+        [TestCase("slot", "pat_gob_a,slot_02,SK_RUSTYSWORD", "pat_gob_a,slot_01,SK_RUSTYSWORD", "duplicate slot_id")]
+        [TestCase("slot", "SK_RUSTYSWORD", "SK_UNKNOWN", "missing skill")]
+        public void InvalidPatternReimportPreservesSavedCatalog(string file, string before, string after, string cause)
         {
             var path = Path.GetTempFileName();
             try
             {
-                var source = File.ReadAllText("Assets/Data/Pattern_Weight.csv");
-                if (cause == "sum is zero")
-                    source = source.Replace("pat_gob_a,slot_01,slot_02,70", "pat_gob_a,slot_01,slot_02,0");
+                var source = File.ReadAllText(file == "slot" ? SlotCsv : TransitionCsv);
+                Assert.That(source, Does.Contain(before));
                 File.WriteAllText(path, source.Replace(before, after));
                 var original = File.ReadAllBytes(MonsterPatternImporter.AssetPath);
                 var error = Assert.Throws<FormatException>(() =>
-                    MonsterPatternImporter.ImportFiles("Assets/Data/Pattern_Master.csv", path));
+                {
+                    if (file == "slot") MonsterPatternImporter.ImportFiles(MasterCsv, path, TransitionCsv);
+                    else MonsterPatternImporter.ImportFiles(MasterCsv, SlotCsv, path);
+                });
                 Assert.That(error.Message, Does.Contain(path).And.Contain(cause));
                 Assert.That(File.ReadAllBytes(MonsterPatternImporter.AssetPath), Is.EqualTo(original));
             }
             finally { File.Delete(path); }
         }
-
         [Test]
         public void RepeatedMonsterSkillImportsAndAITracksTheSelectedSlot()
         {
@@ -181,9 +190,9 @@ namespace ThrowingWorld.Tests
             var originalCombatants = EditorJsonUtility.ToJson(combatants);
             try
             {
-                var source = File.ReadAllText("Assets/Data/Pattern_Weight.csv");
-                File.WriteAllText(path, source.Replace("pat_gob_a,slot_02,70,SK_RUSTYSWORD", "pat_gob_a,slot_02,70,SK_RUSTYDAGGER"));
-                MonsterPatternImporter.ImportFiles("Assets/Data/Pattern_Master.csv", path);
+                var source = File.ReadAllText(SlotCsv);
+                File.WriteAllText(path, source.Replace("pat_gob_a,slot_02,SK_RUSTYSWORD", "pat_gob_a,slot_02,SK_RUSTYDAGGER"));
+                MonsterPatternImporter.ImportFiles(MasterCsv, path, TransitionCsv);
                 var pattern = patterns.Patterns.Single(p => p.Id == "pat_gob_a");
                 var slots = patterns.ResolveSkills(pattern);
                 Assert.That(slots.Keys, Is.EquivalentTo(new[] { "slot_01", "slot_02" }));
@@ -239,7 +248,7 @@ namespace ThrowingWorld.Tests
             var second = session.MonsterSkills["slot_02"];
             Assert.That((first.Skill.Id, first.Skill.LaneId, first.Projectile.Id), Is.EqualTo(("SK_RUSTYDAGGER", 3, "PR_RUSTYDAGGER")));
             Assert.That((second.Skill.Id, second.Skill.LaneId, second.Projectile.Id), Is.EqualTo(("SK_RUSTYSWORD", 2, "PR_RUSTYSWORD")));
-            Assert.That((pattern.MinSelectionIntervalFrames, pattern.MaxSelectionIntervalFrames), Is.EqualTo((30, 120)));
+            Assert.That((pattern.MinSelectionIntervalSeconds, pattern.MaxSelectionIntervalSeconds), Is.EqualTo((1f, 4f)));
             Assert.That((pattern.RecoveryEnterRatio, pattern.RecoveryExitRatio), Is.EqualTo((0.2f, 0.4f)));
             session.DisposePartial();
             session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_kinggob_default", 1);
@@ -426,7 +435,7 @@ namespace ThrowingWorld.Tests
                 Is.SameAs(savedHero.BattleViewPrefab.GetComponent<PixemSaveCharacter>().CharacterData));
             Assert.That(saved.Monsters.Select(d => d.Id), Is.EqualTo(catalog.Monsters.Select(d => d.Id)));
             Assert.That(saved.Monsters.Count, Is.EqualTo(9));
-            var rows = File.ReadLines("Assets/Data/Pattern_Weight.csv").Skip(3).Select(row => row.Split(',')).ToArray();
+            var rows = File.ReadLines(SlotCsv).Skip(3).Select(row => row.Split(',')).ToArray();
             foreach (var expected in catalog.Monsters)
             {
                 var monster = saved.Monsters.Single(entry => entry.Id == expected.Id);
@@ -439,7 +448,7 @@ namespace ThrowingWorld.Tests
                     Is.EqualTo((expectedStats.MaxHp, expectedStats.MaxStamina, expectedStats.StaminaRegenPerSec)), monster.Id);
                 var pattern = saved.MonsterPatterns.Find(stats);
                 Assert.That(pattern.Slots.Select(slot => (slot.SlotId, slot.SkillId)),
-                    Is.EqualTo(rows.Where(row => row[0] == pattern.Id).Select(row => (row[1], row[3]))));
+                    Is.EqualTo(rows.Where(row => row[0] == pattern.Id).Select(row => (row[1], row[2]))));
                 Assert.That(saved.MonsterPatterns.ResolveSkills(pattern).Count, Is.EqualTo(pattern.Slots.Count));
             }
             var prefab = GetCatalogEntry(serialized, "charactors", "pc_hero").FindPropertyRelative("battleViewPrefab");
