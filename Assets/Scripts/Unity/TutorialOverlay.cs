@@ -173,6 +173,8 @@ namespace ThrowingWorld.Unity
             acceptTap = false;
             for (var i = 0; i < step.Completion.Count; i++)
                 if (step.Completion[i].Kind == TutorialSignalKind.Tap) acceptTap = true;
+            // 터치 진행 단계에서는 구멍 안의 터치도 아래 UI로 보내지 않고 화면 터치로 받습니다.
+            mask.HolePassesInput = !acceptTap;
 
             dialogue.SetActive(hasText);
             speaker.text = step.Speaker ?? string.Empty;

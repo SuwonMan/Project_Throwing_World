@@ -16,6 +16,9 @@ namespace ThrowingWorld.Unity
             set => blocksInput = value;
         }
 
+        /// <summary>true면 구멍 안의 입력을 아래 UI로 통과시킵니다. false면 구멍은 그리기만 하고 전체를 막습니다.</summary>
+        public bool HolePassesInput { get; set; } = true;
+
         public Rect? Hole => hole;
 
         /// <summary>마스크 RectTransform의 로컬 좌표로 구멍을 지정합니다. null이면 전체를 덮습니다.</summary>
@@ -38,7 +41,7 @@ namespace ThrowingWorld.Unity
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, screenPoint, eventCamera,
                     out var local))
                 return false;
-            return IsBlocked(rectTransform.rect, hole, local);
+            return IsBlocked(rectTransform.rect, HolePassesInput ? hole : null, local);
         }
 
         protected override void OnPopulateMesh(VertexHelper vh)

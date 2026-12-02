@@ -381,7 +381,8 @@ namespace ThrowingWorld.Tests
             try
             {
                 Assume.That(Screen.height, Is.GreaterThan(100));
-                overlay.Show(Step("여기를 봐.", TutorialTimeMode.Pause, TutorialSignalKind.Tap), target);
+                // 조작 단계(스킬 사용)는 구멍 안의 터치를 아래 UI로 통과시킵니다.
+                overlay.Show(Step("여기를 봐.", TutorialTimeMode.Run, TutorialSignalKind.SkillUsed), target);
                 yield return null;
                 yield return null;
                 Canvas.ForceUpdateCanvases();
@@ -405,6 +406,57 @@ namespace ThrowingWorld.Tests
             {
                 Object.Destroy(overlay.gameObject);
                 Object.Destroy(host);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TapStepWithTargetBlocksTheHoleAndAdvancesOnATapThere()
+        {
+            GameObject createdSystem = null;
+            if (EventSystem.current == null)
+                createdSystem = new GameObject("EventSystem", typeof(EventSystem));
+            var system = EventSystem.current;
+            var host = new GameObject("TargetCanvas", typeof(Canvas), typeof(GraphicRaycaster));
+            host.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var target = new GameObject("Target", typeof(RectTransform), typeof(Image), typeof(Button))
+                .GetComponent<RectTransform>();
+            target.SetParent(host.transform, false);
+            target.anchorMin = target.anchorMax = target.pivot = Vector2.zero;
+            target.anchoredPosition = new Vector2(20f, 10f);
+            target.sizeDelta = new Vector2(60f, 30f);
+            var belowClicks = 0;
+            target.GetComponent<Button>().onClick.AddListener(() => belowClicks++);
+            var overlay = new GameObject("TutorialOverlay").AddComponent<TutorialOverlay>();
+            var advanced = 0;
+            overlay.TapAdvanced += () => advanced++;
+            try
+            {
+                Assume.That(Screen.height, Is.GreaterThan(100));
+                // 대사 없는 터치 단계라 타이핑 없이 첫 터치에 넘어갑니다.
+                overlay.Show(Step("", TutorialTimeMode.Pause, TutorialSignalKind.Tap), target);
+                yield return null;
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                Assert.That(overlay.Mask.Hole.HasValue, Is.True, "The hole is still drawn on a tap step.");
+
+                var center = new Vector2(50f, 25f);
+                Assert.That(overlay.Mask.IsRaycastLocationValid(center, null), Is.True);
+
+                // 실제 레이캐스트로 대상 중심을 누르면 맨 위는 마스크이고, 그 클릭이 TapAdvanced가 됩니다.
+                var pointer = new PointerEventData(system) { position = center, button = PointerEventData.InputButton.Left };
+                var hits = new System.Collections.Generic.List<RaycastResult>();
+                system.RaycastAll(pointer, hits);
+                Assert.That(hits, Is.Not.Empty);
+                Assert.That(hits[0].gameObject, Is.SameAs(overlay.Mask.gameObject));
+                ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, pointer, ExecuteEvents.pointerClickHandler);
+                Assert.That(advanced, Is.EqualTo(1));
+                Assert.That(belowClicks, Is.Zero);
+            }
+            finally
+            {
+                Object.Destroy(overlay.gameObject);
+                Object.Destroy(host);
+                if (createdSystem != null) Object.Destroy(createdSystem);
             }
         }
 
