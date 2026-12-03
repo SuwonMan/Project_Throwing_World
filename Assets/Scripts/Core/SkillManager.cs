@@ -42,10 +42,10 @@ namespace ThrowingWorld.Core
             public float RemainingCooldown;
             public int? LastUsedFrame;
 
-            public Slot(SkillSlotSettings settings)
+            public Slot(SkillSlotSettings settings, bool ready)
             {
                 Settings = settings;
-                RemainingCooldown = settings.MaxCooldownSec;
+                RemainingCooldown = ready ? 0f : settings.MaxCooldownSec;
                 LastUsedFrame = null;
             }
         }
@@ -60,13 +60,13 @@ namespace ThrowingWorld.Core
         public bool IsRunning => phase == BattlePhase.Running;
         private bool OwnerAlive => owner.CurrentHp > 0 && !ownerDefeated;
 
-        public SkillManager(Combatant owner, IReadOnlyList<SkillSlotSettings> settings)
+        public SkillManager(Combatant owner, IReadOnlyList<SkillSlotSettings> settings, bool startReady = false)
         {
             this.owner = owner ?? throw new ArgumentNullException(nameof(owner));
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             slots = new Slot[settings.Count];
             for (var i = 0; i < slots.Length; i++)
-                slots[i] = new Slot(settings[i]);
+                slots[i] = new Slot(settings[i], startReady);
         }
 
         public void StartBattle(int frame)

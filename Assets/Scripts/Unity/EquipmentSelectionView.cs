@@ -1,10 +1,14 @@
 using System;
+using System.Collections.Generic;
 using ThrowingWorld.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace ThrowingWorld.Unity
 {
+    // 튜토리얼이 보상·장착 화면의 조작을 알 수 있도록 내는 신호입니다.
+    public enum RewardInteraction { CardChosen, SlotChosen, EquipConfirmed, Claimed }
+
     // 보상 화면(RewardTestRoom)과 실제 런(RunTest → 전투 후 보상)이 함께 쓰는 장비 장착 화면입니다.
     // 스프라이트는 RewardCatalog.equipmentArt에서 읽고, 없으면 단색 칸으로 대신 표시합니다.
     public abstract class EquipmentSelectionView : RewardCanvasView
@@ -29,6 +33,28 @@ namespace ThrowingWorld.Unity
         // 장착 화면 정보 패널(중심 -243, 너비 975)의 왼쪽 끝 -730.5부터 장착하기 버튼(중심 569, 너비 322)의 오른쪽 끝 730까지입니다.
         private const float InspectInfoWidth = 1461f;
         private string compareTitle = "";
+        private readonly List<(string id, RectTransform rect)> targets = new List<(string, RectTransform)>();
+
+        // 화면을 다시 그린 뒤에 발생하므로 구독자는 TutorialTargets에서 새 대상을 바로 찾을 수 있습니다.
+        public event Action<RewardInteraction, int> Interacted;
+
+        protected void RaiseInteraction(RewardInteraction kind, int arg) => Interacted?.Invoke(kind, arg);
+
+        // 튜토리얼 강조 대상으로 등록하고, 다음 재그리기에서 해제할 수 있게 기억합니다.
+        protected void RegisterTarget(string id, RectTransform rect)
+        {
+            TutorialTargets.Register(id, rect);
+            // ReleaseTargets를 부르지 않는 화면(상점)에서도 목록이 계속 늘지 않도록 파괴된 항목을 버립니다.
+            targets.RemoveAll(target => target.rect == null);
+            targets.Add((id, rect));
+        }
+
+        // 이 화면이 등록한 대상만 해제합니다. 다른 곳에서 같은 ID를 다시 등록했다면 그대로 둡니다.
+        protected void ReleaseTargets()
+        {
+            foreach (var (id, rect) in targets) TutorialTargets.Unregister(id, rect);
+            targets.Clear();
+        }
 
         protected void ResetEquipmentSelection()
         {
@@ -134,7 +160,14 @@ namespace ThrowingWorld.Unity
                 var confirmButton = confirm.gameObject.AddComponent<Button>();
                 confirmButton.targetGraphic = confirm.GetComponent<Image>();
                 confirmButton.interactable = compare >= 0;
-                confirmButton.onClick.AddListener(() => equip(compare));
+                confirmButton.onClick.AddListener(() =>
+                {
+                    // equip가 선택을 초기화하고 다시 그리므로 칸 번호를 먼저 기억합니다.
+                    int chosen = compare;
+                    equip(chosen);
+                    RaiseInteraction(RewardInteraction.EquipConfirmed, chosen + 1);
+                });
+                RegisterTarget("equip_confirm", confirm);
             }
 
             // 오른쪽 위 X 버튼: 한 단계 뒤로(비교 → 서브 → 메인 → 보상 선택)
@@ -195,7 +228,9 @@ namespace ThrowingWorld.Unity
                     compareMain = main;
                     compareTitle = caption;
                     redraw();
+                    if (tall) RaiseInteraction(RewardInteraction.SlotChosen, main + 1);
                 });
+                if (tall) RegisterTarget($"equip_main_{main + 1}", rect);
                 if (string.IsNullOrEmpty(id))
                 {
                     Label(rect, tall ? "+\n빈 슬롯" : "+ 빈 슬롯").fontSize = 30;
