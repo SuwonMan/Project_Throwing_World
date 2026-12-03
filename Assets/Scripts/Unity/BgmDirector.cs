@@ -49,9 +49,13 @@ namespace ThrowingWorld.Unity
 
         private static RunData CurrentRun => GameManager.Instance != null ? GameManager.Instance.CurrentRun : null;
 
+        // 화면이 바뀐 로드인지입니다. 에디터에서 열린 씬으로 바로 Play하면 첫 씬은 Single이 아닌 내부 값(4)으로 들어오므로
+        // Additive(이벤트 화면 위 CommonEvent 등)만 무시합니다.
+        public static bool ReplacesScreen(LoadSceneMode mode) => mode != LoadSceneMode.Additive;
+
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (mode != LoadSceneMode.Single) return;
+            if (!ReplacesScreen(mode)) return;
             BgmPlayer.ClearDuck();
             BgmPlayer.SetListenerFallback(HasEnabledListener(scene));
 
