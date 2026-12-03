@@ -170,6 +170,64 @@ namespace ThrowingWorld.Editor
             EditorSceneManager.SaveScene(scene,ScenePath);
             if (!Application.isBatchMode) { EditorSceneManager.CloseScene(scene,true); EditorSceneManager.RestoreSceneManagerSetup(previous); }
         }
+        public const string EquipmentArtPath = "Assets/Data/Generated/EquipmentUIArt.asset";
+        // 이벤트 출력 패널(StoryPanel)의 바탕을 장착 창 무기 스탯 패널 그림(infoPanel)으로 바꿉니다(2026-12-03 사용자 결정).
+        // 선택지 버튼(Choice1~4)에는 사용자 선택지 그림(EventPannel_Choose_Icon)을 입힙니다.
+        // 패널 위치·크기·자식은 그대로 두고 Image의 그림·9분할·색만 맞춥니다. 이미 같으면 씬을 저장하지 않습니다.
+        [MenuItem("Tools/Throwing World/Events/Apply Story Panel Art")]
+        public static void ApplyStoryPanelArt()
+        {
+            var art=AssetDatabase.LoadAssetAtPath<EquipmentUIArt>(EquipmentArtPath);
+            if (art == null || art.infoPanel == null) throw new FileNotFoundException("Equipment info panel art is missing: "+EquipmentArtPath);
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Additive);
+            try
+            {
+                Image panel=null;
+                foreach (var root in scene.GetRootGameObjects())
+                    foreach (var image in root.GetComponentsInChildren<Image>(true))
+                        if (image.name == "StoryPanel") panel=image;
+                if (panel == null) throw new InvalidDataException("StoryPanel not found in "+ScenePath);
+                bool changed=ApplyChoiceArt(panel);
+                // 기준 해상도(1920×1080)에서 패널이 차지하는 크기로 테두리 축소 비율을 정합니다(장착 창 정보 패널과 같은 방식).
+                var rect=panel.rectTransform;
+                var size=ReferenceSize(rect);
+                var sprite=art.infoPanel;
+                float multiplier=Mathf.Max(sprite.rect.width/size.x,sprite.rect.height/size.y);
+                changed|=ApplySliced(panel,sprite,multiplier);
+                if (changed) EditorSceneManager.SaveScene(scene);
+            }
+            finally { if (UnityEngine.SceneManagement.SceneManager.sceneCount > 1) EditorSceneManager.CloseScene(scene,true); }
+        }
+        public const string ChoiceArtPath = "Assets/Resources/StageMap/EventPannel_Choose_Icon.png";
+        // 선택지 버튼(Choice1~4)에 사용자 선택지 그림을 9분할로 입힙니다. 그림이 없으면 기존 단색을 그대로 둡니다.
+        // 버튼 색 전환(누름·선택 불가)은 Button의 색 틴트가 흰 그림 위에 그대로 적용됩니다.
+        private static bool ApplyChoiceArt(Image panel)
+        {
+            var sprite=AssetDatabase.LoadAssetAtPath<Sprite>(ChoiceArtPath);
+            if (sprite == null) { Debug.LogWarning("Choice art is missing; choice buttons keep their color: "+ChoiceArtPath); return false; }
+            var panelSize=ReferenceSize(panel.rectTransform);
+            bool changed=false;
+            foreach (var button in panel.GetComponentsInChildren<Button>(true))
+            {
+                if (!button.name.StartsWith("Choice")) continue;
+                var rect=button.GetComponent<RectTransform>();
+                var size=new Vector2(panelSize.x*(rect.anchorMax.x-rect.anchorMin.x),panelSize.y*(rect.anchorMax.y-rect.anchorMin.y))+rect.sizeDelta;
+                changed|=ApplySliced(button.GetComponent<Image>(),sprite,Mathf.Max(sprite.rect.width/size.x,sprite.rect.height/size.y));
+            }
+            return changed;
+        }
+        private static Vector2 ReferenceSize(RectTransform rect) =>
+            new Vector2(1920f*(rect.anchorMax.x-rect.anchorMin.x),1080f*(rect.anchorMax.y-rect.anchorMin.y))+rect.sizeDelta;
+        private static bool ApplySliced(Image image,Sprite sprite,float multiplier)
+        {
+            if (image.sprite == sprite && image.type == Image.Type.Sliced && image.color == Color.white &&
+                Mathf.Approximately(image.pixelsPerUnitMultiplier,multiplier)) return false;
+            Undo.RecordObject(image,"Apply Event Art");
+            image.sprite=sprite; image.type=Image.Type.Sliced; image.color=Color.white; image.pixelsPerUnitMultiplier=multiplier;
+            EditorUtility.SetDirty(image);
+            return true;
+        }
         private static SceneSetup[] SceneManagerSetup() => EditorSceneManager.GetSceneManagerSetup();
         private static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
         {
