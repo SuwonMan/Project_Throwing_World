@@ -23,10 +23,16 @@ namespace ThrowingWorld.Unity
         private static readonly Color Coin = new Color32(253, 221, 145, 255);
         private static readonly Color Disabled = new Color32(224, 214, 202, 255);
         private static readonly CharacterStat[] Stats = { CharacterStat.MaxHp, CharacterStat.MaxStamina, CharacterStat.StaminaRegen };
+        private const string MissingWeaponStat = "—";
+        private const float FrameHeight = 814f;
+        private const float ExitButtonGap = 8f;
+
+        [SerializeField] private Button exitButtonPrefab;
 
         private GameManager manager;
         private RewardCatalog catalog;
         private RunContentTicket ticket;
+        private RectTransform safeArea;
         private RectTransform viewport;
         private Page page;
         private Modal modal;
@@ -111,13 +117,24 @@ namespace ThrowingWorld.Unity
                 PrototypeBackgroundView.AddLayers(transform, backgroundLayers, showBackgroundFloor);
             else
                 Stretch(Box(transform, "Shop backdrop", 0, 0, 0, 0, Backdrop), Vector2.zero, Vector2.one);
-            viewport = Box(transform, "Shop viewport", 0, 0, 0, 0, Color.clear);
-            viewport.GetComponent<Image>().raycastTarget = false;
-            FitViewport();
 
             var stock = manager.GetShopStock(ticket);
             if (stock == null) return;
-            var board = Box(viewport, "Shop frame", 0, 0, 1416, 814, Frame);
+
+            safeArea = new GameObject("Shop safe area", typeof(RectTransform)).GetComponent<RectTransform>();
+            safeArea.SetParent(transform, false);
+            var exitButton = Instantiate(exitButtonPrefab, safeArea, false);
+            exitButton.name = "상점 나가기";
+            exitButton.interactable = modal == Modal.Closed;
+            exitButton.targetGraphic.raycastTarget = exitButton.interactable;
+            exitButton.onClick.AddListener(ExitShop);
+
+            // Keep the popup and its blocker above the shared exit button.
+            viewport = new GameObject("Shop viewport", typeof(RectTransform)).GetComponent<RectTransform>();
+            viewport.SetParent(safeArea, false);
+            Stretch(viewport, Vector2.zero, Vector2.one);
+            FitViewport();
+            var board = Box(viewport, "Shop frame", 0, 0, 1416, FrameHeight, Frame);
             var panel = Box(board, "Shop panel", 0, 0, 1392, 790, Paper);
             var controls = board.gameObject.AddComponent<CanvasGroup>();
             controls.interactable = modal == Modal.Closed;
@@ -137,11 +154,6 @@ namespace ThrowingWorld.Unity
                     Draw();
                 });
 #endif
-            CloseButton(board, "상점 나가기", 661, 363, () =>
-            {
-                if (modal == Modal.Closed) manager.CompleteShop(ticket);
-            });
-
             switch (page)
             {
                 case Page.Select:
@@ -173,10 +185,23 @@ namespace ThrowingWorld.Unity
         {
             var area = Screen.safeArea;
             if (Screen.width > 0 && Screen.height > 0 && area.width > 0 && area.height > 0)
-                Stretch(viewport, new Vector2(area.xMin / Screen.width, area.yMin / Screen.height),
+                Stretch(safeArea, new Vector2(area.xMin / Screen.width, area.yMin / Screen.height),
                     new Vector2(area.xMax / Screen.width, area.yMax / Screen.height));
-            float scale = Mathf.Clamp01(Mathf.Min(viewport.rect.width / 1840f, viewport.rect.height / 980f));
+            else
+                Stretch(safeArea, Vector2.zero, Vector2.one);
+
+            var exitRect = (RectTransform)exitButtonPrefab.transform;
+            float clearance = exitRect.anchoredPosition.y + exitRect.rect.height + ExitButtonGap;
+            float availableFrameHeight = Mathf.Max(1f, viewport.rect.height - 2f * clearance);
+            float scale = Mathf.Clamp01(Mathf.Min(viewport.rect.width / 1840f, viewport.rect.height / 980f,
+                availableFrameHeight / FrameHeight));
             viewport.localScale = Vector3.one * (scale > 0f ? scale : 1f);
+        }
+
+        private void ExitShop()
+        {
+            if (open && modal == Modal.Closed && manager.CanUseShop(ticket, gameObject.scene))
+                manager.CompleteShop(ticket);
         }
 
         private void Navigate(Page next)
@@ -198,21 +223,59 @@ namespace ThrowingWorld.Unity
                 bool canBuy = skill != null && affordable && !item.sold;
                 float x = (i - (stock.weapons.Count - 1) / 2f) * 424;
                 var card = CardButton(panel, item.skillId, x, 10, 396, 536, canBuy, () => Confirm(item));
-                var artBox = Box(card, "Weapon art", 0, 109, 242, 212, Inset);
+                var artBox = Box(card, "Weapon art", 0, 132, 202, 202, Inset);
                 artBox.GetComponent<Image>().raycastTarget = false;
-                SpriteIcon(artBox, catalog.skillArt?.GetProjectileSpriteOrDefault(item.skillId), 0, 0, 180, 180);
-                Caption(card, skill?.DisplayName ?? item.skillId, 0, -28, 370, 51, 33, bold: true);
+                SpriteIcon(artBox, catalog.skillArt?.GetProjectileSpriteOrDefault(item.skillId), 0, 0, 156, 156);
+
+                var info = Box(card, "Weapon info", 0, -117, 322, 246, Inset);
+                info.GetComponent<Image>().raycastTarget = false;
+                const int nameSize = 33;
+                var name = Caption(info, skill?.DisplayName ?? item.skillId, 0, 88, 306, 44, nameSize, bold: true);
+                name.verticalOverflow = VerticalWrapMode.Truncate;
+                name.resizeTextMinSize = 20;
+                name.resizeTextMaxSize = nameSize;
+                name.resizeTextForBestFit = true;
                 string grade = item.rarity switch { ShopRarity.Normal => "노말", ShopRarity.Rare => "레어", _ => "레전더리" };
-                Caption(card, skill == null ? grade : $"{grade}  ·  공격력 {skill.AttackPower}  ·  내구도 {skill.InitialDurability}",
-                    0, -82, 370, 42, 24);
-                if (skill != null)
-                    Caption(card, $"쿨타임 {skill.MaxCooldownSec:0.##}초  ·  스태미나 {skill.StaminaCost:0.##}",
-                        0, -123, 366, 39, 24);
-                Caption(card, $"{item.price:N0} 골드", 0, -174, 310, 45, 34, bold: true);
-                Caption(card, item.sold ? "품절" : !affordable ? "골드 부족" : canBuy ? "구매" : "판매 불가",
-                    0, -225, 340, 45, 28, bold: true);
+                Caption(info, grade, 0, 55, 306, 28, 22);
+                DrawWeaponStats(info, skill);
+                if (!canBuy)
+                {
+                    string status = item.sold ? "품절" : affordable ? "판매 불가" : "골드 부족";
+                    Caption(info, status, 0, -76, 302, 22, 20, bold: true);
+                }
+                Caption(info, $"{item.price:N0} 골드", 0, -105, 302, 34, 28, bold: true);
             }
         }
+
+        private void DrawWeaponStats(RectTransform info, SkillDefinition skill)
+        {
+            var art = catalog.equipmentArt;
+            int lane = skill?.LaneId ?? 0;
+            string laneName = lane switch { 1 => "상단", 2 => "중단", 3 => "하단", _ => MissingWeaponStat };
+            float? arrival = skill != null && catalog.projectiles != null &&
+                catalog.projectiles.TryGetProjectile(skill.ProjectileId, out var projectile)
+                ? projectile.ProjectileArrivalTime : null;
+
+            const float firstRow = 6, secondRow = -21, thirdRow = -48;
+            DrawStat(LaneSprite(art, lane), "라인", laneName, firstRow);
+            DrawStat(art?.attackIcon, "공격력", skill?.AttackPower.ToString() ?? MissingWeaponStat, secondRow);
+            DrawStat(art?.durabilityIcon, "내구도", skill?.InitialDurability.ToString() ?? MissingWeaponStat, thirdRow);
+            DrawStat(art?.cooldownIcon, "쿨타임", FormatWeaponStat(skill?.MaxCooldownSec, "초"), firstRow, right: true);
+            DrawStat(art?.staminaIcon, "코스트", FormatWeaponStat(skill?.StaminaCost), secondRow, right: true);
+            DrawStat(art?.speedIcon, "도착 시간", FormatWeaponStat(arrival, "초"), thirdRow, right: true);
+
+            void DrawStat(Sprite icon, string label, string value, float y, bool right = false)
+            {
+                // 도착 시간에 맞춰 오른쪽 열의 텍스트 폭을 더 넓게 잡습니다.
+                SpriteIcon(info, icon, right ? -2 : -140, y, 21, 21);
+                var caption = Caption(info, $"{label} {value}", right ? 84 : -71, y, right ? 142 : 108, 26, 20);
+                caption.alignment = TextAnchor.MiddleLeft;
+            }
+        }
+
+        private static string FormatWeaponStat(float? value, string suffix = "") =>
+            value.HasValue && float.IsFinite(value.Value)
+                ? value.Value.ToString("0.##", CultureInfo.InvariantCulture) + suffix : MissingWeaponStat;
 
         private void DrawStats(RectTransform panel, ShopStock stock)
         {
@@ -421,7 +484,7 @@ namespace ThrowingWorld.Unity
             if (enabled) button.onClick.AddListener(() => click());
         }
 
-        private void Caption(Transform parent, string text, float x, float y, float width, float height, int size, bool bold = false)
+        private Text Caption(Transform parent, string text, float x, float y, float width, float height, int size, bool bold = false)
         {
             var box = Box(parent, "Caption", x, y, width, height, Color.clear);
             box.GetComponent<Image>().raycastTarget = false;
@@ -430,6 +493,7 @@ namespace ThrowingWorld.Unity
             label.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
             label.color = Ink;
             label.verticalOverflow = VerticalWrapMode.Overflow;
+            return label;
         }
 
         private void SpriteIcon(Transform parent, Sprite sprite, float x, float y, float width, float height)
