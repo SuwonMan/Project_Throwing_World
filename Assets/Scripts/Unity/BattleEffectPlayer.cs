@@ -33,7 +33,15 @@ namespace ThrowingWorld.Unity
             effectPlayer.oneShot = go.AddComponent<AudioSource>();
             effectPlayer.oneShot.playOnAwake = false;
             effectPlayer.oneShot.spatialBlend = 0f;
+            // 효과음은 SFX 볼륨 설정을 따릅니다. 새 효과음 재생 지점을 만들면 그 소스에도 AudioVolume.Sfx를 곱하세요.
+            effectPlayer.ApplySfxVolume();
+            AudioVolume.Changed += effectPlayer.ApplySfxVolume;
             return effectPlayer;
+        }
+
+        private void ApplySfxVolume()
+        {
+            if (oneShot != null) oneShot.volume = AudioVolume.Sfx;
         }
 
         internal AudioClip GetClip(string id)
@@ -117,6 +125,7 @@ namespace ThrowingWorld.Unity
 
         private void OnDestroy()
         {
+            AudioVolume.Changed -= ApplySfxVolume;
             foreach (var frames in effects.Values)
             {
                 if (frames == null) continue;

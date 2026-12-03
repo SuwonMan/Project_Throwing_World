@@ -121,6 +121,7 @@ namespace ThrowingWorld.Unity
                 flightSound.loop = true;
             }
             flightSound.clip = clip;
+            flightSound.volume = AudioVolume.Sfx; // SFX 볼륨 설정은 소리를 시작할 때 반영합니다.
             flightSound.Play();
             if (manager.EffectsPaused) flightSound.Pause();
         }
@@ -129,7 +130,11 @@ namespace ThrowingWorld.Unity
         {
             if (flightSound == null || !inFlight) return;
             if (paused) flightSound.Pause();
-            else flightSound.UnPause();
+            else
+            {
+                flightSound.volume = AudioVolume.Sfx; // 일시정지 창에서 바꾼 SFX 볼륨을 재개할 때 반영합니다.
+                flightSound.UnPause();
+            }
         }
 
         internal void Advance(float dt)
