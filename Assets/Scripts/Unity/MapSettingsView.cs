@@ -5,7 +5,8 @@ namespace ThrowingWorld.Unity
 {
     /// <summary>
     /// 지도 환경 설정 팝업입니다(2026-12-02 확정: 상태창처럼 지도 위 팝업으로 엽니다).
-    /// 설정 항목 세부는 미정이라 지금은 제목과 닫기(X)만 그립니다. 항목이 정해지면 Body 아래에 추가합니다.
+    /// 본문에는 BGM·SFX 볼륨 막대가 있습니다(전투 일시정지 설계 문서). 전투 일시정지 창도 같은 창을 쓰며,
+    /// 그때는 제목이 바뀌고 구분선과 "계속하기" 버튼이 더해집니다. 다른 설정 항목이 정해지면 Body 아래에 추가합니다.
     /// 창 그림(바탕·제목판·X)은 상태창과 같은 보상 카탈로그 그림을 쓰고, 없으면 단색으로 그립니다.
     /// </summary>
     public sealed class MapSettingsView : RewardCanvasView
@@ -19,8 +20,9 @@ namespace ThrowingWorld.Unity
         private const string CatalogPath = "RewardCatalog";
         private Sprite slicedPanel;
 
-        /// <summary>팝업 슬롯에 환경 설정 창을 그립니다. X는 한 번에 팝업을 닫습니다.</summary>
-        public static MapSettingsView Show(RectTransform slot, Action onClose)
+        /// <summary>팝업 슬롯에 환경 설정 창을 그립니다. X는 한 번에 팝업을 닫습니다.
+        /// onContinue가 있으면 구분선과 "계속하기" 버튼을 더합니다(전투 일시정지 창).</summary>
+        public static MapSettingsView Show(RectTransform slot, Action onClose, string title = TempTitle, Action onContinue = null)
         {
             if (slot == null) throw new ArgumentNullException(nameof(slot));
             var go = new GameObject("Map Settings", typeof(RectTransform));
@@ -30,7 +32,7 @@ namespace ThrowingWorld.Unity
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var view = go.AddComponent<MapSettingsView>();
-            view.Draw(onClose, LoadCatalog());
+            view.Draw(onClose, LoadCatalog(), title, onContinue);
             view.fitted = true;
             view.ApplyFit();
             return view;
@@ -60,13 +62,14 @@ namespace ThrowingWorld.Unity
 
         private void OnDestroy()
         {
+            AudioVolume.Save(); // 막대로 바꾼 볼륨은 창이 닫힐 때 기기에 저장합니다.
             if (slicedPanel == null) return;
             // 팝업 틀(StageMapPopupHost.Release)과 같이 Play 중에만 Destroy, 아니면 바로 지웁니다.
             if (Application.isPlaying) Destroy(slicedPanel);
             else DestroyImmediate(slicedPanel);
         }
 
-        private void Draw(Action onClose, RewardCatalog catalog)
+        private void Draw(Action onClose, RewardCatalog catalog, string titleText, Action onContinue)
         {
             float w = TempWindowSize.x, h = TempWindowSize.y;
             var art = catalog != null ? catalog.equipmentArt : null;
@@ -87,14 +90,22 @@ namespace ThrowingWorld.Unity
             // 제목판은 상태창과 같은 크기(600×133)로 창 위쪽 가장자리에 겹칩니다.
             var title = Box(panel, "Title", 0, h / 2f - 10f, 600, 133, TitleCard);
             Skin(title, art != null ? art.windowTitle : null);
-            var titleLabel = Label(title, TempTitle);
+            var titleLabel = Label(title, titleText);
             titleLabel.fontSize = 34;
             titleLabel.resizeTextForBestFit = true;
             titleLabel.resizeTextMinSize = 18;
             titleLabel.resizeTextMaxSize = 34;
             titleLabel.rectTransform.offsetMin = new Vector2(70, 28);
             titleLabel.rectTransform.offsetMax = new Vector2(-70, -28);
-            Box(panel, "Body", 0, -40, w - 120, h - 240, new Color(1f, 1f, 1f, 0f)).GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
+            var body = Box(panel, "Body", 0, -40, w - 120, h - 240, new Color(1f, 1f, 1f, 0f));
+            body.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
+            // 본문 880×360: 막대 두 줄(y 90·10), 계속하기가 있으면 구분선(y -70)과 버튼(y -130)을 둡니다.
+            VolumeSettingsRows.Create(body).GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 50f);
+            if (onContinue != null)
+            {
+                Box(body, "Divider", 0, -70, 760, 4, Navy).GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
+                Tile(body, "계속하기", 0, -130, 320, 84, Gold, onContinue);
+            }
 
             // 상태창과 같은 오른쪽 위 X입니다. 조회 전용이라 한 번에 지도로 돌아갑니다.
             var close = Tile(panel, "닫기", w / 2f - 25f, h / 2f - 30f, 130, 130, Red, () => onClose?.Invoke());
