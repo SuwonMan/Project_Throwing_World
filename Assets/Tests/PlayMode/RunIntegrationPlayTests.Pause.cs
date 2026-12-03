@@ -44,8 +44,11 @@ public sealed partial class RunIntegrationPlayTests
             Assert.That(Time.timeScale, Is.EqualTo(0f));
             Assert.That(PauseControl.State, Is.EqualTo(BattlePauseControl.PauseState.Paused));
             Assert.That(OpenPopups(), Is.EqualTo(1));
+            // 이미 나고 있던 효과음까지 멈추고(전체 소리 정지), BGM만 예외로 계속 들립니다(리뷰 지적 2).
+            Assert.That(AudioListener.pause, Is.True, "Sound effects already playing stop too.");
+            Assert.That(BgmPlayer.Instance.GetComponent<AudioSource>().ignoreListenerPause, Is.True, "BGM keeps playing.");
             var view = Object.FindAnyObjectByType<MapSettingsView>();
-            Assert.That(view.GetComponentsInChildren<Text>(true).Select(t => t.text), Has.Member(BattlePauseControl.PauseTitle));
+            Assert.That(view.GetComponentsInChildren<Text>(true).Select(t => t.text), Has.Member(PausePopupUI.PauseTitle));
 
             float stamina = Battle.Character.State.CurrentStamina;
             yield return new WaitForSecondsRealtime(1f);
@@ -54,6 +57,7 @@ public sealed partial class RunIntegrationPlayTests
             Click(PopupButton("계속하기"));
             yield return null;
             Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(AudioListener.pause, Is.False);
             Assert.That(OpenPopups(), Is.Zero);
             float deadline = Time.realtimeSinceStartup + 3f;
             while (Battle.Character.State.CurrentStamina <= stamina && Time.realtimeSinceStartup < deadline)
@@ -63,6 +67,7 @@ public sealed partial class RunIntegrationPlayTests
         finally
         {
             Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
     }
 
@@ -85,6 +90,7 @@ public sealed partial class RunIntegrationPlayTests
         finally
         {
             Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
     }
 
@@ -113,6 +119,7 @@ public sealed partial class RunIntegrationPlayTests
         finally
         {
             Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
     }
 
@@ -145,6 +152,7 @@ public sealed partial class RunIntegrationPlayTests
         finally
         {
             Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
     }
 
@@ -173,10 +181,12 @@ public sealed partial class RunIntegrationPlayTests
 
             yield return Load(GameManager.MapScene);
             Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(AudioListener.pause, Is.False);
         }
         finally
         {
             Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
     }
 
@@ -198,6 +208,7 @@ public sealed partial class RunIntegrationPlayTests
         finally
         {
             Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
     }
 
@@ -233,8 +244,9 @@ public sealed partial class RunIntegrationPlayTests
         Click(ButtonNamed("PauseButton"));
         Assert.That(OpenPopups(), Is.EqualTo(1));
         var view = Object.FindAnyObjectByType<MapSettingsView>();
-        Assert.That(view.GetComponentsInChildren<Text>(true).Select(t => t.text), Has.Member(BattlePauseControl.PauseTitle));
+        Assert.That(view.GetComponentsInChildren<Text>(true).Select(t => t.text), Has.Member(PausePopupUI.PauseTitle));
         Assert.That(Time.timeScale, Is.EqualTo(1f));
+        Assert.That(AudioListener.pause, Is.False, "Shop and event screens do not stop sounds.");
         Click(PopupButton("계속하기"));
         yield return null;
         Assert.That(OpenPopups(), Is.Zero);

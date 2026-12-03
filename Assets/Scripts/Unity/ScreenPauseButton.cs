@@ -35,15 +35,15 @@ namespace ThrowingWorld.Unity
 
         private void Build(Scene scene)
         {
-            buttonRoot = BattlePauseControl.CreateButtonRoot(scene, "Screen Pause Button", null, out var parent);
-            BattlePauseControl.AddPauseButton(parent, Open);
-            popups = BattlePauseControl.CreatePopupHost(scene, "Screen Pause Popup", out popupRoot);
+            buttonRoot = PausePopupUI.CreateButtonRoot(scene, "Screen Pause Button", null, out var parent);
+            PausePopupUI.AddPauseButton(parent, Open);
+            popups = PausePopupUI.CreatePopupHost(scene, "Screen Pause Popup", out popupRoot);
         }
 
         private void Open()
         {
             AudioVolume.Save();
-            BattlePauseControl.OpenPausePopup(popups);
+            PausePopupUI.OpenPausePopup(popups);
         }
 
         // 볼륨을 바꾼 뒤 홈으로 나가 앱이 종료돼도 값이 남도록 저장합니다.

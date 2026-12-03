@@ -35,6 +35,7 @@ namespace ThrowingWorld.Unity
             effectPlayer.oneShot.spatialBlend = 0f;
             // 효과음은 SFX 볼륨 설정을 따릅니다. 새 효과음 재생 지점을 만들면 그 소스에도 AudioVolume.Sfx를 곱하세요.
             effectPlayer.ApplySfxVolume();
+            AudioVolume.Changed -= effectPlayer.ApplySfxVolume;
             AudioVolume.Changed += effectPlayer.ApplySfxVolume;
             return effectPlayer;
         }

@@ -66,6 +66,8 @@ namespace ThrowingWorld.Unity
             source.playOnAwake = false;
             source.spatialBlend = 0f;
             source.volume = 0f;
+            // 전투 일시정지는 AudioListener.pause로 효과음을 모두 멈추지만 BGM은 계속 들리게 합니다.
+            source.ignoreListenerPause = true;
             fallbackListener = gameObject.AddComponent<AudioListener>();
             fallbackListener.enabled = false;
             // 볼륨 막대를 움직이면 페이드 없이 바로 반영합니다. 도메인 리로드가 꺼져 있으니 OnDestroy에서 꼭 해제합니다.
