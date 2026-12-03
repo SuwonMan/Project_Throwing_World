@@ -67,6 +67,7 @@ public sealed class TutorialRunPlayTests
         patched.Clear();
         RunSaveStore.TestDirectoryOverride = null;
         if (Directory.Exists(saveRoot)) Directory.Delete(saveRoot, true);
+        File.Delete(saveRoot + "TutorialCompleted.txt");
     }
 
     [UnityTest]
@@ -172,6 +173,7 @@ public sealed class TutorialRunPlayTests
     public IEnumerator HeroCannotBeDefeatedAndTheRealSaveIsKept()
     {
         // 실제 런을 하나 만들어 둔 뒤 튜토리얼을 실행합니다.
+        TutorialRecord.MarkCompleted();
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
         yield return ClickWhenReady("New Game");
@@ -210,6 +212,68 @@ public sealed class TutorialRunPlayTests
         // 체력 1로 이겨도 평소처럼 보상으로 이어집니다.
         yield return ClickWhenReady("몬스터 즉시 처치");
         yield return Until(() => Find("전부 수령") != null, "reward");
+    }
+
+    [UnityTest]
+    public IEnumerator NewGameRepeatsTheTutorialUntilItIsCompleted()
+    {
+        yield return OpenMenuAndStartNewGame();
+        yield return WaitForScene(RunScenes.Tutorial.Map);
+        Assert.That(Manager.Mode, Is.EqualTo(RunMode.Tutorial));
+
+        // 도중에 종료하면 아무것도 남지 않고, 다음 새 게임에서 처음부터 다시 시작합니다.
+        Object.Destroy(TutorialDirector.Current.gameObject);
+        Object.Destroy(Manager.gameObject);
+        yield return null;
+        Assert.That(TutorialRecord.Completed, Is.False);
+        yield return OpenMenuAndStartNewGame();
+        yield return WaitForScene(RunScenes.Tutorial.Map);
+    }
+
+    [UnityTest]
+    public IEnumerator CompletedTutorialIsSkippedByNewGame()
+    {
+        TutorialRecord.MarkCompleted();
+        yield return OpenMenuAndStartNewGame();
+        yield return WaitForScene(RunScenes.Build.Map);
+        Assert.That(TutorialDirector.Current == null, Is.True);
+        Assert.That(Manager.Mode, Is.EqualTo(RunMode.Build));
+    }
+
+    [UnityTest]
+    public IEnumerator ExistingRunIsReplacedOnlyAfterTheTutorialEnds()
+    {
+        // 완료 기록이 없는 기존 플레이어: 진행 중인 런이 있습니다.
+        TutorialRecord.MarkCompleted();
+        yield return OpenMenuAndStartNewGame();
+        yield return WaitForScene(RunScenes.Build.Map);
+        var oldRun = Manager.CurrentRun.RunId;
+        File.Delete(TutorialRecord.FilePath);
+        var before = Snapshot();
+        Object.Destroy(Manager.gameObject);
+        yield return null;
+
+        yield return OpenMenuAndStartNewGame();
+        yield return ClickWhenReady("PopupRight");
+        yield return WaitForScene(RunScenes.Tutorial.Map);
+        Assert.That(Snapshot(), Is.EqualTo(before), "튜토리얼 중에는 기존 런을 지우지 않습니다.");
+
+        // 안내의 마지막 단계가 끝났을 때와 같은 경로로 끝냅니다.
+        yield return Until(() => (bool)typeof(GameManager).GetMethod("FinishTutorialRun",
+            BindingFlags.NonPublic | BindingFlags.Instance).Invoke(Manager, null), "tutorial end");
+        yield return WaitForScene(RunScenes.Build.Map);
+        Assert.That(TutorialRecord.Completed, Is.True);
+        Assert.That(Manager.CurrentRun.RunId, Is.Not.EqualTo(oldRun));
+        Assert.That(File.Exists(Path.Combine(saveRoot, oldRun + ".json")), Is.False);
+    }
+
+    // 메인 화면의 버튼은 선택한 뒤 다시 눌러 실행합니다.
+    private static IEnumerator OpenMenuAndStartNewGame()
+    {
+        yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
+        yield return null;
+        yield return ClickWhenReady("New Game");
+        yield return ClickWhenReady("New Game");
     }
 
     private string[] Snapshot() => Directory.GetFiles(saveRoot, "*", SearchOption.AllDirectories)

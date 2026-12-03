@@ -39,14 +39,17 @@ public sealed class TutorialGuidePlayTests
         Time.timeScale = timeScale;
         RunSaveStore.TestDirectoryOverride = null;
         if (Directory.Exists(saveRoot)) Directory.Delete(saveRoot, true);
+        File.Delete(saveRoot + "TutorialCompleted.txt");
     }
 
     [UnityTest]
-    public IEnumerator GuideRunsFromTheFirstMapThroughTheLastBattle()
+    public IEnumerator NewGameRunsTheWholeGuideAndThenStartsTheRealRun()
     {
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
-        TutorialDirector.Launch();
+        // 완료 기록이 없는 새 게임은 튜토리얼부터 시작합니다.
+        yield return PressMenu("New Game");
+        yield return PressMenu("New Game");
         yield return WaitForScene(RunScenes.Tutorial.Map);
 
         // 지도 1: 인사와 지도 설명을 들은 뒤 첫 노드를 가리킵니다. 같은 노드를 두 번 눌러 진입합니다.
@@ -273,8 +276,20 @@ public sealed class TutorialGuidePlayTests
 
         var kill = GameObject.Find("몬스터 즉시 처치").GetComponent<UnityEngine.UI.Button>();
         ExecuteEvents.Execute(kill.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
-        yield return Until(() => Guide.Finished, "guide end");
-        Assert.That(Guide.Overlay.IsShown, Is.False);
+
+        // 승리하면 보상 화면 위에서 종료 대사를 보여 주고, 넘기면 바로 실제 런을 시작합니다.
+        yield return Step("end_message");
+        Assert.That(Guide.Overlay.DialogueVisible, Is.True);
+        Assert.That(GameObject.Find("전부 수령"), Is.Not.Null);
+        Assert.That(TutorialRecord.Completed, Is.False, "종료 대사를 넘기기 전에는 완료가 아닙니다.");
+        Tap();
+        yield return WaitForScene(RunScenes.Build.Map);
+        yield return null;
+        Assert.That(TutorialRecord.Completed, Is.True);
+        Assert.That(TutorialDirector.Current == null, Is.True);
+        Assert.That(Manager.Mode, Is.EqualTo(RunMode.Build));
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Map));
+        Assert.That(Manager.CurrentRun.Slots[2].SkillId, Is.Not.EqualTo("SK_CLUB"), "튜토리얼 장비는 넘어오지 않습니다.");
         Assert.That(Time.timeScale, Is.EqualTo(timeScale));
     }
 
@@ -348,6 +363,14 @@ public sealed class TutorialGuidePlayTests
     {
         Assert.That(TutorialTargets.TryGet(targetId, out var node), Is.True, targetId);
         return node.GetComponent<UnityEngine.UI.Image>().sprite.name;
+    }
+
+    private static IEnumerator PressMenu(string name)
+    {
+        GameObject button = null;
+        yield return Until(() => (button = GameObject.Find(name)) != null, name);
+        ExecuteEvents.Execute(button, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+        yield return null;
     }
 
     private static GameObject HitAt(string targetId, out PointerEventData pointer)

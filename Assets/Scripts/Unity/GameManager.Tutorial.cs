@@ -13,8 +13,42 @@ namespace ThrowingWorld.Unity
         private const string TutorialTheme = "land";
         private const string TutorialGoldRule = "TUTORIAL";
         private TutorialRunData tutorial;
+        // 새 게임에서 시작한 튜토리얼을 마치면 메인 화면에서 이어 시작할 실제 런 요청입니다.
+        private bool newGameAfterTutorial;
+        private string resetRunAfterTutorial;
 
-        /// <summary>고정 지도의 모든 노드를 마쳐 로비로 돌아가기 직전에 알립니다.</summary>
+        /// <summary>새 게임이 튜토리얼부터 시작해야 하는지입니다.</summary>
+        public bool NeedsTutorial => Mode == RunMode.Build && !TutorialRecord.Completed;
+
+        internal void RequestNewGameAfterTutorial(string confirmedResetRunId)
+        {
+            newGameAfterTutorial = true;
+            resetRunAfterTutorial = confirmedResetRunId;
+        }
+
+        /// <summary>메인 화면이 설정을 마친 뒤 호출합니다. 요청이 없으면 아무것도 하지 않습니다.</summary>
+        public bool StartNewGameAfterTutorial(BattleCharacterData hero, CharacterSkillLoadout loadout, int subSlots)
+        {
+            if (!newGameAfterTutorial) return false;
+            newGameAfterTutorial = false;
+            return StartNewGame(hero, loadout, subSlots, resetRunAfterTutorial);
+        }
+
+        /// <summary>안내의 마지막 단계가 끝났습니다. 남은 화면과 상관없이 튜토리얼 런을 버리고 메인 화면으로 갑니다.</summary>
+        internal bool FinishTutorialRun()
+        {
+            if (tutorial == null || Busy) return false;
+            LeaveTutorialRun();
+            return true;
+        }
+
+        private void LeaveTutorialRun()
+        {
+            Load(scenes.Lobby);
+            TutorialRunCompleted?.Invoke();
+        }
+
+        /// <summary>튜토리얼을 끝내고(안내 종료 대사 또는 고정 지도 완주) 로비로 돌아갈 때 알립니다.</summary>
         public event Action TutorialRunCompleted;
 
         // 안내 진행기가 받는 화면 알림입니다. 튜토리얼 런에서만 발생합니다. 전투는 (초기화 객체, 지도 노드 순번)입니다.
@@ -122,8 +156,7 @@ namespace ThrowingWorld.Unity
         {
             if (tutorial == null || progress.Saved.phase != RunPhase.Map ||
                 progress.Saved.Stage.completed.Count < tutorial.Content.nodes.Length) return false;
-            Load(scenes.Lobby);
-            TutorialRunCompleted?.Invoke();
+            LeaveTutorialRun();
             return true;
         }
     }

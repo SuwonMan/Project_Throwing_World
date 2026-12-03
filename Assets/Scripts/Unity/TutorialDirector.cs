@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.IO;
 using UnityEngine;
 
 namespace ThrowingWorld.Unity
@@ -14,6 +16,8 @@ namespace ThrowingWorld.Unity
         private TutorialRunData data;
         private GameManager manager;
         private bool guided;
+        private bool startNewGameAfter;
+        private string confirmedResetRunId;
 
         public bool Started { get; private set; }
         /// <summary>안내 없이 시작했다면 null입니다.</summary>
@@ -23,13 +27,17 @@ namespace ThrowingWorld.Unity
         public static bool LastRunCompleted { get; private set; }
 
         /// <param name="guided">false면 안내 없이 고정 지도만 진행합니다(흐름 확인용).</param>
-        public static TutorialDirector Launch(TutorialRunData data = null, bool guided = true)
+        /// <param name="startNewGameAfter">새 게임에서 시작한 경우입니다. 마치면 완료를 기록하고 실제 런을 시작합니다.</param>
+        public static TutorialDirector Launch(TutorialRunData data = null, bool guided = true,
+            bool startNewGameAfter = false, string confirmedResetRunId = null)
         {
             if (Current != null) return Current;
             var director = new GameObject("TutorialDirector").AddComponent<TutorialDirector>();
             DontDestroyOnLoad(director.gameObject);
             director.data = data != null ? data : TutorialRunData.Load();
             director.guided = guided;
+            director.startNewGameAfter = startNewGameAfter;
+            director.confirmedResetRunId = confirmedResetRunId;
             LastRunCompleted = false;
             Current = director;
             director.StartCoroutine(director.Run());
@@ -65,6 +73,8 @@ namespace ThrowingWorld.Unity
             if (guided)
             {
                 Guide = TutorialGuide.Create(transform, manager, data);
+                // 종료 대사까지 마치면 남은 보상 화면을 기다리지 않고 끝냅니다.
+                Guide.StepsCompleted += OnGuideCompleted;
                 Guide.Begin();
             }
             Started = true;
@@ -73,10 +83,20 @@ namespace ThrowingWorld.Unity
             Destroy(gameObject);
         }
 
+        private void OnGuideCompleted() => manager.FinishTutorialRun();
+
         private void OnCompleted()
         {
             LastRunCompleted = true;
             Debug.Log("Tutorial run completed.");
+            if (!startNewGameAfter) return;
+            try { TutorialRecord.MarkCompleted(); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // 기록하지 못해도 실제 런은 시작합니다. 다음 새 게임에서 튜토리얼이 한 번 더 나옵니다.
+                Debug.LogWarning("Tutorial completion was not saved: " + error.Message);
+            }
+            manager.RequestNewGameAfterTutorial(confirmedResetRunId);
         }
 
         private void Fail(string reason)

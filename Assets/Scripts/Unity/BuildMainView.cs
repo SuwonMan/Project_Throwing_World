@@ -53,6 +53,8 @@ namespace ThrowingWorld.Unity
             manager.LobbyChanged += ShowSaveState;
             manager.MainScreenFailed += ShowFailure;
             manager.ConfigureRun(catalog, goldCatalog, prepareMap, restoreMap, prototypePanel, RunMode.Build);
+            // 튜토리얼을 마치고 돌아온 경우에는 이어서 실제 런을 시작합니다.
+            manager.StartNewGameAfterTutorial(hero, loadout, subSlots);
         }
 
         private void OnDestroy()
@@ -103,8 +105,16 @@ namespace ThrowingWorld.Unity
         {
             if (!manager.CanStartNewGame) return;
             string runId = manager.RunInProgressId;
-            if (runId == null) manager.StartNewGame(hero, loadout, subSlots);
-            else Popup().ShowConfirm(ResetMessage, () => manager.StartNewGame(hero, loadout, subSlots, runId));
+            if (runId == null) BeginNewGame(null);
+            else Popup().ShowConfirm(ResetMessage, () => BeginNewGame(runId));
+        }
+
+        // 완료 기록이 없으면 튜토리얼부터 시작합니다. 기존 런 저장은 튜토리얼을 마친 뒤에 지웁니다.
+        private void BeginNewGame(string confirmedResetRunId)
+        {
+            var tutorial = manager.NeedsTutorial && manager.CanStartTutorialRun ? TutorialRunData.Load() : null;
+            if (tutorial != null) TutorialDirector.Launch(tutorial, startNewGameAfter: true, confirmedResetRunId: confirmedResetRunId);
+            else manager.StartNewGame(hero, loadout, subSlots, confirmedResetRunId);
         }
 
         private void Resume()

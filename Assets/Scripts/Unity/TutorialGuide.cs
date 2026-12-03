@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using ThrowingWorld.Core;
 using UnityEngine;
 
@@ -14,13 +13,6 @@ namespace ThrowingWorld.Unity
     /// </summary>
     public sealed class TutorialGuide : MonoBehaviour
     {
-        // 지금 안내하는 구간입니다. 다음 구현 단계에서 뒤 구간을 더합니다.
-        private static readonly HashSet<string> GuidedSections = new(StringComparer.Ordinal)
-        {
-            "map_1", "battle_1", "reward_1", "equip_1", "map_2", "event_1", "map_3", "shop_weapon", "equip_2", "shop_stat",
-            "map_4", "battle_2"
-        };
-
         private const float TargetTimeoutSec = 10f;
         // 적 투사체가 중앙에 오거나 지시한 무기가 명중하기를 기다리는 최대 게임 시간입니다. 넘으면 안내를 끝냅니다.
         private const float ShotTimeoutSec = 6f;
@@ -64,6 +56,8 @@ namespace ThrowingWorld.Unity
         private float savedTimeScale = 1f;
 
         public bool Finished { get; private set; }
+        /// <summary>마지막 단계까지 마쳤을 때만 알립니다. 중간에 안내를 멈춘 경우에는 알리지 않습니다.</summary>
+        public event Action StepsCompleted;
         /// <summary>오버레이가 지금 보여 주는 단계 ID입니다. 대상을 찾는 동안에는 빈 문자열입니다.</summary>
         public string ShownStepId { get; private set; } = "";
         public TutorialOverlay Overlay => overlay;
@@ -96,9 +90,9 @@ namespace ThrowingWorld.Unity
         {
             try
             {
-                runner = new TutorialRunner(data.CreateSteps().Where(step => GuidedSections.Contains(step.SectionId)).ToArray());
+                runner = new TutorialRunner(data.CreateSteps());
                 runner.StepEntered += OnStepEntered;
-                runner.Completed += End;
+                runner.Completed += OnRunnerCompleted;
                 runner.Start();
             }
             catch (Exception e)
@@ -522,6 +516,12 @@ namespace ThrowingWorld.Unity
 
         // ---- 종료 ----
 
+        private void OnRunnerCompleted()
+        {
+            End();
+            StepsCompleted?.Invoke();
+        }
+
         private void Fail(string reason)
         {
             Debug.LogError("Tutorial guide stopped: " + reason);
@@ -539,7 +539,7 @@ namespace ThrowingWorld.Unity
             if (runner != null)
             {
                 runner.StepEntered -= OnStepEntered;
-                runner.Completed -= End;
+                runner.Completed -= OnRunnerCompleted;
                 if (!runner.IsCompleted) runner.Abort();
             }
             // 안내를 끝낸 전투는 일반 전투처럼 이어져야 합니다. 첫 전투도 공격하지 않는 채로 남기지 않습니다.
