@@ -75,7 +75,8 @@ namespace ThrowingWorld.Tests
             Assert.That(data.Battle.MonsterId, Is.EqualTo("mon_gob_default"));
             Assert.That(data.Battle.MonsterMaxHp, Is.EqualTo(20));
             Assert.That(data.Battle.Slot1CooldownSec, Is.EqualTo(4f));
-            Assert.That(data.Battle.CharacterStaminaRecoveryPerSec, Is.EqualTo(5f));
+            Assert.That(data.Battle.CharacterMaxStamina, Is.EqualTo(20));
+            Assert.That(data.Battle.CharacterStaminaRecoveryPerSec, Is.EqualTo(4f));
             Assert.That(data.Battle.RewardSkillId, Is.EqualTo("SK_OLDCLUB"));
             Assert.That(data.Battle.SlotCount, Is.EqualTo(3));
         }

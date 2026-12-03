@@ -1,7 +1,7 @@
-tutorial_battle,,,,,,,,,,,,,,tutorial_step,,,,,,,,,,
+﻿tutorial_battle,,,,,,,,,,,,,,tutorial_step,,,,,,,,,,
 character_id,monster_id,monster_level,character_max_hp,character_max_stamina,character_stamina_recovery_per_sec,monster_max_hp,slot_1_skill_id,slot_1_cooldown_sec,slot_2_skill_id,slot_count,monster_skill_id,reward_skill_id,,step_id,step_order,speaker,portrait_id,text,time_mode,target_id,completion,entry_action,entry_arg,entry_delay_sec
 string,string,int,int,int,float,int,string,float,string,int,string,string,,string,int,string,string,string,string,string,string,string,string,float
-pc_hero,mon_gob_default,1,50,10,5,20,SK_RUSTYDAGGER,4,SK_FRYINGPAN,3,SK_RUSTYSWORD,SK_OLDCLUB,,explain_stamina,1,고블린 사냥꾼,,이 막대가 스태미나다. 스킬을 쓸 때마다 소모되고 시간이 지나면 차오른다. 화면을 눌러 계속하자.,pause,player_stamina,tap,,,0
+pc_hero,mon_gob_default,1,50,20,4,20,SK_RUSTYDAGGER,4,SK_FRYINGPAN,3,SK_RUSTYSWORD,SK_OLDCLUB,,explain_stamina,1,고블린 사냥꾼,,이 막대가 스태미나다. 스킬을 쓸 때마다 소모되고 시간이 지나면 차오른다. 화면을 눌러 계속하자.,pause,player_stamina,tap,,,0
 ,,,,,,,,,,,,,,press_slot_1,2,고블린 사냥꾼,,첫 번째 슬롯의 무기를 눌러 던져 보자.,pause,skill_slot_1,skill_used:1,,,0
 ,,,,,,,,,,,,,,enemy_turn,3,,,,run,,enemy_hit+stamina_ready,fire_enemy,,0.3
 ,,,,,,,,,,,,,,explain_cooldown,4,고블린 사냥꾼,,한 번 쓴 무기는 쿨타임이 지나야 다시 쓸 수 있다. 화면을 눌러 계속하자.,pause,player_stamina,tap,,,0

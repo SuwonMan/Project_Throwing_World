@@ -17,8 +17,8 @@ MonoBehaviour:
     monsterId: mon_gob_default
     monsterLevel: 1
     characterMaxHp: 50
-    characterMaxStamina: 10
-    characterStaminaRecoveryPerSec: 5
+    characterMaxStamina: 20
+    characterStaminaRecoveryPerSec: 4
     monsterMaxHp: 20
     slot1SkillId: SK_RUSTYDAGGER
     slot1CooldownSec: 4

@@ -30,8 +30,8 @@ namespace ThrowingWorld.Tests
             try
             {
                 StartTutorial();
-                Assert.That(session.Character.State.MaxStamina, Is.EqualTo(10f));
-                Assert.That(session.Character.State.StaminaRegenPerSec, Is.EqualTo(5f));
+                Assert.That(session.Character.State.MaxStamina, Is.EqualTo(20f));
+                Assert.That(session.Character.State.StaminaRegenPerSec, Is.EqualTo(4f));
                 Assert.That(session.Monster.State.MaxHp, Is.EqualTo(20f));
                 Assert.That(session.Monster.State.CurrentHp, Is.EqualTo(20f));
                 Assert.That(ui.GetComponentsInChildren<BattleSkillButton>(), Has.Length.EqualTo(2));
@@ -646,7 +646,7 @@ namespace ThrowingWorld.Tests
 
             void OnStamina(Combatant state)
             {
-                if (t0 >= 0f && float.IsNaN(staminaReady) && state.CurrentStamina >= 10f) staminaReady = Now();
+                if (t0 >= 0f && float.IsNaN(staminaReady) && state.CurrentStamina >= 15f) staminaReady = Now();
             }
 
             void OnStep(TutorialStep step)
@@ -654,7 +654,7 @@ namespace ThrowingWorld.Tests
                 if (step.Id != "explain_cooldown") return;
                 step4 = Now();
                 // 컨트롤러의 스태미나 구독이 먼저 불려 같은 호출 안에서 4단계에 들어가므로, 그 순간을 도달 시점으로 기록합니다.
-                if (float.IsNaN(staminaReady) && heroState.CurrentStamina >= 10f) staminaReady = step4;
+                if (float.IsNaN(staminaReady) && heroState.CurrentStamina >= 15f) staminaReady = step4;
                 step4Scale = Time.timeScale;
                 step4HeroHp = heroState.CurrentHp;
                 step4Stamina = heroState.CurrentStamina;
@@ -682,7 +682,7 @@ namespace ThrowingWorld.Tests
                 Assert.That(ui.RequestSkillUse(1), Is.EqualTo(SkillUseResult.Success));
                 Assert.That(Time.timeScale, Is.EqualTo(1f));
                 Assert.That(c.Runner.Current.Id, Is.EqualTo("enemy_turn"));
-                Assert.That(heroState.CurrentStamina, Is.Zero);
+                Assert.That(heroState.CurrentStamina, Is.EqualTo(5f));
 
                 // ③ 고블린 반격과 두 번째 정지
                 yield return WaitFor(() => !float.IsNaN(enemyFire), "enemy fire", 0.6f);
@@ -695,7 +695,9 @@ namespace ThrowingWorld.Tests
                     $"monsterHp={step4MonsterHp} projectilesLeft={step4Shots}");
                 Assert.That(step4Scale, Is.Zero);
                 Assert.That(step4HeroHp, Is.EqualTo(40f));
-                Assert.That(step4Stamina, Is.GreaterThanOrEqualTo(10f));
+                Assert.That(step4Stamina, Is.GreaterThanOrEqualTo(15f));
+                // 20에서 15를 쓰고 초당 4씩 회복하므로 슬롯 2 비용(15)은 약 2.5초에 찹니다.
+                Assert.That(step4, Is.InRange(2.4f, 2.8f));
                 Assert.That(step4Cooldown, Is.GreaterThan(0f));
                 Assert.That(step4MonsterHp, Is.EqualTo(10f));
                 Assert.That(step4, Is.GreaterThanOrEqualTo(enemyHit));
@@ -1169,10 +1171,10 @@ namespace ThrowingWorld.Tests
             var skills = rewards.startingLoadout.Catalog;
             Assert.That(skills.TryGetSkill("SK_RUSTYDAGGER", out var dagger), Is.True);
             Assert.That(skills.TryGetSkill("SK_FRYINGPAN", out var pan), Is.True);
-            var shortDagger = new SkillDefinition(dagger.Id, dagger.DisplayName, 10, 10, 3, 4f, 10f, dagger.ProjectileId);
+            var shortDagger = new SkillDefinition(dagger.Id, dagger.DisplayName, 10, 10, 3, 4f, 15f, dagger.ProjectileId);
             return new TutorialBattleOptions
             {
-                Hero = new CharacterData("pc_hero", 50, 50, 10, 5),
+                Hero = new CharacterData("pc_hero", 50, 50, 20, 4),
                 MonsterId = "mon_gob_default",
                 MonsterLevel = 1,
                 MonsterMaxHp = 20f,

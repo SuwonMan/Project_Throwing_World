@@ -406,7 +406,7 @@ namespace ThrowingWorld.Unity
         private void CheckStamina()
         {
             if (finished || hero == null || Runner?.Current == null || !RequiresStaminaReady(Runner.Current)) return;
-            // 다음 안내 스킬(슬롯 2)을 쓸 수 있을 만큼이면 충분합니다(배포 데이터에서는 10).
+            // 다음 안내 스킬(슬롯 2)을 쓸 수 있을 만큼이면 충분합니다(배포 데이터에서는 15).
             if (hero.CurrentStamina >= slot2StaminaCost) Notify(TutorialSignalKind.StaminaReady, "");
         }
 
