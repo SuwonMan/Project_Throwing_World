@@ -1,0 +1,1430 @@
+fileFormatVersion: 2
+guid: 5a288150f1878224a8abea3ecaa84539
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7066539438781719107
+    second: VFX_CLASH_GLASS_0
+  - first:
+      213: 488852603468939766
+    second: VFX_CLASH_GLASS_1
+  - first:
+      213: -245218895321704721
+    second: VFX_CLASH_GLASS_2
+  - first:
+      213: -6823513526636518753
+    second: VFX_CLASH_GLASS_3
+  - first:
+      213: 1683031130610401366
+    second: VFX_CLASH_GLASS_4
+  - first:
+      213: -3130055510423407841
+    second: VFX_CLASH_GLASS_5
+  - first:
+      213: -8456567565538325521
+    second: VFX_CLASH_GLASS_6
+  - first:
+      213: -2152312777652640732
+    second: VFX_CLASH_GLASS_7
+  - first:
+      213: -6377305496933430972
+    second: VFX_CLASH_GLASS_8
+  - first:
+      213: 7221969177705106158
+    second: VFX_CLASH_GLASS_9
+  - first:
+      213: 2840734073326689669
+    second: VFX_CLASH_GLASS_10
+  - first:
+      213: -5432759535707589454
+    second: VFX_CLASH_GLASS_11
+  - first:
+      213: -1639020813599418846
+    second: VFX_CLASH_GLASS_12
+  - first:
+      213: 8049331963438928809
+    second: VFX_CLASH_GLASS_13
+  - first:
+      213: -6013299006517727944
+    second: VFX_CLASH_GLASS_14
+  - first:
+      213: 3259829053420931851
+    second: VFX_CLASH_GLASS_15
+  - first:
+      213: -7045442990137841262
+    second: VFX_CLASH_GLASS_16
+  - first:
+      213: 8120254615641827597
+    second: VFX_CLASH_GLASS_17
+  - first:
+      213: -1777452453051539885
+    second: VFX_CLASH_GLASS_18
+  - first:
+      213: -6871421384993048200
+    second: VFX_CLASH_GLASS_19
+  - first:
+      213: -3702863365820389184
+    second: VFX_CLASH_GLASS_20
+  - first:
+      213: 3115817591438571709
+    second: VFX_CLASH_GLASS_21
+  - first:
+      213: 3943499106437661811
+    second: VFX_CLASH_GLASS_22
+  - first:
+      213: -8845626364313059615
+    second: VFX_CLASH_GLASS_23
+  - first:
+      213: -3810710193667410359
+    second: VFX_CLASH_GLASS_24
+  - first:
+      213: 3388009440208496371
+    second: VFX_CLASH_GLASS_25
+  - first:
+      213: -1614546695713686584
+    second: VFX_CLASH_GLASS_26
+  - first:
+      213: -9065985924384094711
+    second: VFX_CLASH_GLASS_27
+  - first:
+      213: 3483200920224883287
+    second: VFX_CLASH_GLASS_28
+  - first:
+      213: 8572052522280658472
+    second: VFX_CLASH_GLASS_29
+  - first:
+      213: 3605736385788985135
+    second: VFX_CLASH_GLASS_30
+  - first:
+      213: 7223208585680567365
+    second: VFX_CLASH_GLASS_31
+  - first:
+      213: -5045622906479176621
+    second: VFX_CLASH_GLASS_32
+  - first:
+      213: -1135384571713794751
+    second: VFX_CLASH_GLASS_33
+  - first:
+      213: -7433191553271940764
+    second: VFX_CLASH_GLASS_34
+  - first:
+      213: 1841497914006273288
+    second: VFX_CLASH_GLASS_35
+  - first:
+      213: -3035179567975046227
+    second: VFX_CLASH_GLASS_36
+  - first:
+      213: 2524667656129464116
+    second: VFX_CLASH_GLASS_37
+  - first:
+      213: 4492688957367075442
+    second: VFX_CLASH_GLASS_38
+  - first:
+      213: 2143499709444921165
+    second: VFX_CLASH_GLASS_39
+  - first:
+      213: -7945455301409296163
+    second: VFX_CLASH_GLASS_40
+  - first:
+      213: -2353458446537015280
+    second: VFX_CLASH_GLASS_41
+  - first:
+      213: -419467407102665851
+    second: VFX_CLASH_GLASS_42
+  - first:
+      213: 4977176253068963390
+    second: VFX_CLASH_GLASS_43
+  - first:
+      213: -8532665864472178816
+    second: VFX_CLASH_GLASS_44
+  - first:
+      213: -7082259732436665059
+    second: VFX_CLASH_GLASS_45
+  - first:
+      213: -2224234627891694112
+    second: VFX_CLASH_GLASS_46
+  - first:
+      213: -6428456975607259732
+    second: VFX_CLASH_GLASS_47
+  - first:
+      213: 8652443765839260935
+    second: VFX_CLASH_GLASS_48
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_0
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 65
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbd902012db9eed90800000000000000
+      internalID: -7066539438781719107
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_1
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 41
+        width: 55
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f18a415ad0c8c600800000000000000
+      internalID: 488852603468939766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_2
+      rect:
+        serializedVersion: 2
+        x: 262
+        y: 59
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe6d224c6bec89cf0800000000000000
+      internalID: -245218895321704721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_3
+      rect:
+        serializedVersion: 2
+        x: 278
+        y: 59
+        width: 30
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f92e1cc99920e41a0800000000000000
+      internalID: -6823513526636518753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_4
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 64
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65005fd65e35b5710800000000000000
+      internalID: 1683031130610401366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_5
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 59
+        width: 21
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f1375f5d81fcf84d0800000000000000
+      internalID: -3130055510423407841
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_6
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 60
+        width: 30
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: feb8ffc9a9c34aa80800000000000000
+      internalID: -8456567565538325521
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_7
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 76
+        width: 12
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 424ea72aee27122e0800000000000000
+      internalID: -2152312777652640732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_8
+      rect:
+        serializedVersion: 2
+        x: 503
+        y: 60
+        width: 22
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 449032f50724f77a0800000000000000
+      internalID: -6377305496933430972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_9
+      rect:
+        serializedVersion: 2
+        x: 614
+        y: 61
+        width: 28
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eeacee714b6993460800000000000000
+      internalID: 7221969177705106158
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_10
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 37
+        width: 25
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58d5cfdb6905c6720800000000000000
+      internalID: 2840734073326689669
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_11
+      rect:
+        serializedVersion: 2
+        x: 285
+        y: 51
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b4780c7cf5fa94b0800000000000000
+      internalID: -5432759535707589454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_12
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 64
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2265fe101470149e0800000000000000
+      internalID: -1639020813599418846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_13
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 58
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a399f706c8f4bf60800000000000000
+      internalID: 8049331963438928809
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_14
+      rect:
+        serializedVersion: 2
+        x: 580
+        y: 63
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83d2d44d9687c8ca0800000000000000
+      internalID: -6013299006517727944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_15
+      rect:
+        serializedVersion: 2
+        x: 601
+        y: 58
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0b07a5b04d3d3d20800000000000000
+      internalID: 3259829053420931851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_16
+      rect:
+        serializedVersion: 2
+        x: 624
+        y: 53
+        width: 10
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2996197cdee893e90800000000000000
+      internalID: -7045442990137841262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_17
+      rect:
+        serializedVersion: 2
+        x: 689
+        y: 55
+        width: 35
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d09ae0bcc80f0b070800000000000000
+      internalID: 8120254615641827597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_18
+      rect:
+        serializedVersion: 2
+        x: 727
+        y: 59
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35e57ba49683557e0800000000000000
+      internalID: -1777452453051539885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_19
+      rect:
+        serializedVersion: 2
+        x: 729
+        y: 58
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 879777d18aec3a0a0800000000000000
+      internalID: -6871421384993048200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_20
+      rect:
+        serializedVersion: 2
+        x: 745
+        y: 63
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c8e77c2369cc9cc0800000000000000
+      internalID: -3702863365820389184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_21
+      rect:
+        serializedVersion: 2
+        x: 257
+        y: 56
+        width: 15
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db8fb92579b9d3b20800000000000000
+      internalID: 3115817591438571709
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_22
+      rect:
+        serializedVersion: 2
+        x: 363
+        y: 53
+        width: 15
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37489433b8f1ab630800000000000000
+      internalID: 3943499106437661811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_23
+      rect:
+        serializedVersion: 2
+        x: 397
+        y: 49
+        width: 27
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ee3a4310b50e3580800000000000000
+      internalID: -8845626364313059615
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_24
+      rect:
+        serializedVersion: 2
+        x: 471
+        y: 50
+        width: 13
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9467e74d443ad1bc0800000000000000
+      internalID: -3810710193667410359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_25
+      rect:
+        serializedVersion: 2
+        x: 505
+        y: 45
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f62c4ba2a0a40f20800000000000000
+      internalID: 3388009440208496371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_26
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 55
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cb74b0a55af799e0800000000000000
+      internalID: -1614546695713686584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_27
+      rect:
+        serializedVersion: 2
+        x: 630
+        y: 54
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 906056ed5d52f2280800000000000000
+      internalID: -9065985924384094711
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_28
+      rect:
+        serializedVersion: 2
+        x: 738
+        y: 49
+        width: 14
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 752615b38c0d65030800000000000000
+      internalID: 3483200920224883287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_29
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 32
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 826a7823a5c06f670800000000000000
+      internalID: 8572052522280658472
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_30
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 19
+        width: 24
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2f37ac83262a0230800000000000000
+      internalID: 3605736385788985135
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_31
+      rect:
+        serializedVersion: 2
+        x: 257
+        y: 22
+        width: 38
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54cba0040fdfd3460800000000000000
+      internalID: 7223208585680567365
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_32
+      rect:
+        serializedVersion: 2
+        x: 389
+        y: 22
+        width: 18
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3541cbc03b85af9b0800000000000000
+      internalID: -5045622906479176621
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_33
+      rect:
+        serializedVersion: 2
+        x: 502
+        y: 40
+        width: 6
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14d4a8f5fbd4e30f0800000000000000
+      internalID: -1135384571713794751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_34
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 48
+        width: 12
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 469bacf3aaff7d890800000000000000
+      internalID: -7433191553271940764
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_35
+      rect:
+        serializedVersion: 2
+        x: 580
+        y: 45
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80d77fa98905e8910800000000000000
+      internalID: 1841497914006273288
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_36
+      rect:
+        serializedVersion: 2
+        x: 614
+        y: 36
+        width: 14
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da3e2559340e0e5d0800000000000000
+      internalID: -3035179567975046227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_37
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 44
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 437c3836bdb690320800000000000000
+      internalID: 2524667656129464116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_38
+      rect:
+        serializedVersion: 2
+        x: 364
+        y: 29
+        width: 27
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2724f2eadcc395e30800000000000000
+      internalID: 4492688957367075442
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_39
+      rect:
+        serializedVersion: 2
+        x: 374
+        y: 39
+        width: 14
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d471e9501ad3fbd10800000000000000
+      internalID: 2143499709444921165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_40
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 31
+        width: 14
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd031cc00821cb190800000000000000
+      internalID: -7945455301409296163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_41
+      rect:
+        serializedVersion: 2
+        x: 503
+        y: 30
+        width: 6
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 010c4841306d65fd0800000000000000
+      internalID: -2353458446537015280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_42
+      rect:
+        serializedVersion: 2
+        x: 726
+        y: 23
+        width: 16
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58b9acc9d90cd2af0800000000000000
+      internalID: -419467407102665851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_43
+      rect:
+        serializedVersion: 2
+        x: 474
+        y: 24
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3e6fa49e6b721540800000000000000
+      internalID: 4977176253068963390
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_44
+      rect:
+        serializedVersion: 2
+        x: 594
+        y: 24
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08fc801ba91e59980800000000000000
+      internalID: -8532665864472178816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_45
+      rect:
+        serializedVersion: 2
+        x: 615
+        y: 28
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1d3f09fb42c6bd90800000000000000
+      internalID: -7082259732436665059
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_46
+      rect:
+        serializedVersion: 2
+        x: 484
+        y: 18
+        width: 15
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e57463f36ee121e0800000000000000
+      internalID: -2224234627891694112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_47
+      rect:
+        serializedVersion: 2
+        x: 585
+        y: 17
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cad1c0ba07889c6a0800000000000000
+      internalID: -6428456975607259732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_GLASS_48
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 8
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70d64ed23c7a31870800000000000000
+      internalID: 8652443765839260935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      VFX_CLASH_GLASS_0: -7066539438781719107
+      VFX_CLASH_GLASS_1: 488852603468939766
+      VFX_CLASH_GLASS_10: 2840734073326689669
+      VFX_CLASH_GLASS_11: -5432759535707589454
+      VFX_CLASH_GLASS_12: -1639020813599418846
+      VFX_CLASH_GLASS_13: 8049331963438928809
+      VFX_CLASH_GLASS_14: -6013299006517727944
+      VFX_CLASH_GLASS_15: 3259829053420931851
+      VFX_CLASH_GLASS_16: -7045442990137841262
+      VFX_CLASH_GLASS_17: 8120254615641827597
+      VFX_CLASH_GLASS_18: -1777452453051539885
+      VFX_CLASH_GLASS_19: -6871421384993048200
+      VFX_CLASH_GLASS_2: -245218895321704721
+      VFX_CLASH_GLASS_20: -3702863365820389184
+      VFX_CLASH_GLASS_21: 3115817591438571709
+      VFX_CLASH_GLASS_22: 3943499106437661811
+      VFX_CLASH_GLASS_23: -8845626364313059615
+      VFX_CLASH_GLASS_24: -3810710193667410359
+      VFX_CLASH_GLASS_25: 3388009440208496371
+      VFX_CLASH_GLASS_26: -1614546695713686584
+      VFX_CLASH_GLASS_27: -9065985924384094711
+      VFX_CLASH_GLASS_28: 3483200920224883287
+      VFX_CLASH_GLASS_29: 8572052522280658472
+      VFX_CLASH_GLASS_3: -6823513526636518753
+      VFX_CLASH_GLASS_30: 3605736385788985135
+      VFX_CLASH_GLASS_31: 7223208585680567365
+      VFX_CLASH_GLASS_32: -5045622906479176621
+      VFX_CLASH_GLASS_33: -1135384571713794751
+      VFX_CLASH_GLASS_34: -7433191553271940764
+      VFX_CLASH_GLASS_35: 1841497914006273288
+      VFX_CLASH_GLASS_36: -3035179567975046227
+      VFX_CLASH_GLASS_37: 2524667656129464116
+      VFX_CLASH_GLASS_38: 4492688957367075442
+      VFX_CLASH_GLASS_39: 2143499709444921165
+      VFX_CLASH_GLASS_4: 1683031130610401366
+      VFX_CLASH_GLASS_40: -7945455301409296163
+      VFX_CLASH_GLASS_41: -2353458446537015280
+      VFX_CLASH_GLASS_42: -419467407102665851
+      VFX_CLASH_GLASS_43: 4977176253068963390
+      VFX_CLASH_GLASS_44: -8532665864472178816
+      VFX_CLASH_GLASS_45: -7082259732436665059
+      VFX_CLASH_GLASS_46: -2224234627891694112
+      VFX_CLASH_GLASS_47: -6428456975607259732
+      VFX_CLASH_GLASS_48: 8652443765839260935
+      VFX_CLASH_GLASS_5: -3130055510423407841
+      VFX_CLASH_GLASS_6: -8456567565538325521
+      VFX_CLASH_GLASS_7: -2152312777652640732
+      VFX_CLASH_GLASS_8: -6377305496933430972
+      VFX_CLASH_GLASS_9: 7221969177705106158
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
