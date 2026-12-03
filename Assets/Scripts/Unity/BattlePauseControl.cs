@@ -72,7 +72,7 @@ namespace ThrowingWorld.Unity
             AudioVolume.Save(); // 앱이 이대로 종료돼도 볼륨이 남도록 일시정지에 들어갈 때 저장합니다.
             try
             {
-                popups.Open(slot => MapSettingsView.Show(slot, popups.Close, PauseTitle, popups.Close));
+                OpenPausePopup(popups);
             }
             catch
             {
@@ -145,34 +145,47 @@ namespace ThrowingWorld.Unity
         private void Build()
         {
             var scene = session.gameObject.scene;
-            BuildButton(scene);
-            BuildPopupHost(scene);
+            buttonRoot = CreateButtonRoot(scene, "Battle Pause Button", session.BattleUI != null ? session.BattleUI.BattleArea : null,
+                out var buttonParent);
+            AddPauseButton(buttonParent, Pause);
+            popups = CreatePopupHost(scene, "Battle Pause Popup", out popupRoot);
+            popups.Closed += Resume;
         }
 
-        // 전투 영역(Safe Area 안 전투 화면) 오른쪽 위에 88×88 버튼을 둡니다.
-        private void BuildButton(Scene scene)
+        // 버튼을 담을 Canvas(sortingOrder 130)를 만듭니다. area(전투 영역 등)가 있으면 그 아래에, 없으면 화면 전체 Overlay의
+        // Safe Area 안에 둡니다. 상점·이벤트 화면(ScreenPauseButton)도 같은 방식으로 씁니다.
+        internal static GameObject CreateButtonRoot(Scene scene, string name, RectTransform area, out RectTransform buttonParent)
         {
-            var area = session.BattleUI != null ? session.BattleUI.BattleArea : null;
-            buttonRoot = new GameObject("Battle Pause Button", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
-            SceneManager.MoveGameObjectToScene(buttonRoot, scene);
-            var rootRect = (RectTransform)buttonRoot.transform;
+            var root = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
+            SceneManager.MoveGameObjectToScene(root, scene);
+            var rootRect = (RectTransform)root.transform;
+            buttonParent = rootRect;
             if (area != null) rootRect.SetParent(area, false);
             else
             {
-                // 전투 UI가 없는 구성(테스트용 씬 등)에서는 화면 전체 Overlay로 그립니다.
-                buttonRoot.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-                AddScaler(buttonRoot);
+                root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+                AddScaler(root);
             }
-            rootRect.anchorMin = Vector2.zero;
-            rootRect.anchorMax = Vector2.one;
-            rootRect.offsetMin = rootRect.offsetMax = Vector2.zero;
-            var canvas = buttonRoot.GetComponent<Canvas>();
+            Stretch(rootRect);
+            var canvas = root.GetComponent<Canvas>();
             canvas.overrideSorting = true;
             canvas.sortingOrder = ButtonSortingOrder;
+            if (area == null)
+            {
+                buttonParent = new GameObject("SafeArea", typeof(RectTransform)).GetComponent<RectTransform>();
+                buttonParent.SetParent(rootRect, false);
+                Stretch(buttonParent);
+                buttonParent.gameObject.AddComponent<SafeAreaFitter>();
+            }
+            return root;
+        }
 
+        // 오른쪽 위 기준 중심 (-76, -60)에 88×88 일시정지 버튼을 둡니다(지도 환경 설정 버튼과 같은 자리).
+        internal static Button AddPauseButton(RectTransform parent, UnityEngine.Events.UnityAction onClick)
+        {
             var go = new GameObject(ButtonName, typeof(RectTransform), typeof(Image), typeof(Button));
             var rect = (RectTransform)go.transform;
-            rect.SetParent(rootRect, false);
+            rect.SetParent(parent, false);
             rect.anchorMin = rect.anchorMax = Vector2.one;
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(ButtonSize, ButtonSize);
@@ -192,7 +205,19 @@ namespace ThrowingWorld.Unity
             }
             var button = go.GetComponent<Button>();
             button.targetGraphic = image;
-            button.onClick.AddListener(Pause);
+            button.onClick.AddListener(onClick);
+            return button;
+        }
+
+        /// <summary>일시정지 볼륨 창(제목 "일시 정지", BGM·SFX 막대, 계속하기)을 엽니다.</summary>
+        internal static bool OpenPausePopup(StageMapPopupHost popups) =>
+            popups.Open(slot => MapSettingsView.Show(slot, popups.Close, PauseTitle, popups.Close));
+
+        private static void Stretch(RectTransform rect)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
 
         private static void AddFallbackLabel(RectTransform parent)
@@ -211,22 +236,19 @@ namespace ThrowingWorld.Unity
             text.raycastTarget = false;
         }
 
-        // 팝업은 지도와 같은 팝업 틀(어두운 배경 0.3 + Safe Area 슬롯)을 1920×1080 기준 Overlay Canvas에 둡니다.
-        private void BuildPopupHost(Scene scene)
+        // 팝업은 지도와 같은 팝업 틀(어두운 배경 0.3 + Safe Area 슬롯)을 1920×1080 기준 Overlay Canvas(131)에 둡니다.
+        internal static StageMapPopupHost CreatePopupHost(Scene scene, string name, out GameObject root)
         {
-            popupRoot = new GameObject("Battle Pause Popup", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
-            SceneManager.MoveGameObjectToScene(popupRoot, scene);
-            var canvas = popupRoot.GetComponent<Canvas>();
+            root = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
+            SceneManager.MoveGameObjectToScene(root, scene);
+            var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = PopupSortingOrder;
-            AddScaler(popupRoot);
+            AddScaler(root);
             var fixedUi = new GameObject("PauseUI", typeof(RectTransform)).GetComponent<RectTransform>();
-            fixedUi.SetParent(popupRoot.transform, false);
-            fixedUi.anchorMin = Vector2.zero;
-            fixedUi.anchorMax = Vector2.one;
-            fixedUi.offsetMin = fixedUi.offsetMax = Vector2.zero;
-            popups = StageMapPopupHost.Create(fixedUi);
-            popups.Closed += Resume;
+            fixedUi.SetParent(root.transform, false);
+            Stretch(fixedUi);
+            return StageMapPopupHost.Create(fixedUi);
         }
 
         private static void AddScaler(GameObject root)

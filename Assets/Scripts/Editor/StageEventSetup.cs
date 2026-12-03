@@ -170,6 +170,37 @@ namespace ThrowingWorld.Editor
             EditorSceneManager.SaveScene(scene,ScenePath);
             if (!Application.isBatchMode) { EditorSceneManager.CloseScene(scene,true); EditorSceneManager.RestoreSceneManagerSetup(previous); }
         }
+        public const string EquipmentArtPath = "Assets/Data/Generated/EquipmentUIArt.asset";
+        // 이벤트 출력 패널(StoryPanel)의 바탕을 장착 창 무기 스탯 패널 그림(infoPanel)으로 바꿉니다(2026-12-03 사용자 결정).
+        // 패널 위치·크기·자식은 그대로 두고 Image의 그림·9분할·색만 맞춥니다. 이미 같으면 씬을 저장하지 않습니다.
+        [MenuItem("Tools/Throwing World/Events/Apply Story Panel Art")]
+        public static void ApplyStoryPanelArt()
+        {
+            var art=AssetDatabase.LoadAssetAtPath<EquipmentUIArt>(EquipmentArtPath);
+            if (art == null || art.infoPanel == null) throw new FileNotFoundException("Equipment info panel art is missing: "+EquipmentArtPath);
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene=EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Additive);
+            try
+            {
+                Image panel=null;
+                foreach (var root in scene.GetRootGameObjects())
+                    foreach (var image in root.GetComponentsInChildren<Image>(true))
+                        if (image.name == "StoryPanel") panel=image;
+                if (panel == null) throw new InvalidDataException("StoryPanel not found in "+ScenePath);
+                // 기준 해상도(1920×1080)에서 패널이 차지하는 크기로 테두리 축소 비율을 정합니다(장착 창 정보 패널과 같은 방식).
+                var rect=panel.rectTransform;
+                var size=new Vector2(1920f*(rect.anchorMax.x-rect.anchorMin.x),1080f*(rect.anchorMax.y-rect.anchorMin.y))+rect.sizeDelta;
+                var sprite=art.infoPanel;
+                float multiplier=Mathf.Max(sprite.rect.width/size.x,sprite.rect.height/size.y);
+                if (panel.sprite == sprite && panel.type == Image.Type.Sliced && panel.color == Color.white &&
+                    Mathf.Approximately(panel.pixelsPerUnitMultiplier,multiplier)) return;
+                Undo.RecordObject(panel,"Apply Story Panel Art");
+                panel.sprite=sprite; panel.type=Image.Type.Sliced; panel.color=Color.white; panel.pixelsPerUnitMultiplier=multiplier;
+                EditorUtility.SetDirty(panel);
+                EditorSceneManager.SaveScene(scene);
+            }
+            finally { if (UnityEngine.SceneManagement.SceneManager.sceneCount > 1) EditorSceneManager.CloseScene(scene,true); }
+        }
         private static SceneSetup[] SceneManagerSetup() => EditorSceneManager.GetSceneManagerSetup();
         private static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
         {

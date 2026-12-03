@@ -52,6 +52,26 @@ public sealed class EventPresentationTests
             yield return new ExitPlayMode();
         }
     }
+    // 이벤트 출력 패널은 장착 창 무기 스탯 패널과 같은 그림(infoPanel)을 9분할로 씁니다(2026-12-03 사용자 결정).
+    [Test]
+    public void StoryPanelUsesTheWeaponStatPanelArt()
+    {
+        var art=AssetDatabase.LoadAssetAtPath<EquipmentUIArt>("Assets/Data/Generated/EquipmentUIArt.asset");
+        Assume.That(art!=null && art.infoPanel!=null,"Equipment info panel art is imported.");
+        var scene=EditorSceneManager.OpenScene("Assets/Scenes/CommonEvent.unity",OpenSceneMode.Additive);
+        try
+        {
+            Image panel=null;
+            foreach(var root in scene.GetRootGameObjects())
+                foreach(var image in root.GetComponentsInChildren<Image>(true))
+                    if(image.name=="StoryPanel") panel=image;
+            Assert.That(panel,Is.Not.Null);
+            Assert.That(panel.sprite,Is.EqualTo(art.infoPanel));
+            Assert.That(panel.type,Is.EqualTo(Image.Type.Sliced));
+            Assert.That(panel.color,Is.EqualTo(Color.white));
+        }
+        finally { EditorSceneManager.CloseScene(scene,true); }
+    }
     [Test]
     public void MissingResultReferencesAreReboundWithoutDuplicateUI()
     {

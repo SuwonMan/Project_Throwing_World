@@ -173,6 +173,21 @@ public class MapSettingsViewTests
         host.Close();
     }
 
+    // 볼륨 막대 손잡이는 사용자가 만든 손잡이 그림(Slidehandle_Icon)을 비율 그대로 씁니다(2026-12-03).
+    [Test]
+    public void SliderHandleUsesTheHandleIcon()
+    {
+        var sprites = Resources.LoadAll<Sprite>("StageMap/Slidehandle_Icon");
+        Assume.That(sprites.Length, Is.EqualTo(1), "Handle icon is imported as one sprite.");
+        var view = OpenSettings(out var host);
+
+        var handle = SliderIn(view, "SfxRow").handleRect.GetComponent<Image>();
+        Assert.That(handle.sprite, Is.EqualTo(sprites[0]));
+        Assert.That(handle.preserveAspect, Is.True);
+        Assert.That(handle.color, Is.EqualTo(Color.white));
+        host.Close();
+    }
+
     private MapSettingsView OpenSettings(out StageMapPopupHost host)
     {
         host = StageMapPopupHost.Create(fixedUi);

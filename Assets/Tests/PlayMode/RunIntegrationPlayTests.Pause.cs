@@ -201,6 +201,45 @@ public sealed partial class RunIntegrationPlayTests
         }
     }
 
+    // 상점·이벤트 화면에도 같은 자리에 일시정지 버튼이 있고, 같은 볼륨 창을 엽니다(2026-12-03 사용자 결정).
+    // 전투가 없으므로 시간은 멈추지 않고, 어두운 배경이 화면 입력을 막습니다.
+    [UnityTest]
+    public IEnumerator ShopShowsThePauseButtonAndVolumePopup()
+    {
+        var (_, node) = SeedMap(1, StageContent.Shop);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(GameObject.Find("PauseButton"), Is.Null, "The map has its own settings button.");
+        EnterNode(node);
+        yield return WaitForScene(GameManager.ShopScene);
+        yield return AssertPauseButtonOpensVolumePopup();
+    }
+
+    [UnityTest]
+    public IEnumerator EventShowsThePauseButtonAndVolumePopup()
+    {
+        var (_, node) = SeedMap(1, StageContent.Event);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        yield return AssertPauseButtonOpensVolumePopup();
+    }
+
+    private static IEnumerator AssertPauseButtonOpensVolumePopup()
+    {
+        Assert.That(Object.FindObjectsByType<Button>(FindObjectsSortMode.None).Count(b => b.name == "PauseButton"), Is.EqualTo(1));
+        Click(ButtonNamed("PauseButton"));
+        Assert.That(OpenPopups(), Is.EqualTo(1));
+        var view = Object.FindAnyObjectByType<MapSettingsView>();
+        Assert.That(view.GetComponentsInChildren<Text>(true).Select(t => t.text), Has.Member(BattlePauseControl.PauseTitle));
+        Assert.That(Time.timeScale, Is.EqualTo(1f));
+        Click(PopupButton("계속하기"));
+        yield return null;
+        Assert.That(OpenPopups(), Is.Zero);
+    }
+
     [UnityTest]
     public IEnumerator TestButtonSitsLeftOfPause()
     {

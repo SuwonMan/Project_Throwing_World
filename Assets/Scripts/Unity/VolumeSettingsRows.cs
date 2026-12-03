@@ -13,6 +13,7 @@ namespace ThrowingWorld.Unity
         private const float RowWidth = 880f, RowHeight = 80f;
         private static readonly Color Clear = new Color(1f, 1f, 1f, 0f);
         private static readonly Color Track = new Color32(90, 70, 60, 255);
+        private const string HandleIconPath = "StageMap/Slidehandle_Icon";
 
         public static VolumeSettingsRows Create(RectTransform parent)
         {
@@ -88,7 +89,15 @@ namespace ThrowingWorld.Unity
             slider.fillRect.GetComponent<Image>().color = Gold;
             var handle = slider.handleRect;
             handle.sizeDelta = new Vector2(72f, 72f - RowHeight); // 세로는 행 높이에 맞춰 늘어나므로 72가 되게 줄입니다.
-            handle.GetComponent<Image>().color = Color.white;
+            var handleImage = handle.GetComponent<Image>();
+            handleImage.color = Color.white;
+            // 사용자 손잡이 그림(세로로 긴 양피지 조각)을 비율 그대로 씁니다. 없으면 흰 사각형으로 둡니다.
+            var handleArt = Resources.LoadAll<Sprite>(HandleIconPath);
+            if (handleArt.Length > 0)
+            {
+                handleImage.sprite = handleArt[0];
+                handleImage.preserveAspect = true;
+            }
             return slider;
         }
     }
