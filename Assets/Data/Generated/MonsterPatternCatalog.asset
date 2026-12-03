@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.MonsterPatternCatalog
   patterns:
   - <Id>k__BackingField: pat_gob_a
-    <MinSelectionIntervalFrames>k__BackingField: 30
-    <MaxSelectionIntervalFrames>k__BackingField: 120
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
     <RecoveryEnterRatio>k__BackingField: 0.2
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
@@ -39,8 +39,8 @@ MonoBehaviour:
       <NextSlotId>k__BackingField: slot_02
       <Weight>k__BackingField: 70
   - <Id>k__BackingField: pat_kobold_a
-    <MinSelectionIntervalFrames>k__BackingField: 30
-    <MaxSelectionIntervalFrames>k__BackingField: 120
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
     <RecoveryEnterRatio>k__BackingField: 0.2
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
@@ -64,8 +64,8 @@ MonoBehaviour:
       <NextSlotId>k__BackingField: slot_02
       <Weight>k__BackingField: 30
   - <Id>k__BackingField: pat_bandit_a
-    <MinSelectionIntervalFrames>k__BackingField: 30
-    <MaxSelectionIntervalFrames>k__BackingField: 120
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
     <RecoveryEnterRatio>k__BackingField: 0.2
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
@@ -89,8 +89,8 @@ MonoBehaviour:
       <NextSlotId>k__BackingField: slot_02
       <Weight>k__BackingField: 50
   - <Id>k__BackingField: pat_gob_b
-    <MinSelectionIntervalFrames>k__BackingField: 30
-    <MaxSelectionIntervalFrames>k__BackingField: 120
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
     <RecoveryEnterRatio>k__BackingField: 0.2
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
@@ -114,8 +114,8 @@ MonoBehaviour:
       <NextSlotId>k__BackingField: slot_02
       <Weight>k__BackingField: 70
   - <Id>k__BackingField: pat_kobold_b
-    <MinSelectionIntervalFrames>k__BackingField: 30
-    <MaxSelectionIntervalFrames>k__BackingField: 120
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
     <RecoveryEnterRatio>k__BackingField: 0.2
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
@@ -139,8 +139,8 @@ MonoBehaviour:
       <NextSlotId>k__BackingField: slot_02
       <Weight>k__BackingField: 30
   - <Id>k__BackingField: pat_bandit_b
-    <MinSelectionIntervalFrames>k__BackingField: 30
-    <MaxSelectionIntervalFrames>k__BackingField: 120
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
     <RecoveryEnterRatio>k__BackingField: 0.2
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
@@ -164,8 +164,8 @@ MonoBehaviour:
       <NextSlotId>k__BackingField: slot_02
       <Weight>k__BackingField: 50
   - <Id>k__BackingField: pat_troll_a
-    <MinSelectionIntervalFrames>k__BackingField: 30
-    <MaxSelectionIntervalFrames>k__BackingField: 120
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
     <RecoveryEnterRatio>k__BackingField: 0.2
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
@@ -207,8 +207,8 @@ MonoBehaviour:
       <NextSlotId>k__BackingField: slot_03
       <Weight>k__BackingField: 40
   - <Id>k__BackingField: pat_kinggob_a
-    <MinSelectionIntervalFrames>k__BackingField: 30
-    <MaxSelectionIntervalFrames>k__BackingField: 120
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
     <RecoveryEnterRatio>k__BackingField: 0.2
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
@@ -274,8 +274,8 @@ MonoBehaviour:
       <NextSlotId>k__BackingField: slot_04
       <Weight>k__BackingField: 10
   - <Id>k__BackingField: pat_devilsl_a
-    <MinSelectionIntervalFrames>k__BackingField: 30
-    <MaxSelectionIntervalFrames>k__BackingField: 120
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
     <RecoveryEnterRatio>k__BackingField: 0.2
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
@@ -340,6 +340,494 @@ MonoBehaviour:
     - <PreviousSlotId>k__BackingField: slot_04
       <NextSlotId>k__BackingField: slot_04
       <Weight>k__BackingField: 10
+  - <Id>k__BackingField: pat_lizardman_a
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
+    <RecoveryEnterRatio>k__BackingField: 0.2
+    <RecoveryExitRatio>k__BackingField: 0.4
+    slots:
+    - <SlotId>k__BackingField: slot_01
+      <SkillId>k__BackingField: SK_CARROT
+      <InitialWeight>k__BackingField: 50
+    - <SlotId>k__BackingField: slot_02
+      <SkillId>k__BackingField: SK_FRYINGPAN
+      <InitialWeight>k__BackingField: 25
+    - <SlotId>k__BackingField: slot_03
+      <SkillId>k__BackingField: SK_WOODLOG
+      <InitialWeight>k__BackingField: 25
+    transitions:
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 25
+  - <Id>k__BackingField: pat_sandworm_a
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
+    <RecoveryEnterRatio>k__BackingField: 0.2
+    <RecoveryExitRatio>k__BackingField: 0.4
+    slots:
+    - <SlotId>k__BackingField: slot_01
+      <SkillId>k__BackingField: SK_CARROT
+      <InitialWeight>k__BackingField: 25
+    - <SlotId>k__BackingField: slot_02
+      <SkillId>k__BackingField: SK_FRYINGPAN
+      <InitialWeight>k__BackingField: 50
+    - <SlotId>k__BackingField: slot_03
+      <SkillId>k__BackingField: SK_WOODLOG
+      <InitialWeight>k__BackingField: 25
+    transitions:
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 25
+  - <Id>k__BackingField: pat_devilsc_a
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
+    <RecoveryEnterRatio>k__BackingField: 0.2
+    <RecoveryExitRatio>k__BackingField: 0.4
+    slots:
+    - <SlotId>k__BackingField: slot_01
+      <SkillId>k__BackingField: SK_CARROT
+      <InitialWeight>k__BackingField: 35
+    - <SlotId>k__BackingField: slot_02
+      <SkillId>k__BackingField: SK_FRYINGPAN
+      <InitialWeight>k__BackingField: 35
+    - <SlotId>k__BackingField: slot_03
+      <SkillId>k__BackingField: SK_WOODLOG
+      <InitialWeight>k__BackingField: 40
+    transitions:
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 35
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 35
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 35
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 35
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 35
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 35
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 40
+  - <Id>k__BackingField: pat_vkobold_a
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
+    <RecoveryEnterRatio>k__BackingField: 0.2
+    <RecoveryExitRatio>k__BackingField: 0.4
+    slots:
+    - <SlotId>k__BackingField: slot_01
+      <SkillId>k__BackingField: SK_CARROT
+      <InitialWeight>k__BackingField: 25
+    - <SlotId>k__BackingField: slot_02
+      <SkillId>k__BackingField: SK_FRYINGPAN
+      <InitialWeight>k__BackingField: 25
+    - <SlotId>k__BackingField: slot_03
+      <SkillId>k__BackingField: SK_WOODLOG
+      <InitialWeight>k__BackingField: 50
+    transitions:
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 25
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 50
+  - <Id>k__BackingField: pat_lizardman_b
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
+    <RecoveryEnterRatio>k__BackingField: 0.2
+    <RecoveryExitRatio>k__BackingField: 0.4
+    slots:
+    - <SlotId>k__BackingField: slot_01
+      <SkillId>k__BackingField: SK_CARROT
+      <InitialWeight>k__BackingField: 40
+    - <SlotId>k__BackingField: slot_02
+      <SkillId>k__BackingField: SK_FRYINGPAN
+      <InitialWeight>k__BackingField: 40
+    - <SlotId>k__BackingField: slot_03
+      <SkillId>k__BackingField: SK_WOODLOG
+      <InitialWeight>k__BackingField: 20
+    transitions:
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 20
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 20
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 20
+  - <Id>k__BackingField: pat_vkobold_b
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
+    <RecoveryEnterRatio>k__BackingField: 0.2
+    <RecoveryExitRatio>k__BackingField: 0.4
+    slots:
+    - <SlotId>k__BackingField: slot_01
+      <SkillId>k__BackingField: SK_CARROT
+      <InitialWeight>k__BackingField: 20
+    - <SlotId>k__BackingField: slot_02
+      <SkillId>k__BackingField: SK_FRYINGPAN
+      <InitialWeight>k__BackingField: 40
+    - <SlotId>k__BackingField: slot_03
+      <SkillId>k__BackingField: SK_WOODLOG
+      <InitialWeight>k__BackingField: 40
+    transitions:
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 20
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 20
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 20
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 40
+  - <Id>k__BackingField: pat_sandworm_b
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
+    <RecoveryEnterRatio>k__BackingField: 0.2
+    <RecoveryExitRatio>k__BackingField: 0.4
+    slots:
+    - <SlotId>k__BackingField: slot_01
+      <SkillId>k__BackingField: SK_CARROT
+      <InitialWeight>k__BackingField: 20
+    - <SlotId>k__BackingField: slot_02
+      <SkillId>k__BackingField: SK_FRYINGPAN
+      <InitialWeight>k__BackingField: 40
+    - <SlotId>k__BackingField: slot_03
+      <SkillId>k__BackingField: SK_WOODLOG
+      <InitialWeight>k__BackingField: 40
+    - <SlotId>k__BackingField: slot_04
+      <SkillId>k__BackingField: SK_SWORD
+      <InitialWeight>k__BackingField: 0
+    - <SlotId>k__BackingField: slot_05
+      <SkillId>k__BackingField: SK_CLUB
+      <InitialWeight>k__BackingField: 0
+    transitions:
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 20
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_04
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_05
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 5
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 5
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_04
+      <Weight>k__BackingField: 90
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_05
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 5
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 5
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_04
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_05
+      <Weight>k__BackingField: 90
+    - <PreviousSlotId>k__BackingField: slot_04
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 20
+    - <PreviousSlotId>k__BackingField: slot_04
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_04
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_04
+      <NextSlotId>k__BackingField: slot_04
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_04
+      <NextSlotId>k__BackingField: slot_05
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_05
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 20
+    - <PreviousSlotId>k__BackingField: slot_05
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_05
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 40
+    - <PreviousSlotId>k__BackingField: slot_05
+      <NextSlotId>k__BackingField: slot_04
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_05
+      <NextSlotId>k__BackingField: slot_05
+      <Weight>k__BackingField: 0
+  - <Id>k__BackingField: pat_gollem_a
+    <MinSelectionIntervalSeconds>k__BackingField: 1
+    <MaxSelectionIntervalSeconds>k__BackingField: 4
+    <RecoveryEnterRatio>k__BackingField: 0.2
+    <RecoveryExitRatio>k__BackingField: 0.4
+    slots:
+    - <SlotId>k__BackingField: slot_01
+      <SkillId>k__BackingField: SK_RUSTYDAGGER
+      <InitialWeight>k__BackingField: 30
+    - <SlotId>k__BackingField: slot_02
+      <SkillId>k__BackingField: SK_RUSTYSWORD
+      <InitialWeight>k__BackingField: 30
+    - <SlotId>k__BackingField: slot_03
+      <SkillId>k__BackingField: SK_WOODLOG
+      <InitialWeight>k__BackingField: 30
+    - <SlotId>k__BackingField: slot_04
+      <SkillId>k__BackingField: SK_DAGGER
+      <InitialWeight>k__BackingField: 0
+    - <SlotId>k__BackingField: slot_05
+      <SkillId>k__BackingField: SK_SWORD
+      <InitialWeight>k__BackingField: 0
+    - <SlotId>k__BackingField: slot_06
+      <SkillId>k__BackingField: SK_CLUB
+      <InitialWeight>k__BackingField: 0
+    transitions:
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_04
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_05
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_01
+      <NextSlotId>k__BackingField: slot_06
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_04
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_05
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_02
+      <NextSlotId>k__BackingField: slot_06
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_04
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_05
+      <Weight>k__BackingField: 50
+    - <PreviousSlotId>k__BackingField: slot_03
+      <NextSlotId>k__BackingField: slot_06
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_04
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 30
+    - <PreviousSlotId>k__BackingField: slot_04
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 30
+    - <PreviousSlotId>k__BackingField: slot_04
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 30
+    - <PreviousSlotId>k__BackingField: slot_04
+      <NextSlotId>k__BackingField: slot_04
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_04
+      <NextSlotId>k__BackingField: slot_05
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_04
+      <NextSlotId>k__BackingField: slot_06
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_05
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 30
+    - <PreviousSlotId>k__BackingField: slot_05
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 30
+    - <PreviousSlotId>k__BackingField: slot_05
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 30
+    - <PreviousSlotId>k__BackingField: slot_05
+      <NextSlotId>k__BackingField: slot_04
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_05
+      <NextSlotId>k__BackingField: slot_05
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_05
+      <NextSlotId>k__BackingField: slot_06
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_06
+      <NextSlotId>k__BackingField: slot_01
+      <Weight>k__BackingField: 30
+    - <PreviousSlotId>k__BackingField: slot_06
+      <NextSlotId>k__BackingField: slot_02
+      <Weight>k__BackingField: 30
+    - <PreviousSlotId>k__BackingField: slot_06
+      <NextSlotId>k__BackingField: slot_03
+      <Weight>k__BackingField: 30
+    - <PreviousSlotId>k__BackingField: slot_06
+      <NextSlotId>k__BackingField: slot_04
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_06
+      <NextSlotId>k__BackingField: slot_05
+      <Weight>k__BackingField: 0
+    - <PreviousSlotId>k__BackingField: slot_06
+      <NextSlotId>k__BackingField: slot_06
+      <Weight>k__BackingField: 0
   skills: {fileID: 11400000, guid: 3e26fea997797ac44b4ab0d9da03c65b, type: 2}
   projectiles: {fileID: 11400000, guid: b6b7a61cdb6865b4184007512cde956b, type: 2}
   resources: {fileID: 11400000, guid: 500067976c6f6a847b8f1a77a613ff44, type: 2}

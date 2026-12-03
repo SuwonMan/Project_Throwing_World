@@ -149,6 +149,111 @@ MonoBehaviour:
       \uB418\uB294\uAC00?\uC5D0 \uB300\uD55C \uB2F5\uBCC0. \uB208\uC774 \uBD80\uC2E4
       \uC815\uB3C4\uB85C \uD558\uC597\uB2E4."
     projectileSprite: {fileID: 21300000, guid: aa8644ac2807b614a813f1073676909a, type: 3}
+  - skillId: SK_TAINTEDCRYSTAL
+    projectileSpriteId: SPR_TAINTEDCRYSTAL
+    skillCastSoundId: SFX_CAST_S
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: 366d7fa75d752214793b5321d7664e6d, type: 3}
+  - skillId: SK_STRANGEMUSHROOM
+    projectileSpriteId: SPR_STRANGEMUSHROOM
+    skillCastSoundId: SFX_CAST_S
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: dfcb76dbadcb5d344bcc2fa98b9d8f91, type: 3}
+  - skillId: SK_STEELARROW
+    projectileSpriteId: SPR_STEELARROW
+    skillCastSoundId: SFX_CAST_S
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: ee24a13e15ea34d4e8eb41376d444e4d, type: 3}
+  - skillId: SK_GREATARROW
+    projectileSpriteId: SPR_GREATARROW
+    skillCastSoundId: SFX_CAST_M
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: f7c5e117751595a40a2f9db642baa676, type: 3}
+  - skillId: SK_STRANGETUBE
+    projectileSpriteId: SPR_STRANGETUBE
+    skillCastSoundId: SFX_CAST_S
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: 366ce70187ef83845904de5e1e414ec7, type: 3}
+  - skillId: SK_HOE
+    projectileSpriteId: SPR_HOE
+    skillCastSoundId: SFX_CAST_S
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: fec5346e489b66c4b868a5fa45875fa4, type: 3}
+  - skillId: SK_STEELSHOVEL
+    projectileSpriteId: SPR_STEELSHOVEL
+    skillCastSoundId: SFX_CAST_M
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: aecabd667a241dc49bc3706454ae2647, type: 3}
+  - skillId: SK_CHAKRAM
+    projectileSpriteId: SPR_CHAKRAM
+    skillCastSoundId: SFX_CAST_M
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: baa3d8b32d107174698a3960d13c16b6, type: 3}
+  - skillId: SK_HALBERD
+    projectileSpriteId: SPR_HALBERD
+    skillCastSoundId: SFX_CAST_M
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: ba919ec5f96905b4cb1db6d29ecc51b0, type: 3}
+  - skillId: SK_SCYTHE
+    projectileSpriteId: SPR_SCYTHE
+    skillCastSoundId: SFX_CAST_S
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: c81eb11d708356a43be7ab0ac444f643, type: 3}
+  - skillId: SK_STONEPILLAR
+    projectileSpriteId: SPR_STONEPILLAR
+    skillCastSoundId: SFX_CAST_L
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: 4ce5b5c842160c141814317187c38868, type: 3}
+  - skillId: SK_BOULDER
+    projectileSpriteId: SPR_BOULDER
+    skillCastSoundId: SFX_CAST_L
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: 4235a05cc62146646b81a9b0112475ff, type: 3}
+  - skillId: SK_HAMMER
+    projectileSpriteId: SPR_HAMMER
+    skillCastSoundId: SFX_CAST_L
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: 830cef47d7f11ed4eadcea3111d1c05a, type: 3}
+  - skillId: SK_MORNINGSTAR
+    projectileSpriteId: SPR_MORNINGSTAR
+    skillCastSoundId: SFX_CAST_L
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: 67089a75e4751cc438f3870ea85bff58, type: 3}
+  - skillId: SK_BRICK
+    projectileSpriteId: SPR_BRICK
+    skillCastSoundId: SFX_CAST_M
+    skillCastEffectId: VFX_CAST_NORMAL
+    skillUnlockDescription: "\uAE30\uBCF8 \uD574\uAE08 \uBB34\uAE30"
+    skillDescription: "\uC124\uBA85\uC774 \uB4E4\uC5B4\uAC00\uC57C\uD568"
+    projectileSprite: {fileID: 21300000, guid: 5e15c6e0a8ff12e49ae4d784d83434ab, type: 3}
   defaultProjectileSprite: {fileID: 21300000, guid: 8ff82007db4d6cb4b9ec0f9145bb8eb3, type: 3}
   silhouettes:
   - sprite: {fileID: 21300000, guid: 66ef447fe2985f74a9f8b5e61e7e0669, type: 3}
@@ -161,122 +266,122 @@ MonoBehaviour:
   - sprite: {fileID: 21300000, guid: 3608180598dd4a04bab2eade2ae424ce, type: 3}
     area:
       serializedVersion: 2
-      x: 0.16844083
-      y: 0.26497462
-      width: 0.6637445
-      height: 0.40203047
+      x: 0.14583333
+      y: 0.3125
+      width: 0.6875
+      height: 0.29166666
   - sprite: {fileID: 21300000, guid: 68ccfb9af9dc9514c953164f983f366e, type: 3}
     area:
       serializedVersion: 2
-      x: 0.24466464
-      y: 0.3911593
-      width: 0.51143295
-      height: 0.20350292
+      x: 0.22916667
+      y: 0.375
+      width: 0.5416667
+      height: 0.22916667
   - sprite: {fileID: 21300000, guid: 7b62de34ea6de3d47b3fff4f93e355b2, type: 3}
     area:
       serializedVersion: 2
-      x: 0.18140244
-      y: 0.41868225
-      width: 0.6356707
-      height: 0.13427857
+      x: 0.16666667
+      y: 0.39583334
+      width: 0.6458333
+      height: 0.16666667
   - sprite: {fileID: 21300000, guid: da7448e95281ff5429e36ebbbb34312b, type: 3}
     area:
       serializedVersion: 2
-      x: 0.1948956
-      y: 0.22185703
-      width: 0.6071152
-      height: 0.4716516
+      x: 0.1875
+      y: 0.22916667
+      width: 0.6041667
+      height: 0.45833334
   - sprite: {fileID: 21300000, guid: 7fa5e594510376c48b08d02855ed111b, type: 3}
     area:
       serializedVersion: 2
-      x: 0.14329268
-      y: 0.08673895
-      width: 0.74390244
-      height: 0.80400336
+      x: 0.125
+      y: 0.083333336
+      width: 0.7708333
+      height: 0.8125
   - sprite: {fileID: 21300000, guid: 7a67a234698297a4f88ac4e0e8944927, type: 3}
     area:
       serializedVersion: 2
-      x: 0.15015244
-      y: 0.12510425
-      width: 0.7027439
-      height: 0.7331109
+      x: 0.14583333
+      y: 0.125
+      width: 0.7083333
+      height: 0.7291667
   - sprite: {fileID: 21300000, guid: a8becf9811cd5524584602ce4592e9be, type: 3}
     area:
       serializedVersion: 2
-      x: 0.19969513
-      y: 0.1734779
-      width: 0.5884146
-      height: 0.66305256
+      x: 0.16666667
+      y: 0.16666667
+      width: 0.625
+      height: 0.6666667
   - sprite: {fileID: 21300000, guid: 8f2a89b21d86ef942a26efc84ea51fff, type: 3}
     area:
       serializedVersion: 2
-      x: 0.21417683
-      y: 0.23769808
-      width: 0.6074695
-      height: 0.4762302
+      x: 0.20833333
+      y: 0.25
+      width: 0.6041667
+      height: 0.45833334
   - sprite: {fileID: 21300000, guid: 4dd38af92f2aaed4b893e3addcfcf061, type: 3}
     area:
       serializedVersion: 2
-      x: 0.14405487
-      y: 0.09674729
-      width: 0.7118902
-      height: 0.7839866
+      x: 0.14583333
+      y: 0.104166664
+      width: 0.7083333
+      height: 0.7708333
   - sprite: {fileID: 21300000, guid: 55ff0e418c2288f4dba712c846330dfe, type: 3}
     area:
       serializedVersion: 2
-      x: 0.2280285
-      y: 0.18860354
-      width: 0.58115596
-      height: 0.54895663
+      x: 0.22916667
+      y: 0.1875
+      width: 0.5833333
+      height: 0.5416667
   - sprite: {fileID: 21300000, guid: daf5f9a24cf5c4a47ad2d05bf64d92d8, type: 3}
     area:
       serializedVersion: 2
-      x: 0.15091464
-      y: 0.12427022
-      width: 0.71875
-      height: 0.7698082
+      x: 0.14583333
+      y: 0.125
+      width: 0.7291667
+      height: 0.7708333
   - sprite: {fileID: 21300000, guid: 58056605ed5de36478ccc015d6121c85, type: 3}
     area:
       serializedVersion: 2
-      x: 0.20579268
-      y: 0.18348624
-      width: 0.558689
-      height: 0.61217684
+      x: 0.1875
+      y: 0.1875
+      width: 0.6041667
+      height: 0.625
   - sprite: {fileID: 21300000, guid: 279face2034167c41ac553548a5661d5, type: 3}
     area:
       serializedVersion: 2
-      x: 0.24695122
-      y: 0.25104254
-      width: 0.50990856
-      height: 0.5354462
+      x: 0.22916667
+      y: 0.25
+      width: 0.5416667
+      height: 0.5416667
   - sprite: {fileID: 21300000, guid: 6ce5c341febbaf54ca1727acb0ed4b46, type: 3}
     area:
       serializedVersion: 2
-      x: 0.08307927
-      y: 0.104253545
-      width: 0.8193598
-      height: 0.76814014
+      x: 0.083333336
+      y: 0.104166664
+      width: 0.8125
+      height: 0.7708333
   - sprite: {fileID: 21300000, guid: 6d541574adb55c54ab5c05dea525edd1, type: 3}
     area:
       serializedVersion: 2
-      x: 0.23932926
-      y: 0.38198498
-      width: 0.52362806
-      height: 0.21684738
+      x: 0.22916667
+      y: 0.375
+      width: 0.5416667
+      height: 0.22916667
   - sprite: {fileID: 21300000, guid: 03c69d3fce83d9643ab97787099c3a07, type: 3}
     area:
       serializedVersion: 2
-      x: 0.2027439
-      y: 0.14512093
-      width: 0.6112805
-      height: 0.6647206
+      x: 0.20833333
+      y: 0.16666667
+      width: 0.6041667
+      height: 0.6458333
   - sprite: {fileID: 21300000, guid: 7194d561a1cd2ad46877d7880d699dfe, type: 3}
     area:
       serializedVersion: 2
-      x: 0.22942074
-      y: 0.21517931
-      width: 0.5259146
-      height: 0.5963303
+      x: 0.20833333
+      y: 0.20833333
+      width: 0.5625
+      height: 0.625
   - sprite: {fileID: 21300000, guid: aa8644ac2807b614a813f1073676909a, type: 3}
     area:
       serializedVersion: 2
@@ -284,3 +389,108 @@ MonoBehaviour:
       y: 0.29166666
       width: 0.8333333
       height: 0.3125
+  - sprite: {fileID: 21300000, guid: 366d7fa75d752214793b5321d7664e6d, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.375
+      width: 0.7083333
+      height: 0.27083334
+  - sprite: {fileID: 21300000, guid: dfcb76dbadcb5d344bcc2fa98b9d8f91, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.25
+      width: 0.7083333
+      height: 0.5
+  - sprite: {fileID: 21300000, guid: ee24a13e15ea34d4e8eb41376d444e4d, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.4375
+      width: 0.6875
+      height: 0.14583333
+  - sprite: {fileID: 21300000, guid: f7c5e117751595a40a2f9db642baa676, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.083333336
+      y: 0.41666666
+      width: 0.8333333
+      height: 0.16666667
+  - sprite: {fileID: 21300000, guid: 366ce70187ef83845904de5e1e414ec7, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.083333336
+      y: 0.35416666
+      width: 0.8333333
+      height: 0.29166666
+  - sprite: {fileID: 21300000, guid: fec5346e489b66c4b868a5fa45875fa4, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.22916667
+      width: 0.7083333
+      height: 0.5416667
+  - sprite: {fileID: 21300000, guid: aecabd667a241dc49bc3706454ae2647, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.16666667
+      width: 0.7083333
+      height: 0.6875
+  - sprite: {fileID: 21300000, guid: baa3d8b32d107174698a3960d13c16b6, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.14583333
+      width: 0.7083333
+      height: 0.7083333
+  - sprite: {fileID: 21300000, guid: ba919ec5f96905b4cb1db6d29ecc51b0, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.16666667
+      width: 0.7083333
+      height: 0.6666667
+  - sprite: {fileID: 21300000, guid: c81eb11d708356a43be7ab0ac444f643, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.22916667
+      width: 0.7083333
+      height: 0.5625
+  - sprite: {fileID: 21300000, guid: 4ce5b5c842160c141814317187c38868, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.16666667
+      width: 0.7083333
+      height: 0.6875
+  - sprite: {fileID: 21300000, guid: 4235a05cc62146646b81a9b0112475ff, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.1875
+      width: 0.7083333
+      height: 0.625
+  - sprite: {fileID: 21300000, guid: 830cef47d7f11ed4eadcea3111d1c05a, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.1875
+      width: 0.7083333
+      height: 0.625
+  - sprite: {fileID: 21300000, guid: 67089a75e4751cc438f3870ea85bff58, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.14583333
+      y: 0.16666667
+      width: 0.7083333
+      height: 0.6875
+  - sprite: {fileID: 21300000, guid: 5e15c6e0a8ff12e49ae4d784d83434ab, type: 3}
+    area:
+      serializedVersion: 2
+      x: 0.16666667
+      y: 0.14583333
+      width: 0.6666667
+      height: 0.7083333

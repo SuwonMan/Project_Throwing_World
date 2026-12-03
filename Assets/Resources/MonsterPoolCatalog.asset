@@ -46,15 +46,31 @@ MonoBehaviour:
   - id: VALLEY_NORMAL
     areaId: VALLEY
     battleType: 0
-    items: []
+    items:
+    - monId: mon_lizardman_default
+      monLevel: 1
+    - monId: mon_sandworm_default
+      monLevel: 1
+    - monId: mon_devilsc_default
+      monLevel: 1
+    - monId: mon_vkobold_default
+      monLevel: 1
+    - monId: mon_lizardman_solder
+      monLevel: 1
+    - monId: mon_vkobold_archer
+      monLevel: 1
   - id: VALLEY_ELITE
     areaId: VALLEY
     battleType: 1
-    items: []
+    items:
+    - monId: mon_sandworm_mutant
+      monLevel: 1
   - id: VALLEY_BOSS
     areaId: VALLEY
     battleType: 2
-    items: []
+    items:
+    - monId: mon_golem_valley
+      monLevel: 1
   - id: VOLCANO_NORMAL
     areaId: VOLCANO
     battleType: 0

@@ -1,0 +1,245 @@
+fileFormatVersion: 2
+guid: 249042188d2ef5041b31b7f8c71564e9
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8433223985553057097
+    second: Backpack_Icon_0
+  - first:
+      213: -8626762311037699745
+    second: Backpack_Icon_1
+  - first:
+      213: 5019853664769999267
+    second: Backpack_Icon_2
+  - first:
+      213: -8280184447796251177
+    second: Backpack_Icon_3
+  - first:
+      213: -2866920707409002450
+    second: Backpack_Icon_4
+  - first:
+      213: 175067736730030498
+    second: Backpack_Icon_5
+  - first:
+      213: -3800064234281870559
+    second: Backpack_Icon_6
+  - first:
+      213: 3211577793848104390
+    second: Backpack_Icon_7
+  - first:
+      213: -6973474319362603443
+    second: Backpack_Icon_8
+  - first:
+      213: 914606370310466844
+    second: Backpack_Icon_9
+  - first:
+      213: 5657681786085712455
+    second: Backpack_Icon_10
+  - first:
+      213: 581802139096165264
+    second: Backpack_Icon_11
+  - first:
+      213: -380772932298785400
+    second: Backpack_Icon_12
+  - first:
+      213: 8270094729516194054
+    second: Backpack_Icon_13
+  - first:
+      213: 6456262007537623726
+    second: Backpack_Icon_14
+  - first:
+      213: -4154142759663102794
+    second: Backpack_Icon_15
+  - first:
+      213: 4471099616382072873
+    second: Backpack_Icon_16
+  - first:
+      213: 2730948767528091688
+    second: Backpack_Icon_17
+  - first:
+      213: 1124042895384104814
+    second: Backpack_Icon_18
+  - first:
+      213: -6430902406113151351
+    second: Backpack_Icon_19
+  - first:
+      213: -8268246645386190429
+    second: Backpack_Icon_20
+  - first:
+      213: -2113449785967825338
+    second: Backpack_Icon_21
+  - first:
+      213: -9062075886607891241
+    second: Backpack_Icon_22
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 512
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Backpack_Icon
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 290
+        width: 590
+        height: 590
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fafea1581c4ce32419a1375be49d6bf5
+      internalID: -132855455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 2323b6d087aa73a46885f0c0d73f9dc9
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Backpack_Icon: -132855455
+      Backpack_Icon_0: -8433223985553057097
+      Backpack_Icon_1: -8626762311037699745
+      Backpack_Icon_10: 5657681786085712455
+      Backpack_Icon_11: 581802139096165264
+      Backpack_Icon_12: -380772932298785400
+      Backpack_Icon_13: 8270094729516194054
+      Backpack_Icon_14: 6456262007537623726
+      Backpack_Icon_15: -4154142759663102794
+      Backpack_Icon_16: 4471099616382072873
+      Backpack_Icon_17: 2730948767528091688
+      Backpack_Icon_18: 1124042895384104814
+      Backpack_Icon_19: -6430902406113151351
+      Backpack_Icon_2: 5019853664769999267
+      Backpack_Icon_20: -8268246645386190429
+      Backpack_Icon_21: -2113449785967825338
+      Backpack_Icon_22: -9062075886607891241
+      Backpack_Icon_3: -8280184447796251177
+      Backpack_Icon_4: -2866920707409002450
+      Backpack_Icon_5: 175067736730030498
+      Backpack_Icon_6: -3800064234281870559
+      Backpack_Icon_7: 3211577793848104390
+      Backpack_Icon_8: -6973474319362603443
+      Backpack_Icon_9: 914606370310466844
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

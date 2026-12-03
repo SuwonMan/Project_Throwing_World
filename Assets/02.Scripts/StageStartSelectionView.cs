@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ThrowingWorld.StageMap;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>Runtime-only UI over the existing map; scene and prefab assets remain untouched.</summary>
@@ -15,14 +16,36 @@ public sealed class StageStartSelectionView : MonoBehaviour
     private (int row, int col)? displayedSelection;
     private float circleElapsed;
     private const float CircleFrameSeconds = 0.06f;
-    private GameObject footer;
-    private Button confirmButton;
+    // 선택 원·완료 원 모두 노드 크기의 1.4배입니다(기획서 7.2.1).
+    private const float CircleScale = 1.4f;
+    // 드래그 판정 거리는 Canvas 논리 픽셀 기준입니다. 화면 픽셀로 환산해 EventSystem에 넣습니다(기획서 7.2.9).
+    private const float DragThresholdCanvasPixels = 10f;
+    private Canvas rootCanvas;
+    private float appliedDragScale = -1f;
+    // 선택한 뒤 지도가 움직였는지 기록합니다. 움직였다면 같은 노드 재탭은 진입이 아니라 재선택입니다.
+    private bool movedSinceSelection;
     private readonly HashSet<(int row, int col)> markedCompleted = new HashSet<(int, int)>();
+    private readonly Dictionary<(int row, int col), CanvasGroup> nodeGroups = new Dictionary<(int, int), CanvasGroup>();
+    private readonly Dictionary<(int row, int col), Image> nodeImages = new Dictionary<(int, int), Image>();
+    private readonly Dictionary<(int row, int col), Sprite> normalIcons = new Dictionary<(int, int), Sprite>();
+    private readonly Dictionary<Sprite, Sprite> dimIcons = new Dictionary<Sprite, Sprite>();
+    private readonly List<((int row, int col) from, (int row, int col) to, RectTransform path, CanvasGroup group)> paths =
+        new List<((int, int), (int, int), RectTransform, CanvasGroup)>();
+    private readonly Dictionary<RectTransform, bool> dimmedPaths = new Dictionary<RectTransform, bool>();
+    private Texture pathTexture, pathDimTexture;
 #if UNITY_EDITOR
     [Header("개발용 상태 · 플레이어 화면에는 표시되지 않음")]
     [SerializeField, TextArea] private string developmentStatus;
 #endif
-    private Text buttonText;
+    // 런타임에 붙는 컴포넌트라 Inspector 값은 Play 중 조정용입니다. 확정값은 아래 기본값을 바꿉니다.
+    [Header("노드 상태 표시 · Play 중 조정용")]
+    [SerializeField, Min(1f)] private float selectableScale = 1.15f;
+    [SerializeField, Range(0f, 1f)] private float futureAlpha = 0.7f;
+    [SerializeField, Range(0f, 1f)] private float unreachableAlpha = 0.4f;
+    [Header("진입 조작")]
+    [Tooltip("선택 직후 이 시간 안의 재탭은 무시합니다(빠른 연타 오입력 방지).")]
+    [SerializeField, Min(0f)] private float entryDelay = 0.3f;
+    private float selectedAt;
     private StageSaveSession saveSession;
     private bool saveFault;
     private bool resumePending;
@@ -37,20 +60,30 @@ public sealed class StageStartSelectionView : MonoBehaviour
         try { var candidate = saveSession.CopyData(); update(candidate); StageResumeRules.Validate(candidate); saveSession.Save(candidate); return true; }
         catch (Exception error) { saveFault = true; Refresh(); Debug.LogError("스테이지 저장 실패: " + error.Message, this); return false; }
     }
+    public event Action NodeCompleted;
     public event Action<int, int> ConfirmationRequested;
     public (int row, int col)? RequestedNode => selection?.Requested;
-    public float MapScrollPosition => scroll.verticalNormalizedPosition;
+    public float MapScrollPosition => scroll.horizontalNormalizedPosition;
 
+    /// <param name="dimmed">Optional gray icon per normal icon for nodes that cannot be chosen now.</param>
     public void Initialize(Dictionary<(int row, int column), RectTransform> nodes,
-        IReadOnlyDictionary<(int row, int col), HashSet<(int row, int col)>> graph = null)
+        IReadOnlyDictionary<(int row, int col), HashSet<(int row, int col)>> graph = null,
+        IEnumerable<(Sprite normal, Sprite dim)> dimmed = null)
     {
         if (selection != null) throw new InvalidOperationException("Selection UI already initialized.");
+        if (dimmed != null)
+            foreach (var (normal, dim) in dimmed)
+                if (normal != null && dim != null) dimIcons[normal] = dim;
         var starts = new List<(int, int)>();
         foreach (var key in nodes.Keys) if (key.row == 1) starts.Add(key);
         selection = graph == null ? new StageStartSelection(starts) : new StageStartSelection(graph);
         scroll = GetComponentInParent<ScrollRect>();
         if (scroll == null || scroll.transform.parent == null)
             throw new InvalidOperationException("A parent map ScrollRect is required.");
+        scroll.onValueChanged.AddListener(OnMapScrolled);
+        var canvas = scroll.GetComponentInParent<Canvas>();
+        rootCanvas = canvas != null ? canvas.rootCanvas : null;
+        ApplyDragThreshold();
 
         foreach (var pair in nodes)
         {
@@ -64,6 +97,10 @@ public sealed class StageStartSelectionView : MonoBehaviour
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             button.onClick.AddListener(() => SelectNode(key.row, key.column));
             buttons.Add(key, button);
+            // 알파는 노드와 자식(완료 동그라미·현재 표식)에 함께 적용됩니다. 입력 차단에는 쓰지 않습니다.
+            nodeGroups.Add(key, node.gameObject.AddComponent<CanvasGroup>());
+            nodeImages.Add(key, image);
+            normalIcons.Add(key, image.sprite);
         }
 
         circleFrames = Resources.LoadAll<Sprite>("StageMap/SelectionCircle");
@@ -75,36 +112,147 @@ public sealed class StageStartSelectionView : MonoBehaviour
         selectionCircle.raycastTarget = false;
         selectionCircle.preserveAspect = true;
         selectionCircle.gameObject.SetActive(false);
-        // Sibling of ScrollRect: fixed to the screen, not to the scrolling parchment.
-        var rect = MakeRect("StageStartControls", scroll.transform.parent);
-        footer = rect.gameObject;
-        rect.anchorMin = new Vector2(0, 0);
-        rect.anchorMax = new Vector2(1, 0);
-        rect.pivot = new Vector2(0.5f, 0);
-        rect.sizeDelta = new Vector2(0, 100);
-        var buttonRect = MakeRect("ConfirmMove", rect);
-        buttonRect.anchorMin = new Vector2(0.75f, 0.15f);
-        buttonRect.anchorMax = new Vector2(0.98f, 0.85f);
-        buttonRect.offsetMin = buttonRect.offsetMax = Vector2.zero;
-        var buttonImage = buttonRect.gameObject.AddComponent<Image>();
-        buttonImage.color = new Color(0.5f, 0.32f, 0.12f, 1);
-        confirmButton = buttonRect.gameObject.AddComponent<Button>();
-        confirmButton.targetGraphic = buttonImage;
-        confirmButton.navigation = new Navigation { mode = Navigation.Mode.None };
-        confirmButton.onClick.AddListener(RequestConfirmation);
-        buttonText = MakeText("Label", buttonRect, Vector2.zero, Vector2.one);
-        buttonText.text = "이동 확정";
+        // 이동 확정 버튼과 하단 안내는 두지 않습니다. 조작 설명은 튜토리얼이 맡습니다.
         Refresh();
     }
 
+    /// <summary>
+    /// Path segments follow the same rules as nodes: the travelled path and the next choices stay dark,
+    /// other paths use the gray dash (when given) and fade.
+    /// </summary>
+    public void ShowPaths(IEnumerable<((int row, int col) from, (int row, int col) to, RectTransform path)> segments,
+        Texture normal = null, Texture dim = null)
+    {
+        pathTexture = normal;
+        pathDimTexture = dim;
+        foreach (var (from, to, path) in segments)
+        {
+            // Unity 객체의 가짜 null 때문에 ?? 대신 TryGetComponent를 씁니다.
+            if (!path.TryGetComponent<CanvasGroup>(out var group)) group = path.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            paths.Add((from, to, path, group));
+        }
+        if (selection != null) Refresh();
+    }
+
+    /// <summary>Re-applies the dash texture after the generator lays out (and may create) a segment's dashes.</summary>
+    public void ApplyPathLook(RectTransform path)
+    {
+        if (dimmedPaths.TryGetValue(path, out var dim)) SetPathLook(path, dim);
+    }
+
+    private void SetPathLook(RectTransform path, bool dim)
+    {
+        dimmedPaths[path] = dim;
+        var texture = dim && pathDimTexture != null ? pathDimTexture : pathTexture;
+        if (texture == null) return;
+        for (int i = 0; i < path.childCount; i++)
+            if (path.GetChild(i).TryGetComponent<RawImage>(out var dash) && dash.texture != texture) dash.texture = texture;
+    }
+
+    /// <summary>First tap selects; tapping the selected node again after the entry delay enters it.</summary>
     public void SelectNode(int row, int col)
     {
-        if (!saveFault && !resumePending && selection != null && selection.TrySelect((row, col))) Refresh();
+        if (saveFault || resumePending || popupOpen || selection == null) return;
+        if (selection.Selected == (row, col) && selection.CanConfirm)
+        {
+            // 선택 후 드래그·관성으로 지도가 움직였다면 이번 탭은 다시 고른 것으로 봅니다(기획서 7.2.9).
+            if (movedSinceSelection)
+            {
+                movedSinceSelection = false;
+                selectedAt = Time.unscaledTime;
+                return;
+            }
+            if (Time.unscaledTime - selectedAt >= entryDelay) RequestConfirmation();
+            return;
+        }
+        if (!selection.TrySelect((row, col))) return;
+        selectedAt = Time.unscaledTime;
+        movedSinceSelection = false;
+        Refresh();
+    }
+
+    private void OnMapScrolled(Vector2 _)
+    {
+        if (selection != null && selection.Selected.HasValue) movedSinceSelection = true;
+    }
+
+    private void ApplyDragThreshold()
+    {
+        if (rootCanvas == null || EventSystem.current == null) return;
+        appliedDragScale = rootCanvas.scaleFactor;
+        EventSystem.current.pixelDragThreshold = Mathf.Max(1, Mathf.RoundToInt(DragThresholdCanvasPixels * appliedDragScale));
+    }
+
+    /// <summary>
+    /// 지도에 들어올 때 스크롤 위치를 정합니다. 저장값이 아니라 완료 노드 기준이며, 완료 노드가 없으면 가장 왼쪽입니다(기획서 7.2.8).
+    /// </summary>
+    public void ApplyReturnScroll()
+    {
+        Canvas.ForceUpdateCanvases();
+        float viewport = scroll.viewport != null ? scroll.viewport.rect.width : ((RectTransform)scroll.transform).rect.width;
+        float max = StageMapLayout.MaxScroll(scroll.content.rect.width, viewport);
+        float target = StageMapLayout.ReturnScroll(selection.Current?.row, viewport, max);
+        // 다음 선택 가능 노드(확대 크기 기준)가 범례에 가려지면 가려지지 않는 위치까지 옮깁니다.
+        if (rightOccluder != null && scroll.viewport != null)
+        {
+            var corners = new Vector3[4];
+            rightOccluder.GetWorldCorners(corners);
+            float visibleRight = scroll.viewport.InverseTransformPoint(corners[0]).x - scroll.viewport.rect.xMin;
+            foreach (var pair in buttons)
+            {
+                if (!selection.CanSelect(pair.Key)) continue;
+                var node = (RectTransform)pair.Value.transform;
+                float half = node.sizeDelta.x * selectableScale * 0.5f;
+                float x = node.anchoredPosition.x;
+                target = StageMapLayout.RevealScroll(target, x - half, x + half, 0f, visibleRight, max);
+            }
+        }
+        scroll.StopMovement();
+        scroll.horizontalNormalizedPosition = max > 0f ? target / max : 0f;
+    }
+
+    // 지도 팝업(상태창·설정)이 열려 있는 동안입니다. 저장 실패·재개 대기(resumePending)와 따로 관리합니다(기획서 7.2.6).
+    private bool popupOpen;
+
+    /// <summary>이동 요청·콘텐츠 진행·저장 실패·재개 대기 중이 아니면 팝업을 열 수 있습니다.</summary>
+    public bool CanOpenPopup => selection != null && !saveFault && !resumePending && !popupOpen &&
+                                !selection.Requested.HasValue && !selection.ContentActive;
+
+    /// <summary>팝업이 열리면 스크롤을 멈추고 임시 선택·재탭 판정을 지웁니다. 방문·해금 정보는 그대로입니다.</summary>
+    public void OnPopupOpened()
+    {
+        popupOpen = true;
+        // StopMovement는 관성만 멈추므로, 팝업 전에 시작한 드래그까지 끊도록 ScrollRect를 끕니다(OnDisable이 드래그·관성 정리).
+        // 콘텐츠 위치는 그대로라 닫은 뒤 기존 스크롤 위치가 유지됩니다.
+        StopMapScroll();
+        scrollEnabledBeforePopup = scroll.enabled;
+        scroll.enabled = false;
+        movedSinceSelection = false;
+        if (selection != null && selection.Selected.HasValue && selection.ClearSelection()) Refresh();
+    }
+
+    public void OnPopupClosed()
+    {
+        popupOpen = false;
+        // 지도 뷰·스크롤이 먼저 파괴된 경우(씬 정리 순서)에는 복구할 대상이 없습니다.
+        if (scroll != null) scroll.enabled = scrollEnabledBeforePopup;
+    }
+
+    private bool scrollEnabledBeforePopup = true;
+
+    // 지도 오른쪽을 덮는 고정 UI(범례)입니다. 복귀 위치 보정에 씁니다.
+    private RectTransform rightOccluder;
+    public void SetRightOccluder(RectTransform occluder) => rightOccluder = occluder;
+
+    private void OnDestroy()
+    {
+        if (scroll != null) scroll.onValueChanged.RemoveListener(OnMapScrolled);
     }
 
     public void RequestConfirmation()
     {
-        if (saveFault || resumePending || selection == null || !selection.TryRequestConfirmation()) return;
+        if (saveFault || resumePending || popupOpen || selection == null || !selection.TryRequestConfirmation()) return;
         StopMapScroll();
         Refresh();
         var target = selection.Requested.Value;
@@ -149,6 +297,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
         if (!candidate.TryCompleteSaved((row, col)) || !Persist(candidate)) return false;
         selection = candidate;
         Refresh();
+        NodeCompleted?.Invoke();
         return true;
     }
 
@@ -159,6 +308,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
         saveSession = save;
         resumePending = save.LoadedExisting;
         Refresh();
+        ApplyReturnScroll();
         Debug.Log("스테이지 저장 연결: " + save.FilePath + (resumePending ? " · 재개 확인 대기" : ""), this);
     }
 
@@ -167,7 +317,8 @@ public sealed class StageStartSelectionView : MonoBehaviour
     {
         selection = StageStartSelection.Restore(graph, data);
         Refresh();
-        scroll.verticalNormalizedPosition = data.mapScrollPosition;
+        // 저장된 mapScrollPosition은 복원에 쓰지 않습니다(이전 세로 지도 값 포함). 완료 노드 기준으로 다시 계산합니다.
+        ApplyReturnScroll();
     }
 
     public void StopMapScroll() => scroll.StopMovement();
@@ -191,25 +342,62 @@ public sealed class StageStartSelectionView : MonoBehaviour
         }
     }
 
+    // OnValidate는 메인 스레드 밖에서도 불릴 수 있어 표시만 하고, 갱신은 Update에서 합니다.
+    private bool refreshRequested;
+
+    private void OnValidate()
+    {
+        if (Application.isPlaying) refreshRequested = true;
+    }
+
     private void Refresh()
     {
+        var reachable = selection.GetReachable();
+        var focus = selection.Requested ?? selection.Selected;
         foreach (var pair in buttons)
         {
-            pair.Value.interactable = !saveFault && !resumePending && selection.CanSelect(pair.Key);
-            if (selection.IsCompleted(pair.Key) && markedCompleted.Add(pair.Key))
+            var key = pair.Key;
+            pair.Value.interactable = !saveFault && !resumePending && selection.CanSelect(key);
+            if (selection.IsCompleted(key) && markedCompleted.Add(key))
             {
                 var node = (RectTransform)pair.Value.transform;
                 var rect = MakeRect("CompletedCircle", node);
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.anchoredPosition = Vector2.zero;
-                rect.sizeDelta = node.sizeDelta * 1.5f;
+                rect.sizeDelta = node.sizeDelta * CircleScale;
                 var circle = rect.gameObject.AddComponent<Image>();
                 circle.sprite = circleFrames[7];
                 circle.preserveAspect = true;
                 circle.raycastTarget = false;
             }
 
+            // 방문 완료는 원래 아이콘·검정 동그라미 그대로 둡니다.
+            // 그 외: 선택(중) 가능 > 앞으로 도달 가능 > 도달 불가.
+            float alpha = 1f;
+            bool enlarged = false, dim = false;
+            if (!selection.IsCompleted(key))
+            {
+                if (key == focus || selection.CanSelect(key)) enlarged = true;
+                else if (reachable.Contains(key)) { alpha = futureAlpha; dim = true; }
+                else { alpha = unreachableAlpha; dim = true; }
+            }
+            nodeGroups[key].alpha = alpha;
+            pair.Value.transform.localScale = Vector3.one * (enlarged ? selectableScale : 1f);
+            var icon = normalIcons[key];
+            nodeImages[key].sprite = dim && icon != null && dimIcons.TryGetValue(icon, out var gray) ? gray : icon;
         }
+
+        var origin = selection.Requested ?? selection.Current;
+        foreach (var (from, to, path, group) in paths)
+        {
+            bool travelled = selection.IsCompleted(from) && selection.IsCompleted(to);
+            bool next = from == selection.Current && (to == focus || selection.CanSelect(to));
+            if (travelled || next) group.alpha = 1f;
+            else if (reachable.Contains(to) && (reachable.Contains(from) || from == origin)) group.alpha = futureAlpha;
+            else group.alpha = unreachableAlpha;
+            SetPathLook(path, !(travelled || next));
+        }
+
         if (selection.Selected != displayedSelection)
         {
             displayedSelection = selection.Selected;
@@ -222,43 +410,21 @@ public sealed class StageStartSelectionView : MonoBehaviour
                 rect.SetParent(node, false);
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.anchoredPosition = Vector2.zero;
-                rect.sizeDelta = node.sizeDelta * 1.5f;
+                rect.sizeDelta = node.sizeDelta * CircleScale;
                 selectionCircle.sprite = circleFrames[0];
             }
         }
-        confirmButton.interactable = !saveFault && !resumePending && selection.CanConfirm;
         if (saveFault || resumePending)
-        {
             SetDevelopmentStatus(saveFault ? "저장 실패/결과 불명 · 진행 차단" : "미완료 이동 복원 · 콘텐츠/보상 상태 확인 필요");
-            buttonText.text = "처리 대기";
-        }
-        else if (selection.IsFinished)
-        {
-            SetDevelopmentStatus("보스 노드 완료");
-            buttonText.text = "완료";
-        }
-        else if (selection.ContentActive)
-        {
-            SetDevelopmentStatus("콘텐츠 진행 중");
-            buttonText.text = "진행 중";
-        }
-        else if (selection.Confirmed.HasValue)
-        {
-            SetDevelopmentStatus("이동 확정됨");
-            buttonText.text = "확정 완료";
-        }
+        else if (selection.IsFinished) SetDevelopmentStatus("보스 노드 완료");
+        else if (selection.ContentActive) SetDevelopmentStatus("콘텐츠 진행 중");
+        else if (selection.Confirmed.HasValue) SetDevelopmentStatus("이동 확정됨");
         else if (selection.Requested.HasValue)
-        {
             SetDevelopmentStatus($"{selection.Requested.Value.row}행 {selection.Requested.Value.col}열 · 이동 요청됨");
-            buttonText.text = "처리 대기";
-        }
         else
-        {
             SetDevelopmentStatus(selection.Selected.HasValue
-                ? (selection.Selected.Value.row == 9 ? "보스 노드 선택" : $"{selection.Selected.Value.row}행 {selection.Selected.Value.col}열 선택")
+                ? (selection.Selected.Value.row == StageMapStructure.Boss.row ? "보스 노드 선택" : $"{selection.Selected.Value.row}행 {selection.Selected.Value.col}열 선택")
                 : selection.Current.HasValue ? "완료 · 연결된 다음 노드를 선택하세요" : "시작 노드를 선택하세요");
-            buttonText.text = "이동 확정";
-        }
     }
 
     [System.Diagnostics.Conditional("UNITY_EDITOR")]
@@ -271,6 +437,12 @@ public sealed class StageStartSelectionView : MonoBehaviour
 
     private void Update()
     {
+        if (refreshRequested && selection != null && selectionCircle != null)
+        {
+            refreshRequested = false;
+            Refresh();
+        }
+        if (rootCanvas != null && rootCanvas.scaleFactor != appliedDragScale) ApplyDragThreshold();
         AdvanceCircle(Time.unscaledDeltaTime);
     }
 
@@ -288,26 +460,5 @@ public sealed class StageStartSelectionView : MonoBehaviour
         rect.SetParent(parent, false);
         rect.gameObject.layer = parent.gameObject.layer;
         return rect;
-    }
-
-    private static Text MakeText(string name, Transform parent, Vector2 min, Vector2 max)
-    {
-        var rect = MakeRect(name, parent);
-        rect.anchorMin = min; rect.anchorMax = max;
-        rect.offsetMin = new Vector2(12, 0); rect.offsetMax = new Vector2(-12, 0);
-        var text = rect.gameObject.AddComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        text.fontSize = 28;
-        text.alignment = TextAnchor.MiddleCenter;
-        text.color = Color.white;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    private void OnDestroy()
-    {
-        if (footer == null) return;
-        if (Application.isPlaying) Destroy(footer);
-        else DestroyImmediate(footer);
     }
 }

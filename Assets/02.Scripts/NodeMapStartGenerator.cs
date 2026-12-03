@@ -18,6 +18,12 @@ public class NodeMapStartGenerator : MonoBehaviour
     [SerializeField] private Sprite _eventIcon;
     [SerializeField] private Sprite _shopIcon;
 
+    // 지금 고를 수 없는 노드의 회색 아이콘입니다. 없으면 투명도만 낮춥니다.
+    public const string DimIconSheet = "StageMap/지도 배치 미선택 아이콘";
+    // 지금 고를 수 없는 경로의 회색 점선입니다. 검정 점선과 같은 배치라 같은 UV 영역을 씁니다.
+    public const string DimPathTexture = "StageMap/노드 경로 선(회색)";
+    private StageStartSelectionView _selectionView;
+
     private enum PreviewMode
     {
         FirstRoute,
@@ -37,16 +43,6 @@ public class NodeMapStartGenerator : MonoBehaviour
     private RectTransform _firstNode;
     private bool _layoutDirty;
 
-    // x는 첫 번째 시작 열, y는 두 번째 시작 열입니다.
-    private static readonly Vector2Int[] StartColumnPairs =
-    {
-        new Vector2Int(1, 3),
-        new Vector2Int(2, 4),
-        new Vector2Int(3, 5),
-        new Vector2Int(1, 4),
-        new Vector2Int(2, 5)
-    };
-
     private void Start()
     {
         if (_nodePrefab == null)
@@ -54,14 +50,37 @@ public class NodeMapStartGenerator : MonoBehaviour
             Debug.LogError("Node Prefab에 MapNode 프리팹을 연결해 주세요.", this);
             return;
         }
+        FitContentWidth();
 
         var manager = GameManager.Instance;
         if (manager != null && manager.TryGetRunMap(gameObject.scene, out var snapshot))
         {
-            var (runRoutes, runGraph, runStarts, runContent) = ReadStage(snapshot);
-            var view = DrawMap(runRoutes, runGraph, runStarts, runContent, null, true, true);
-            view.RestoreRunProgress(runGraph.Next, snapshot);
+            var (runStructure, runContent) = ReadStage(snapshot);
+            var view = DrawMap(runStructure, runContent, null, true, true);
+            view.RestoreRunProgress(runStructure.Next, snapshot);
             view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col, view.MapScrollPosition);
+            // 상단 HUD(초상화·체력·계층 정보·버튼)입니다. 팝업보다 먼저 만들어 팝업 배경 뒤에 그립니다(기획서 7.2.3).
+            _hud = StageMapHudView.Create(_fixedUi, _safeArea);
+            // 골드는 기존 MapGoldView가 계속 갱신하고, 위치만 HUD 우측 그룹으로 옮깁니다(기획서 7.2.4).
+            var gold = _fixedUi.parent.GetComponentInChildren<MapGoldView>(true);
+            if (gold != null)
+            {
+                gold.PlaceInHud((RectTransform)_hud.transform);
+                _hud.SetGoldGroup(gold.HudGroup);
+            }
+            // 상태창·설정 팝업 틀입니다. 열리면 지도 입력을 멈추고 임시 선택을 지웁니다(기획서 7.2.6).
+            _popups = StageMapPopupHost.Create(_fixedUi);
+            _popups.CanOpen = () => view.CanOpenPopup;
+            _popups.Opened += view.OnPopupOpened;
+            _popups.Closed += view.OnPopupClosed;
+            // 상태창: 기존 무기 장착 화면의 조회 모드를 팝업으로 엽니다(기획서 7.2.5). 환경 설정도 같은 지도 위 팝업입니다.
+            var popups = _popups;
+            _hud.SetStatusAction(() =>
+            {
+                if (RunLoadoutStatusView.CanShowCurrentRun)
+                    popups.Open(slot => RunLoadoutStatusView.ShowCurrentRun(slot, popups.Close));
+            });
+            _hud.SetSettingsAction(() => popups.Open(slot => MapSettingsView.Show(slot, popups.Close)));
             return;
         }
 
@@ -75,10 +94,7 @@ public class NodeMapStartGenerator : MonoBehaviour
         bool previewFallback = _previewMode == PreviewMode.FallbackD2;
         int routeCount = (_previewMode == PreviewMode.FiveRoutes || previewFallback) ? 5 :
                          _previewMode == PreviewMode.TwoBaseRoutes ? 2 : 1;
-        var routes = new List<int[]>(routeCount);
-        Vector2Int starts = default;
-
-        StageGraph graph = null;
+        StageMapStructure structure = null;
         bool ready = false;
         bool restored = false;
         StageSaveSession save = null;
@@ -91,7 +107,7 @@ public class NodeMapStartGenerator : MonoBehaviour
                 save = new StageSaveSession(StageSavePath);
                 save.ValidateSnapshot = snapshot =>
                 {
-                    (routes, graph, starts, stageContent) = ReadStage(snapshot);
+                    (structure, stageContent) = ReadStage(snapshot);
                 };
                 saved = save.Load();
                 restored = ready = saved != null;
@@ -103,8 +119,8 @@ public class NodeMapStartGenerator : MonoBehaviour
             }
         }
         if (!restored && !previewFallback)
-            ready = TryGenerateRoutes(routeCount, fullRoute ? 8 : 2, _previewMode == PreviewMode.FiveRoutes,
-                routes, out graph, out starts, warning => Debug.LogWarning(warning, this));
+            ready = StageMapStructure.TryGenerate(routeCount, fullRoute ? StageMapStructure.RouteRowCount : 2,
+                _previewMode == PreviewMode.FiveRoutes, Random.Range, warning => Debug.LogWarning(warning, this), out structure);
         if (!ready)
         {
             if (routeCount != 5)
@@ -114,7 +130,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             }
             if (!previewFallback)
                 Debug.LogWarning("지도 생성 시도 6회 소진. D-2 대체 지도를 불러옵니다.", this);
-            string error = LoadFallback(_fallbackMap == null ? null : _fallbackMap.text, routes, out graph, out starts);
+            string error = StageMapStructure.FromCsv(_fallbackMap == null ? null : _fallbackMap.text, out structure);
             if (error != null)
             {
                 Debug.LogError($"D-2 복구 실패: {error}. 지도 표시를 중단합니다.", this);
@@ -123,11 +139,11 @@ public class NodeMapStartGenerator : MonoBehaviour
         }
 
         ThrowingWorld.StageMap.StageContentAllocation allocation = null;
-        if (graph != null && !restored)
+        if (structure.Next != null && !restored)
         {
             try
             {
-                allocation = Allocate(graph);
+                allocation = Allocate(structure.Next);
                 stageContent = allocation.Content;
             }
             catch (System.Exception error)
@@ -138,113 +154,97 @@ public class NodeMapStartGenerator : MonoBehaviour
         }
         if (save != null && !restored)
         {
-            try { save.Save(StageSaveBinding.Create(routes, stageContent)); }
+            try
+            {
+                var candidate = StageSaveBinding.Create(structure.Routes, stageContent);
+                var catalog = Resources.Load<StageRegionCatalog>(StageRegionCatalog.ResourcePath);
+                if (catalog == null) throw new System.IO.InvalidDataException("Prototype region catalog is missing.");
+                ThrowingWorld.StageMap.StageRunProgress.Start(candidate, catalog.regions);
+                ThrowingWorld.StageMap.StagePrototypeEvents.Assign(candidate, Random.Range);
+                save.Save(candidate);
+            }
             catch (System.Exception error)
             {
                 Debug.LogError("스테이지 최초 저장 실패. 지도 표시를 중단합니다: " + error.Message, this);
                 return;
             }
         }
-        var preview = DrawMap(routes, graph, starts, stageContent, allocation, ready, fullRoute);
+        var preview = DrawMap(structure, stageContent, allocation, ready, fullRoute);
         if (preview == null) return;
-        if (save != null) preview.AttachSave(save, graph.Next);
+        if (save != null) preview.AttachSave(save, structure.Next);
 #if UNITY_EDITOR
         gameObject.AddComponent<StageBattlePreview>().Initialize(preview, stageContent);
 #endif
-        gameObject.AddComponent<StageResumeController>().Initialize(preview, save, stageContent);
+        var resume = gameObject.AddComponent<StageResumeController>();
+        resume.Initialize(preview, save, stageContent);
+        if (save != null) gameObject.AddComponent<StageRunController>().Initialize(preview, save, this, resume);
     }
 
+    // main의 RunStageBridge와 통합 런이 호출하는 진입점입니다. 시그니처를 유지합니다.
     public static StageSaveData PrepareRunStage(TextAsset fallback)
     {
-        var routes = new List<int[]>(5);
-        if (!TryGenerateRoutes(5, 8, true, routes, out var graph, out _, Debug.LogWarning))
+        if (!StageMapStructure.TryGenerate(StageMapStructure.RouteCount, StageMapStructure.RouteRowCount, true,
+                Random.Range, Debug.LogWarning, out var structure))
         {
-            string error = LoadFallback(fallback == null ? null : fallback.text, routes, out graph, out _);
+            string error = StageMapStructure.FromCsv(fallback == null ? null : fallback.text, out structure);
             if (error != null) throw new InvalidDataException("D-2 복구 실패: " + error);
         }
-        return StageSaveBinding.Create(routes, Allocate(graph).Content);
+        var stage = StageSaveBinding.Create(structure.Routes, Allocate(structure.Next).Content);
+        // 통합 런에서도 이벤트 노드의 상황을 지도 생성 시점에 확정해 저장합니다.
+        StagePrototypeEvents.Assign(stage, Random.Range);
+        return stage;
     }
 
+    // main의 RunProgress가 저장된 지도의 이동 규칙을 복원할 때 호출합니다. 시그니처를 유지합니다.
     public static StageStartSelection RestoreRunStage(StageSaveData stage)
     {
-        var (_, graph, _, _) = ReadStage(stage);
-        return StageStartSelection.Restore(graph.Next, stage);
+        var (structure, _) = ReadStage(stage);
+        return StageStartSelection.Restore(structure.Next, stage);
     }
 
-    private static (List<int[]> routes, StageGraph graph, Vector2Int starts, Dictionary<(int row, int col), StageContent> content)
+    private static (StageMapStructure structure, Dictionary<(int row, int col), StageContent> content)
         ReadStage(StageSaveData snapshot)
     {
-        if (snapshot.routes == null || snapshot.routes.Count != 5)
+        if (snapshot.routes == null || snapshot.routes.Count != StageMapStructure.RouteCount)
             throw new InvalidDataException("Saved routes missing.");
-        var csv = new System.Text.StringBuilder("Row1,Row2,Row3,Row4,Row5,Row6,Row7,Row8\n");
         foreach (var route in snapshot.routes)
-        {
-            if (route == null || route.columns == null || route.columns.Length != 8)
+            if (route == null || route.columns == null || route.columns.Length != StageMapStructure.RouteRowCount)
                 throw new InvalidDataException("Invalid saved route.");
-            csv.AppendLine(string.Join(",", route.columns));
-        }
-        var routes = new List<int[]>(5);
-        string error = LoadFallback(csv.ToString(), routes, out var graph, out var starts);
+        string error = StageMapStructure.FromSaved(snapshot.routes, out var structure);
         if (error != null) throw new InvalidDataException(error);
-        return (routes, graph, starts, StageSaveBinding.ValidateContentAndProgress(snapshot, graph.Next));
+        return (structure, StageSaveBinding.ValidateContentAndProgress(snapshot, structure.Next));
     }
 
-    private static bool TryGenerateRoutes(int routeCount, int rows, bool validateGraph, List<int[]> routes,
-        out StageGraph graph, out Vector2Int starts, System.Action<string> warn)
-    {
-        starts = default;
-        graph = null;
-        for (int attempt = 1; attempt <= 6; attempt++)
-        {
-            starts = StartColumnPairs[Random.Range(0, StartColumnPairs.Length)];
-            if (!TryBuildRoutes(starts.x, starts.y, routeCount, rows, Random.Range, routes))
-            {
-                warn($"지도 시도 {attempt}/6: 중복 없는 경로 생성 한도 초과");
-                continue;
-            }
-            if (validateGraph)
-            {
-                graph = StageGraph.Merge(routes);
-                string error = graph.Validate(routes, starts.x, starts.y);
-                if (error != null)
-                {
-                    warn($"구조 검증 실패 ({attempt}/6): {error}");
-                    continue;
-                }
-            }
-            return true;
-        }
-        return false;
-    }
-
-    private static StageContentAllocation Allocate(StageGraph graph)
+    private static StageContentAllocation Allocate(Dictionary<(int row, int col), HashSet<(int row, int col)>> next)
     {
         // Independent streams: recovery never consumes the search stream.
         var searchRandom = new System.Random(Random.Range(0, int.MaxValue));
         var recoveryRandom = new System.Random(Random.Range(0, int.MaxValue));
-        return StageContentAllocator.Allocate(graph.Next, searchRandom.Next, recoveryRandom.Next);
+        return StageContentAllocator.Allocate(next, searchRandom.Next, recoveryRandom.Next);
     }
 
-    private StageStartSelectionView DrawMap(List<int[]> routes, StageGraph graph, Vector2Int starts,
+    private StageStartSelectionView DrawMap(StageMapStructure structure,
         Dictionary<(int row, int col), StageContent> stageContent, StageContentAllocation allocation, bool ready, bool fullRoute)
     {
-        _firstNode = GetNode(1, starts.x);
-        GetNode(1, starts.y);
+        var graph = structure.Next;
+        _firstNode = GetNode(1, structure.LeftStart);
+        GetNode(1, structure.RightStart);
         if (graph == null)
         {
-            foreach (var route in routes) ShowRoute(route, fullRoute);
+            // 구조 검증을 생략한 미리보기 모드는 생성 경로만 그립니다.
+            foreach (var route in structure.Routes) ShowRoute(route, fullRoute);
         }
         else
         {
             // 검증한 연결을 그대로 그립니다. 같은 연결은 한 번만 존재합니다.
-            foreach (var pair in graph.Next)
+            foreach (var pair in graph)
                 foreach (var target in pair.Value)
                     AddSegment(GetNode(pair.Key.row, pair.Key.col), GetNode(target.row, target.col));
 
-            var lines = routes.ConvertAll(route => string.Join(" → ", route) + " → 보스");
+            var lines = structure.Routes.ConvertAll(route => string.Join(" → ", route) + " → 보스");
             string source = ready ? "구조 검증 통과" : "D-2 대체 지도 검증 통과";
             Debug.Log(source + " | 생성 경로 5개\n" + string.Join("\n", lines), this);
-            var placement = graph.GetPlacementOrder(out int totalPaths);
+            var placement = StagePlacementOrder.GetPlacementOrder(graph, out int totalPaths);
             var report = new System.Text.StringBuilder($"실제 완주 경로 {totalPaths}개 | 콘텐츠 배치 순서");
             for (int i = 0; i < placement.Count; i++)
             {
@@ -254,7 +254,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             Debug.Log(report.ToString(), this);
             foreach (var pair in stageContent)
             {
-                if (pair.Key.row == 1 || pair.Key.row == 9) continue;
+                if (pair.Key.row == 1 || pair.Key.row == StageMapStructure.Boss.row) continue;
                 Sprite icon = pair.Value == ThrowingWorld.StageMap.StageContent.Event ? _eventIcon :
                     pair.Value == ThrowingWorld.StageMap.StageContent.Shop ? _shopIcon : _battleIcon;
                 var node = GetNode(pair.Key.row, pair.Key.col);
@@ -277,7 +277,26 @@ public class NodeMapStartGenerator : MonoBehaviour
         if (graph != null)
         {
             selectionView = gameObject.AddComponent<StageStartSelectionView>();
-            selectionView.Initialize(_nodes, graph.Next);
+            var dim = new Dictionary<string, Sprite>();
+            foreach (var sprite in Resources.LoadAll<Sprite>(DimIconSheet)) dim[sprite.name] = sprite;
+            Sprite Dim(string name) => dim.TryGetValue(name, out var sprite) ? sprite : null;
+            selectionView.Initialize(_nodes, graph, new[]
+            {
+                (_battleIcon, Dim("Node_Battle_Dim")), (_eventIcon, Dim("Node_Event_Dim")),
+                (_shopIcon, Dim("Node_Shop_Dim")), (_bossIcon, Dim("Node_Boss_Dim"))
+            });
+            var keys = new Dictionary<RectTransform, (int row, int col)>();
+            foreach (var pair in _nodes) keys[pair.Value] = (pair.Key.row, pair.Key.column);
+            var paths = new List<((int row, int col) from, (int row, int col) to, RectTransform path)>();
+            foreach (var segment in _segments) paths.Add((keys[segment.Key.from], keys[segment.Key.to], segment.Value));
+            var dash = _pathDashPrefab != null && _pathDashPrefab.TryGetComponent<RawImage>(out var raw) ? raw.texture : null;
+            selectionView.ShowPaths(paths, dash, Resources.Load<Texture2D>(DimPathTexture));
+            _selectionView = selectionView;
+            // 노드 종류 범례: 지도와 같은 아이콘을 지도 영역 오른쪽 가운데에 표시합니다.
+            var legend = GetComponent<StageMapLegendView>();
+            if (legend == null) legend = gameObject.AddComponent<StageMapLegendView>();
+            legend.Show(EnsureFixedUi(), _battleIcon, _eventIcon, _shopIcon, _bossIcon);
+            selectionView.SetRightOccluder(legend.Panel);
         }
 
         Canvas.ForceUpdateCanvases();
@@ -285,179 +304,39 @@ public class NodeMapStartGenerator : MonoBehaviour
         return selectionView;
     }
 
-    private static string LoadFallback(string csv, List<int[]> routes, out StageGraph graph, out Vector2Int starts)
+    public void PrepareNextLayer(StageSaveSession save)
     {
-        routes.Clear();
-        graph = null;
-        starts = default;
-        if (string.IsNullOrWhiteSpace(csv)) return "Fallback Map CSV 누락";
-
-        using (var reader = new System.IO.StringReader(csv.TrimStart('\uFEFF')))
+        if (!ThrowingWorld.StageMap.StageRunProgress.CanAdvance(save.Data) || !save.Data.nextLayerConfirmed)
+            throw new System.InvalidOperationException("Saved next-layer confirmation is required.");
+        StageMapStructure structure = null;
+        if (save.Data.nextRoutes != null && save.Data.nextRoutes.Count > 0)
         {
-            if (reader.ReadLine()?.Trim() != "Row1,Row2,Row3,Row4,Row5,Row6,Row7,Row8")
-                return "CSV 헤더 오류";
-            string line;
-            while ((line = reader.ReadLine()) != null)
-            {
-                if (string.IsNullOrWhiteSpace(line)) continue;
-                if (routes.Count == 5) return "경로 수 초과";
-                string[] cells = line.Split(',');
-                if (cells.Length != 8) return $"경로 {routes.Count + 1}의 행 수 오류";
-                var route = new int[8];
-                for (int i = 0; i < cells.Length; i++)
-                {
-                    if (!int.TryParse(cells[i], out route[i]) || route[i] < 1 || route[i] > 5)
-                        return $"경로 {routes.Count + 1}, {i + 1}행의 열 값 오류";
-                }
-                routes.Add(route);
-            }
+            // 이미 저장한 다음 계층 구조는 재추첨하지 않고 그대로 사용합니다.
+            string error = StageMapStructure.FromSaved(save.Data.nextRoutes, out structure);
+            if (error != null) throw new System.IO.InvalidDataException("Invalid prepared layer structure: " + error);
         }
-        if (routes.Count != 5) return "생성 경로 5개 필요";
-        // CSV의 첫 두 줄은 왼쪽과 오른쪽 시작점의 기본 경로입니다.
-        starts = new Vector2Int(routes[0][0], routes[1][0]);
-        var candidate = StageGraph.Merge(routes);
-        string error = candidate.Validate(routes, starts.x, starts.y);
-        if (error == null) graph = candidate;
-        return error;
-    }
-
-    private static bool TryBuildRoutes(int left, int right, int count, int rows,
-        System.Func<int, int, int> pick, List<int[]> routes)
-    {
-        routes.Clear();
-        for (int i = 0; i < count; i++)
+        else
         {
-            int startColumn;
-            if (i == 0) startColumn = left;
-            else if (i == 1) startColumn = right;
-            else startColumn = pick(0, 2) == 0 ? left : right;
-
-            // 재시도할 때도 이번 경로에 배정된 시작점은 유지합니다.
-            for (int attempt = 0; attempt < 21; attempt++)
+            // 최초 지도와 같은 생성·검증·D-2 대체 절차를 사용합니다.
+            bool ready = _previewMode != PreviewMode.FallbackD2 && StageMapStructure.TryGenerate(
+                StageMapStructure.RouteCount, StageMapStructure.RouteRowCount, true, Random.Range, null, out structure);
+            if (!ready)
             {
-                var candidate = BuildRoute(startColumn, rows, routes, pick);
-                if (routes.Exists(route => System.Linq.Enumerable.SequenceEqual(route, candidate)))
-                    continue;
-                routes.Add(candidate);
-                break;
+                string error = StageMapStructure.FromCsv(_fallbackMap == null ? null : _fallbackMap.text, out structure);
+                if (error != null) throw new System.IO.InvalidDataException(error);
             }
-            if (routes.Count != i + 1) return false;
+            // Persist verified structure before placement so placement retries never reroll it.
+            var checkpoint = save.CopyData(); checkpoint.nextRoutes = new List<ThrowingWorld.StageMap.StageSavedRoute>();
+            foreach (var route in structure.Routes) checkpoint.nextRoutes.Add(new ThrowingWorld.StageMap.StageSavedRoute { columns = (int[])route.Clone() });
+            save.Save(checkpoint);
         }
-        return true;
-    }
-
-    private static int[] BuildRoute(int startColumn, int rowCount, List<int[]> accepted, System.Func<int, int, int> pick)
-    {
-        var columns = new int[rowCount];
-        columns[0] = startColumn;
-        for (int i = 1; i < rowCount; i++)
-        {
-            int from = columns[i - 1];
-            int min = System.Math.Max(1, from - 1);
-            int max = System.Math.Min(5, from + 1);
-
-            // 서로 다른 출발점에서 열 순서가 뒤집히면 두 선이 중간에서 교차합니다.
-            // 같은 곳에 도착하거나 같은 곳에서 갈라지는 연결은 허용합니다.
-            foreach (var previous in accepted)
-            {
-                if (from < previous[i - 1]) max = System.Math.Min(max, previous[i]);
-                if (from > previous[i - 1]) min = System.Math.Max(min, previous[i]);
-            }
-            columns[i] = pick(min, max + 1);
-        }
-        return columns;
-    }
-
-    private sealed class StageGraph
-    {
-        public readonly Dictionary<(int row, int col), HashSet<(int row, int col)>> Next =
-            new Dictionary<(int, int), HashSet<(int, int)>>();
-
-        public static StageGraph Merge(List<int[]> routes)
-        {
-            var graph = new StageGraph();
-            graph.Next.Add((9, 0), new HashSet<(int, int)>());
-            foreach (var route in routes)
-            {
-                for (int i = 0; i < route.Length; i++)
-                {
-                    var key = (i + 1, route[i]);
-                    if (!graph.Next.TryGetValue(key, out var targets))
-                    {
-                        targets = new HashSet<(int, int)>();
-                        graph.Next.Add(key, targets);
-                    }
-                    targets.Add(i + 1 == route.Length ? (9, 0) : (i + 2, route[i + 1]));
-                }
-            }
-            return graph;
-        }
-
-        public List<(int row, int col, int paths)> GetPlacementOrder(out int totalPaths)
-        {
-            return ThrowingWorld.StageMap.StagePlacementOrder.GetPlacementOrder(Next, out totalPaths);
-        }
-
-        public string Validate(List<int[]> routes, int left, int right)
-        {
-            if (!System.Array.Exists(StartColumnPairs, pair => pair.x == left && pair.y == right))
-                return "허용되지 않은 시작 열 조합";
-            if (routes.Count != 5) return "생성 경로 수 오류";
-            if (!Next.TryGetValue((9, 0), out var bossExits) || bossExits.Count != 0)
-                return "공통 보스 누락 또는 보스 후속 연결";
-            if (!Next.ContainsKey((1, left)) || !Next.ContainsKey((1, right)))
-                return "시작 노드 누락";
-
-            foreach (var pair in Next)
-            {
-                var from = pair.Key;
-                if (from == (9, 0)) continue;
-                if (from.row < 1 || from.row > 8 || from.col < 1 || from.col > 5)
-                    return $"노드 좌표 오류: {from}";
-                if (from.row == 1 && from.col != left && from.col != right)
-                    return $"추가 시작점 발견: {from}";
-                if (from.row == 8 && !pair.Value.SetEquals(new[] { (9, 0) }))
-                    return $"8행 보스 연결 오류: {from}";
-                if (pair.Value.Count < 1 || pair.Value.Count > 3)
-                    return $"후속 연결 수 오류: {from}";
-                foreach (var to in pair.Value)
-                {
-                    if (!Next.ContainsKey(to) || to.row != from.row + 1)
-                        return $"목적지 또는 행 연결 오류: {from} → {to}";
-                    if (from.row == 8) continue;
-                    int delta = to.col - from.col;
-                    if (System.Math.Abs(delta) > 1) return $"열 이동 범위 초과: {from} → {to}";
-                    // 한 칸 대각선의 반대편 대각선이 같은 행 사이에 있으면 X자입니다.
-                    if (delta != 0 && Next.TryGetValue((from.row, to.col), out var opposite)
-                        && opposite.Contains((to.row, from.col)))
-                        return $"연결선 교차: {from} → {to}";
-                }
-            }
-
-            var signatures = new HashSet<string>();
-            var usedNodes = new HashSet<(int, int)> { (9, 0) };
-            var usedEdges = new HashSet<(int row, int col, int targetCol)>();
-            foreach (var route in routes)
-            {
-                if (route.Length != 8) return "생성 경로의 행 수 오류";
-                if (!signatures.Add(string.Join(",", route))) return "완전히 중복된 생성 경로";
-                for (int i = 0; i < route.Length; i++)
-                {
-                    var from = (i + 1, route[i]);
-                    var to = i == 7 ? (9, 0) : (i + 2, route[i + 1]);
-                    if (!Next.TryGetValue(from, out var exits) || !exits.Contains(to))
-                        return $"생성 경로 연결 누락: {from} → {to}";
-                    usedNodes.Add(from);
-                    usedEdges.Add((i + 1, route[i], to.Item2));
-                }
-            }
-            // 모든 노드·연결이 시작→보스 완주 경로에 속하는지 확인합니다.
-            if (usedNodes.Count != Next.Count) return "완주 경로에 속하지 않는 노드";
-            int edgeCount = 0;
-            foreach (var exits in Next.Values) edgeCount += exits.Count;
-            if (edgeCount != usedEdges.Count) return "생성 경로에 없는 연결";
-            return null;
-        }
+        var allocation = Allocate(structure.Next);
+        var next = StageSaveBinding.Create(structure.Routes, allocation.Content);
+        var candidate = save.CopyData();
+        ThrowingWorld.StageMap.StageRunProgress.Advance(candidate, next.stageId, next.routes, next.content);
+        ThrowingWorld.StageMap.StagePrototypeEvents.Assign(candidate, Random.Range);
+        StageSaveBinding.ValidateContentAndProgress(candidate, structure.Next);
+        save.Save(candidate);
     }
 
     private RectTransform GetNode(int row, int column)
@@ -465,7 +344,8 @@ public class NodeMapStartGenerator : MonoBehaviour
         var key = (row, column);
         if (!_nodes.TryGetValue(key, out var node))
         {
-            node = row == 9 ? CreateNode(9, 3, "Boss_R9") : CreateNode(row, column);
+            int boss = StageMapStructure.Boss.row;
+            node = row == boss ? CreateNode(boss, StageMapLayout.BossDisplayColumn, "Boss_R" + boss) : CreateNode(row, column);
             _nodes.Add(key, node);
         }
         return node;
@@ -481,7 +361,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             from = to;
         }
         // 0은 열이 없는 공통 보스의 키이며 화면 위치는 중앙입니다.
-        if (includeBoss) AddSegment(from, GetNode(9, 0));
+        if (includeBoss) AddSegment(from, GetNode(StageMapStructure.Boss.row, StageMapStructure.Boss.col));
     }
 
     private void AddSegment(RectTransform from, RectTransform to)
@@ -502,16 +382,17 @@ public class NodeMapStartGenerator : MonoBehaviour
 
     private void CreateGridPreview()
     {
-        for (int row = 1; row <= 8; row++)
+        for (int row = 1; row <= StageMapStructure.RouteRowCount; row++)
         {
-            for (int column = 1; column <= 5; column++)
+            for (int column = 1; column <= StageMapStructure.ColumnCount; column++)
             {
                 CreateNode(row, column, $"Preview_R{row}_C{column}");
             }
         }
 
-        // 보스는 열 좌표가 없는 공통 노드이며, 화면에서는 가운데에 표시합니다.
-        CreateNode(9, 3, "Preview_R9_Boss");
+        // 보스는 열 좌표가 없는 공통 노드이며, 화면에서는 세로 가운데에 표시합니다.
+        int boss = StageMapStructure.Boss.row;
+        CreateNode(boss, StageMapLayout.BossDisplayColumn, $"Preview_R{boss}_Boss");
     }
 
     private RectTransform CreateNode(int row, int column, string displayName = null)
@@ -519,15 +400,13 @@ public class NodeMapStartGenerator : MonoBehaviour
         RectTransform node = Instantiate(_nodePrefab, transform, false);
         node.name = displayName ?? (row == 1 ? $"StartNode_R1_C{column}" : $"Node_R{row}_C{column}");
 
-        // 행의 높이는 양피지 전체 높이에 비례합니다. 1행은 10%, 9행은 90%입니다.
-        Vector2 anchor = new Vector2(0.5f, row / 10f);
-        node.anchorMin = anchor;
-        node.anchorMax = anchor;
-        node.anchoredPosition = new Vector2((column - 3) * 180f, 0f);
+        // 수평 지도: 행은 왼쪽에서 오른쪽(X), 열은 위에서 아래(Y)입니다. Content 좌상단 기준 좌표입니다.
+        node.anchorMin = node.anchorMax = new Vector2(0f, 1f);
+        node.anchoredPosition = new Vector2(StageMapLayout.NodeX(row), -StageMapLayout.NodeY(column));
 
         Sprite icon = null;
         if (row == 1) icon = _battleIcon;
-        if (row == 9)
+        if (row == StageMapStructure.Boss.row)
         {
             icon = _bossIcon;
             node.sizeDelta = Vector2.one * _bossNodeSize;
@@ -545,8 +424,69 @@ public class NodeMapStartGenerator : MonoBehaviour
         _layoutDirty = true;
     }
 
+    // 지도 위에 고정되는 UI(범례·HUD·팝업)의 공용 루트입니다(기획서 7.2.7).
+    // StageMapFixedUI(전체 화면) → SafeArea(SafeAreaFitter, 하나만) → MapArea(상단 HUD 120 제외).
+    public const string FixedUiName = "StageMapFixedUI";
+    private RectTransform _fixedUi, _safeArea, _mapArea;
+    private StageMapPopupHost _popups;
+    private StageMapHudView _hud;
+    public StageMapHudView Hud => _hud;
+    public RectTransform FixedUi => _fixedUi;
+    public RectTransform SafeAreaRoot => _safeArea;
+    public StageMapPopupHost Popups => _popups;
+
+    private RectTransform EnsureFixedUi()
+    {
+        var scroll = GetComponentInParent<ScrollRect>();
+        if (scroll == null || scroll.transform.parent == null)
+            throw new System.InvalidOperationException("A parent map ScrollRect is required.");
+        var host = scroll.transform.parent;
+        _fixedUi = FixedChild(host, FixedUiName);
+        // 지도·기존 골드 표시보다 앞에 그려 팝업 배경이 화면 전체를 덮게 합니다.
+        _fixedUi.SetAsLastSibling();
+        _safeArea = FixedChild(_fixedUi, "SafeArea");
+        if (!_safeArea.TryGetComponent<SafeAreaFitter>(out _)) _safeArea.gameObject.AddComponent<SafeAreaFitter>();
+        _mapArea = FixedChild(_safeArea, "MapArea");
+        _mapArea.offsetMax = new Vector2(0f, -StageMapLayout.HudHeight);
+        return _mapArea;
+    }
+
+    private static RectTransform FixedChild(Transform parent, string name)
+    {
+        var rect = parent.Find(name) as RectTransform;
+        if (rect == null)
+        {
+            rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.gameObject.layer = parent.gameObject.layer;
+        }
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        return rect;
+    }
+
+    // 보스 이후 여백에 오른쪽 Safe Area 여백(Canvas 단위)을 더해 Content 너비를 맞춥니다(기획서 7.2.7).
+    private Rect _fittedSafeArea;
+    private Vector2Int _fittedScreen;
+
+    private void FitContentWidth()
+    {
+        _fittedSafeArea = Screen.safeArea;
+        _fittedScreen = new Vector2Int(Screen.width, Screen.height);
+        var canvas = GetComponentInParent<Canvas>();
+        float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 0f;
+        float inset = scale > 0f ? (_fittedScreen.x - _fittedSafeArea.xMax) / scale : 0f;
+        var content = (RectTransform)transform;
+        float width = StageMapLayout.ContentWidth(inset);
+        if (!Mathf.Approximately(content.sizeDelta.x, width))
+            content.sizeDelta = new Vector2(width, content.sizeDelta.y);
+    }
+
     private void LateUpdate()
     {
+        if (Screen.safeArea != _fittedSafeArea || Screen.width != _fittedScreen.x || Screen.height != _fittedScreen.y)
+            FitContentWidth();
         if (!_layoutDirty) return;
         _layoutDirty = false;
 
@@ -585,5 +525,7 @@ public class NodeMapStartGenerator : MonoBehaviour
             dash.anchoredPosition = start + direction * (firstCenter + i * (dashLength + _dashGap));
             dash.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
+        // 새로 만든 점선도 진행 상태에 맞는 검정/회색 이미지를 씁니다.
+        if (_selectionView != null) _selectionView.ApplyPathLook(path);
     }
 }

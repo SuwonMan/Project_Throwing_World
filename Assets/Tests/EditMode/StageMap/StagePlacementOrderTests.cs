@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
 using ThrowingWorld.StageMap;
 using UnityEditor;
@@ -10,22 +9,15 @@ using UnityEngine;
 public class StagePlacementOrderTests
 {
     private Dictionary<(int row, int col), HashSet<(int row, int col)>> next;
-    private object graph;
 
     [SetUp]
-    public void LoadActualD2ThroughGenerator()
+    public void LoadActualD2ThroughStructureRules()
     {
-        // The existing generator stays in Assembly-CSharp. Reflection avoids moving
-        // unrelated scripts into an asmdef or duplicating CSV parsing/graph merging.
-        var generator = Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);
         var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/05.Data/FallbackMap_D2.csv");
         Assert.That(csv, Is.Not.Null);
-        var args = new object[] { csv.text, new List<int[]>(), null, default(Vector2Int) };
-        var error = generator.GetMethod("LoadFallback", BindingFlags.NonPublic | BindingFlags.Static)
-            .Invoke(null, args);
+        var error = StageMapStructure.FromCsv(csv.text, out var structure);
         Assert.That(error, Is.Null, "The production D2 loader and validator must accept the fixture.");
-        graph = args[2];
-        next = (Dictionary<(int, int), HashSet<(int, int)>>)graph.GetType().GetField("Next").GetValue(graph);
+        next = structure.Next;
     }
 
     [Test]
@@ -82,14 +74,10 @@ public class StagePlacementOrderTests
     }
 
     [Test]
-    public void GeneratorDelegatesToCoreWithoutMutatingGraph()
+    public void PlacementOrderIsStableAndDoesNotMutateGraph()
     {
         var before = next.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         var expected = StagePlacementOrder.GetPlacementOrder(next, out int total);
-        var args = new object[] { 0 };
-        var actual = graph.GetType().GetMethod("GetPlacementOrder").Invoke(graph, args);
-        CollectionAssert.AreEqual(expected, (System.Collections.IEnumerable)actual);
-        Assert.That(args[0], Is.EqualTo(total));
         var reversed = next.Reverse().ToDictionary(pair => pair.Key,
             pair => new HashSet<(int row, int col)>(pair.Value.Reverse()));
         CollectionAssert.AreEqual(expected, StagePlacementOrder.GetPlacementOrder(reversed, out int repeatedTotal));

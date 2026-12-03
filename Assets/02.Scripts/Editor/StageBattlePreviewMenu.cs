@@ -26,7 +26,7 @@ public static class StageBattlePreviewMenu
     {
         if (!Application.isPlaying)
         {
-            Debug.LogWarning("StageSystem_Test를 Play하고 일반 전투 노드의 이동 확정을 요청하세요.");
+            Debug.LogWarning("StageSystem_Test를 Play하고 일반 전투 노드를 두 번 눌러 이동을 요청하세요.");
             return;
         }
         var previews = Object.FindObjectsByType<StageBattlePreview>(FindObjectsSortMode.None);

@@ -10,3 +10,11 @@
 ,VOLCANO_NORMAL,NORMAL,VOLCANO,,PLANE_ELITE,mon_troll_default,1
 ,VOLCANO_ELITE,ELITE,VOLCANO,,PLANE_BOSS,mon_kinggob_default,1
 ,VOLCANO_BOSS,BOSS,VOLCANO,,PLANE_BOSS,mon_devilsl_default,1
+,,,,,VALLEY_NORMAL,mon_lizardman_default,1
+,,,,,VALLEY_NORMAL,mon_sandworm_default,1
+,,,,,VALLEY_NORMAL,mon_devilsc_default,1
+,,,,,VALLEY_NORMAL,mon_vkobold_default,1
+,,,,,VALLEY_NORMAL,mon_lizardman_solder,1
+,,,,,VALLEY_NORMAL,mon_vkobold_archer,1
+,,,,,VALLEY_ELITE,mon_sandworm_mutant,1
+,,,,,VALLEY_BOSS,mon_golem_valley,1

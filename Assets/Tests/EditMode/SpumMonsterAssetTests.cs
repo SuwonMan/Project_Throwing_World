@@ -29,6 +29,9 @@ namespace ThrowingWorld.Tests
             yield return Case("mon_troll_default", "SPUM_Troll_Default", "MOB_TROLL_DEFAULT", false);
             yield return Case("mon_kinggob_default", "SPUM_Goblin_King", "MOB_GOB_KING", false);
             yield return Case("mon_devilsl_default", "SPUM_DevilSL_Default", "MOB_DEVILSL_DEFAULT", true);
+            yield return Case("mon_devilsc_default", "SPUM_DevilSC_Default", "MOB_DEVELSC_DEFAULT", false);
+            yield return Case("mon_lizardman_default", "SPUM_Lizardman_Default", "MOB_LIZARDMAN_DEFAULT", false);
+            yield return Case("mon_lizardman_solder", "SPUM_Lizardman_Soldier", "MOB_LIZARDMAN_SOLDIER", false);
 
             static TestCaseData Case(string id, string prefab, string source, bool mounted) =>
                 new TestCaseData(id, prefab, source, mounted);
@@ -52,12 +55,12 @@ namespace ThrowingWorld.Tests
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/SpumBattle/{prefabId}.prefab");
             var view = prefab.GetComponent<CombatantView>();
-            var spum = prefab.GetComponent<SpumCombatantVisual>();
+            var spum = prefab.GetComponent<CombatantVisual>();
             Assert.That(view.FindPrefabIssue(), Is.Null);
             foreach (var node in prefab.GetComponentsInChildren<Transform>(true))
                 Assert.That(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(node.gameObject), Is.Zero, node.name);
             Assert.That(prefab.GetComponentsInChildren<MonoBehaviour>(true).Select(item => item.GetType()),
-                Is.EquivalentTo(new[] { typeof(CombatantView), typeof(SpumCombatantVisual) }));
+                Is.EquivalentTo(new[] { typeof(CombatantView), typeof(CombatantVisual) }));
             foreach (var renderer in prefab.GetComponentsInChildren<SpriteRenderer>(true))
                 Assert.That(renderer.sharedMaterial.shader.name, Does.StartWith("Universal Render Pipeline/"), renderer.name);
             Assert.That(prefab.GetComponentInChildren<Animator>(true).writeDefaultValuesOnDisable, Is.True);
@@ -152,9 +155,10 @@ namespace ThrowingWorld.Tests
         public void EveryCatalogMonsterHasItsOwnPrefabAndNoLegacySheetPrefab()
         {
             var prefabs = Catalog().Monsters.Select(monster => monster.BattleViewPrefab).ToArray();
-            Assert.That(prefabs, Has.Length.EqualTo(9));
-            Assert.That(prefabs, Is.Unique, "The king goblin no longer shares the goblin resource.");
-            Assert.That(prefabs.All(prefab => prefab.GetComponent<SpumCombatantVisual>() != null), Is.True);
+            Assert.That(prefabs, Has.Length.EqualTo(17));
+            // 변종 샌드웜과 협곡 코볼트 2종은 기존 몬스터의 프리팹을 의도적으로 공유합니다. 그 외에는 겹치지 않습니다.
+            Assert.That(prefabs.Distinct().Count(), Is.EqualTo(14), "Only the sandworm variant and valley kobolds share prefabs.");
+            Assert.That(prefabs.All(prefab => prefab.GetComponent<CombatantVisual>() != null), Is.True);
             Assert.That(prefabs.Any(prefab => prefab.GetComponent<PixemSaveCharacter>() != null), Is.False);
         }
 
@@ -180,7 +184,8 @@ namespace ThrowingWorld.Tests
                     .SelectMany(root => root.GetComponentsInChildren<BattleTestMenu>(true)).Single();
                 var previews = new SerializedObject(menu).FindProperty("monsterPreviewPrefabs");
                 Assert.That(Enumerable.Range(0, previews.arraySize).Select(i =>
-                    AssetDatabase.GetAssetPath(previews.GetArrayElementAtIndex(i).objectReferenceValue)), Is.EqualTo(legacy));
+                    AssetDatabase.GetAssetPath(previews.GetArrayElementAtIndex(i).objectReferenceValue)),
+                    Is.EqualTo(legacy));
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
@@ -194,7 +199,7 @@ namespace ThrowingWorld.Tests
             var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GoblinPrefab));
             try
             {
-                using var data = new SerializedObject(instance.GetComponent<SpumCombatantVisual>());
+                using var data = new SerializedObject(instance.GetComponent<CombatantVisual>());
                 data.FindProperty(field).objectReferenceValue = null;
                 data.ApplyModifiedPropertiesWithoutUndo();
                 Assert.That(instance.GetComponent<CombatantView>().FindPrefabIssue(), Does.Contain(message));
@@ -208,7 +213,7 @@ namespace ThrowingWorld.Tests
             var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GoblinPrefab));
             try
             {
-                var visual = instance.GetComponent<SpumCombatantVisual>();
+                var visual = instance.GetComponent<CombatantVisual>();
                 var view = instance.GetComponent<CombatantView>();
                 using (var data = new SerializedObject(visual))
                 {

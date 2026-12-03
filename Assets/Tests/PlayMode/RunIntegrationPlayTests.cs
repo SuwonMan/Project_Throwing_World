@@ -261,7 +261,7 @@ public sealed partial class RunIntegrationPlayTests
         yield return WaitForScene(GameManager.MapScene);
         var oldScene = SceneManager.GetActiveScene();
         var label = GameObject.Find("Run Gold").GetComponent<Text>();
-        Assert.That(label.text, Is.EqualTo($"골드 {fixture.gold}"));
+        Assert.That(label.text, Is.EqualTo(MapGoldText(fixture.gold)));
         Assert.That(Manager.ChangeGold(default, oldScene, 7).Status, Is.EqualTo(RunGoldChangeStatus.InvalidPhase));
 
         bool shop = kind == StageContent.Shop;
@@ -337,22 +337,43 @@ public sealed partial class RunIntegrationPlayTests
         var label = AssertMapGold(initialGold);
         var view = label.GetComponent<MapGoldView>();
         Assert.That(label.raycastTarget, Is.False);
-        Assert.That(label.rectTransform.anchorMin, Is.EqualTo(new Vector2(0, 1)));
-        Assert.That(label.rectTransform.parent, Is.SameAs(MapScroll.transform.parent));
+        // 기획서 7.2.4 확정 UI안: 골드 아이콘과 금액이 HUD 우측 버튼 그룹 왼쪽에 붙고, 금액 오른쪽 끝을 고정합니다.
+        var group = (RectTransform)label.transform.parent;
+        Assert.That(group.name, Is.EqualTo("GoldGroup"));
+        Assert.That(group.parent.name, Is.EqualTo("StageMapHud"));
+        Assert.That(group.anchorMin, Is.EqualTo(new Vector2(1, 1)));
+        Assert.That(group.pivot, Is.EqualTo(new Vector2(1, 0.5f)));
+        Assert.That(group.anchoredPosition, Is.EqualTo(new Vector2(-280, -60)), "Gold ends 32 left of the status button.");
+        Assert.That(label.fontSize, Is.EqualTo(40));
+        var coin = group.Find("Coin").GetComponent<Image>();
+        Assert.That(coin.rectTransform.sizeDelta, Is.EqualTo(new Vector2(52, 52)));
+        Assert.That(coin.raycastTarget, Is.False);
+        Assert.That(-coin.rectTransform.anchoredPosition.x, Is.EqualTo(label.preferredWidth + 16f).Within(.5f), "16 between the coin and the amount.");
         Assert.That(Object.FindObjectsByType<MapGoldView>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
 
         var goldChanged = typeof(GameManager).GetField(nameof(GameManager.RunGoldChanged), BindingFlags.Instance | BindingFlags.NonPublic);
         int Subscriptions() => (goldChanged.GetValue(Manager) as Delegate)?.GetInvocationList().Count(handler => ReferenceEquals(handler.Target, view)) ?? 0;
         Assert.That(Subscriptions(), Is.EqualTo(1));
+        // HUD 안에서는 HUD 배경을 쓰므로 기존 배경판은 숨기고, 동전은 라벨과 함께 숨고 보입니다.
+        Assert.That(Object.FindObjectsByType<Image>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(image => image.name == "Run Gold Plate").All(image => !image.isActiveAndEnabled), Is.True);
+        Assert.That(coin.enabled, Is.True);
         for (var i = 0; i < 2; i++)
         {
             view.gameObject.SetActive(false);
             Assert.That(Subscriptions(), Is.Zero);
+            Assert.That(coin.enabled, Is.False, "The coin hides with the label.");
             label.text = "stale";
             view.gameObject.SetActive(true);
-            Assert.That(label.text, Is.EqualTo($"골드 {initialGold}"));
+            Assert.That(label.text, Is.EqualTo(MapGoldText(initialGold)));
             Assert.That(Subscriptions(), Is.EqualTo(1));
+            Assert.That(coin.enabled, Is.True);
         }
+        Object.Destroy(view.gameObject);
+        yield return null;
+        yield return null;
+        Assert.That(Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Any(t => t.name == "Run Gold Plate"), Is.False, "Destroying the label removes its plate.");
     }
 
     [UnityTest]
@@ -367,7 +388,9 @@ public sealed partial class RunIntegrationPlayTests
             yield return Load(GameManager.MapScene);
             Assert.That(Manager == null, Is.True);
             Assert.That(GameObject.Find("Run Gold").GetComponent<Text>().enabled, Is.False);
-            Assert.That(ButtonNamed("ConfirmMove"), Is.Not.Null);
+            Assert.That(GameObject.Find("StageStartControls"), Is.Null, "Entry is a second tap; no footer controls.");
+            Assert.That(GameObject.Find("Run Gold Plate").GetComponentsInChildren<Image>().All(image => !image.enabled), Is.True,
+                "The gold plate hides with the label.");
         }
         finally { mapSave.SetValue(null, previous); }
     }
@@ -397,220 +420,6 @@ public sealed partial class RunIntegrationPlayTests
     }
 
     [UnityTest]
-    public IEnumerator EventGrowthSaveRetryKeepsTheContentSessionAndNotifiesOnlyOnCommit()
-    {
-        var (fixture, node) = SeedMap(1, StageContent.Event);
-        yield return Resume();
-        yield return WaitForScene(GameManager.MapScene);
-        EnterNode(node);
-        yield return WaitForScene(GameManager.EventScene);
-        var before = Manager.CurrentRun;
-        var scene = SceneManager.GetActiveScene();
-        int notifications = 0;
-        Manager.RunStatsChanged += _ => notifications++;
-        string path = Path.Combine(directory, fixture.runId + ".json");
-        string original = File.ReadAllText(path);
-        using (File.Open(path + ".tmp", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
-        {
-            Click(StatButton(CharacterStat.MaxStamina, +1));
-            StringAssert.Contains("Save failed", StatText("Run Stat Result"));
-            Assert.That(StatButton(CharacterStat.MaxStamina, +1).interactable, Is.False);
-            StatButton(CharacterStat.MaxStamina, +1).onClick.Invoke();
-            Assert.That(Manager.CurrentRun, Is.SameAs(before));
-            Assert.That(notifications, Is.Zero);
-            Assert.That(File.ReadAllText(path), Is.EqualTo(original));
-            Assert.That(Manager.ChangeStatLevel(before.Content, scene, CharacterStat.MaxStamina, 1).Status,
-                Is.EqualTo(StatLevelChangeStatus.SavePending));
-        }
-
-        Manager.Retry();
-        yield return null;
-        Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(scene));
-        Assert.That(Manager.CurrentRun.Content, Is.EqualTo(before.Content));
-        Assert.That(Manager.CurrentRun.Character.CurrentHp, Is.EqualTo(before.Character.CurrentHp));
-        Assert.That(Manager.CurrentRun.Character.MaxStamina, Is.EqualTo(60f));
-        Assert.That(Manager.CurrentRun.StatLevels, Is.EqualTo(new CharacterStatLevels(1, 2, 1)));
-        StringAssert.Contains("Applied", StatText("Run Stat Result"));
-        Assert.That(notifications, Is.EqualTo(1));
-        Assert.That(Manager.ChangeStatLevel(before.Content, scene, CharacterStat.MaxStamina, 0).Status,
-            Is.EqualTo(StatLevelChangeStatus.ZeroDelta));
-        Assert.That(notifications, Is.EqualTo(1));
-        Assert.That(MakeStore().Load(fixture.runId).StatLevels, Is.EqualTo(Manager.CurrentRun.StatLevels));
-
-        yield return Resume();
-        yield return WaitForScene(GameManager.EventScene);
-        Assert.That(Manager.CurrentRun.StatLevels, Is.EqualTo(new CharacterStatLevels(1, 2, 1)));
-        Assert.That(Manager.CurrentRun.Content, Is.EqualTo(before.Content));
-        StringAssert.Contains("Max stamina  Lv. 2 / 5    60", StatText("Run Stat MaxStamina"));
-    }
-
-    [UnityTest]
-    public IEnumerator NewRunGrowthButtonsFeedTwoBattlesAndRestoreDamageAndProgress()
-    {
-        yield return Load(GameManager.Lobby);
-        var lobby = new SerializedObject(Object.FindAnyObjectByType<RunTestView>());
-        var panel = (RunPrototypePanel)lobby.FindProperty("prototypePanel").objectReferenceValue;
-        Manager.ConfigureRun(LoadCatalog(), LoadGold(), PrepareGrowthStage, StageRestore(), panel, RunMode.Test);
-        Click(ButtonNamed("Run Start"));
-        yield return WaitForScene(GameManager.MapScene);
-        var initial = Manager.CurrentRun;
-        var stage = Manager.GetStageSnapshot();
-        var route = FindGrowthRoute(stage);
-        var grown = new CharacterStatLevels(2, 3, 4);
-        bool changed = false;
-        const float postGrowthHp = 42f;
-        int grownBattles = 0;
-        foreach (var node in route)
-        {
-            EnterNode(node);
-            if (!IsBattle(node))
-            {
-                if (node.type == StageContent.Shop)
-                {
-                    yield return WaitForScene(GameManager.ShopScene);
-                    Click(ShopButton("상점 나가기"));
-                    yield return WaitForScene(GameManager.MapScene);
-                    continue;
-                }
-
-                yield return WaitForScene(GameManager.EventScene);
-                StringAssert.Contains("Phase: Event", StatText("Run Stat Summary"));
-                if (!changed)
-                {
-                    var increaseHp = StatButton(CharacterStat.MaxHp, +1);
-                    Assert.That(StatButton(CharacterStat.MaxHp, -1).interactable, Is.False);
-                    AssertGrowthLayout(increaseHp);
-                    Click(increaseHp);
-                    AssertStats(Manager.CurrentRun, new CharacterStatLevels(2, 1, 1), postGrowthHp, 75f, 50f, 10f);
-
-                    var increaseStamina = StatButton(CharacterStat.MaxStamina, +1);
-                    for (int i = 0; i < 4; i++) Click(increaseStamina);
-                    Assert.That(increaseStamina.interactable, Is.False);
-                    increaseStamina.onClick.Invoke();
-                    AssertStats(Manager.CurrentRun, new CharacterStatLevels(2, 5, 1), postGrowthHp, 75f, 90f, 10f);
-                    Assert.That(Manager.ChangeStatLevel(Manager.CurrentRun.Content, SceneManager.GetActiveScene(), CharacterStat.MaxStamina, 1).Status,
-                        Is.EqualTo(StatLevelChangeStatus.AtMaximum));
-                    Click(StatButton(CharacterStat.MaxStamina, -1));
-                    Click(StatButton(CharacterStat.MaxStamina, -1));
-                    for (int i = 0; i < 3; i++) Click(StatButton(CharacterStat.StaminaRegen, +1));
-                    AssertStats(Manager.CurrentRun, grown, postGrowthHp, 75f, 70f, 16f);
-                    StringAssert.Contains("Max HP  Lv. 2 / 5    75", StatText("Run Stat MaxHp"));
-                    StringAssert.Contains("Max stamina  Lv. 3 / 5    70", StatText("Run Stat MaxStamina"));
-                    StringAssert.Contains("Stamina regen  Lv. 4 / 5    16/s", StatText("Run Stat StaminaRegen"));
-                    Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(initial.Gold));
-                    changed = true;
-                }
-                Click(Next);
-                yield return WaitForScene(GameManager.MapScene);
-                continue;
-            }
-
-            yield return WaitForScene(GameManager.Arena);
-            if (!changed)
-            {
-                Win(Battle, 42f);
-                SkipReward();
-                yield return WaitForScene(GameManager.MapScene);
-                continue;
-            }
-
-            var expectedHp = grownBattles == 0 ? postGrowthHp : 31f;
-            var player = Battle.Character.State;
-            Assert.That((player.CurrentHp, player.MaxHp, player.CurrentStamina, player.MaxStamina, player.StaminaRegenPerSec),
-                Is.EqualTo((expectedHp, 75f, 70f, 70f, 16f)));
-            Assert.That(Manager.ChangeStatLevel(Manager.CurrentRun.Content, SceneManager.GetActiveScene(), CharacterStat.MaxHp, 1).Status,
-                Is.EqualTo(StatLevelChangeStatus.InvalidPhase));
-            if (grownBattles++ == 1) break;
-
-            Win(Battle, 31f);
-            AssertStats(Manager.CurrentRun, grown, 31f, 75f, 70f, 16f);
-            Assert.That(GameObject.Find("Run Stat Test"), Is.Null);
-            SkipReward();
-            yield return WaitForScene(GameManager.MapScene);
-            var completed = Manager.CurrentRun.CompletedNodeIds;
-            yield return Resume();
-            yield return WaitForScene(GameManager.MapScene);
-            Assert.That(Manager.CurrentRun.CompletedNodeIds, Is.EqualTo(completed));
-            AssertStats(Manager.CurrentRun, grown, 31f, 75f, 70f, 16f);
-        }
-        Assert.That(grownBattles, Is.EqualTo(2));
-        Assert.That(Manager.CurrentRun.Slots.Select(slot => slot.InstanceId),
-            Is.EqualTo(initial.Slots.Select(slot => slot.InstanceId)));
-
-        Battle.Character.State.SetCurrentHp(0);
-        Battle.Events.PublishDeath(Battle.Character.UnitId);
-        yield return WaitForScene(GameManager.Intermission);
-        Click(Next);
-        yield return WaitForScene(GameManager.Main);
-        Click(Next);
-        yield return WaitForScene(GameManager.Lobby);
-        Click(ButtonNamed("Run Start"));
-        yield return WaitForScene(GameManager.MapScene);
-        Assert.That(Manager.CurrentRun.RunId, Is.Not.EqualTo(initial.RunId));
-        AssertStats(Manager.CurrentRun, initial.StatLevels, 50f, 50f, 50f, 10f);
-    }
-
-    private static StageSaveData PrepareGrowthStage()
-    {
-        for (int attempt = 0; attempt < 16; attempt++)
-        {
-            var stage = PrepareStage();
-            if (FindGrowthRoute(stage) != null) return stage;
-        }
-        throw new InvalidOperationException("A test route must have an event followed by two battles.");
-    }
-
-    private static StageSavedContent[] FindGrowthRoute(StageSaveData stage)
-    {
-        var boss = FindNode(stage, 9, 0);
-        return stage.routes
-            .Select(route => route.columns.Select((column, index) => FindNode(stage, index + 1, column)).Append(boss).ToArray())
-            .FirstOrDefault(nodes => nodes.SkipWhile(node => node.type != StageContent.Event).Skip(1).Count(IsBattle) >= 2);
-    }
-
-    private static bool IsBattle(StageSavedContent node) => node.type is StageContent.Battle or StageContent.Boss;
-
-    private static void AssertStats(RunData run, CharacterStatLevels levels, float hp, float maxHp, float stamina, float regen)
-    {
-        Assert.That(run.StatLevels, Is.EqualTo(levels));
-        Assert.That((run.Character.CurrentHp, run.Character.MaxHp, run.Character.MaxStamina, run.Character.StaminaRegenPerSec),
-            Is.EqualTo((hp, maxHp, stamina, regen)));
-    }
-
-    private static Button StatButton(CharacterStat stat, int delta) => ButtonNamed($"Run Stat {stat} {(delta > 0 ? "+1" : "-1")}");
-    private static string StatText(string name) => GameObject.Find(name).GetComponent<Text>().text;
-
-    private static void AssertGrowthLayout(Button button)
-    {
-        Canvas.ForceUpdateCanvases();
-        var panel = (RectTransform)GameObject.Find("Run Stat Test").transform;
-        var corners = new Vector3[4];
-        var nextCorners = new Vector3[4];
-        panel.GetWorldCorners(corners);
-        ((RectTransform)Next.transform).GetWorldCorners(nextCorners);
-        Assert.That(corners[0].y, Is.GreaterThan(nextCorners[2].y), "Growth controls cover the continue button.");
-        foreach (var label in panel.GetComponentsInChildren<Text>())
-        {
-            var rectSize = label.rectTransform.rect.size;
-            var settings = label.GetGenerationSettings(rectSize);
-            var clipped = new TextGenerator();
-            Assert.That(clipped.Populate(label.text, settings), Is.True, label.name);
-            settings.verticalOverflow = VerticalWrapMode.Overflow;
-            var full = new TextGenerator();
-            Assert.That(full.Populate(label.text, settings), Is.True, label.name);
-            Assert.That(clipped.characterCountVisible, Is.EqualTo(full.characterCountVisible), label.name);
-        }
-        var rect = (RectTransform)button.transform;
-        var pointer = new PointerEventData(EventSystem.current)
-        {
-            position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center))
-        };
-        var hits = new System.Collections.Generic.List<RaycastResult>();
-        EventSystem.current.RaycastAll(pointer, hits);
-        Assert.That(hits[0].gameObject, Is.SameAs(button.gameObject));
-    }
-
-    [UnityTest]
     public IEnumerator StartMapVictoryAndNextBattleCarryHpAndKeepDuplicateCooldownsIndependent()
     {
         yield return Load(GameManager.Lobby);
@@ -630,8 +439,53 @@ public sealed partial class RunIntegrationPlayTests
             initial.content.Any(node => node.row == 2 && node.col == item.columns[1] && node.type == StageContent.Battle));
         Assert.That(route, Is.Not.Null, "The test seed needs adjacent battle nodes.");
         var start = FindNode(initial, 1, route.columns[0]);
-        MapScroll.verticalNormalizedPosition = .12f;
-        MapScroll.velocity = new Vector2(0f, 1000f);
+        // 수평 지도(기획서 7.2.8·7.2.9): 새 런은 가장 왼쪽, 드래그 판정은 Canvas 기준 10px입니다.
+        Assert.That(MapScroll.horizontal, Is.True);
+        Assert.That(MapScroll.vertical, Is.False);
+        Assert.That(MapScroll.content.rect.width, Is.EqualTo(2920f).Within(.5f));
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(0f).Within(.001f));
+        Assert.That(EventSystem.current.pixelDragThreshold,
+            Is.EqualTo(Mathf.Max(1, Mathf.RoundToInt(10f * MapScroll.GetComponentInParent<Canvas>().rootCanvas.scaleFactor))));
+        // 상단 HUD(기획서 7.2.3): 현재 런의 계층·지역과 체력을 표시하고, 연결 전 버튼은 비활성입니다.
+        AssertMapHud(Manager.CurrentRun, "1계층 : 잔잔한 평원");
+        // 지도 팝업 호스트(기획서 7.2.6): 고정 UI 맨 위에 있고, 열고 닫아도 스크롤 위치가 그대로입니다.
+        var popups = Object.FindAnyObjectByType<StageMapPopupHost>(FindObjectsInactive.Include);
+        Assert.That(popups, Is.Not.Null);
+        Assert.That(popups.transform.parent.name, Is.EqualTo("StageMapFixedUI"));
+        MapScroll.horizontalNormalizedPosition = .3f;
+        Assert.That(popups.Open(slot => { }), Is.True);
+        Assert.That(popups.HandleBack(), Is.True, "Back closes the popup first.");
+        Assert.That(popups.IsOpen, Is.False);
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(.3f).Within(.001f));
+        // 상태창(기획서 7.2.5): HUD 버튼이 장착 화면을 조회 모드로 열고, 장착 데이터는 바뀌지 않습니다.
+        var weaponsBefore = Manager.CurrentRun.Slots.Select(slot => slot.SkillId).ToArray();
+        Click(GameObject.Find("StatusButton").GetComponent<Button>());
+        Assert.That(popups.IsOpen, Is.True);
+        var status = Object.FindAnyObjectByType<RunLoadoutStatusView>();
+        Assert.That(status, Is.Not.Null);
+        Assert.That(status.transform.IsChildOf(popups.Slot), Is.True);
+        Assert.That(GameObject.Find("장착하기"), Is.Null, "No equip button in the status window.");
+        Click(ButtonNamed("메인 1"));
+        yield return null;
+        Assert.That(GameObject.Find("장착하기"), Is.Null);
+        Click(ButtonNamed("닫기"));
+        Assert.That(popups.IsOpen, Is.False, "One X closes the status window and the popup.");
+        CollectionAssert.AreEqual(weaponsBefore, Manager.CurrentRun.Slots.Select(slot => slot.SkillId).ToArray());
+        yield return null;
+        // 환경 설정: 상태창과 같은 지도 위 팝업으로 열리고, X 한 번으로 지도로 돌아옵니다(세부 항목은 미정).
+        Click(GameObject.Find("SettingsButton").GetComponent<Button>());
+        Assert.That(popups.IsOpen, Is.True);
+        var settings = Object.FindAnyObjectByType<MapSettingsView>();
+        Assert.That(settings, Is.Not.Null);
+        Assert.That(settings.transform.IsChildOf(popups.Slot), Is.True);
+        Click(GameObject.Find("SettingsButton").GetComponent<Button>());
+        Assert.That(Object.FindObjectsByType<MapSettingsView>(FindObjectsSortMode.None).Length, Is.EqualTo(1), "Only one popup at a time.");
+        Click(ButtonNamed("닫기"));
+        Assert.That(popups.IsOpen, Is.False);
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(.3f).Within(.001f), "The map is unchanged.");
+        yield return null;
+        MapScroll.horizontalNormalizedPosition = .12f;
+        MapScroll.velocity = new Vector2(1000f, 0f);
         EnterNode(start);
         yield return WaitForScene(GameManager.Arena);
 
@@ -663,9 +517,12 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(Manager.CurrentRun.CompletedNodeIds, Is.EqualTo(new[] { firstTicket.NodeId }));
         Assert.That(progress.completed[0].col, Is.EqualTo(start.col));
         Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(run.Gold));
-        Assert.That(MapScroll.verticalNormalizedPosition, Is.EqualTo(.12f).Within(.001f));
+        // 저장 필드는 가로 값을 기록하지만, 복귀 위치는 저장값이 아니라 완료 노드 기준으로 계산합니다(C3).
+        Assert.That(progress.mapScrollPosition, Is.EqualTo(.12f).Within(.001f));
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(ExpectedReturnScroll(1)).Within(.001f));
+        AssertNextNodesClearTheLegend();
 
-        MapScroll.verticalNormalizedPosition = .25f;
+        MapScroll.horizontalNormalizedPosition = .25f;
         EnterNode(FindNode(progress, 2, route.columns[1]));
         yield return WaitForScene(GameManager.Arena);
         Assert.That(Battle.Character.State.CurrentHp, Is.EqualTo(29));
@@ -676,7 +533,51 @@ public sealed partial class RunIntegrationPlayTests
         Win(Battle, 23);
         SkipReward();
         yield return WaitForScene(GameManager.MapScene);
-        Assert.That(MapScroll.verticalNormalizedPosition, Is.EqualTo(.25f).Within(.001f));
+        Assert.That(Manager.GetStageSnapshot().mapScrollPosition, Is.EqualTo(.25f).Within(.001f));
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(ExpectedReturnScroll(2)).Within(.001f));
+        AssertNextNodesClearTheLegend();
+        AssertMapHud(Manager.CurrentRun, "1계층 : 잔잔한 평원");
+        Assert.That(GameObject.Find("HpValue").GetComponent<Text>().text, Is.EqualTo("23 / " + Math.Round(Manager.CurrentRun.Character.MaxHp, MidpointRounding.AwayFromZero).ToString("0")),
+            "The HUD shows the HP carried back from the battle.");
+    }
+
+    private static void AssertMapHud(RunData run, string floorText)
+    {
+        Assert.That(GameObject.Find("FloorInfo").GetComponent<Text>().text, Is.EqualTo(floorText));
+        string hp = $"{Math.Round(run.Character.CurrentHp, MidpointRounding.AwayFromZero):0} / {Math.Round(run.Character.MaxHp, MidpointRounding.AwayFromZero):0}";
+        Assert.That(GameObject.Find("HpValue").GetComponent<Text>().text, Is.EqualTo(hp));
+        Assert.That(GameObject.Find("SettingsButton").GetComponent<Button>().interactable, Is.True, "The settings popup is connected.");
+        Assert.That(GameObject.Find("StatusButton").GetComponent<Button>().interactable, Is.True, "The status popup is connected.");
+    }
+
+    // 기획서 7.2.8: 지도 복귀 시 다음 선택 가능 노드는 화면 안에 있고 범례에 가려지지 않습니다.
+    private static void AssertNextNodesClearTheLegend()
+    {
+        Canvas.ForceUpdateCanvases();
+        var legend = (RectTransform)GameObject.Find("StageMapLegend").transform.Find("Panel");
+        var corners = new Vector3[4];
+        legend.GetWorldCorners(corners);
+        float legendLeft = corners[0].x;
+        MapScroll.viewport.GetWorldCorners(corners);
+        float viewLeft = corners[0].x;
+        var next = MapScroll.content.GetComponentsInChildren<Button>().Where(button => button.interactable).ToArray();
+        Assert.That(next, Is.Not.Empty);
+        foreach (var node in next)
+        {
+            ((RectTransform)node.transform).GetWorldCorners(corners);
+            Assert.That(corners[2].x, Is.LessThanOrEqualTo(legendLeft + .5f), node.name + " is hidden behind the legend.");
+            Assert.That(corners[0].x, Is.GreaterThanOrEqualTo(viewLeft - .5f), node.name + " is off the left edge.");
+        }
+    }
+
+    // 기획서 7.2.8: S = clamp(X노드 − V/3, 0, Smax). 실제 Viewport·Content 너비로 계산한 정규화 값입니다.
+    private static float ExpectedReturnScroll(int completedRow)
+    {
+        Canvas.ForceUpdateCanvases();
+        float viewport = MapScroll.viewport.rect.width;
+        float max = Mathf.Max(0f, MapScroll.content.rect.width - viewport);
+        float target = Mathf.Clamp(220f + (completedRow - 1) * 280f - viewport / 3f, 0f, max);
+        return max > 0f ? target / max : 0f;
     }
 
     [UnityTest]
@@ -685,7 +586,7 @@ public sealed partial class RunIntegrationPlayTests
         var (fixture, node) = SeedMap(1, StageContent.Battle);
         yield return Resume();
         yield return WaitForScene(GameManager.MapScene);
-        MapScroll.verticalNormalizedPosition = .14f;
+        MapScroll.horizontalNormalizedPosition = .14f;
         EnterNode(node);
         yield return WaitForScene(GameManager.Arena);
         string enemy = Battle.Monster.UnitId;
@@ -729,7 +630,7 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(store.Load(ticket.RunId).RewardSnapshot().At(RunSkillData.SubIndex(0, 0)), Is.EqualTo(skillId));
         Assert.That(Manager.CurrentRun.StageId, Is.EqualTo(fixture.Stage.stageId));
         Assert.That(Manager.GetStageSnapshot().completed.Count, Is.EqualTo(1));
-        Assert.That(MapScroll.verticalNormalizedPosition, Is.EqualTo(.14f).Within(.001f));
+        Assert.That(MapScroll.horizontalNormalizedPosition, Is.EqualTo(ExpectedReturnScroll(node.row)).Within(.001f));
     }
 
     [UnityTest]
@@ -912,9 +813,121 @@ public sealed partial class RunIntegrationPlayTests
 
     }
 
+    // 실제 시간으로 재탭 대기(0.3초)를 확인합니다. 다른 테스트의 EnterNode는 대기 시간을 끄고 진입합니다.
+    [UnityTest]
+    public IEnumerator RetapWithinTheEntryDelayIsIgnoredAndALaterRetapEntersOnce()
+    {
+        var (fixture, _) = SeedMap(1, StageContent.Battle);
+        var starts = fixture.Stage.content.Where(node => node.row == 1).OrderBy(node => node.col).ToArray();
+        Assert.That(starts, Has.Length.EqualTo(2));
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+
+        var viewType = Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
+        var view = Object.FindFirstObjectByType(viewType);
+        Assert.That((float)viewType.GetField("entryDelay", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(view),
+            Is.EqualTo(0.3f).Within(0.0001f));
+        int requests = 0;
+        Action<int, int> count = (_, _) => requests++;
+        viewType.GetEvent("ConfirmationRequested").AddEventHandler(view, count);
+        var first = ButtonNamed($"StartNode_R1_C{starts[0].col}");
+        var second = ButtonNamed($"StartNode_R1_C{starts[1].col}");
+
+        Click(first);
+        yield return new WaitForSecondsRealtime(0.35f);
+        // 선택을 바꾸면 대기 시간이 다시 시작되므로, 바꾼 직후의 재탭과 연타는 무시됩니다.
+        Click(second);
+        Click(second);
+        Click(second);
+        Assert.That(requests, Is.Zero, "A re-tap within the entry delay must not enter.");
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Map));
+
+        yield return new WaitForSecondsRealtime(0.35f);
+        Click(second);
+        Assert.That(requests, Is.EqualTo(1), "A re-tap after the delay enters exactly once.");
+        Assert.That(second.interactable, Is.False, "The requested entry locks further taps.");
+        yield return WaitForScene(GameManager.Arena);
+        Assert.That(requests, Is.EqualTo(1));
+        Assert.That(Manager.CurrentRun.Content.NodeId, Does.EndWith($":1,{starts[1].col}"));
+    }
+
     [UnityTest] public IEnumerator FloorOneBossWaitsForConfirmation() => WinBoss(1);
     [UnityTest] public IEnumerator FloorTwoBossWaitsForConfirmation() => WinBoss(2);
     [UnityTest] public IEnumerator FloorThreeBossEndsInSuccess() => WinBoss(3);
+
+    // 테스트 도구: 테스트 런 로비의 Layer Reset은 확인 후 테스트 런 저장과 해금을 보관 폴더로 옮겨 1계층부터 다시 시작하게 합니다.
+    [UnityTest]
+    public IEnumerator LayerResetInTheTestLobbyArchivesTheTestRunAndItsUnlocks()
+    {
+        var (buildRun, _) = SeedMap(2, StageContent.Battle, mode: RunMode.Build);
+        Assert.That(MakeStore(RunMode.Build).LoadUnlockedFloor(), Is.EqualTo(2));
+        SeedMap(2, StageContent.Battle);
+        Assert.That(MakeStore().LoadUnlockedFloor(), Is.EqualTo(2), "The seeded run cleared the first floor boss.");
+        yield return Load(GameManager.Lobby);
+        Assert.That(Manager.CanResume, Is.True);
+
+        var reset = ButtonNamed("Layer Reset");
+        Assert.That(reset.GetComponentInChildren<Text>().text, Is.EqualTo("Layer Reset"));
+        Click(reset);
+        Assert.That(Next.GetComponentInChildren<Text>().text, Is.EqualTo("초기화"));
+        Assert.That(MakeStore().LoadUnlockedFloor(), Is.EqualTo(2), "Nothing changes before confirming.");
+        Click(Next);
+        yield return null;
+
+        Assert.That(MakeStore().LoadUnlockedFloor(), Is.EqualTo(1));
+        Assert.That(MakeStore().LoadLatest(), Is.Null);
+        Assert.That(Manager.CanResume, Is.False);
+        Assert.That(ButtonNamed("Run Start").interactable, Is.True);
+        Assert.That(MakeStore(RunMode.Build).LoadLatest().runId, Is.EqualTo(buildRun.runId), "The build run save stays.");
+        Assert.That(MakeStore(RunMode.Build).LoadUnlockedFloor(), Is.EqualTo(2), "The build unlock stays.");
+
+        // 로비 밖(지도)에서는 초기화할 수 없습니다.
+        Click(ButtonNamed("Run Start"));
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CanResetLayerUnlocks, Is.False);
+        Manager.AskToResetLayerUnlocks();
+        Assert.That(GameObject.Find("Run Overlay"), Is.Null, "No confirm dialog opens outside the lobby.");
+        Assert.That(MakeStore().LoadLatest(), Is.Not.Null, "The new run is not archived.");
+    }
+
+    // 계층 해금: 해금된 가장 깊은 계층의 보스를 잡으면 보상 뒤 해금 안내로 런이 끝나고, 새 런은 다음 계층까지 들어갑니다.
+    [UnityTest] public IEnumerator FirstFloorBossUnlocksTheSecondFloorForTheNextRun() => WinBossAtTheLimit(1);
+    [UnityTest] public IEnumerator SecondFloorBossUnlocksTheFinalFloorForTheNextRun() => WinBossAtTheLimit(2);
+
+    private static IEnumerator WinBossAtTheLimit(int floor)
+    {
+        var (fixture, node) = SeedMap(floor, StageContent.Boss);
+        fixture.floorLimit = floor;
+        MakeStore().Save(fixture);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.Arena);
+        Win(Battle, 19);
+        Assert.That(Object.FindAnyObjectByType<RunRewardPopup>(), Is.Not.Null, "The boss reward comes first.");
+        SkipReward();
+        yield return WaitForScene(GameManager.Intermission);
+
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Ended));
+        Assert.That(Manager.CurrentRun.Outcome, Is.EqualTo(RunOutcome.Success));
+        Assert.That(Manager.CurrentRun.UnlockedFloor, Is.EqualTo(floor + 1));
+        Assert.That(GameObject.Find("Run Message").GetComponent<Text>().text, Is.EqualTo(floor + 1 == RunStageRules.FloorCount
+            ? "최종 계층이 해금되었습니다!\n지금부터 3계층에 진입할 수 있게 되었습니다."
+            : "2계층이 해금되었습니다!\n지금부터 2계층에 진입할 수 있게 되었습니다."));
+        Assert.That(MakeStore().LoadUnlockedFloor(), Is.EqualTo(floor + 1));
+        Assert.That(MakeStore(RunMode.Build).LoadUnlockedFloor(), Is.EqualTo(1), "Unlocks are kept per mode.");
+
+        Click(Next);
+        yield return WaitForScene(GameManager.Main);
+        Click(Next);
+        yield return WaitForScene(GameManager.Lobby);
+        Click(ButtonNamed("Run Start"));
+        yield return WaitForScene(GameManager.MapScene);
+        var next = MakeStore().LoadLatest();
+        Assert.That(next.runId, Is.Not.EqualTo(fixture.runId));
+        Assert.That(next.Floor, Is.EqualTo(1), "Every run starts on the first floor.");
+        Assert.That(next.floorLimit, Is.EqualTo(floor + 1), "The new run may enter the unlocked floor.");
+    }
 
     private static IEnumerator WinBoss(int floor)
     {
@@ -932,7 +945,12 @@ public sealed partial class RunIntegrationPlayTests
                 Contains.Item(new MonsterPoolEntry(bossSave.monsterId, bossSave.monsterLevel)));
         else
         {
-            Assert.That(bossSave.monsterId, Is.EqualTo(RunStageRules.DefaultMonsterId));
+            // 2층(협곡)은 풀에 등록된 보스, 3층(화산)은 아직 풀이 비어 기본 몬스터입니다.
+            if (floor == 2)
+                Assert.That(MonsterPoolCatalog.Load().Find("VALLEY", MonsterBattleType.BOSS).Items,
+                    Contains.Item(new MonsterPoolEntry(bossSave.monsterId, bossSave.monsterLevel)));
+            else
+                Assert.That(bossSave.monsterId, Is.EqualTo(RunStageRules.DefaultMonsterId));
             var panel = GameObject.Find("Background Panel").GetComponent<RawImage>();
             Assert.That(panel.texture.name, Is.EqualTo(floor == 2 ? "PANEL_VALLEY" : "PANEL_VALCANO"));
         }
@@ -990,13 +1008,19 @@ public sealed partial class RunIntegrationPlayTests
         {
             var pool = Manager.CurrentRun.GetMonsterPool(type).Value;
             Assert.That(pool.PoolId, Is.EqualTo($"{Manager.CurrentRun.RegionId}_{type}"));
-            Assert.That(pool.Original, Is.EqualTo(new[] { defaultMonster }));
+            // 풀이 채워진 지역은 CSV 구성, 비어 있는 지역은 기본 몬스터 1종입니다.
+            var configured = MonsterPoolCatalog.Load().Find(Manager.CurrentRun.RegionId, type);
+            var expectedPool = configured.Items != null && configured.Items.Count > 0
+                ? configured.Items.ToArray() : new[] { defaultMonster };
+            Assert.That(pool.Original, Is.EqualTo(expectedPool));
             Assert.That(pool.Remaining, Is.EqualTo(pool.Original));
         }
+        var normalPool = Manager.CurrentRun.GetMonsterPool(MonsterBattleType.NORMAL).Value.Original;
         EnterNode(FindNode(nextStage, 1, nextStage.routes[0].columns[0]));
         yield return WaitForScene(GameManager.Arena);
-        Assert.That(Battle.Monster.UnitId, Is.EqualTo(defaultMonster.MonsterId));
-        Assert.That(Manager.CurrentRun.GetMonsterPool(MonsterBattleType.NORMAL).Value.Remaining, Is.Empty);
+        Assert.That(normalPool.Select(entry => entry.MonsterId), Contains.Item(Battle.Monster.UnitId));
+        Assert.That(Manager.CurrentRun.GetMonsterPool(MonsterBattleType.NORMAL).Value.Remaining.Count,
+            Is.EqualTo(normalPool.Count - 1));
     }
 
     [UnityTest]
@@ -1024,29 +1048,34 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(ButtonNamed("Resume Run").interactable, Is.False);
     }
 
+    // 이벤트 노드: 지도 생성 때 저장한 이벤트를 CommonEvent 화면으로 띄우고, 재개해도 같은 이벤트이며,
+    // 결과 확인 시 같은 노드를 한 번만 완료합니다. (1단계: 골드·HP 효과는 아직 반영하지 않음)
     [UnityTest]
-    public IEnumerator EventTestResumesAndNextCompletesTheSameNodeOnce()
+    public IEnumerator EventTestShowsSavedEventResumesAndCompletesTheSameNodeOnce()
     {
         var (fixture, node) = SeedMap(1, StageContent.Event);
+        string expected = fixture.Stage.events.Single(e => e.row == node.row && e.col == node.col).eventId;
         yield return Resume();
         yield return WaitForScene(GameManager.MapScene);
         EnterNode(node);
         yield return WaitForScene(GameManager.EventScene);
         var ticket = Manager.CurrentRun.Content;
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        Assert.That(entry.EventId, Is.EqualTo(expected));
+        Assert.That(entry.Events.Session.Data.savedEventId, Is.EqualTo(expected));
+        Assert.That(GameObject.Find("Next"), Is.Null, "The placeholder panel is replaced by the event screen.");
+        Assert.That(Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
         Assert.That(Manager.GetStageSnapshot().completed.Count, Is.EqualTo(node.row - 1));
-        StringAssert.Contains("Phase: Event", StatText("Run Stat Summary"));
-        Click(StatButton(CharacterStat.StaminaRegen, +1));
-        StringAssert.Contains("Stamina regen  Lv. 2 / 5    12/s", StatText("Run Stat StaminaRegen"));
-        Assert.That(Manager.CurrentRun.Character.StaminaRegenPerSec, Is.EqualTo(12f));
 
         yield return Resume();
         yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        entry = Object.FindAnyObjectByType<RunEventEntry>();
         Assert.That(Manager.CurrentRun.Content, Is.EqualTo(ticket));
-        StringAssert.Contains("Stamina regen  Lv. 2 / 5    12/s", StatText("Run Stat StaminaRegen"));
-        var next = Next;
-        Assert.That(next.GetComponentInChildren<Text>().text, Is.EqualTo("다음"));
-        Click(next);
-        next.onClick.Invoke();
+        Assert.That(entry.EventId, Is.EqualTo(expected));
+
+        yield return LeaveEvent(entry);
         yield return WaitForScene(GameManager.MapScene);
 
         Assert.That(Manager.CurrentRun.StageId, Is.EqualTo(fixture.Stage.stageId));
@@ -1054,6 +1083,240 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(Manager.CurrentRun.CompletedNodeIds.Last(), Is.EqualTo(ticket.NodeId));
         Assert.That(Manager.CurrentRun.Character.CurrentHp, Is.EqualTo(fixture.hp));
         Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(fixture.gold));
+    }
+
+    // 결과의 골드 변화는 결과 확인 때 노드 완료와 함께 한 번 저장되고, 재개해도 다시 반영되지 않습니다.
+    [UnityTest]
+    public IEnumerator EventResultGoldIsSavedWithCompletionOnce()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        var session = entry.Events.Session;
+        int choice = Array.FindIndex(session.Data.choices, c => c.results.All(r => !r.IsBattle && !string.IsNullOrEmpty(r.goldDrop)));
+        if (choice < 0 || !session.CanChoose(choice))
+            choice = Array.FindIndex(session.Data.choices, c => c.results.All(r => !r.IsBattle));
+        Assert.That(session.CanChoose(choice), Is.True);
+        entry.Events.View.SelectChoice(choice);
+        int delta = entry.ResultGold;
+        int expected = Mathf.Clamp(fixture.gold + delta, 0, LoadGold().MaxGold);
+        if (session.Result.SpendsGold) Assert.That(delta, Is.EqualTo(session.PaidGold));
+        Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(fixture.gold), "Nothing is applied before confirmation.");
+        entry.Events.View.Interact();
+        entry.Events.View.Interact();
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(expected));
+        Assert.That(MakeStore().Load(fixture.runId).gold, Is.EqualTo(expected));
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row));
+
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(expected), "Resuming does not apply the event again.");
+    }
+
+    // 무기 결과: 결과창에 추첨한 무기가 보이고, 확인 후 장착 칸을 고르면 무기·골드·체력·완료가 한 번에 저장됩니다.
+    [UnityTest]
+    public IEnumerator EventWeaponIsEquippedFromTheEquipmentScreenAndSavedOnce()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        var session = entry.Events.Session;
+        // 세 공통 이벤트 모두 비용 없이 무기만 주는 선택지가 있습니다(M_EV_S_03 50%는 제외하고 결과가 전부 무기인 선택지).
+        int choice = Array.FindIndex(session.Data.choices, c => c.results.All(r => r.IsWeapon) && session.CanChoose(Array.IndexOf(session.Data.choices, c)));
+        Assert.That(choice, Is.GreaterThanOrEqualTo(0));
+        entry.Events.View.SelectChoice(choice);
+        var weapon = entry.ResultWeapon;
+        Assert.That(weapon, Is.Not.Null.And.Not.Empty);
+        Assert.That(entry.Events.View.DisplayedWeaponId, Is.EqualTo(weapon));
+        int gold = Mathf.Clamp(fixture.gold + entry.ResultGold, 0, LoadGold().MaxGold);
+        float hp = fixture.hp - entry.ResultHpCost;
+
+        entry.Events.View.Interact();
+        Assert.That(entry.Equipment.gameObject.activeSelf, Is.True);
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row - 1), "Nothing is saved before a slot is chosen.");
+        entry.Equipment.Choose(0);
+        entry.Equipment.Choose(0);
+        yield return WaitForScene(GameManager.MapScene);
+
+        var saved = MakeStore().Load(fixture.runId);
+        Assert.That(saved.slots[0].skillId, Is.EqualTo(weapon));
+        Assert.That(saved.acquiredRewards, Does.Contain(weapon));
+        Assert.That(saved.gold, Is.EqualTo(gold));
+        Assert.That(saved.hp, Is.EqualTo(hp));
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row));
+    }
+
+    // 장착 화면의 X는 확인창을 연다. 취소하면 장착 화면으로 돌아가고, 확인하면 무기 없이 골드·체력과 완료만 저장한다.
+    [UnityTest]
+    public IEnumerator EventWeaponCloseAsksBeforeDecliningAndKeepsTheLoadout()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        var slotsBefore = fixture.slots.Select(slot => slot.skillId).ToArray();
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        var session = entry.Events.Session;
+        int choice = Array.FindIndex(session.Data.choices, c => c.results.All(r => r.IsWeapon) && session.CanChoose(Array.IndexOf(session.Data.choices, c)));
+        entry.Events.View.SelectChoice(choice);
+        var weapon = entry.ResultWeapon;
+        int gold = Mathf.Clamp(fixture.gold + entry.ResultGold, 0, LoadGold().MaxGold);
+        float hp = fixture.hp - entry.ResultHpCost;
+        entry.Events.View.Interact();
+
+        Button EquipmentButton(string name) => entry.Equipment.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == name)
+            ?? throw new AssertionException("Missing button " + name);
+        Click(EquipmentButton("닫기"));
+        Assert.That(entry.Equipment.IsWarningShown, Is.True);
+        Click(EquipmentButton("취소"));
+        Assert.That(entry.Equipment.IsWarningShown, Is.False);
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Event), "Cancel keeps the event open.");
+        Click(EquipmentButton("닫기"));
+        Click(EquipmentButton("받지 않기 확인"));
+        yield return WaitForScene(GameManager.MapScene);
+
+        var saved = MakeStore().Load(fixture.runId);
+        Assert.That(saved.slots.Select(slot => slot.skillId), Is.EqualTo(slotsBefore));
+        Assert.That(saved.acquiredRewards ?? new System.Collections.Generic.List<string>(), Does.Not.Contain(weapon));
+        Assert.That(saved.gold, Is.EqualTo(gold));
+        Assert.That(saved.hp, Is.EqualTo(hp));
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row));
+    }
+
+    // 결과가 정해지면 바로 저장되고, 결과 확인 전에 재개하면 선택 화면 대신 같은 결과·금액·무기가 다시 보입니다.
+    [UnityTest]
+    public IEnumerator EventResumeBeforeConfirmationShowsTheSameResult()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        var session = entry.Events.Session;
+        int choice = Array.FindIndex(session.Data.choices, c => c.results.All(r => !r.IsBattle) && session.CanChoose(Array.IndexOf(session.Data.choices, c)));
+        entry.Events.View.SelectChoice(choice);
+        string resultId = session.Result.scriptId;
+        int gold = entry.ResultGold;
+        string weapon = entry.ResultWeapon;
+        var saved = MakeStore().Load(fixture.runId);
+        Assert.That((saved.eventResultId, saved.eventResultGold, saved.eventResultWeapon ?? ""), Is.EqualTo((resultId, gold, weapon ?? "")));
+        Assert.That(saved.gold, Is.EqualTo(fixture.gold), "Only the result is saved before confirmation.");
+
+        yield return Resume();
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        entry = Object.FindAnyObjectByType<RunEventEntry>();
+        Assert.That(entry.RestoredResult, Is.True);
+        Assert.That(entry.Events.View.CurrentResultId, Is.EqualTo(resultId));
+        Assert.That(entry.ResultGold, Is.EqualTo(gold));
+        Assert.That(entry.ResultWeapon ?? "", Is.EqualTo(weapon ?? ""));
+        Assert.That(MakeStore().Load(fixture.runId).eventResultId, Is.EqualTo(resultId));
+
+        entry.Events.View.Interact();
+        if (!string.IsNullOrEmpty(weapon)) entry.Equipment.Choose(0);
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(Mathf.Clamp(fixture.gold + gold, 0, LoadGold().MaxGold)));
+        Assert.That(MakeStore().Load(fixture.runId).eventResultId, Is.Null.Or.Empty);
+    }
+
+    // 전투 결과는 같은 노드의 일반 전투로 이어지고, 승리하면 일반 전투 보상을 거쳐 지도로 돌아갑니다.
+    [UnityTest]
+    public IEnumerator EventBattleResultContinuesAsANormalBattle()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        var ticket = Manager.CurrentRun.Content;
+        // 전투 결과는 M_EV_01(수상한 행상인)의 위협 선택지에만 있으므로 그 이벤트와 결과를 직접 엽니다.
+        entry.Events.Begin("M_EV_01");
+        entry.Events.ShowResult("M_EV_S_02");
+        Assert.That(MakeStore().Load(fixture.runId).eventResultId, Is.EqualTo("M_EV_S_02"));
+        entry.Events.View.Interact();
+        yield return WaitForScene(GameManager.Arena);
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Battle));
+        Assert.That(Manager.CurrentRun.Content, Is.EqualTo(ticket));
+
+        yield return Resume();
+        yield return WaitForScene(GameManager.Arena);
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Battle), "Resume returns to the same battle.");
+        Win(Battle, 20);
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Reward));
+        SkipReward();
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Last(), Is.EqualTo(ticket.NodeId));
+        Assert.That(Manager.CurrentRun.Character.CurrentHp, Is.EqualTo(20f));
+    }
+
+    // 능력치가 오르는 이벤트의 확인 저장이 실패해도, 재시도가 성공하면 지도로 이동합니다.
+    [UnityTest]
+    public IEnumerator EventStatResultSaveRetryRoutesToTheMap()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        // 최대 체력 레벨 +1 결과(M_EV_S_10, 비용 없음)를 직접 엽니다.
+        entry.Events.Begin("M_EV_03");
+        entry.Events.ShowResult("M_EV_S_10");
+        Assert.That(entry.ResultStat, Is.EqualTo(CharacterStat.MaxHp));
+        int level = Manager.CurrentRun.StatLevels.MaxHpLevel;
+
+        string path = Path.Combine(directory, fixture.runId + ".json");
+        using (File.Open(path + ".tmp", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            entry.Events.View.Interact();
+            Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Event), "The failed write keeps the event open.");
+        }
+        Manager.Retry();
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Map));
+        Assert.That(Manager.CurrentRun.StatLevels.MaxHpLevel, Is.EqualTo(level + 1));
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row));
+    }
+
+    // 이벤트 배정이 없는 예전 저장도 이벤트 노드에 들어갈 수 있고, 재개해도 같은 이벤트가 나옵니다.
+    [UnityTest]
+    public IEnumerator LegacySaveWithoutEventAssignmentsOpensAStableEvent()
+    {
+        var (fixture, node) = SeedMap(1, StageContent.Event);
+        fixture.Stage.events.Clear();
+        MakeStore().Save(fixture);
+        string expected = StagePrototypeEvents.FallbackFor(fixture.Stage.stageId, node.row, node.col);
+        yield return Resume();
+        yield return WaitForScene(GameManager.MapScene);
+        EnterNode(node);
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        Assert.That(Object.FindAnyObjectByType<RunEventEntry>().EventId, Is.EqualTo(expected));
+
+        yield return Resume();
+        yield return WaitForScene(GameManager.EventScene);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        Assert.That(entry.EventId, Is.EqualTo(expected));
+        yield return LeaveEvent(entry);
+        yield return WaitForScene(GameManager.MapScene);
+        Assert.That(Manager.CurrentRun.CompletedNodeIds.Count, Is.EqualTo(node.row));
     }
 
     [UnityTest]
@@ -1148,7 +1411,7 @@ public sealed partial class RunIntegrationPlayTests
     [UnityTest]
     public IEnumerator RealShopCarrotAliasesResumeAndMatchTheNextBattleProjectile()
     {
-        var (fixture, node) = SeedMap(2, StageContent.Shop, 1000, legacyShopData: true, needsNextBattle: true);
+        var (fixture, node) = SeedMap(3, StageContent.Shop, 1000, legacyShopData: true, needsNextBattle: true);
         var route = fixture.Stage.routes.First(item =>
             item.columns[node.row - 1] == node.col &&
             fixture.Stage.completed.All(step => item.columns[step.row - 1] == step.col) &&
@@ -1156,14 +1419,14 @@ public sealed partial class RunIntegrationPlayTests
         var nextBattle = FindNode(fixture.Stage, node.row + 1, route.columns[node.row]);
         yield return Resume();
         yield return WaitForScene(GameManager.MapScene);
-        Assert.That(MakeStore().Load(fixture.runId).shopFloors.Single().floor, Is.EqualTo(2));
+        Assert.That(MakeStore().Load(fixture.runId).shopFloors.Single().floor, Is.EqualTo(3));
         EnterNode(node);
         yield return WaitForScene(GameManager.ShopScene);
         var ticket = Manager.CurrentRun.Content;
         var stock = Manager.GetShopStock(ticket);
         var initialOffers = stock.weapons.Select(offer => (offer.skillId, offer.price)).ToArray();
         Assert.That(stock.weapons.Select(offer => offer.skillId).Distinct().Count(), Is.EqualTo(3));
-        Assert.That(stock.weapons.All(offer => offer.skillId.StartsWith("SK_SHOP_TMP_F2_", StringComparison.Ordinal)), Is.True);
+        Assert.That(stock.weapons.All(offer => offer.skillId.StartsWith("SK_SHOP_TMP_F3_", StringComparison.Ordinal)), Is.True);
         var table = MakeStore().Load(fixture.runId).shopFloors.Single().table;
         Assert.That(table.GroupBy(offer => offer.rarity).Select(g => g.Sum(row => row.weight)),
             Is.EqualTo(new[] { 80d, 15d, 5d }).Within(1e-9));
@@ -1427,16 +1690,20 @@ public sealed partial class RunIntegrationPlayTests
     }
 
     [UnityTest]
-    public IEnumerator BuildEventUsesTheNormalContinuation()
+    public IEnumerator BuildEventShowsTheSavedEventAndReturnsToTheMap()
     {
-        var (_, node) = SeedMap(1, StageContent.Event, mode: RunMode.Build);
+        var (fixture, node) = SeedMap(1, StageContent.Event, mode: RunMode.Build);
+        string expected = fixture.Stage.events.Single(e => e.row == node.row && e.col == node.col).eventId;
         yield return Resume(RunMode.Build);
         yield return WaitForScene(RunScenes.Build.Map);
         EnterNode(node);
         yield return WaitForScene(RunScenes.Build.Event);
         Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Event));
-        Assert.That(GameObject.Find("Run Stat Test"), Is.Null);
-        Click(Next);
+        yield return WaitForEvent();
+        var entry = Object.FindAnyObjectByType<RunEventEntry>();
+        Assert.That(entry.EventId, Is.EqualTo(expected));
+        Assert.That(GameObject.Find("Next"), Is.Null);
+        yield return LeaveEvent(entry);
         yield return WaitForScene(RunScenes.Build.Map);
     }
 
@@ -1620,18 +1887,25 @@ public sealed partial class RunIntegrationPlayTests
     {
         string name = node.row == 1 ? $"StartNode_R1_C{node.col}" :
             node.row == 9 ? "Boss_R9" : $"Node_R{node.row}_C{node.col}_{node.type}";
+        // 첫 탭은 선택, 같은 노드를 다시 누르면 진입합니다. 오입력 방지 대기 시간은 테스트에서 끕니다.
+        var viewType = Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
+        viewType.GetField("entryDelay", BindingFlags.NonPublic | BindingFlags.Instance)
+            .SetValue(UnityEngine.Object.FindFirstObjectByType(viewType), 0f);
         Click(ButtonNamed(name));
-        Click(ButtonNamed("ConfirmMove"));
+        Click(ButtonNamed(name));
     }
 
     private static Text AssertMapGold(int expected)
     {
         var label = GameObject.Find("Run Gold").GetComponent<Text>();
         Assert.That(label.enabled, Is.True);
-        Assert.That(label.text, Is.EqualTo($"골드 {expected}"));
+        Assert.That(label.text, Is.EqualTo(MapGoldText(expected)));
         Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(expected));
         return label;
     }
+
+    // 기획서 7.2.4: HUD 골드는 아이콘 옆에 실제 골드를 천 단위 쉼표로 표시합니다.
+    private static string MapGoldText(int gold) => gold.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
 
     private static Button ButtonNamed(string name)
     {
@@ -1666,6 +1940,29 @@ public sealed partial class RunIntegrationPlayTests
     private static IEnumerator Load(string scene)
     {
         yield return RunScenes.LoadAsync(scene);
+        yield return null;
+    }
+
+    private static IEnumerator WaitForEvent()
+    {
+        float deadline = Time.realtimeSinceStartup + 15;
+        RunEventEntry entry;
+        while ((entry = Object.FindAnyObjectByType<RunEventEntry>()) == null || entry.Events == null || entry.Events.Session == null)
+        {
+            Assert.Less(Time.realtimeSinceStartup, deadline, "Waiting for the event screen");
+            yield return null;
+        }
+        yield return null;
+    }
+
+    // 모든 공통 이벤트의 4번 선택지는 비용 없이 떠나는 결과 하나뿐입니다. 결과 확인을 두 번 눌러도 한 번만 완료합니다.
+    private static IEnumerator LeaveEvent(RunEventEntry entry)
+    {
+        var view = entry.Events.View;
+        view.SelectChoice(3);
+        Assert.That(entry.Events.Session.Result, Is.Not.Null);
+        view.Interact();
+        view.Interact();
         yield return null;
     }
 

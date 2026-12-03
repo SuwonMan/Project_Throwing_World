@@ -310,9 +310,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 458fef26d57548bcab0c3c9bf51f162d, type: 3}
-  m_Name: ""
+  m_Name: 
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.RunShopView
   labelFont: {fileID: 12800000, guid: 6616ff0023be19e4aa8a0479bcbe91ca, type: 3}
+  exitButtonPrefab: {fileID: 1592535068610964417, guid: df6ca93de8990eb4988809fe70021cf8, type: 3}
 --- !u!1 &2141464034
 GameObject:
   m_ObjectHideFlags: 0

@@ -78,24 +78,64 @@ MonoBehaviour:
     rarity: 1
     needsUnlock: 1
   - floor: 2
-    skillId: SK_SHOP_TMP_F2_01
-    rarity: 1
-    needsUnlock: 0
-  - floor: 2
-    skillId: SK_SHOP_TMP_F2_02
-    rarity: 1
-    needsUnlock: 0
-  - floor: 2
-    skillId: SK_SHOP_TMP_F2_03
-    rarity: 1
-    needsUnlock: 0
-  - floor: 2
-    skillId: SK_SHOP_TMP_F2_04
+    skillId: SK_TAINTEDCRYSTAL
     rarity: 2
     needsUnlock: 0
   - floor: 2
-    skillId: SK_SHOP_TMP_F2_05
-    rarity: 3
+    skillId: SK_STRANGEMUSHROOM
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_STEELARROW
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_GREATARROW
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_STRANGETUBE
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_HOE
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_STEELSHOVEL
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_CHAKRAM
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_HALBERD
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_SCYTHE
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_STONEPILLAR
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_BOULDER
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_HAMMER
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_MORNINGSTAR
+    rarity: 2
+    needsUnlock: 0
+  - floor: 2
+    skillId: SK_BRICK
+    rarity: 2
     needsUnlock: 0
   - floor: 3
     skillId: SK_SHOP_TMP_F3_01
@@ -151,10 +191,10 @@ MonoBehaviour:
   weaponPrices:
   - amount: 50
     variance: 10
-  - amount: 100
-    variance: 20
-  - amount: 200
+  - amount: 150
     variance: 30
+  - amount: 300
+    variance: 45
   statPrices:
   - amount: 100
     variance: 0

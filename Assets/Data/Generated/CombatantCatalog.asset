@@ -146,6 +146,102 @@ MonoBehaviour:
     initialStaminaRegenLevel: 0
     initialGold: 0
     hasInitialGold: 0
+  - id: mon_lizardman_default
+    displayName: "\uB9AC\uC790\uB4DC\uB9E8"
+    patternId: pat_lizardman_a
+    prefabId: SPUM_Lizardman_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 6982056643280576618, guid: 48852f988b7c4b140a73a3468802fba4, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_sandworm_default
+    displayName: "\uC0CC\uB4DC\uC6DC"
+    patternId: pat_sandworm_a
+    prefabId: Sandworm_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 3064954237124856037, guid: 08d82662ea2349543a2a60e85ffc7e5c, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_devilsc_default
+    displayName: "\uB9C8\uC871 \uC815\uCC30\uB300\uC6D0"
+    patternId: pat_devilsc_a
+    prefabId: SPUM_DevilSC_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 1812731994520046501, guid: 7d020c02157840f4aae02ad426dccf95, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_vkobold_default
+    displayName: "\uD611\uACE1 \uCF54\uBCFC\uD2B8"
+    patternId: pat_vkobold_a
+    prefabId: SPUM_Kobold_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 8551169902394326404, guid: 9228e2ff8259fde4b85a4002b21842ea, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_lizardman_solder
+    displayName: "\uB9AC\uC790\uB4DC\uB9E8 \uC194\uC838"
+    patternId: pat_lizardman_b
+    prefabId: SPUM_Lizardman_Soldier
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 1624310681244823262, guid: f364f3edd0503d349a003b11f3430eab, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_vkobold_archer
+    displayName: "\uD611\uACE1 \uCF54\uBCFC\uD2B8 \uC0AC\uC218"
+    patternId: pat_vkobold_b
+    prefabId: SPUM_Kobold_Archer
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 2932408240875473775, guid: ca8d49fb38a9c664e948829304b067b7, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_sandworm_mutant
+    displayName: "\uBCC0\uC885 \uC0CC\uB4DC\uC6DC"
+    patternId: pat_sandworm_b
+    prefabId: Sandworm_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 3064954237124856037, guid: 08d82662ea2349543a2a60e85ffc7e5c, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_golem_valley
+    displayName: "\uD611\uACE1 \uACE8\uB818"
+    patternId: pat_gollem_a
+    prefabId: Golem_Valley
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 7141693432537461676, guid: beb8c5fe556a50c48bc6e0eb73e8cf5e, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
   characterLevels:
   - id: pc_hero
     level: 1
@@ -175,47 +271,87 @@ MonoBehaviour:
   monsterLevels:
   - id: mon_gob_default
     level: 1
-    maxHp: 50
+    maxHp: 80
     maxStamina: 50
     staminaRegenPerSec: 10
   - id: mon_kobold_default
     level: 1
-    maxHp: 60
+    maxHp: 100
     maxStamina: 40
     staminaRegenPerSec: 8
   - id: mon_bandit_default
     level: 1
-    maxHp: 40
+    maxHp: 65
     maxStamina: 60
     staminaRegenPerSec: 12
   - id: mon_gob_archer
     level: 1
-    maxHp: 50
+    maxHp: 80
     maxStamina: 50
     staminaRegenPerSec: 10
   - id: mon_kobold_archer
     level: 1
-    maxHp: 60
+    maxHp: 100
     maxStamina: 40
     staminaRegenPerSec: 8
   - id: mon_bandit_archer
     level: 1
-    maxHp: 40
+    maxHp: 65
     maxStamina: 60
     staminaRegenPerSec: 12
   - id: mon_troll_default
     level: 1
-    maxHp: 60
+    maxHp: 120
     maxStamina: 60
     staminaRegenPerSec: 12
   - id: mon_kinggob_default
     level: 1
-    maxHp: 100
+    maxHp: 220
     maxStamina: 60
     staminaRegenPerSec: 12
   - id: mon_devilsl_default
     level: 1
-    maxHp: 80
+    maxHp: 180
+    maxStamina: 80
+    staminaRegenPerSec: 16
+  - id: mon_lizardman_default
+    level: 1
+    maxHp: 360
+    maxStamina: 50
+    staminaRegenPerSec: 10
+  - id: mon_sandworm_default
+    level: 1
+    maxHp: 450
+    maxStamina: 40
+    staminaRegenPerSec: 8
+  - id: mon_devilsc_default
+    level: 1
+    maxHp: 290
+    maxStamina: 60
+    staminaRegenPerSec: 12
+  - id: mon_vkobold_default
+    level: 1
+    maxHp: 360
+    maxStamina: 50
+    staminaRegenPerSec: 10
+  - id: mon_lizardman_solder
+    level: 1
+    maxHp: 450
+    maxStamina: 40
+    staminaRegenPerSec: 8
+  - id: mon_vkobold_archer
+    level: 1
+    maxHp: 290
+    maxStamina: 60
+    staminaRegenPerSec: 12
+  - id: mon_sandworm_mutant
+    level: 1
+    maxHp: 540
+    maxStamina: 60
+    staminaRegenPerSec: 12
+  - id: mon_golem_valley
+    level: 1
+    maxHp: 1000
     maxStamina: 80
     staminaRegenPerSec: 16
   maxHpLevel: 5

@@ -36,10 +36,9 @@ namespace ThrowingWorld.Unity
     [Serializable]
     public sealed class MonsterPattern
     {
-        public const int FramesPerSecond = 30;
         [field: SerializeField] public string Id { get; private set; }
-        [field: SerializeField] public int MinSelectionIntervalFrames { get; private set; }
-        [field: SerializeField] public int MaxSelectionIntervalFrames { get; private set; }
+        [field: SerializeField] public float MinSelectionIntervalSeconds { get; private set; }
+        [field: SerializeField] public float MaxSelectionIntervalSeconds { get; private set; }
         [field: SerializeField] public float RecoveryEnterRatio { get; private set; }
         [field: SerializeField] public float RecoveryExitRatio { get; private set; }
         [SerializeField] private MonsterPatternSlot[] slots;
@@ -60,16 +59,16 @@ namespace ThrowingWorld.Unity
             foreach (var edge in transitions)
                 weights[indices[edge.PreviousSlotId], indices[edge.NextSlotId]] = edge.Weight;
             return new MonsterSkillPattern(initial, weights, RecoveryEnterRatio, RecoveryExitRatio,
-                () => (1 + random.Next(MinSelectionIntervalFrames - 1, MaxSelectionIntervalFrames)) / (double)FramesPerSecond,
+                () => MinSelectionIntervalSeconds + random.NextDouble() * (MaxSelectionIntervalSeconds - MinSelectionIntervalSeconds),
                 random.NextDouble);
         }
 
-        public MonsterPattern(string id, int minFrames, int maxFrames, float enter, float exit,
+        public MonsterPattern(string id, float minSeconds, float maxSeconds, float enter, float exit,
             MonsterPatternSlot[] slots, MonsterPatternTransition[] transitions)
         {
             Id = id;
-            MinSelectionIntervalFrames = minFrames;
-            MaxSelectionIntervalFrames = maxFrames;
+            MinSelectionIntervalSeconds = minSeconds;
+            MaxSelectionIntervalSeconds = maxSeconds;
             RecoveryEnterRatio = enter;
             RecoveryExitRatio = exit;
             this.slots = slots;
@@ -104,7 +103,7 @@ namespace ThrowingWorld.Unity
         {
             var id = monster.PatternId;
             return Array.Find(patterns, item => item.Id == id) ??
-                throw new KeyNotFoundException($"Monster.csv [{monster.MonsterId}]: missing Pattern_Master.csv pattern '{id}'.");
+                throw new KeyNotFoundException($"Monster.csv [{monster.MonsterId}]: missing Pattern.csv pattern '{id}'.");
         }
 
         public IReadOnlyDictionary<string, ResolvedMonsterSkill> ResolveSkills(MonsterPattern pattern)
@@ -112,7 +111,7 @@ namespace ThrowingWorld.Unity
             var result = new Dictionary<string, ResolvedMonsterSkill>();
             foreach (var slot in pattern.Slots)
             {
-                var context = $"Pattern_Weight.csv slot [{pattern.Id}/{slot.SlotId}/{slot.SkillId}]";
+                var context = $"PatternSlot.csv slot [{pattern.Id}/{slot.SlotId}/{slot.SkillId}]";
                 if (skills == null || !skills.TryGetSkill(slot.SkillId, out var skill))
                     throw new InvalidOperationException($"{context}: missing SkillCatalog definition.");
                 if (projectiles == null || !projectiles.TryGetProjectile(skill.ProjectileId, out var projectile))

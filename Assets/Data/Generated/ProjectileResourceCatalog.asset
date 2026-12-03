@@ -146,4 +146,109 @@ MonoBehaviour:
     flightSoundId: SFX_FLY_HOLY
     collisionSoundId: SFX_CLASH_WOOD
     projectileSprite: {fileID: 21300000, guid: aa8644ac2807b614a813f1073676909a, type: 3}
+  - projectileId: PR_TAINTEDCRYSTAL
+    projectileSpriteId: SPR_TAINTEDCRYSTAL
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_GLASS
+    flightSoundId: SFX_FLY_S
+    collisionSoundId: SFX_CLASH_GLASS
+    projectileSprite: {fileID: 21300000, guid: 366d7fa75d752214793b5321d7664e6d, type: 3}
+  - projectileId: PR_STRANGEMUSHROOM
+    projectileSpriteId: SPR_STRANGEMUSHROOM
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_WOOD
+    flightSoundId: SFX_FLY_S
+    collisionSoundId: SFX_CLASH_WOOD
+    projectileSprite: {fileID: 21300000, guid: dfcb76dbadcb5d344bcc2fa98b9d8f91, type: 3}
+  - projectileId: PR_STEELARROW
+    projectileSpriteId: SPR_STEELARROW
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_METAL
+    flightSoundId: SFX_FLY_S
+    collisionSoundId: SFX_CLASH_METAL
+    projectileSprite: {fileID: 21300000, guid: ee24a13e15ea34d4e8eb41376d444e4d, type: 3}
+  - projectileId: PR_GREATARROW
+    projectileSpriteId: SPR_GREATARROW
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_METAL
+    flightSoundId: SFX_FLY_M
+    collisionSoundId: SFX_CLASH_METAL
+    projectileSprite: {fileID: 21300000, guid: f7c5e117751595a40a2f9db642baa676, type: 3}
+  - projectileId: PR_STRANGETUBE
+    projectileSpriteId: SPR_STRANGETUBE
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_GLASS
+    flightSoundId: SFX_FLY_S
+    collisionSoundId: SFX_CLASH_GLASS
+    projectileSprite: {fileID: 21300000, guid: 366ce70187ef83845904de5e1e414ec7, type: 3}
+  - projectileId: PR_HOE
+    projectileSpriteId: SPR_HOE
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_METAL
+    flightSoundId: SFX_FLY_S
+    collisionSoundId: SFX_CLASH_METAL
+    projectileSprite: {fileID: 21300000, guid: fec5346e489b66c4b868a5fa45875fa4, type: 3}
+  - projectileId: PR_STEELSHOVEL
+    projectileSpriteId: SPR_STEELSHOVEL
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_METAL
+    flightSoundId: SFX_FLY_M
+    collisionSoundId: SFX_CLASH_METAL
+    projectileSprite: {fileID: 21300000, guid: aecabd667a241dc49bc3706454ae2647, type: 3}
+  - projectileId: PR_CHAKRAM
+    projectileSpriteId: SPR_CHAKRAM
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_METAL
+    flightSoundId: SFX_FLY_M
+    collisionSoundId: SFX_CLASH_METAL
+    projectileSprite: {fileID: 21300000, guid: baa3d8b32d107174698a3960d13c16b6, type: 3}
+  - projectileId: PR_HALBERD
+    projectileSpriteId: SPR_HALBERD
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_METAL
+    flightSoundId: SFX_FLY_M
+    collisionSoundId: SFX_CLASH_METAL
+    projectileSprite: {fileID: 21300000, guid: ba919ec5f96905b4cb1db6d29ecc51b0, type: 3}
+  - projectileId: PR_SCYTHE
+    projectileSpriteId: SPR_SCYTHE
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_METAL
+    flightSoundId: SFX_FLY_S
+    collisionSoundId: SFX_CLASH_METAL
+    projectileSprite: {fileID: 21300000, guid: c81eb11d708356a43be7ab0ac444f643, type: 3}
+  - projectileId: PR_STONEPILLAR
+    projectileSpriteId: SPR_STONEPILLAR
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_ROCK
+    flightSoundId: SFX_FLY_L
+    collisionSoundId: SFX_CLASH_ROCK
+    projectileSprite: {fileID: 21300000, guid: 4ce5b5c842160c141814317187c38868, type: 3}
+  - projectileId: PR_BOULDER
+    projectileSpriteId: SPR_BOULDER
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_ROCK
+    flightSoundId: SFX_FLY_L
+    collisionSoundId: SFX_CLASH_ROCK
+    projectileSprite: {fileID: 21300000, guid: 4235a05cc62146646b81a9b0112475ff, type: 3}
+  - projectileId: PR_HAMMER
+    projectileSpriteId: SPR_HAMMER
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_METAL
+    flightSoundId: SFX_FLY_L
+    collisionSoundId: SFX_CLASH_METAL
+    projectileSprite: {fileID: 21300000, guid: 830cef47d7f11ed4eadcea3111d1c05a, type: 3}
+  - projectileId: PR_MORNINGSTAR
+    projectileSpriteId: SPR_MORNINGSTAR
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_METAL
+    flightSoundId: SFX_FLY_L
+    collisionSoundId: SFX_CLASH_METAL
+    projectileSprite: {fileID: 21300000, guid: 67089a75e4751cc438f3870ea85bff58, type: 3}
+  - projectileId: PR_BRICK
+    projectileSpriteId: SPR_BRICK
+    projectileSize: 2
+    collisionEffectId: VFX_CLASH_ROCK
+    flightSoundId: SFX_FLY_M
+    collisionSoundId: SFX_CLASH_ROCK
+    projectileSprite: {fileID: 21300000, guid: 5e15c6e0a8ff12e49ae4d784d83434ab, type: 3}
   defaultProjectileSprite: {fileID: 21300000, guid: 8ff82007db4d6cb4b9ec0f9145bb8eb3, type: 3}

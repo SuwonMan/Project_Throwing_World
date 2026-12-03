@@ -20,20 +20,39 @@ namespace ThrowingWorld.Unity
         private string skill;
         private int page;
         private bool warning;
+        // 전부 수령에서 안내할 문구입니다. 다음 버튼 동작이 시작되면 지웁니다.
+        private string notice;
+        // 전부 수령으로 장착 창을 연 상태입니다. 장착을 마치면 다음 스킬의 장착 창을 이어서 엽니다.
+        private bool takingAll;
 
         public void Open(RewardSession active, RewardCatalog tables, Action onChange)
         {
             session = active;
             catalog = tables;
             updated = onChange;
+            notice = null;
             ResetSelection();
             gameObject.SetActive(true);
             Draw();
         }
 
+        // Enter the existing comparison screen after an event has already shown the weapon.
+        // The supplied ID must be part of the saved, currently selectable reward group.
+        public void OpenEquipment(RewardSession active, RewardCatalog tables, string weaponId, Action onChange)
+        {
+            var pending = active.Snapshot.pending;
+            if (active.NeedsSave || pending == null || pending.nextGroup >= pending.groups.Count ||
+                !pending.groups[pending.nextGroup].choices.Contains(weaponId))
+                throw new ArgumentException("Weapon is not in the active saved reward group.");
+            session = active; catalog = tables; updated = onChange;
+            ResetSelection(); skill = weaponId;
+            gameObject.SetActive(true); Draw();
+        }
+
         private void ResetSelection()
         {
             skill = null;
+            takingAll = false;
             ResetEquipmentSelection();
             warning = false;
             page = 0;
@@ -47,6 +66,7 @@ namespace ThrowingWorld.Unity
         private void Apply(Action change, Action afterDraw = null)
         {
             if (!gameObject.activeInHierarchy) return;
+            notice = null;
             bool applied = false;
             try { change(); applied = true; }
             catch (System.IO.IOException e) { Debug.LogException(e); }
@@ -81,7 +101,12 @@ namespace ThrowingWorld.Unity
             }
             else if (skill != null)
                 DrawEquipment(transform, catalog, NodeRewardRules.PreviewLoadout(run), skill, Name(skill), run.capacity,
-                    Draw, slot => Apply(() => session.Select(skill, slot)), () => { skill = null; Draw(); });
+                    Draw, slot =>
+                    {
+                        bool chain = takingAll;
+                        Apply(() => session.Select(skill, slot));
+                        if (chain) TakeAll();
+                    }, () => { skill = null; takingAll = false; Draw(); });
             else DrawRewards(run);
         }
 
@@ -114,19 +139,22 @@ namespace ThrowingWorld.Unity
         {
             var r = run.pending;
             DrawHeading(run, catalog);
-            var cards = new List<(string title, Sprite icon, Action action)>();
+            // 안내 문구 위치: 카드와 버튼 아래입니다.
+            if (!string.IsNullOrEmpty(notice))
+                Label(Box(transform, "Notice", -40, -440, 600, 60, Navy), notice);
+            var cards = new List<(string id, string title, Sprite icon, Action action)>();
             for (int i = r.nextGroup; i < r.groups.Count; i++)
             {
                 bool enabled = i == r.nextGroup;
                 foreach (var id in r.groups[i].choices)
                 {
                     int number = cards.Count + 1;
-                    cards.Add((Name(id), catalog.skillArt?.GetProjectileSpriteOrDefault(id),
+                    cards.Add((id, Name(id), catalog.skillArt?.GetProjectileSpriteOrDefault(id),
                         enabled ? (Action)(() => { skill = id; Draw(); RaiseInteraction(RewardInteraction.CardChosen, number); }) : null));
                 }
             }
             if (!r.goldTaken)
-                cards.Add(($"골드 +{r.gold}", catalog.coin, () => Apply(session.TakeGold)));
+                cards.Add((null, $"골드 +{r.gold}", catalog.coin, () => Apply(session.TakeGold)));
             if (cards.Count == 0)
             {
                 // 처음 색을 어두운 Navy로 주면 테두리선이 붙지 않습니다. 스프라이트를 입힌 뒤 흰색으로 바꿉니다.
@@ -152,7 +180,7 @@ namespace ThrowingWorld.Unity
                 claimLabel.resizeTextForBestFit = true;
                 claimLabel.resizeTextMinSize = 18;
                 claimLabel.resizeTextMaxSize = 36;
-                claimLabel.rectTransform.offsetMin = new Vector2(24, 12);
+                claimLabel.rectTransform.offsetMin = new Vector2(24, 4);
                 claimLabel.rectTransform.offsetMax = new Vector2(-24, -4);
                 return;
             }
@@ -179,14 +207,74 @@ namespace ThrowingWorld.Unity
                     icon.preserveAspect = true;
                     icon.raycastTarget = false;
                 }
+                // 스킬, 골드 텍스트 위치 조정
                 var label = Label(rect, card.title);
                 label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, .5f);
                 label.rectTransform.sizeDelta = new Vector2(255, 96);
-                label.rectTransform.anchoredPosition = new Vector2(0, -71);
+                label.rectTransform.anchoredPosition = new Vector2(0, -41);
+                DrawCardStats(rect, card.id);
             }
+            // 전부 수령: 남은 스킬을 빈 칸에 넣고 골드까지 한 번에 받습니다. 빈 칸이 없거나 고를 스킬이 둘 이상이면 거기서 멈춥니다.
+            var takeAll = Tile(transform, "전부 수령", -40, -362, 300, 80, Gold, TakeAll);
+            takeAll.GetComponentInChildren<Text>().color = Color.white;
             if (cards.Count > perPage)
-                Tile(transform, "다음 선택지", -40, -362, 220, 66, Card, () => { page = (page + 1) % ((cards.Count + perPage - 1) / perPage); Draw(); });
+                Tile(transform, "다음 선택지", -330, -362, 220, 66, Card, () => { page = (page + 1) % ((cards.Count + perPage - 1) / perPage); Draw(); });
             if (AllowSkip) DrawExitButton(transform, catalog, "넘기기", () => { warning = true; Draw(); });
+        }
+
+        // 카드 좌상단에 라인, 하단에 공격력·내구도를 표시합니다. 스킬 자체의 값이며 골드 카드에는 표시하지 않습니다.
+        // 서브 조합 값은 장착할 칸을 고른 뒤 장착 화면에서 확인합니다.
+        private void DrawCardStats(RectTransform card, string id)
+        {
+            var skills = catalog.startingLoadout?.Catalog;
+            if (id == null || skills == null || !skills.TryGetSkill(id, out var skill)) return;
+            var art = catalog.equipmentArt ? catalog.equipmentArt : null;
+            Icon(card, LaneSprite(art, skill.LaneId), -83, 120, 48);
+            Icon(card, art?.attackIcon, -80, -115, 44);
+            Caption(card, skill.AttackPower.ToString(), -35, -115, 70, 44, 34);
+            Icon(card, art?.durabilityIcon, 40, -115, 44);
+            Caption(card, skill.InitialDurability.ToString(), 85, -115, 70, 44, 34);
+        }
+
+        // 전부 수령: 골드를 먼저 받고, 받을 스킬이 있으면 장착 창을 엽니다. 장착을 마치면 다음 스킬의 장착 창이 이어서 뜨고,
+        // 모두 끝나면 보상을 완료합니다. 장착할 수 있는 슬롯이 하나도 없으면 골드만 받고 안내 문구를 띄웁니다.
+        // 한 묶음에 선택지가 둘 이상이면 카드에서 직접 고르도록 목록 화면으로 돌아갑니다.
+        private void TakeAll()
+        {
+            if (!gameObject.activeInHierarchy) return;
+            notice = null;
+            try
+            {
+                session.TakeGold();
+                var run = session.Snapshot;
+                var reward = run.pending;
+                if (reward != null && reward.nextGroup >= reward.groups.Count)
+                {
+                    session.Claim();
+                }
+                else if (reward != null)
+                {
+                    var loadout = NodeRewardRules.PreviewLoadout(run);
+                    bool anySlot = false;
+                    for (int i = 0; i < run.capacity && !anySlot; i++) anySlot = loadout.CanEquip(i);
+                    var choices = reward.groups[reward.nextGroup].choices;
+                    if (!anySlot) notice = "장착할 슬롯이 없습니다.";
+                    else if (choices.Count == 1)
+                    {
+                        ResetSelection();
+                        skill = choices[0];
+                        takingAll = true;
+                        Draw();
+                        return;
+                    }
+                }
+            }
+            catch (System.IO.IOException e) { Debug.LogException(e); }
+            catch (UnauthorizedAccessException e) { Debug.LogException(e); }
+            string message = notice;
+            ResetSelection();
+            notice = message;
+            Draw();
         }
 
         // 보상 후보 목록에 없으면 스킬 카탈로그의 표시 이름, 그것도 없으면 ID를 보입니다.

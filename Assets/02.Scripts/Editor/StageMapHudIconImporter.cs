@@ -1,0 +1,180 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.U2D.Sprites;
+using UnityEngine;
+
+/// <summary>
+/// 지도 HUD 이미지(Resources/StageMap)의 임포트 설정을 맞춥니다: 버튼 아이콘(Backpack_Icon·Setting_Icon),
+/// 초상화 틀(Player_HUD_Pannel), 체력 구간별 얼굴(PlayerTransformHP_Icon, 가로 3칸 → _0·_1·_2).
+/// 원본은 1254×1254 캔버스에 그림이 가운데 일부만 차지하므로, 불투명 영역 둘레의 정사각형 한 칸만 스프라이트로 잘라
+/// 88 버튼 안에서 두 아이콘이 같은 비율로 보이게 합니다. 표시 크기가 88이라 텍스처는 512까지만 씁니다.
+/// HUD 패널(HUD_Panel, 1920×120 픽셀 그림)은 Point·무압축 단일 스프라이트로, 좌우 장식 40을 보존하는 9분할 테두리를 줍니다.
+/// 재실행해도 결과가 같으면 다시 임포트하지 않습니다.
+/// </summary>
+public static class StageMapHudIconImporter
+{
+    public const string Folder = "Assets/Resources/StageMap/";
+    // (파일 이름, 가로 칸 수, 최대 텍스처 크기). 표시 크기는 버튼 88, 초상화 104입니다.
+    private static readonly (string name, int columns, int maxSize)[] Sheets =
+    {
+        ("Backpack_Icon", 1, 512), ("Setting_Icon", 1, 512),
+        ("Player_HUD_Pannel", 1, 512),
+        ("PlayerTransformHP_Icon", 3, 1024)
+    };
+    private const float Margin = 1.06f;
+    public const string Panel = "HUD_Panel";
+    private static readonly Vector4 PanelBorder = new Vector4(40, 0, 40, 0);
+
+    [MenuItem("Tools/Stage Map/Import HUD Images")]
+    public static void Import()
+    {
+        foreach (var (name, columns, maxSize) in Sheets)
+        {
+            string path = Folder + name + ".png";
+            if (AssetImporter.GetAtPath(path) is not TextureImporter importer)
+            {
+                Debug.LogWarning("HUD 리소스가 없습니다. 기본 표시(글자·단색)로 대체됩니다: " + path);
+                continue;
+            }
+            bool changed = ApplySettings(importer, maxSize);
+            changed |= ApplyCells(importer, name, path, columns);
+            if (changed) importer.SaveAndReimport();
+        }
+        ImportPanel();
+    }
+
+    private static void ImportPanel()
+    {
+        string path = Folder + Panel + ".png";
+        if (AssetImporter.GetAtPath(path) is not TextureImporter importer)
+        {
+            Debug.LogWarning("HUD 패널 이미지가 없습니다. 단색 배경으로 표시됩니다: " + path);
+            return;
+        }
+        var settings = new TextureImporterSettings();
+        importer.ReadTextureSettings(settings);
+        bool changed = importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single ||
+                       importer.filterMode != FilterMode.Point || importer.textureCompression != TextureImporterCompression.Uncompressed ||
+                       !Mathf.Approximately(importer.spritePixelsPerUnit, 100f) || importer.mipmapEnabled ||
+                       !importer.alphaIsTransparency || importer.spriteBorder != PanelBorder ||
+                       settings.spriteMeshType != SpriteMeshType.FullRect;
+        if (!changed) return;
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.filterMode = FilterMode.Point;
+        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.spritePixelsPerUnit = 100f;
+        importer.mipmapEnabled = false;
+        importer.alphaIsTransparency = true;
+        importer.spriteBorder = PanelBorder;
+        importer.ReadTextureSettings(settings);
+        settings.spriteMeshType = SpriteMeshType.FullRect;
+        importer.SetTextureSettings(settings);
+        importer.SaveAndReimport();
+    }
+
+    private static bool ApplySettings(TextureImporter importer, int maxSize)
+    {
+        bool changed = importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Multiple ||
+                       importer.mipmapEnabled || !importer.alphaIsTransparency || importer.maxTextureSize != maxSize ||
+                       importer.filterMode != FilterMode.Bilinear;
+        if (changed)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Multiple;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.maxTextureSize = maxSize;
+            importer.filterMode = FilterMode.Bilinear;
+        }
+        // 플랫폼별 덮어쓰기가 켜져 있으면 그쪽 최대 크기도 같이 맞춥니다.
+        foreach (var platform in new[] { "Android", "Standalone" })
+        {
+            var settings = importer.GetPlatformTextureSettings(platform);
+            if (!settings.overridden || settings.maxTextureSize == maxSize) continue;
+            settings.maxTextureSize = maxSize;
+            importer.SetPlatformTextureSettings(settings);
+            changed = true;
+        }
+        return changed;
+    }
+
+    // 원본 PNG(원본 픽셀 좌표, 왼쪽 아래 원점)를 가로 columns칸으로 나눠, 칸마다 불투명 영역 둘레의 정사각형으로 자릅니다.
+    // 여러 칸이면 모두 같은 크기(가장 큰 그림 기준)라 바꿔 끼워도 크기가 튀지 않습니다. 한 칸이면 스프라이트 이름은 파일 이름입니다.
+    private static bool ApplyCells(TextureImporter importer, string name, string path, int columns)
+    {
+        var source = new Texture2D(2, 2);
+        try
+        {
+            if (!source.LoadImage(File.ReadAllBytes(path))) throw new InvalidDataException("PNG를 읽지 못했습니다: " + path);
+            var cells = SquareCells(source, columns);
+
+            var factory = new SpriteDataProviderFactories();
+            factory.Init();
+            var provider = factory.GetSpriteEditorDataProviderFromObject(importer);
+            provider.InitSpriteEditorDataProvider();
+            var rects = provider.GetSpriteRects();
+            bool same = rects.Length == columns;
+            for (int i = 0; same && i < columns; i++)
+                same = rects[i].name == CellName(name, i, columns) && rects[i].rect == cells[i] && rects[i].alignment == SpriteAlignment.Center;
+            if (same) return false;
+
+            var sprites = new SpriteRect[columns];
+            for (int i = 0; i < columns; i++)
+                sprites[i] = new SpriteRect
+                {
+                    name = CellName(name, i, columns),
+                    rect = cells[i],
+                    alignment = SpriteAlignment.Center,
+                    pivot = new Vector2(0.5f, 0.5f),
+                    border = Vector4.zero,
+                    spriteID = i < rects.Length ? rects[i].spriteID : GUID.Generate()
+                };
+            provider.SetSpriteRects(sprites);
+            provider.Apply();
+            return true;
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(source);
+        }
+    }
+
+    private static string CellName(string name, int index, int columns) => columns == 1 ? name : name + "_" + index;
+
+    private static Rect[] SquareCells(Texture2D texture, int columns)
+    {
+        var pixels = texture.GetPixels32();
+        int w = texture.width, h = texture.height, columnWidth = w / columns;
+        var bounds = new RectInt[columns];
+        int largest = 0;
+        for (int c = 0; c < columns; c++)
+        {
+            int from = c * columnWidth, to = c == columns - 1 ? w : from + columnWidth;
+            int minX = to, minY = h, maxX = -1, maxY = -1;
+            for (int y = 0; y < h; y++)
+                for (int x = from; x < to; x++)
+                    if (pixels[y * w + x].a > 127)
+                    {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+            bounds[c] = maxX < 0 ? new RectInt(from, 0, to - from, h) : new RectInt(minX, minY, maxX - minX + 1, maxY - minY + 1);
+            largest = Mathf.Max(largest, bounds[c].width, bounds[c].height);
+        }
+
+        float side = Mathf.Min(Mathf.Ceil(largest * Margin), Mathf.Min(columnWidth, h));
+        var cells = new Rect[columns];
+        for (int c = 0; c < columns; c++)
+        {
+            float cx = bounds[c].x + bounds[c].width / 2f, cy = bounds[c].y + bounds[c].height / 2f;
+            float x0 = Mathf.Clamp(Mathf.Round(cx - side / 2f), c * columnWidth, (c + 1) * columnWidth - side);
+            float y0 = Mathf.Clamp(Mathf.Round(cy - side / 2f), 0f, h - side);
+            cells[c] = new Rect(x0, y0, side, side);
+        }
+        return cells;
+    }
+}
