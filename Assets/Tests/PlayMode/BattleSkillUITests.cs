@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using Object = UnityEngine.Object;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using ThrowingWorld.Core;
@@ -100,9 +101,9 @@ namespace ThrowingWorld.Tests
                 var iconPosition = icon.rectTransform.anchoredPosition;
                 var iconSize = icon.rectTransform.rect.size;
                 Assert.That(icon.sprite, Is.SameAs(sprite));
-                // No silhouette record: the whole 15×12 frame is contained in the 112×104 area.
-                Assert.That(iconSize.x, Is.EqualTo(112f).Within(0.001f));
-                Assert.That(iconSize.y, Is.EqualTo(89.6f).Within(0.001f));
+                // No silhouette record: the whole 15×12 frame is fitted, limited to the 4× pixel scale.
+                Assert.That(iconSize.x, Is.EqualTo(60f).Within(0.001f));
+                Assert.That(iconSize.y, Is.EqualTo(48f).Within(0.001f));
                 Assert.That(iconPosition, Is.EqualTo(new Vector2(0f, 8f)));
                 Assert.That(SkillIcon(buttons[1]).enabled, Is.False);
                 Assert.That(Label(buttons[1], "SkillName").text, Is.EqualTo("냄비"));
@@ -251,11 +252,11 @@ namespace ThrowingWorld.Tests
                 {
                     var icon = SkillIcon(button);
                     Assert.That(icon.sprite, Is.SameAs(sprite));
-                    // Scale 112/6 applies to the whole frame, which is larger than the button.
-                    Assert.That(icon.rectTransform.rect.size.x, Is.EqualTo(280f).Within(0.001f));
-                    Assert.That(icon.rectTransform.rect.size.y, Is.EqualTo(224f).Within(0.001f));
-                    Assert.That(icon.rectTransform.anchoredPosition.x, Is.EqualTo(84f).Within(0.001f));
-                    Assert.That(icon.rectTransform.anchoredPosition.y, Is.EqualTo(92f).Within(0.001f));
+                    // The small silhouette is limited to 4× and moved to the center of the icon area.
+                    Assert.That(icon.rectTransform.rect.size.x, Is.EqualTo(60f).Within(0.001f));
+                    Assert.That(icon.rectTransform.rect.size.y, Is.EqualTo(48f).Within(0.001f));
+                    Assert.That(icon.rectTransform.anchoredPosition.x, Is.EqualTo(18f).Within(0.001f));
+                    Assert.That(icon.rectTransform.anchoredPosition.y, Is.EqualTo(26f).Within(0.001f));
                 }
 
                 session.CharacterSkills.TickCooldowns(3f, Time.frameCount + 1);
@@ -739,29 +740,49 @@ namespace ThrowingWorld.Tests
             var shownSize = Vector2.Scale(size, silhouette.Area.size);
             var center = icon.rectTransform.anchoredPosition +
                 Vector2.Scale(silhouette.Area.center - Vector2.one * 0.5f, size);
-            Assert.That(center.x, Is.EqualTo(0f).Within(0.01f), sprite.name);
-            Assert.That(center.y, Is.EqualTo(8f).Within(0.01f), sprite.name);
-            Assert.That(shownSize.x, Is.LessThanOrEqualTo(112.01f), sprite.name);
-            Assert.That(shownSize.y, Is.LessThanOrEqualTo(104.01f), sprite.name);
-            Assert.That(Mathf.Max(shownSize.x / 112f, shownSize.y / 104f), Is.EqualTo(1f).Within(0.001f));
+            Assert.That(center.x, Is.EqualTo(0f).Within(0.51f), sprite.name);
+            Assert.That(center.y, Is.EqualTo(8f + Mathf.Max(0f, shownSize.y - 104f) / 2f).Within(1.01f), sprite.name);
+            Assert.That(size.x / sprite.rect.width, Is.EqualTo(3f).Or.EqualTo(4f), sprite.name);
+            // Rounding may exceed the 112×104 area by at most half a scale step.
+            Assert.That(shownSize.x, Is.LessThanOrEqualTo(136f), sprite.name);
+            Assert.That(shownSize.y, Is.LessThanOrEqualTo(126f), sprite.name);
 
-            var shown = new Rect(center - shownSize / 2f, shownSize);
+            var opaque = OpaquePixels(icon, sprite);
             foreach (var name in new[] { "Lane", "StaminaCost", "SlotNumber" })
             {
                 var label = Label(button, name).rectTransform;
-                var bounds = new Rect(label.anchoredPosition - label.rect.size / 2f, label.rect.size);
-                if (name == "Lane")
-                {
-                    // The centered icon area reaches into the arrow's rectangle, so compare the drawn glyph.
-                    var glyph = Label(button, name).canvasRenderer.GetMesh().bounds;
-                    bounds = new Rect(label.anchoredPosition + (Vector2)glyph.min, glyph.size);
-                }
+                // The icon reaches into the label rectangles, so compare the drawn glyphs.
+                var glyph = Label(button, name).canvasRenderer.GetMesh().bounds;
+                var bounds = new Rect(label.anchoredPosition + (Vector2)glyph.min, glyph.size);
                 // Touching edges are allowed, including float error at a shared edge.
                 bounds.xMin += 0.01f;
                 bounds.xMax -= 0.01f;
                 bounds.yMin += 0.01f;
                 bounds.yMax -= 0.01f;
-                Assert.That(shown.Overlaps(bounds), Is.False, $"{sprite.name} overlaps {name}");
+                Assert.That(opaque.Exists(pixel => pixel.Overlaps(bounds)), Is.False, $"{sprite.name} overlaps {name}");
+            }
+        }
+
+        // 프레임의 투명한 모서리는 글자를 가리지 않으므로, 실제로 보이는 원본 픽셀의 화면 영역만 비교합니다.
+        private static List<Rect> OpaquePixels(Image icon, Sprite sprite)
+        {
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                Assert.That(texture.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(sprite))), Is.True, sprite.name);
+                var size = icon.rectTransform.rect.size;
+                var step = new Vector2(size.x / texture.width, size.y / texture.height);
+                var origin = icon.rectTransform.anchoredPosition - size / 2f;
+                var pixels = texture.GetPixels32();
+                var result = new List<Rect>();
+                for (var i = 0; i < pixels.Length; i++)
+                    if (pixels[i].a > 8)
+                        result.Add(new Rect(origin + Vector2.Scale(new Vector2(i % texture.width, i / texture.width), step), step));
+                return result;
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
             }
         }
 

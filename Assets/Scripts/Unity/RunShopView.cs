@@ -26,6 +26,10 @@ namespace ThrowingWorld.Unity
         private const string MissingWeaponStat = "—";
         private const float FrameHeight = 814f;
         private const float ExitButtonGap = 8f;
+        private const int SelectIconScale = 5;
+        private const int CardIconScale = 3;
+        // 기준 해상도에서 나가기 버튼 자리 때문에 생기는 작은 축소(약 0.97)만 무기 아이콘에서 되돌립니다.
+        private const float MinRestoredViewportScale = 0.95f;
 
         [SerializeField] private Button exitButtonPrefab;
 
@@ -158,7 +162,7 @@ namespace ThrowingWorld.Unity
             {
                 case Page.Select:
                     var armory = CardButton(panel, "무기 상점", -305, -10, 554, 546, true, () => Navigate(Page.Weapons));
-                    SpriteIcon(armory, catalog.skillArt?.GetProjectileSpriteOrDefault("SK_SWORD"), 0, 55, 230, 230);
+                    WeaponIcon(armory, "SK_SWORD", 0, 55, 230, SelectIconScale);
                     Caption(armory, "무기 상점", 0, -164, 470, 75, 49, bold: true);
                     var upgrades = CardButton(panel, "능력치 상점", 305, -10, 554, 546, true, () => Navigate(Page.Stats));
                     TextureIcon(upgrades, icons[0], 0, 55, 210, 210);
@@ -174,11 +178,22 @@ namespace ThrowingWorld.Unity
             if (page != Page.Select) Control(panel, "뒤로", 0, -336, 224, 66, () => Navigate(Page.Select));
 
             if (modal != Modal.Closed) DrawModal();
+            RestorePixelIcons();
         }
 
         private void OnRectTransformDimensionsChange()
         {
-            if (viewport != null) FitViewport();
+            if (viewport == null) return;
+            FitViewport();
+            RestorePixelIcons();
+        }
+
+        private void RestorePixelIcons()
+        {
+            float scale = viewport.localScale.x;
+            var restore = Vector3.one * (scale >= MinRestoredViewportScale ? 1f / scale : 1f);
+            foreach (var rect in viewport.GetComponentsInChildren<RectTransform>())
+                if (rect.name == PixelIconName) rect.localScale = restore;
         }
 
         private void FitViewport()
@@ -225,7 +240,7 @@ namespace ThrowingWorld.Unity
                 var card = CardButton(panel, item.skillId, x, 10, 396, 536, canBuy, () => Confirm(item));
                 var artBox = Box(card, "Weapon art", 0, 132, 202, 202, Inset);
                 artBox.GetComponent<Image>().raycastTarget = false;
-                SpriteIcon(artBox, catalog.skillArt?.GetProjectileSpriteOrDefault(item.skillId), 0, 0, 156, 156);
+                WeaponIcon(artBox, item.skillId, 0, 0, 156, CardIconScale);
 
                 var info = Box(card, "Weapon info", 0, -117, 322, 246, Inset);
                 info.GetComponent<Image>().raycastTarget = false;
@@ -496,13 +511,21 @@ namespace ThrowingWorld.Unity
             return label;
         }
 
-        private void SpriteIcon(Transform parent, Sprite sprite, float x, float y, float width, float height)
+        private void WeaponIcon(Transform parent, string skillId, float x, float y, float size, int scale)
         {
-            if (sprite == null) return;
+            var sprite = catalog.skillArt?.GetProjectileSpriteOrDefault(skillId);
+            var icon = SpriteIcon(parent, sprite, x, y, size, size);
+            if (icon != null) SnapWeaponIcon(icon, catalog, sprite, scale);
+        }
+
+        private RectTransform SpriteIcon(Transform parent, Sprite sprite, float x, float y, float width, float height)
+        {
+            if (sprite == null) return null;
             var icon = Box(parent, "Icon", x, y, width, height, Color.white).GetComponent<Image>();
             icon.sprite = sprite;
             icon.preserveAspect = true;
             icon.raycastTarget = false;
+            return icon.rectTransform;
         }
 
         private static void TextureIcon(Transform parent, Texture texture, float x, float y, float width, float height)

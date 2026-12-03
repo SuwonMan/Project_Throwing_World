@@ -19,6 +19,9 @@ namespace ThrowingWorld.Unity
         [SerializeField] private Vector2Int skillIconAreaCenter = new(0, 8);
 
         public const float OrthographicSize = 5f;
+        // Screen pixels per world unit at the 1080p reference height.
+        private const float ReferencePixelsPerUnit = 1080f / (2f * OrthographicSize);
+        private const float SmallestSnappedIconFit = 2.5f;
         public bool FitSkillIcons => fitSkillIcons;
         public Vector2 SkillIconAreaSize => skillIconAreaSize;
         public Vector2 SkillIconAreaCenter => skillIconAreaCenter;
@@ -68,12 +71,28 @@ namespace ThrowingWorld.Unity
 
         // silhouette is a bottom-left based 0..1 area of the sprite frame and must not be empty.
         // size and position describe the whole frame, relative to the button center.
+        // Pixel art (fitted at about 3× or more) is rounded to a whole scale up to sourcePixelScale,
+        // so it may slightly exceed the area. Larger images are fitted exactly.
         public void FitSkillIcon(Vector2 frameSize, Rect silhouette, out Vector2 size, out Vector2 position)
         {
             var visible = Vector2.Scale(frameSize, silhouette.size);
             var scale = Mathf.Min(skillIconAreaSize.x / visible.x, skillIconAreaSize.y / visible.y);
+            var pixelArt = scale >= SmallestSnappedIconFit;
+            if (pixelArt) scale = Mathf.Min(Mathf.Floor(scale + 0.5f), sourcePixelScale);
             size = frameSize * scale;
             position = SkillIconAreaCenter - Vector2.Scale(silhouette.center - Vector2.one * 0.5f, size);
+            if (!pixelArt) return;
+            // A silhouette rounded up past the area grows upwards, keeping the stamina cost below it readable.
+            var overflow = Mathf.Max(0f, visible.y * scale - skillIconAreaSize.y);
+            position = new Vector2(Mathf.Round(position.x), Mathf.Ceil(position.y + overflow / 2f - 0.001f));
+        }
+
+        // size is the world length of the sprite's longer side. Enlarged pixel art is rounded so that one
+        // source pixel covers a whole number of reference screen pixels. Shrunken images keep their size.
+        public static float SnapProjectileSize(float size, float longestSidePixels)
+        {
+            var scale = size * ReferencePixelsPerUnit / longestSidePixels;
+            return scale < 1f ? size : Mathf.Floor(scale + 0.5f) * longestSidePixels / ReferencePixelsPerUnit;
         }
 
         public bool FitsSkillButton(Vector2 iconSize) =>

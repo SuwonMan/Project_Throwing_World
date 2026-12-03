@@ -20,6 +20,11 @@ namespace ThrowingWorld.Unity
         // 장착 후 수치 변화 색: 좋아지면 초록, 나빠지면 빨강. 밝은 양피지 바탕에서 읽히는 진한 색입니다.
         private static readonly Color Better = new Color32(30, 140, 60, 255);
         private static readonly Color Worse = new Color32(205, 45, 35, 255);
+        // 정수 배율로 그린 무기 아이콘의 오브젝트 이름입니다. 상점이 화면 축소를 되돌릴 때 찾습니다.
+        protected const string PixelIconName = "Pixel icon";
+        // 무기 원본 1픽셀이 차지하는 기준 화면 픽셀 수입니다(48px 원본: 메인 96, 서브 48).
+        private const int MainSlotIconScale = 2;
+        private const int SubSlotIconScale = 1;
         private int subMain = -1, compare = -1, compareMain;
         // 장착 화면 정보 패널(중심 -243, 너비 975)의 왼쪽 끝 -730.5부터 장착하기 버튼(중심 569, 너비 322)의 오른쪽 끝 730까지입니다.
         private const float InspectInfoWidth = 1461f;
@@ -203,7 +208,7 @@ namespace ThrowingWorld.Unity
                         // 메인 칸: 라인, 스킬 아이콘, 이름, 공격력·내구도. 수치는 서브를 합산한 값입니다.
                         var stats = MainStats(loadout, main, skills, catalog.projectiles, id);
                         Icon(rect, LaneSprite(art, stats != null ? stats.LaneId : 0), -80, 88, 34);
-                        Icon(rect, icon, 0, 48, 96);
+                        SnapWeaponIcon(Icon(rect, icon, 0, 48, 96), catalog, icon, MainSlotIconScale);
                         Caption(rect, NameOf(id), 0, -32, 214, 34, 26);
                         Icon(rect, art?.attackIcon, -80, -82, 28);
                         Caption(rect, stats != null ? stats.AttackPower.ToString() : "-", -44, -82, 56, 34, 26);
@@ -212,7 +217,7 @@ namespace ThrowingWorld.Unity
                     }
                     else
                     {
-                        Icon(rect, icon, -80, 0, 56);
+                        SnapWeaponIcon(Icon(rect, icon, -80, 0, 56), catalog, icon, SubSlotIconScale);
                         var nameText = Label(rect, NameOf(id));
                         nameText.resizeTextForBestFit = true;
                         nameText.resizeTextMinSize = 16;
@@ -392,6 +397,14 @@ namespace ThrowingWorld.Unity
             image.preserveAspect = true;
             image.raycastTarget = false;
             return rect;
+        }
+
+        // 무기 픽셀 아트를 원본 크기의 정수배로 맞춥니다. 대체 이미지는 픽셀 아트가 아니므로 칸 크기를 그대로 둡니다.
+        protected static void SnapWeaponIcon(RectTransform rect, RewardCatalog catalog, Sprite sprite, int scale)
+        {
+            if (sprite == null || catalog.skillArt == null || sprite == catalog.skillArt.DefaultProjectileSprite) return;
+            rect.name = PixelIconName;
+            rect.sizeDelta = sprite.rect.size * scale;
         }
 
         protected Text Caption(Transform parent, string value, float x, float y, float w, float h, int size)
