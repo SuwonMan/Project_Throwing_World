@@ -17,6 +17,10 @@ namespace ThrowingWorld.Unity
         /// <summary>고정 지도의 모든 노드를 마쳐 로비로 돌아가기 직전에 알립니다.</summary>
         public event Action TutorialRunCompleted;
 
+        // 안내 진행기가 받는 화면 알림입니다. 튜토리얼 런에서만 발생합니다. 전투는 (초기화 객체, 지도 노드 순번)입니다.
+        internal event Action<BattleSessionInitializer, int> TutorialBattleStarted;
+        internal event Action<RewardSelectionView> TutorialRewardOpened;
+
         // 로비(메인 화면)가 카탈로그를 설정한 뒤에 시작할 수 있습니다.
         public bool CanStartTutorialRun => CanStart && !lobbyLoadFailed && runCatalog != null && goldCatalog != null &&
             rewardCatalog != null && monsterPoolCatalog != null;

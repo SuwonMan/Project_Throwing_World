@@ -21,8 +21,21 @@ namespace ThrowingWorld.Unity
         private const float BoxEdge = 40f;
         private const float BoxHeight = 280f;
         private const float BoxPadding = 30f;
-        private const float PortraitSize = 220f;
+        private const float PortraitSize = 256f;
         private const string PortraitPath = "TutorialPortraits/";
+        // 나레이션은 인게임 대사가 아니므로 화자 이름과 스프라이트를 표시하지 않습니다.
+        public const string Narrator = "나레이션";
+        // 주인공은 초상화 대신 인게임 idle 첫 프레임(64px, 4배)을 씁니다.
+        private const string HeroPortraitId = "hero";
+        private const string HeroSheet = "Charactors/Hero_1/Character_2_Sheet";
+        private const string HeroFrame = "Idle_0";
+        private const float HeroCrop = 32f;
+        private const float HeroCropBelowFeet = 4f;
+        private const string CursorPath = "TutorialUI/finger";
+        private const float CursorSize = 170f;
+        private const float CursorBob = 10f;
+        // 손가락 그림(498px)에서 검지 끝의 위치입니다.
+        private static readonly Vector2 CursorTip = new(0.38f, 0.80f);
 
         private static readonly Color BoxColor = new Color32(30, 24, 30, 235);
         private static readonly Color SpeakerColor = new Color32(232, 184, 92, 255);
@@ -46,7 +59,11 @@ namespace ThrowingWorld.Unity
         // 대사창이 피해야 하는 스킬 버튼의 강조 ID입니다(스킬 칸 1~5). 매 프레임 문자열을 만들지 않도록 미리 둡니다.
         private static readonly string[] SkillSlotIds =
             { "skill_slot_1", "skill_slot_2", "skill_slot_3", "skill_slot_4", "skill_slot_5" };
-        private readonly Rect[] avoid = new Rect[SkillSlotIds.Length + 1];
+        private readonly Rect[] avoid = new Rect[SkillSlotIds.Length + 2];
+        private Sprite heroPortrait;
+        private RectTransform cursor;
+        private bool showCursor;
+        private Rect cursorArea;
 
         private GameObject root;
         private TutorialMaskGraphic mask;
@@ -74,6 +91,10 @@ namespace ThrowingWorld.Unity
         public bool IsShown => root.activeSelf;
         public bool DialogueVisible => dialogue.activeSelf;
         public string DisplayedText => body.text;
+        public bool CursorVisible => cursor.gameObject.activeInHierarchy;
+        public bool SpeakerVisible => speaker.gameObject.activeInHierarchy;
+        public Sprite PortraitSprite => portrait.gameObject.activeInHierarchy ? portrait.sprite : null;
+        public bool PortraitMirrored => portrait.rectTransform.localScale.x < 0f;
 
         private void Awake()
         {
@@ -103,6 +124,7 @@ namespace ThrowingWorld.Unity
             var safeArea = Stretch("SafeArea", root.transform);
             safeArea.gameObject.AddComponent<SafeAreaFitter>();
             BuildDialogue(safeArea);
+            BuildCursor(root.transform);
 
             root.SetActive(false);
         }
@@ -118,9 +140,11 @@ namespace ThrowingWorld.Unity
 
             var portraitRect = new GameObject("Portrait", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
             portraitRect.SetParent(dialogueRect, false);
-            portraitRect.anchorMin = portraitRect.anchorMax = portraitRect.pivot = new Vector2(0f, 0.5f);
+            portraitRect.anchorMin = portraitRect.anchorMax = new Vector2(0f, 0.5f);
+            // 좌우반전해도 자리가 유지되도록 pivot은 가운데에 둡니다.
+            portraitRect.pivot = new Vector2(0.5f, 0.5f);
             portraitRect.sizeDelta = new Vector2(PortraitSize, PortraitSize);
-            portraitRect.anchoredPosition = new Vector2(BoxPadding, 0f);
+            portraitRect.anchoredPosition = new Vector2(BoxPadding + PortraitSize * 0.5f, 0f);
             portrait = portraitRect.GetComponent<Image>();
             portrait.preserveAspect = true;
             portrait.raycastTarget = false;
@@ -143,6 +167,47 @@ namespace ThrowingWorld.Unity
 
             GameFont.Apply(dialogue);
             PlaceDialogue(DialoguePlacement.Bottom);
+        }
+
+        // 눌러야 할 곳을 가리키는 손가락입니다. 검지 끝을 pivot으로 두며 터치를 가로채지 않습니다.
+        private void BuildCursor(Transform parent)
+        {
+            cursor = new GameObject("Finger Cursor", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            cursor.SetParent(parent, false);
+            cursor.anchorMin = cursor.anchorMax = new Vector2(0.5f, 0.5f);
+            cursor.pivot = CursorTip;
+            cursor.sizeDelta = new Vector2(CursorSize, CursorSize);
+            var image = cursor.GetComponent<Image>();
+            image.sprite = Resources.Load<Sprite>(CursorPath);
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            if (image.sprite == null) Debug.LogError("Tutorial cursor sprite is missing: " + CursorPath);
+            cursor.gameObject.SetActive(false);
+        }
+
+        private Sprite LoadPortrait(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            if (id != HeroPortraitId) return Resources.Load<Sprite>(PortraitPath + id);
+            if (heroPortrait == null) heroPortrait = CropHero();
+            return heroPortrait;
+        }
+
+        // idle 프레임(64px)은 여백이 커서, 발 위치(pivot) 주변 32px만 잘라 전신이 대사창에서 보이게 합니다.
+        private static Sprite CropHero()
+        {
+            var frame = Array.Find(Resources.LoadAll<Sprite>(HeroSheet), sprite => sprite.name == HeroFrame);
+            if (frame == null)
+            {
+                Debug.LogError($"Tutorial hero sprite is missing: {HeroSheet}/{HeroFrame}");
+                return null;
+            }
+            var x = Mathf.Clamp(frame.pivot.x - HeroCrop * 0.5f, 0f, frame.rect.width - HeroCrop);
+            var y = Mathf.Clamp(frame.pivot.y - HeroCropBelowFeet, 0f, frame.rect.height - HeroCrop);
+            var cropped = Sprite.Create(frame.texture, new Rect(frame.rect.x + x, frame.rect.y + y, HeroCrop, HeroCrop),
+                new Vector2(0.5f, 0.5f), frame.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            cropped.name = frame.name;
+            return cropped;
         }
 
         private static Text Label(string name, Transform parent, int size, Color color)
@@ -188,12 +253,22 @@ namespace ThrowingWorld.Unity
             mask.HolePassesInput = !acceptTap;
 
             dialogue.SetActive(hasText);
-            speaker.text = step.Speaker ?? string.Empty;
-            var sprite = string.IsNullOrEmpty(step.PortraitId) ? null : Resources.Load<Sprite>(PortraitPath + step.PortraitId);
+            var narration = step.Speaker == Narrator;
+            speaker.gameObject.SetActive(!narration);
+            portrait.gameObject.SetActive(!narration);
+            speaker.text = narration ? string.Empty : step.Speaker ?? string.Empty;
+            var sprite = narration ? null : LoadPortrait(step.PortraitId);
+            // 주인공은 대사 쪽(오른쪽)을 보도록 좌우반전합니다.
+            portrait.rectTransform.localScale = new Vector3(step.PortraitId == HeroPortraitId ? -1f : 1f, 1f, 1f);
             portrait.sprite = sprite;
             // 일러스트가 없으면 화자별 단색 블록을 보입니다.
             portrait.color = sprite != null ? Color.white : BlockColor(step.Speaker);
+            var textLeft = narration ? BoxPadding : BoxPadding * 2f + PortraitSize;
+            body.rectTransform.offsetMin = new Vector2(textLeft, BoxPadding);
+            body.rectTransform.offsetMax = new Vector2(-BoxPadding, narration ? -BoxPadding : -BoxPadding - 56f);
             StartTyping(hasText ? step.Text : string.Empty);
+            showCursor = step.FingerCursor && highlight != null;
+            cursor.gameObject.SetActive(false);
 
             target = highlight;
             targetCamera = null;
@@ -217,6 +292,8 @@ namespace ThrowingWorld.Unity
             targetCamera = null;
             typing = false;
             acceptTap = false;
+            showCursor = false;
+            cursor.gameObject.SetActive(false);
             mask.SetHole(null);
             RestoreNavigation();
         }
@@ -285,7 +362,26 @@ namespace ThrowingWorld.Unity
                 targetInLowerHalf = screenCenterY < Screen.height * 0.5f;
             }
             mask.SetHole(hole);
+            PlaceCursor(hole);
             if (dialogue.activeSelf) PlaceDialogue(ChoosePlacement(hole, targetInLowerHalf));
+        }
+
+        // 손가락은 대상 아래에서 위를 가리키고, 화면 아래로 벗어나면 위에서 아래를 가리킵니다.
+        private void PlaceCursor(Rect? hole)
+        {
+            var visible = showCursor && hole.HasValue;
+            if (cursor.gameObject.activeSelf != visible) cursor.gameObject.SetActive(visible);
+            if (!visible) return;
+            var area = hole.Value;
+            var tip = new Vector2(area.center.x, area.center.y - area.height * 0.15f);
+            var fromAbove = tip.y - CursorSize * CursorTip.y - CursorBob < maskRect.rect.yMin;
+            if (fromAbove) tip.y = area.center.y + area.height * 0.15f;
+            var bob = (Mathf.Sin(Time.unscaledTime * 6f) + 1f) * 0.5f * CursorBob;
+            var away = fromAbove ? 1f : -1f;
+            cursor.localRotation = Quaternion.Euler(0f, 0f, fromAbove ? 180f : 0f);
+            cursor.anchoredPosition = tip - maskRect.rect.center + new Vector2(0f, away * bob);
+            var height = CursorSize + CursorBob;
+            cursorArea = new Rect(tip.x - CursorSize * 0.65f, fromAbove ? tip.y : tip.y - height, CursorSize * 1.3f, height);
         }
 
         /// <summary>
@@ -296,6 +392,7 @@ namespace ThrowingWorld.Unity
         {
             var avoidCount = 0;
             if (hole.HasValue) avoid[avoidCount++] = hole.Value;
+            if (showCursor && hole.HasValue) avoid[avoidCount++] = cursorArea;
             for (var i = 0; i < SkillSlotIds.Length; i++)
             {
                 if (TutorialTargets.TryGet(SkillSlotIds[i], out var slot) &&
@@ -409,6 +506,10 @@ namespace ThrowingWorld.Unity
             navigationSystem = null;
         }
 
-        private void OnDestroy() => RestoreNavigation();
+        private void OnDestroy()
+        {
+            if (heroPortrait != null) Destroy(heroPortrait);
+            RestoreNavigation();
+        }
     }
 }

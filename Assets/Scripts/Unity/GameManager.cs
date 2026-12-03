@@ -801,8 +801,12 @@ namespace ThrowingWorld.Unity
                 case RunPhase.Battle:
                     var attempt = battleAttempt = new object();
                     var initializer = FindBattle(scene);
-                    initializer.InitializeRun(progress.BattleStart(), rewardCatalog, (result, retry) =>
-                        attempt == battleAttempt && HandleBattleResult(result, retry));
+                    Func<BattleResult, Action, bool> accept = (result, retry) =>
+                        attempt == battleAttempt && HandleBattleResult(result, retry);
+                    if (tutorial != null)
+                        initializer.InitializeTutorialRun(progress.BattleStart(), rewardCatalog, TutorialBattle(progress.Saved), accept);
+                    else
+                        initializer.InitializeRun(progress.BattleStart(), rewardCatalog, accept);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                     // 튜토리얼 런도 개발 중에는 전투를 건너뛰어 흐름을 확인할 수 있게 합니다.
                     if (HasRunTestTools || Mode == RunMode.Tutorial)
@@ -813,6 +817,7 @@ namespace ThrowingWorld.Unity
                                 initializer.Manager?.DefeatMonsterForTest();
                         });
 #endif
+                    if (tutorial != null) TutorialBattleStarted?.Invoke(initializer, progress.Saved.Stage.pending.row);
                     break;
                 case RunPhase.Reward:
                     contentAttempt = ticket;
@@ -901,6 +906,7 @@ namespace ThrowingWorld.Unity
                 if (!Busy && progress == owner && owner.Saved.phase != RunPhase.Reward)
                     Execute(RouteCurrent, RouteCurrent);
             });
+            if (tutorial != null) TutorialRewardOpened?.Invoke(rewardPopup);
         }
 
         private void ShowContentScreen(Scene scene, Action<RunContentTicket> enter, Action<RunContentTicket> complete)

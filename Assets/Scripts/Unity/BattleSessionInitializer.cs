@@ -118,6 +118,33 @@ namespace ThrowingWorld.Unity
         public void InitializePreview(RewardRun run, RewardCatalog rewards = null) =>
             Initialize(catalog.FindCharacter(previewCharacter).Id, 1, run.hp,
                 FindPreviewMonster().Id, 1, run, rewards);
+        // 튜토리얼 런의 전투입니다. 저장된 런 값 위에 CSV의 덮어쓰기를 적용하고 시작 쿨타임을 0으로 둡니다.
+        internal void InitializeTutorialRun(BattleStartData entry, RewardCatalog rewards, TutorialRunBattle battle,
+            Func<BattleResult, Action, bool> acceptResult)
+        {
+            EnsureNoSession();
+            Validate();
+            if (entry?.Character == null || entry.Loadout == null || battle == null)
+                throw new InvalidOperationException("Tutorial battle requires saved run stats and equipment.");
+            var saved = entry.Character;
+            var hero = new CharacterData(saved.CharacterId, saved.MaxHp, saved.CurrentHp,
+                battle.characterMaxStamina > 0 ? battle.characterMaxStamina : saved.MaxStamina,
+                battle.characterStaminaRecoveryPerSec >= 0f ? battle.characterStaminaRecoveryPerSec : saved.StaminaRegenPerSec);
+            var loadout = ResolveCombination(entry.Loadout, rewards.startingLoadout.Catalog, rewards.projectiles);
+            if (battle.slot1CooldownSec >= 0f)
+            {
+                var first = loadout[0];
+                loadout[0] = new SkillDefinition(first.Id, first.DisplayName, first.AttackPower, first.InitialDurability,
+                    first.LaneId, battle.slot1CooldownSec, first.StaminaCost, first.ProjectileId)
+                {
+                    ArrivalTimeOverride = first.ArrivalTimeOverride
+                };
+            }
+            StartSession(catalog.FindCharacter(hero.CharacterId), hero, catalog.FindMonster(entry.MonsterId), entry.MonsterLevel,
+                loadout, entry, acceptResult, shots: rewards.projectiles,
+                tutorial: new TutorialBattleOptions { MonsterMaxHp = battle.monsterMaxHp });
+        }
+
         internal void InitializeRun(BattleStartData entry, RewardCatalog rewards, Func<BattleResult, Action, bool> acceptResult)
         {
             EnsureNoSession();
@@ -265,7 +292,7 @@ namespace ThrowingWorld.Unity
 
             var heroState = characterData.CreateCombatant();
             var monsterData = catalog.LoadMonster(monster, monsterLevel);
-            if (tutorial != null)
+            if (tutorial != null && tutorial.MonsterMaxHp > 0)
                 monsterData = new MonsterData(monsterData.MonsterId, monsterData.PatternId, tutorial.MonsterMaxHp,
                     monsterData.MaxStamina, monsterData.StaminaRegenPerSec);
             var enemyState = monsterData.CreateCombatant();

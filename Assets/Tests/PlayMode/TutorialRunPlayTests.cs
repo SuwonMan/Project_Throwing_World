@@ -43,7 +43,7 @@ public sealed class TutorialRunPlayTests
     {
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
-        TutorialDirector.Launch();
+        TutorialDirector.Launch(guided: false);
 
         yield return WaitForScene(RunScenes.Tutorial.Map);
         Assert.That(Manager.Mode, Is.EqualTo(RunMode.Tutorial));
@@ -140,7 +140,7 @@ public sealed class TutorialRunPlayTests
 
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
-        TutorialDirector.Launch();
+        TutorialDirector.Launch(guided: false);
         yield return WaitForScene(RunScenes.Tutorial.Map);
         yield return EnterNode("StartNode_R1_C3");
         yield return WaitForScene(RunScenes.Tutorial.Battle);

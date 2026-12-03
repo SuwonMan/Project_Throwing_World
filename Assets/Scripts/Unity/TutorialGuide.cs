@@ -1,0 +1,297 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using ThrowingWorld.Core;
+using UnityEngine;
+
+namespace ThrowingWorld.Unity
+{
+    /// <summary>
+    /// 튜토리얼 런의 구간 안내입니다. 화면의 신호를 TutorialRunner에 전달하고 단계마다 정지·강조·대사를 표시합니다.
+    /// 안내가 끝나거나 실패하면 오버레이를 치우고 시간을 되돌리며, 런은 안내 없이 이어집니다.
+    /// </summary>
+    public sealed class TutorialGuide : MonoBehaviour
+    {
+        // 지금 안내하는 구간입니다. 다음 구현 단계에서 뒤 구간을 더합니다.
+        private static readonly HashSet<string> GuidedSections =
+            new(StringComparer.Ordinal) { "map_1", "battle_1", "reward_1", "equip_1" };
+
+        private const float TargetTimeoutSec = 10f;
+        private const string StaminaTargetId = "player_stamina";
+        private const int GuidedBattleNode = 1;
+
+        // 대상이 준비될 때까지 입력만 막는 보이지 않는 단계입니다.
+        private static readonly TutorialStep Blocker = new("input_blocker", 0, "", "", "", TutorialTimeMode.Keep, "",
+            new[] { new TutorialRequirement(TutorialSignalKind.Tap, "") }, TutorialEntryAction.None, 0f);
+
+        private GameManager manager;
+        private TutorialRunData data;
+        private TutorialRunner runner;
+        private TutorialOverlay overlay;
+        private UIManager ui;
+        private Combatant hero;
+        private RewardSelectionView reward;
+        private Coroutine stepRoutine;
+        private Coroutine rewardRoutine;
+        private bool paused;
+        private float savedTimeScale = 1f;
+
+        public bool Finished { get; private set; }
+        /// <summary>오버레이가 지금 보여 주는 단계 ID입니다. 대상을 찾는 동안에는 빈 문자열입니다.</summary>
+        public string ShownStepId { get; private set; } = "";
+        public TutorialOverlay Overlay => overlay;
+
+        internal static TutorialGuide Create(Transform parent, GameManager manager, TutorialRunData data)
+        {
+            var guide = new GameObject("TutorialGuide").AddComponent<TutorialGuide>();
+            guide.transform.SetParent(parent, false);
+            guide.Initialize(manager, data);
+            return guide;
+        }
+
+        private void Initialize(GameManager owner, TutorialRunData source)
+        {
+            manager = owner;
+            data = source;
+            var overlayObject = new GameObject("TutorialOverlay");
+            overlayObject.transform.SetParent(transform, false);
+            overlay = overlayObject.AddComponent<TutorialOverlay>();
+            overlay.TapAdvanced += OnTap;
+            manager.TutorialBattleStarted += OnBattleStarted;
+            manager.TutorialRewardOpened += OnRewardOpened;
+        }
+
+        // 전투 시작 알림은 지도에서 노드를 눌러야 오므로, 시작 직후에 호출해도 놓치지 않습니다.
+        internal void Begin()
+        {
+            try
+            {
+                runner = new TutorialRunner(data.CreateSteps().Where(step => GuidedSections.Contains(step.SectionId)).ToArray());
+                runner.StepEntered += OnStepEntered;
+                runner.Completed += End;
+                runner.Start();
+            }
+            catch (Exception e)
+            {
+                Fail(e.ToString());
+            }
+        }
+
+        private void OnStepEntered(TutorialStep step)
+        {
+            StopStepRoutine();
+            ShownStepId = "";
+            overlay.Show(Blocker, null);
+            stepRoutine = StartCoroutine(EnterStep(step));
+        }
+
+        private IEnumerator EnterStep(TutorialStep step)
+        {
+            // 지연 동안에는 화면을 멈추지 않아 직전 연출(예: 사망 동작)이 이어집니다.
+            if (step.ActionDelaySec > 0f) yield return new WaitForSecondsRealtime(step.ActionDelaySec);
+            ApplyTime(step.Time);
+
+            RectTransform target = null;
+            if (!string.IsNullOrEmpty(step.TargetId))
+            {
+                var waited = 0f;
+                while (!TutorialTargets.TryGet(step.TargetId, out target) || !target.gameObject.activeInHierarchy)
+                {
+                    if (waited >= TargetTimeoutSec)
+                    {
+                        stepRoutine = null;
+                        Fail($"target '{step.TargetId}' for step '{step.Id}' was not found.");
+                        yield break;
+                    }
+                    yield return null;
+                    waited += Time.unscaledDeltaTime;
+                }
+            }
+
+            overlay.Show(step, target);
+            ShownStepId = step.Id;
+
+            // 단계에 들어온 시점에 이미 만족한 조건과 시간 조건을 처리합니다.
+            foreach (var requirement in step.Completion)
+            {
+                if (requirement.Kind == TutorialSignalKind.Elapsed)
+                {
+                    yield return new WaitForSeconds(float.Parse(requirement.Arg, CultureInfo.InvariantCulture));
+                    stepRoutine = null;
+                    Notify(TutorialSignalKind.Elapsed, requirement.Arg);
+                    yield break;
+                }
+            }
+            stepRoutine = null;
+            CheckStamina();
+        }
+
+        private void ApplyTime(TutorialTimeMode mode)
+        {
+            if (mode == TutorialTimeMode.Pause)
+            {
+                if (!paused)
+                {
+                    savedTimeScale = Time.timeScale;
+                    paused = true;
+                }
+                Time.timeScale = 0f;
+            }
+            else if (mode == TutorialTimeMode.Run) RestoreTime();
+        }
+
+        private void RestoreTime()
+        {
+            if (!paused) return;
+            Time.timeScale = savedTimeScale;
+            paused = false;
+        }
+
+        // ---- 신호 ----
+
+        private void OnTap() => Notify(TutorialSignalKind.Tap, "");
+
+        private void OnBattleStarted(BattleSessionInitializer battle, int node)
+        {
+            if (Finished || node != GuidedBattleNode) return;
+            try
+            {
+                // 첫 전투의 고블린은 공격하지 않습니다.
+                battle.Manager.SetMonsterAiEnabled(false);
+                UnbindBattle();
+                ui = battle.BattleUI;
+                hero = battle.Character.State;
+                ui.CharacterResources.SetTargetId(StaminaTargetId);
+                ui.SkillRequested += OnSkillRequested;
+                hero.StaminaChanged += OnStaminaChanged;
+                Notify(TutorialSignalKind.NodeEntered, Number(node));
+            }
+            catch (Exception e)
+            {
+                Fail(e.ToString());
+            }
+        }
+
+        private void OnSkillRequested(int slot, SkillUseResult result)
+        {
+            if (result == SkillUseResult.Success) Notify(TutorialSignalKind.SkillUsed, Number(slot));
+        }
+
+        private void OnStaminaChanged(Combatant state) => CheckStamina();
+
+        private void CheckStamina()
+        {
+            if (Finished || hero == null || runner?.Current == null) return;
+            foreach (var requirement in runner.Current.Completion)
+            {
+                if (requirement.Kind != TutorialSignalKind.StaminaReady || requirement.Arg.Length == 0) continue;
+                var slot = int.Parse(requirement.Arg, CultureInfo.InvariantCulture);
+                var skills = manager.ShopPresentation.startingLoadout.Catalog;
+                if (skills.TryGetSkill(data.Content.config.mainSkillIds[slot - 1], out var skill) &&
+                    hero.CurrentStamina >= skill.StaminaCost)
+                    Notify(TutorialSignalKind.StaminaReady, requirement.Arg);
+                return;
+            }
+        }
+
+        private void OnRewardOpened(RewardSelectionView popup)
+        {
+            if (Finished) return;
+            if (reward != null) reward.Interacted -= OnRewardInteracted;
+            reward = popup;
+            reward.Interacted += OnRewardInteracted;
+            if (rewardRoutine == null) rewardRoutine = StartCoroutine(NotifyRewardNextFrame());
+        }
+
+        // 보상 화면은 전투 사망 처리 도중에 열리므로, 그 처리가 끝난 다음 프레임에 알립니다.
+        private IEnumerator NotifyRewardNextFrame()
+        {
+            yield return null;
+            rewardRoutine = null;
+            Notify(TutorialSignalKind.BattleWon, "");
+            Notify(TutorialSignalKind.RewardShown, "");
+            // 안내 순서보다 먼저 전투가 끝났다면 맞출 수 없으므로 안내를 끝내 화면이 잠기지 않게 합니다.
+            if (!Finished && runner.Current != null &&
+                (runner.Current.SectionId == "map_1" || runner.Current.SectionId == "battle_1"))
+                Fail($"the battle ended during step '{runner.Current.Id}'.");
+        }
+
+        private void OnRewardInteracted(RewardInteraction kind, int arg)
+        {
+            switch (kind)
+            {
+                case RewardInteraction.TakeAll: Notify(TutorialSignalKind.RewardTakeAll, ""); break;
+                case RewardInteraction.SlotChosen: Notify(TutorialSignalKind.EquipSlotChosen, Number(arg)); break;
+                case RewardInteraction.EquipConfirmed: Notify(TutorialSignalKind.EquipConfirmed, ""); break;
+            }
+        }
+
+        // 신호를 보낸 화면의 남은 처리가 끊기지 않도록 예외를 밖으로 던지지 않습니다.
+        private void Notify(TutorialSignalKind kind, string arg)
+        {
+            if (Finished || runner == null) return;
+            try { runner.Notify(new TutorialSignal(kind, arg)); }
+            catch (Exception e) { Fail(e.ToString()); }
+        }
+
+        private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+        // ---- 종료 ----
+
+        private void Fail(string reason)
+        {
+            Debug.LogError("Tutorial guide stopped: " + reason);
+            End();
+        }
+
+        private void End()
+        {
+            if (Finished) return;
+            Finished = true;
+            ShownStepId = "";
+            StopStepRoutine();
+            if (rewardRoutine != null) StopCoroutine(rewardRoutine);
+            rewardRoutine = null;
+            if (runner != null)
+            {
+                runner.StepEntered -= OnStepEntered;
+                runner.Completed -= End;
+                if (!runner.IsCompleted) runner.Abort();
+            }
+            if (manager != null)
+            {
+                manager.TutorialBattleStarted -= OnBattleStarted;
+                manager.TutorialRewardOpened -= OnRewardOpened;
+            }
+            UnbindBattle();
+            if (reward != null) reward.Interacted -= OnRewardInteracted;
+            reward = null;
+            if (overlay != null)
+            {
+                overlay.TapAdvanced -= OnTap;
+                overlay.Hide();
+            }
+            RestoreTime();
+        }
+
+        private void UnbindBattle()
+        {
+            if (ui != null) ui.SkillRequested -= OnSkillRequested;
+            if (hero != null) hero.StaminaChanged -= OnStaminaChanged;
+            ui = null;
+            hero = null;
+        }
+
+        private void StopStepRoutine()
+        {
+            if (stepRoutine != null) StopCoroutine(stepRoutine);
+            stepRoutine = null;
+        }
+
+        private void OnDisable() => End();
+
+        private void OnDestroy() => End();
+    }
+}

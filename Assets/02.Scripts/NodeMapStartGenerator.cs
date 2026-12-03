@@ -58,6 +58,9 @@ public class NodeMapStartGenerator : MonoBehaviour
             var (runStructure, runContent) = manager.Mode == RunMode.Tutorial ? ReadTutorialStage(snapshot) : ReadStage(snapshot);
             var view = DrawMap(runStructure, runContent, null, true, true);
             view.RestoreRunProgress(runStructure.Next, snapshot);
+            // 튜토리얼 안내가 강조할 노드를 순번(행)으로 등록합니다.
+            if (manager.Mode == RunMode.Tutorial)
+                foreach (var node in _nodes) TutorialTargets.Register($"map_node_{node.Key.row}", node.Value);
             view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col, view.MapScrollPosition);
             // 상단 HUD(초상화·체력·계층 정보·버튼)입니다. 팝업보다 먼저 만들어 팝업 배경 뒤에 그립니다(기획서 7.2.3).
             _hud = StageMapHudView.Create(_fixedUi, _safeArea);

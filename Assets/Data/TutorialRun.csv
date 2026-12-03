@@ -9,7 +9,7 @@ pc_hero,50,SK_RUSTYDAGGER,SK_RUSTYSWORD,SK_OLDCLUB,4,,node_1,1,battle,battle_1,,
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_1,b1_press_slot_2,170,나레이션,,스태미나가 회복되었습니다. 적을 쓰러뜨리세요!,normal,pause,skill_slot_2,finger,skill_used:2,,,0,script
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_1,b1_finish,180,,,,normal,run,,,battle_won,,,0,added
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_wait,210,,,,normal,keep,,,reward_shown,,,0,added
-,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_found,220,???,mystery,이 녀석 좋은 걸 갖고있었네? 챙겨가자!,normal,pause,reward_panel,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_found,220,???,mystery,이 녀석 좋은 걸 갖고있었네? 챙겨가자!,normal,pause,reward_panel,,tap,,,1,script
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_hesitate,230,주인공,hero,그래도 되는거야..?,normal,pause,reward_panel,,tap,,,0,script
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_justify,240,???,mystery,그럼! 나쁜 놈들은 굽던 삶던 맘대로 해도 된댔어.,normal,pause,reward_panel,,tap,,,0,script
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_silence,250,주인공,hero,…,normal,pause,reward_panel,,tap,,,0,script

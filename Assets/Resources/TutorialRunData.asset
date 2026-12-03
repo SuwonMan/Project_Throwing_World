@@ -206,7 +206,7 @@ MonoBehaviour:
       completion: tap
       entryAction: 
       entryArg: 
-      entryDelaySec: 0
+      entryDelaySec: 1
       origin: script
     - sectionId: reward_1
       stepId: r1_hesitate
