@@ -9,7 +9,7 @@ namespace ThrowingWorld.Unity
     /// <summary>
     /// 런 전투의 일시정지 버튼과 팝업입니다(전투 일시정지 설계 문서).
     /// 일시정지는 Time.timeScale = 0과 BattleSessionInitializer.SetPaused(true)로 전투를 완전히 멈추고,
-    /// 지도 환경 설정 창(BGM·SFX 막대)에 제목 "일시 정지"와 "계속하기"를 더해 띄웁니다. X·계속하기·뒤로 가기 모두 재개합니다.
+    /// 지도 환경 설정 창(BGM·SFX 막대)에 제목 "일시 정지"와 "계속하기"를 더해 띄웁니다. 계속하기·뒤로 가기로 재개합니다(X 없음).
     /// 전투 결과가 정해지면 버튼을 숨기고 더는 멈추지 않습니다. 앱이 백그라운드로 가면 진행 중일 때만 자동으로 멈춥니다.
     /// </summary>
     public sealed class BattlePauseControl : MonoBehaviour
@@ -83,7 +83,7 @@ namespace ThrowingWorld.Unity
             }
         }
 
-        // X·계속하기·뒤로 가기는 모두 팝업을 닫고, 닫힘(Closed)이 이 메서드를 부릅니다. 여러 번 불려도 한 번만 풉니다.
+        // 계속하기·뒤로 가기는 팝업을 닫고, 닫힘(Closed)이 이 메서드를 부릅니다. 여러 번 불려도 한 번만 풉니다.
         public void Resume()
         {
             if (State != PauseState.Paused) return;

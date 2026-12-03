@@ -6,7 +6,7 @@ namespace ThrowingWorld.Unity
     /// <summary>
     /// 지도 환경 설정 팝업입니다(2026-12-02 확정: 상태창처럼 지도 위 팝업으로 엽니다).
     /// 본문에는 BGM·SFX 볼륨 막대가 있습니다(전투 일시정지 설계 문서). 전투 일시정지 창도 같은 창을 쓰며,
-    /// 그때는 제목이 바뀌고 구분선과 "계속하기" 버튼이 더해집니다. 다른 설정 항목이 정해지면 Body 아래에 추가합니다.
+    /// 그때는 제목이 바뀌고 구분선과 "계속하기" 버튼이 더해지며 X는 없습니다. 다른 설정 항목이 정해지면 Body 아래에 추가합니다.
     /// 창 그림(바탕·제목판·X)은 상태창과 같은 보상 카탈로그 그림을 쓰고, 없으면 단색으로 그립니다.
     /// </summary>
     public sealed class MapSettingsView : RewardCanvasView
@@ -15,6 +15,8 @@ namespace ThrowingWorld.Unity
         public const string TempTitle = "환경 설정";
         private static readonly Vector2 TempWindowSize = new Vector2(1000, 600);
         private static readonly Color TitleCard = new Color32(245, 227, 196, 255);
+        // 정보 패널 그림이 없을 때의 밝은 양피지색(장착 창 Card와 같은 색)입니다.
+        private static readonly Color VolumePanelFallback = new Color32(245, 227, 196, 255);
         // 상태창 바탕(1750×900) 모서리 장식 폭입니다. 9분할로 모서리는 상태창과 같은 크기로 두고 가운데만 줄입니다.
         private const float PanelCorner = 110f;
         private const string CatalogPath = "RewardCatalog";
@@ -99,13 +101,20 @@ namespace ThrowingWorld.Unity
             titleLabel.rectTransform.offsetMax = new Vector2(-70, -28);
             var body = Box(panel, "Body", 0, -40, w - 120, h - 240, new Color(1f, 1f, 1f, 0f));
             body.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
-            // 본문 880×360: 막대 두 줄(y 90·10), 계속하기가 있으면 구분선(y -70)과 버튼(y -130)을 둡니다.
-            VolumeSettingsRows.Create(body).GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 50f);
+            // 본문 880×360: 막대 두 줄을 장착 창 무기 스탯 패널 그림(infoPanel) 위에 올려 글씨·막대·숫자가 잘 보이게 합니다
+            // (2026-12-03 사용자 결정). 패널 중심 y 50·높이 200, 계속하기가 있으면 구분선(y -70)과 버튼(y -130)을 둡니다.
+            var volumePanel = Box(body, "VolumePanel", 0, 50, w - 120, 200, VolumePanelFallback);
+            volumePanel.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
+            SkinSliced(volumePanel, art != null ? art.infoPanel : null);
+            VolumeSettingsRows.Create(volumePanel);
             if (onContinue != null)
             {
                 Box(body, "Divider", 0, -70, 760, 4, Navy).GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
                 Tile(body, "계속하기", 0, -130, 320, 84, Gold, onContinue);
             }
+
+            // 일시정지 창(계속하기가 있는 창)에는 X를 두지 않습니다(2026-12-03 사용자 결정). 뒤로 가기는 그대로 닫습니다.
+            if (onContinue != null) return;
 
             // 상태창과 같은 오른쪽 위 X입니다. 조회 전용이라 한 번에 지도로 돌아갑니다.
             var close = Tile(panel, "닫기", w / 2f - 25f, h / 2f - 30f, 130, 130, Red, () => onClose?.Invoke());
@@ -116,6 +125,17 @@ namespace ThrowingWorld.Unity
             closeLabel.fontStyle = FontStyle.Bold;
             closeLabel.fontSize = 44;
             closeLabel.rectTransform.anchoredPosition = new Vector2(0f, 4f);
+        }
+
+        // 장착 창 정보 패널과 같은 방식으로 9분할하고, 원본 테두리가 칸보다 커 보이지 않게 비율을 맞춥니다.
+        private static void SkinSliced(RectTransform rect, Sprite sprite)
+        {
+            if (sprite == null) return;
+            Skin(rect, sprite);
+            var image = rect.GetComponent<UnityEngine.UI.Image>();
+            image.type = UnityEngine.UI.Image.Type.Sliced;
+            var size = rect.sizeDelta;
+            image.pixelsPerUnitMultiplier = Mathf.Max(sprite.rect.width / size.x, sprite.rect.height / size.y);
         }
 
         // 그림이 있으면 흰색으로 입히고, 없으면 만들 때의 단색을 그대로 둡니다(상태창과 같은 방식).

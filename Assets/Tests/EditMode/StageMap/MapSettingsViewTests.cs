@@ -130,6 +130,8 @@ public class MapSettingsViewTests
         Assert.That(texts, Has.Member("일시 정지"));
         Assert.That(texts, Has.No.Member(MapSettingsView.TempTitle));
         Assert.That(Named(view, "Divider"), Is.Not.Null);
+        Assert.That(view.GetComponentsInChildren<Button>(true).Any(b => b.name == "닫기"), Is.False,
+            "The pause window has no X; 계속하기 or back resumes.");
         view.GetComponentsInChildren<Button>(true).Single(b => b.name == "계속하기").onClick.Invoke();
         Assert.That(continued, Is.EqualTo(1));
         host.Close();
@@ -149,6 +151,25 @@ public class MapSettingsViewTests
         Assert.That(hit.raycastTarget, Is.True);
         Assert.That(slider.handleRect.rect.width, Is.GreaterThanOrEqualTo(72f));
         Assert.That(slider.handleRect.rect.height, Is.GreaterThanOrEqualTo(72f));
+        host.Close();
+    }
+
+    // 막대와 숫자가 잘 보이도록 장착 창의 무기 스탯 패널 그림(infoPanel)을 바탕으로 깝니다(2026-12-03 사용자 결정).
+    [Test]
+    public void VolumeRowsSitOnTheWeaponStatPanel()
+    {
+        var catalog = Resources.Load<RewardCatalog>("RewardCatalog");
+        Assume.That(catalog != null && catalog.equipmentArt != null && catalog.equipmentArt.infoPanel != null,
+            "Equipment info panel art is imported.");
+        var view = OpenSettings(out var host);
+
+        var panel = Named(view, "VolumePanel");
+        Assert.That(panel, Is.Not.Null);
+        var image = panel.GetComponent<Image>();
+        Assert.That(image.sprite, Is.EqualTo(catalog.equipmentArt.infoPanel));
+        Assert.That(image.color, Is.EqualTo(Color.white));
+        Assert.That(Named(view, "BgmRow").IsChildOf(panel), Is.True);
+        Assert.That(Named(view, "SfxRow").IsChildOf(panel), Is.True);
         host.Close();
     }
 

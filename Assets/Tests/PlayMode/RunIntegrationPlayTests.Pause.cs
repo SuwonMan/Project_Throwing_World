@@ -67,13 +67,16 @@ public sealed partial class RunIntegrationPlayTests
     }
 
     [UnityTest]
-    public IEnumerator CloseButtonAlsoResumes()
+    // 일시정지 창에는 X가 없습니다(2026-12-03 사용자 결정). 뒤로 가기는 계속하기와 같이 재개합니다.
+    public IEnumerator BackKeyAlsoResumesAndThereIsNoCloseButton()
     {
         try
         {
             yield return EnterRunBattle();
             Click(ButtonNamed("PauseButton"));
-            Click(PopupButton("닫기"));
+            var view = Object.FindAnyObjectByType<MapSettingsView>();
+            Assert.That(view.GetComponentsInChildren<Button>(true).Any(b => b.name == "닫기"), Is.False);
+            Assert.That(Object.FindAnyObjectByType<StageMapPopupHost>().HandleBack(), Is.True);
             yield return null;
 
             Assert.That(Time.timeScale, Is.EqualTo(1f));
@@ -93,13 +96,12 @@ public sealed partial class RunIntegrationPlayTests
             yield return EnterRunBattle();
             Click(ButtonNamed("PauseButton"));
             var resume = PopupButton("계속하기");
-            var close = PopupButton("닫기");
             var host = Object.FindAnyObjectByType<StageMapPopupHost>();
 
             Assert.DoesNotThrow(() =>
             {
                 resume.onClick.Invoke();
-                close.onClick.Invoke();
+                resume.onClick.Invoke();
                 host.HandleBack();
             });
             yield return null;
