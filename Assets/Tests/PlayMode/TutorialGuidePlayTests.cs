@@ -49,10 +49,30 @@ public sealed class TutorialGuidePlayTests
         TutorialDirector.Launch();
         yield return WaitForScene(RunScenes.Tutorial.Map);
 
-        // 지도 1: 대사 없이 첫 노드를 가리킵니다. 같은 노드를 두 번 눌러 진입합니다.
+        // 지도 1: 인사와 지도 설명을 들은 뒤 첫 노드를 가리킵니다. 같은 노드를 두 번 눌러 진입합니다.
+        foreach (var (id, target) in new[]
+                 {
+                     ("map1_welcome", ""), ("map1_no_time", ""), ("map1_why", ""), ("map1_boss", "map_node_4"),
+                     ("map1_route", ""), ("map1_legend", "map_legend")
+                 })
+        {
+            yield return Step(id);
+            Assert.That(Guide.Overlay.DialogueVisible, Is.True, id);
+            Assert.That(Guide.Overlay.CursorVisible, Is.False, id);
+            // ???의 대사는 위, 나레이션은 아래에 둡니다.
+            var narration = id is "map1_route" or "map1_legend";
+            Assert.That(narration ? Guide.Overlay.DialogueAtBottom : Guide.Overlay.DialogueAtTop, Is.True, id);
+            Assert.That(Guide.Overlay.SpeakerVisible, Is.EqualTo(id is not ("map1_route" or "map1_legend")), id);
+            Assert.That(Time.timeScale, Is.EqualTo(timeScale), id);
+            Assert.That(Blocked("map_node_1"), Is.True, id);
+            if (target.Length > 0) Assert.That(TutorialTargets.TryGet(target, out _), Is.True, target);
+            Tap();
+        }
         yield return Step("map1_enter_battle");
         Assert.That(Guide.Overlay.CursorVisible, Is.True);
-        Assert.That(Guide.Overlay.DialogueVisible, Is.False);
+        Assert.That(Guide.Overlay.DialogueVisible, Is.True);
+        Assert.That(Guide.Overlay.DialogueAtBottom, Is.True);
+        Assert.That(NodeIcon("map_node_4"), Does.Contain("Boss"), "마지막 노드는 보스 모양입니다.");
         yield return EnterNode("map_node_1");
 
         yield return Step("b1_press_slot_1");
@@ -322,6 +342,12 @@ public sealed class TutorialGuidePlayTests
         var step = Guide.ShownStepId;
         Guide.Overlay.SimulateTapForTest();
         if (Guide.ShownStepId == step) Guide.Overlay.SimulateTapForTest();
+    }
+
+    private static string NodeIcon(string targetId)
+    {
+        Assert.That(TutorialTargets.TryGet(targetId, out var node), Is.True, targetId);
+        return node.GetComponent<UnityEngine.UI.Image>().sprite.name;
     }
 
     private static GameObject HitAt(string targetId, out PointerEventData pointer)

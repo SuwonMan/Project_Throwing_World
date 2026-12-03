@@ -99,6 +99,8 @@ namespace ThrowingWorld.Unity
         private float typedChars;
         private int shownChars;
         private DialoguePlacement? dialoguePlacement;
+        // 데이터가 위치를 지정한 단계의 대사창 위치입니다.
+        private DialoguePlacement? fixedPlacement;
 
         private EventSystem navigationSystem;
         private bool previousNavigation;
@@ -115,6 +117,8 @@ namespace ThrowingWorld.Unity
         public bool PortraitMirrored => portrait.rectTransform.localScale.x < 0f;
         public int BodyTextSize => body.fontSize;
         public bool BodyBold => body.fontStyle == FontStyle.Bold;
+        public bool DialogueAtTop => dialoguePlacement == DialoguePlacement.Top;
+        public bool DialogueAtBottom => dialoguePlacement == DialoguePlacement.Bottom;
         public bool LanesVisible => lanes.gameObject.activeInHierarchy;
         /// <summary>보이는 라인 미리보기의 화면 좌표입니다(0 상단, 1 중단, 2 하단).</summary>
         public IReadOnlyList<Vector2> LaneScreenPoints(int index) => laneScreenPoints?[index];
@@ -343,6 +347,12 @@ namespace ThrowingWorld.Unity
             body.fontSize = shout ? BodyFontSize * 2 : BodyFontSize;
             body.fontStyle = shout ? FontStyle.Bold : FontStyle.Normal;
             StartTyping(hasText ? step.Text : string.Empty);
+            fixedPlacement = step.TextPosition switch
+            {
+                "top" => DialoguePlacement.Top,
+                "bottom" => DialoguePlacement.Bottom,
+                _ => null
+            };
             showCursor = step.FingerCursor && highlight != null;
             cursor.gameObject.SetActive(false);
             // 라인 미리보기는 실제 궤적을 아는 TutorialGuide가 이어서 ShowLanes로 켭니다.
@@ -444,7 +454,8 @@ namespace ThrowingWorld.Unity
             PlaceCursor(hole);
             // 라인은 화면 가운데를 가로지르므로 미리보기 중의 대사창은 아래에 둡니다.
             if (dialogue.activeSelf)
-                PlaceDialogue(lanes.gameObject.activeSelf ? DialoguePlacement.Bottom : ChoosePlacement(hole, targetInLowerHalf));
+                PlaceDialogue(lanes.gameObject.activeSelf ? DialoguePlacement.Bottom
+                    : fixedPlacement ?? ChoosePlacement(hole, targetInLowerHalf));
         }
 
         // 손가락은 대상 아래에서 위를 가리키고, 화면 아래로 벗어나면 위에서 아래를 가리킵니다.

@@ -28,7 +28,7 @@ namespace ThrowingWorld.Editor
             new[]
             {
                 "section_id", "step_id", "step_order", "speaker", "portrait_id", "text", "text_style", "time_mode",
-                "target_id", "cursor", "completion", "entry_action", "entry_arg", "entry_delay_sec", "origin"
+                "target_id", "cursor", "completion", "entry_action", "entry_arg", "entry_delay_sec", "origin", "text_position"
             }
         };
 
@@ -39,13 +39,13 @@ namespace ThrowingWorld.Editor
             new[] { "string", "string", "int", "int", "int", "float", "float", "string", "string", "int" },
             new[] { "int", "string", "int" },
             new[] { "string", "int" },
-            new[] { "string", "string", "int", "string", "string", "string", "string", "string", "string", "string", "string", "string", "string", "float", "string" }
+            new[] { "string", "string", "int", "string", "string", "string", "string", "string", "string", "string", "string", "string", "string", "float", "string", "string" }
         };
 
         private static readonly HashSet<string> TargetIds = new(StringComparer.Ordinal)
         {
             "", "player_stamina", "skill_slot_1", "skill_slot_2", "skill_slot_3", "enemy_projectile",
-            "map_node_1", "map_node_2", "map_node_3", "map_node_4", "map_status_button", "status_close",
+            "map_node_1", "map_node_2", "map_node_3", "map_node_4", "map_legend", "map_status_button", "status_close",
             "reward_panel", "reward_take_all", "equip_main_row", "equip_main_3", "equip_confirm", "equip_sub_row",
             "equip_sub_open_3", "equip_sub_1", "equip_preview", "event_choice_4", "event_continue",
             "shop_weapon_button", "shop_item_1", "shop_confirm", "shop_back", "shop_stat_button", "shop_stat_max_hp", "shop_exit"
@@ -200,12 +200,15 @@ namespace ThrowingWorld.Editor
                     entryAction = r.Text("entry_action", false),
                     entryArg = r.Text("entry_arg", false),
                     entryDelaySec = r.OptionalFloat("entry_delay_sec", 0f),
-                    origin = r.Text("origin")
+                    origin = r.Text("origin"),
+                    textPosition = r.Text("text_position", false)
                 };
                 if (!stepIds.Add(step.stepId)) throw r.Error($"duplicate step_id '{step.stepId}'.");
                 if (steps.Count > 0 && step.stepOrder <= steps[steps.Count - 1].stepOrder)
                     throw r.Error("step_order must be strictly ascending.");
                 if (step.textStyle != "normal" && step.textStyle != "shout") throw r.Error($"unknown text_style '{step.textStyle}'.");
+                if (step.textPosition != "" && step.textPosition != "top" && step.textPosition != "bottom")
+                    throw r.Error($"unknown text_position '{step.textPosition}'.");
                 if (!TargetIds.Contains(step.targetId)) throw r.Error($"unknown target_id '{step.targetId}'.");
                 if (step.cursor != "" && step.cursor != "finger") throw r.Error($"unknown cursor '{step.cursor}'.");
                 if (step.cursor == "finger" && step.targetId == "") throw r.Error("a finger cursor needs a target_id.");

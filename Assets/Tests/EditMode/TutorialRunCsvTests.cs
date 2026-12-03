@@ -24,7 +24,7 @@ namespace ThrowingWorld.Tests
             Assert.That(content.FindBattle("battle_2").monsterMaxHp, Is.Zero, "빈 칸은 원본 값");
             Assert.That(content.shopItems[0].skillId, Is.EqualTo("SK_FRYINGPAN"));
             Assert.That(content.statPrices.maxHp, Is.EqualTo(100));
-            Assert.That(content.steps, Has.Length.EqualTo(63));
+            Assert.That(content.steps, Has.Length.EqualTo(69));
             Assert.That(content.steps.Count(s => s.cursor == "finger"), Is.EqualTo(26));
             Assert.That(content.steps.Where(s => s.origin == "added").All(s => s.text == "" && s.speaker == ""), Is.True);
         }
@@ -53,6 +53,7 @@ namespace ThrowingWorld.Tests
         [TestCase(",map_node_1,finger,", ",,finger,", "needs a target_id")]
         [TestCase(",node_2,2,event,Main-003", ",node_2,2,event,Main-999", "unknown event")]
         [TestCase("fire_enemy,SK_WOODLOG", "fire_enemy,", "fire_enemy")]
+        [TestCase(",script,top", ",script,middle", "text_position")]
         public void InvalidDataIsRejected(string find, string replace, string message)
         {
             var text = Shipped;

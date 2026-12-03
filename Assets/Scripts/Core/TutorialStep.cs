@@ -84,16 +84,20 @@ namespace ThrowingWorld.Core
         public string TextStyle { get; }
         public bool FingerCursor { get; }
         public string ActionArg { get; }
+        // 대사창의 고정 위치(top, bottom)입니다. 비면 자동 배치입니다.
+        public string TextPosition { get; }
 
         public TutorialStep(string id, int order, string speaker, string portraitId, string text,
             TutorialTimeMode time, string targetId, IReadOnlyList<TutorialRequirement> completion,
             TutorialEntryAction action, float actionDelaySec, string sectionId = "", string textStyle = "normal",
-            bool fingerCursor = false, string actionArg = "")
+            bool fingerCursor = false, string actionArg = "",
+            string textPosition = "")
         {
             SectionId = sectionId ?? "";
             TextStyle = textStyle ?? "normal";
             FingerCursor = fingerCursor;
             ActionArg = actionArg ?? "";
+            TextPosition = textPosition ?? "";
             Id = id;
             Order = order;
             Speaker = speaker;

@@ -68,20 +68,126 @@ MonoBehaviour:
       staminaRecovery: 100
     steps:
     - sectionId: map_1
+      stepId: map1_welcome
+      stepOrder: 2
+      speaker: ???
+      portraitId: mystery
+      text: "\uC6B0\uB9AC \uC138\uACC4\uC5D0 \uC628 \uAC83\uC744 \uD658\uC601\uD574!"
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+      textPosition: top
+    - sectionId: map_1
+      stepId: map1_no_time
+      stepOrder: 4
+      speaker: ???
+      portraitId: mystery
+      text: "\uC6D0\uB798\uB77C\uBA74 \uC774\uAC83 \uC800\uAC83 \uCC9C\uCC9C\uD788
+        \uC54C\uB824\uC8FC\uACA0\uC9C0\uB9CC.. \uC9C0\uAE08\uC740 \uC2DC\uAC04\uC774
+        \uC5C6\uC5B4."
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+      textPosition: top
+    - sectionId: map_1
+      stepId: map1_why
+      stepOrder: 6
+      speaker: ???
+      portraitId: mystery
+      text: "\uC65C \uC2DC\uAC04\uC774 \uC5C6\uB0D0\uACE0? \uADF8\uAC78 \uC124\uBA85\uD560
+        \uC2DC\uAC04\uC740 \uC5C6\uC5B4."
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+      textPosition: top
+    - sectionId: map_1
+      stepId: map1_boss
+      stepOrder: 8
+      speaker: ???
+      portraitId: mystery
+      text: "\uC800\uAE30 \uC9C0\uB3C4\uC758 \uB05D\uC5D0 \uBCF4\uC2A4\uAC00 \uBCF4\uC774\uC9C0?
+        \uC77C\uB2E8 \uC800 \uB140\uC11D\uC744 \uC4F0\uB7EC\uB728\uB824\uC57C \uD574.
+        \uC5B4\uC11C \uC6C0\uC9C1\uC774\uC790!"
+      textStyle: normal
+      timeMode: pause
+      targetId: map_node_4
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+      textPosition: top
+    - sectionId: map_1
+      stepId: map1_route
+      stepOrder: 10
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uBCF4\uC2A4\uC5D0\uAC8C \uB3C4\uB2EC\uD558\uB824\uBA74 \uC2A4\uD14C\uC774\uC9C0\uB4E4\uC744
+        \uD074\uB9AC\uC5B4\uD558\uBA70 \uC21C\uC11C\uB300\uB85C \uB098\uC544\uAC00\uC57C
+        \uD569\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+      textPosition: bottom
+    - sectionId: map_1
+      stepId: map1_legend
+      stepOrder: 12
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uAC01 \uC2A4\uD14C\uC774\uC9C0\uC758 \uC885\uB958\uB97C \uC5EC\uAE30\uC5D0\uC11C
+        \uD655\uC778\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: map_legend
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+      textPosition: bottom
+    - sectionId: map_1
       stepId: map1_enter_battle
       stepOrder: 20
-      speaker: 
+      speaker: "\uB098\uB808\uC774\uC158"
       portraitId: 
-      text: 
+      text: "\uC2A4\uD14C\uC774\uC9C0\uB97C \uB450\uBC88 \uB20C\uB7EC \uC804\uD22C\uB97C
+        \uC2DC\uC791\uD574\uBD05\uC2DC\uB2E4."
       textStyle: normal
-      timeMode: keep
+      timeMode: pause
       targetId: map_node_1
       cursor: finger
       completion: node_entered:1
       entryAction: 
       entryArg: 
       entryDelaySec: 0
-      origin: added
+      origin: script
+      textPosition: bottom
     - sectionId: battle_1
       stepId: b1_press_slot_1
       stepOrder: 110
@@ -98,6 +204,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: battle_1
       stepId: b1_after_throw
       stepOrder: 120
@@ -113,6 +220,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: battle_1
       stepId: b1_stamina
       stepOrder: 130
@@ -131,6 +239,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: battle_1
       stepId: b1_recover
       stepOrder: 150
@@ -146,6 +255,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: battle_1
       stepId: b1_press_slot_2
       stepOrder: 170
@@ -162,6 +272,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: battle_1
       stepId: b1_finish
       stepOrder: 180
@@ -177,6 +288,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: reward_1
       stepId: r1_wait
       stepOrder: 210
@@ -192,6 +304,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: reward_1
       stepId: r1_found
       stepOrder: 220
@@ -208,6 +321,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 1
       origin: script
+      textPosition: 
     - sectionId: reward_1
       stepId: r1_hesitate
       stepOrder: 230
@@ -223,6 +337,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: reward_1
       stepId: r1_justify
       stepOrder: 240
@@ -239,6 +354,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: reward_1
       stepId: r1_silence
       stepOrder: 250
@@ -254,6 +370,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: reward_1
       stepId: r1_explain
       stepOrder: 260
@@ -270,6 +387,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: edited
+      textPosition: 
     - sectionId: reward_1
       stepId: r1_take_all
       stepOrder: 270
@@ -285,6 +403,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: equip_1
       stepId: e1_slots
       stepOrder: 310
@@ -301,6 +420,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: equip_1
       stepId: e1_pick_slot_3
       stepOrder: 320
@@ -316,6 +436,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: equip_1
       stepId: e1_confirm
       stepOrder: 330
@@ -331,6 +452,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: map_2
       stepId: map2_clear
       stepOrder: 410
@@ -346,6 +468,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: map_2
       stepId: map2_open_status
       stepOrder: 420
@@ -362,6 +485,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: map_2
       stepId: map2_close_status
       stepOrder: 440
@@ -377,6 +501,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: map_2
       stepId: map2_enter_event
       stepOrder: 450
@@ -392,6 +517,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: event_1
       stepId: ev_look
       stepOrder: 510
@@ -407,6 +533,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: event_1
       stepId: ev_agree
       stepOrder: 520
@@ -422,6 +549,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: event_1
       stepId: ev_shout
       stepOrder: 530
@@ -437,6 +565,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: event_1
       stepId: ev_trap
       stepOrder: 540
@@ -453,6 +582,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: event_1
       stepId: ev_really
       stepOrder: 550
@@ -468,6 +598,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: event_1
       stepId: ev_excuse
       stepOrder: 560
@@ -485,6 +616,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: event_1
       stepId: ev_doubt
       stepOrder: 570
@@ -500,6 +632,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: event_1
       stepId: ev_hurry
       stepOrder: 580
@@ -516,6 +649,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: event_1
       stepId: ev_choose
       stepOrder: 590
@@ -531,6 +665,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: event_1
       stepId: ev_result
       stepOrder: 600
@@ -549,6 +684,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: event_1
       stepId: ev_leave
       stepOrder: 610
@@ -564,6 +700,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: map_3
       stepId: map3_enter_shop
       stepOrder: 710
@@ -580,6 +717,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: shop_weapon
       stepId: s_intro
       stepOrder: 810
@@ -598,6 +736,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: shop_weapon
       stepId: s_open_weapons
       stepOrder: 820
@@ -613,6 +752,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: shop_weapon
       stepId: s_buy_pan
       stepOrder: 830
@@ -628,6 +768,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: shop_weapon
       stepId: s_buy_confirm
       stepOrder: 840
@@ -643,6 +784,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: equip_2
       stepId: e2_sub_area
       stepOrder: 910
@@ -661,6 +803,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: edited
+      textPosition: 
     - sectionId: equip_2
       stepId: e2_open_sub_3
       stepOrder: 920
@@ -678,6 +821,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: equip_2
       stepId: e2_pick_sub
       stepOrder: 930
@@ -693,6 +837,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: equip_2
       stepId: e2_preview
       stepOrder: 940
@@ -710,6 +855,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: equip_2
       stepId: e2_confirm
       stepOrder: 950
@@ -725,6 +871,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: shop_stat
       stepId: ss_back
       stepOrder: 1010
@@ -741,6 +888,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: shop_stat
       stepId: ss_open_stats
       stepOrder: 1020
@@ -756,6 +904,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: shop_stat
       stepId: ss_intro
       stepOrder: 1030
@@ -773,6 +922,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: shop_stat
       stepId: ss_buy_hp
       stepOrder: 1040
@@ -788,6 +938,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: shop_stat
       stepId: ss_buy_confirm
       stepOrder: 1050
@@ -803,6 +954,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: shop_stat
       stepId: ss_levelup_close
       stepOrder: 1060
@@ -818,6 +970,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: shop_stat
       stepId: ss_done
       stepOrder: 1070
@@ -834,6 +987,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: shop_stat
       stepId: ss_mutter
       stepOrder: 1080
@@ -849,6 +1003,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: shop_stat
       stepId: ss_exit
       stepOrder: 1090
@@ -864,6 +1019,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: map_4
       stepId: map4_enter_battle
       stepOrder: 1110
@@ -881,6 +1037,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: edited
+      textPosition: 
     - sectionId: battle_2
       stepId: b2_intro
       stepOrder: 1210
@@ -897,6 +1054,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: battle_2
       stepId: b2_enemy_throw
       stepOrder: 1220
@@ -912,6 +1070,7 @@ MonoBehaviour:
       entryArg: SK_WOODLOG
       entryDelaySec: 0.5
       origin: added
+      textPosition: 
     - sectionId: battle_2
       stepId: b2_scared
       stepOrder: 1230
@@ -927,6 +1086,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: battle_2
       stepId: b2_intercept
       stepOrder: 1240
@@ -943,6 +1103,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: battle_2
       stepId: b2_lanes
       stepOrder: 1250
@@ -960,6 +1121,7 @@ MonoBehaviour:
       entryArg: lane_guide
       entryDelaySec: 0
       origin: edited
+      textPosition: 
     - sectionId: battle_2
       stepId: b2_counter
       stepOrder: 1260
@@ -976,6 +1138,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: edited
+      textPosition: 
     - sectionId: battle_2
       stepId: b2_wait_hit
       stepOrder: 1270
@@ -991,6 +1154,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: battle_2
       stepId: b2_durability
       stepOrder: 1280
@@ -1010,6 +1174,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 
     - sectionId: battle_2
       stepId: b2_free_fight
       stepOrder: 1290
@@ -1025,6 +1190,7 @@ MonoBehaviour:
       entryArg: on
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: ending
       stepId: end_wait_reward
       stepOrder: 1310
@@ -1040,6 +1206,7 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: added
+      textPosition: 
     - sectionId: ending
       stepId: end_message
       stepOrder: 1320
@@ -1057,3 +1224,4 @@ MonoBehaviour:
       entryArg: 
       entryDelaySec: 0
       origin: script
+      textPosition: 

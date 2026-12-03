@@ -73,6 +73,8 @@ namespace ThrowingWorld.Unity
         public string entryArg;
         public float entryDelaySec;
         public string origin;
+        // 대사창의 고정 위치(top, bottom)입니다. 비면 강조 대상을 피해 자동으로 정합니다.
+        public string textPosition;
     }
 
     [Serializable]
@@ -106,7 +108,7 @@ namespace ThrowingWorld.Unity
                     TutorialStepParser.ParseTime(r.timeMode), r.targetId,
                     TutorialStepParser.ParseCompletion(r.completion),
                     TutorialStepParser.ParseAction(r.entryAction), r.entryDelaySec,
-                    r.sectionId, r.textStyle, r.cursor == "finger", r.entryArg));
+                    r.sectionId, r.textStyle, r.cursor == "finger", r.entryArg, r.textPosition));
             return result;
         }
 
