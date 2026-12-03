@@ -165,3 +165,123 @@ MonoBehaviour:
     maxCooldownSec: 2
     staminaCost: 8
     projectileId: PR_HOLYRADISH
+  - id: SK_TAINTEDCRYSTAL
+    displayName: "\uC624\uC5FC\uB41C \uD68C\uBCF5 \uACB0\uC815"
+    attackPower: 20
+    initialDurability: 20
+    laneId: 3
+    maxCooldownSec: 1.5
+    staminaCost: 22.5
+    projectileId: PR_TAINTEDCRYSTAL
+  - id: SK_STRANGEMUSHROOM
+    displayName: "\uC218\uC0C1\uD55C \uBC84\uC12F"
+    attackPower: 10
+    initialDurability: 40
+    laneId: 3
+    maxCooldownSec: 2.25
+    staminaCost: 22.5
+    projectileId: PR_STRANGEMUSHROOM
+  - id: SK_STEELARROW
+    displayName: "\uAC15\uCCA0 \uD654\uC0B4"
+    attackPower: 40
+    initialDurability: 16
+    laneId: 3
+    maxCooldownSec: 1.5
+    staminaCost: 22.5
+    projectileId: PR_STEELARROW
+  - id: SK_GREATARROW
+    displayName: "\uB300\uD615 \uD654\uC0B4"
+    attackPower: 40
+    initialDurability: 40
+    laneId: 3
+    maxCooldownSec: 3
+    staminaCost: 45
+    projectileId: PR_GREATARROW
+  - id: SK_STRANGETUBE
+    displayName: "\uC218\uC0C1\uD55C \uC2DC\uD5D8\uAD00"
+    attackPower: 10
+    initialDurability: 16
+    laneId: 3
+    maxCooldownSec: 0.75
+    staminaCost: 11.25
+    projectileId: PR_STRANGETUBE
+  - id: SK_HOE
+    displayName: "\uD638\uBBF8"
+    attackPower: 20
+    initialDurability: 20
+    laneId: 2
+    maxCooldownSec: 1.5
+    staminaCost: 22.5
+    projectileId: PR_HOE
+  - id: SK_STEELSHOVEL
+    displayName: "\uAC15\uCCA0 \uC0BD"
+    attackPower: 10
+    initialDurability: 40
+    laneId: 2
+    maxCooldownSec: 2.25
+    staminaCost: 22.5
+    projectileId: PR_STEELSHOVEL
+  - id: SK_CHAKRAM
+    displayName: "\uCC28\uD06C\uB78C"
+    attackPower: 40
+    initialDurability: 16
+    laneId: 2
+    maxCooldownSec: 1.5
+    staminaCost: 22.5
+    projectileId: PR_CHAKRAM
+  - id: SK_HALBERD
+    displayName: "\uD560\uBC84\uB4DC"
+    attackPower: 40
+    initialDurability: 40
+    laneId: 2
+    maxCooldownSec: 3
+    staminaCost: 45
+    projectileId: PR_HALBERD
+  - id: SK_SCYTHE
+    displayName: "\uAC15\uCCA0 \uB0AB"
+    attackPower: 10
+    initialDurability: 16
+    laneId: 2
+    maxCooldownSec: 0.75
+    staminaCost: 11.25
+    projectileId: PR_SCYTHE
+  - id: SK_STONEPILLAR
+    displayName: "\uB3CC\uAE30\uB465"
+    attackPower: 20
+    initialDurability: 20
+    laneId: 1
+    maxCooldownSec: 1.5
+    staminaCost: 22.5
+    projectileId: PR_STONEPILLAR
+  - id: SK_BOULDER
+    displayName: "\uBC14\uC704"
+    attackPower: 10
+    initialDurability: 40
+    laneId: 1
+    maxCooldownSec: 2.25
+    staminaCost: 22.5
+    projectileId: PR_BOULDER
+  - id: SK_HAMMER
+    displayName: "\uB9DD\uCE58"
+    attackPower: 40
+    initialDurability: 16
+    laneId: 1
+    maxCooldownSec: 1.5
+    staminaCost: 22.5
+    projectileId: PR_HAMMER
+  - id: SK_MORNINGSTAR
+    displayName: "\uBAA8\uB2DD\uC2A4\uD0C0"
+    attackPower: 40
+    initialDurability: 40
+    laneId: 1
+    maxCooldownSec: 3
+    staminaCost: 45
+    projectileId: PR_MORNINGSTAR
+  - id: SK_BRICK
+    displayName: "\uBCBD\uB3CC"
+    attackPower: 10
+    initialDurability: 16
+    laneId: 1
+    maxCooldownSec: 0.75
+    staminaCost: 11.25
+    projectileId: PR_BRICK

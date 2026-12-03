@@ -25,15 +25,15 @@ public sealed class StageRegionCatalogImporter : AssetPostprocessor
             var rows = new List<StageRegionDefinition>();
             using (var reader = new StreamReader(Source))
             {
-                if (reader.ReadLine()?.TrimStart('\uFEFF') != "theme_id,theme_name,stage_order,region_id,region_name")
+                if (reader.ReadLine()?.TrimStart('\uFEFF') != "theme_id,theme_name,stage_order,region_id,region_name,region_display_name")
                     throw new InvalidDataException("Invalid region CSV header.");
                 string line;
                 while ((line = reader.ReadLine()) != null)
                 {
                     if (string.IsNullOrWhiteSpace(line)) continue;
                     var fields = line.Split(',');
-                    if (fields.Length != 5 || !int.TryParse(fields[2], out int order)) throw new InvalidDataException("Invalid region CSV row.");
-                    rows.Add(new StageRegionDefinition { themeId = fields[0], themeName = fields[1], order = order, regionId = fields[3], regionName = fields[4] });
+                    if (fields.Length != 6 || !int.TryParse(fields[2], out int order)) throw new InvalidDataException("Invalid region CSV row.");
+                    rows.Add(new StageRegionDefinition { themeId = fields[0], themeName = fields[1], order = order, regionId = fields[3], regionName = fields[4], regionDisplayName = fields[5].Trim() });
                 }
             }
             var definitions = rows.ToArray(); StageRunProgress.ValidateCatalog(definitions);

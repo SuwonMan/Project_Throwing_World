@@ -1,3 +1,4 @@
+using System.Globalization;
 using ThrowingWorld.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -51,6 +52,7 @@ namespace ThrowingWorld.Unity
         {
             Unsubscribe();
             if (plate != null) Destroy(plate.gameObject);
+            if (hudGroup != null) Destroy(hudGroup.gameObject);
         }
 
         private void Unsubscribe()
@@ -62,11 +64,63 @@ namespace ThrowingWorld.Unity
         private void Refresh(RunData run)
         {
             label.enabled = run != null && manager != null && manager.IsRunMap(gameObject.scene);
-            if (label.enabled) label.text = $"골드 {run.Gold}";
+            // HUD 안에서는 동전 아이콘 옆에 금액만, 그 밖(단독 경로 등)에서는 기존처럼 "골드 N"으로 표시합니다.
+            if (label.enabled) label.text = hudGroup != null ? FormatGold(run.Gold) : $"골드 {FormatGold(run.Gold)}";
             if (coin.sprite == null && manager != null && manager.ShopPresentation != null)
                 coin.sprite = manager.ShopPresentation.coin;
             ShowPlate(label.enabled);
+            if (hudGroup != null) LayoutHudGroup();
         }
+
+        // 기획서 7.2.4 확정 UI안: 골드 그룹의 오른쪽 끝은 상태창 버튼 왼쪽 끝(1672)보다 32 왼쪽(1640)입니다.
+        public static readonly Vector2 HudGoldRight = new Vector2(-280f, -60f);
+        private const float HudCoinSize = 52f, HudCoinGap = 16f, HudGroupHeight = 52f;
+        private const int HudFontSize = 40;
+        private RectTransform hudGroup;
+        public RectTransform HudGroup => hudGroup;
+
+        /// <summary>
+        /// 지도 상단 HUD의 우측 버튼 그룹 왼쪽으로 골드를 옮깁니다. 금액 오른쪽 끝을 고정하고 자릿수가 늘면 왼쪽으로 넓어집니다.
+        /// 데이터 갱신(RunGoldChanged 구독)은 그대로이며, HUD 배경을 쓰므로 기존 배경판은 숨깁니다.
+        /// </summary>
+        public void PlaceInHud(RectTransform hudRoot)
+        {
+            if (hudRoot == null) throw new System.ArgumentNullException(nameof(hudRoot));
+            if (hudGroup != null) return;
+            hudGroup = new GameObject("GoldGroup", typeof(RectTransform)).GetComponent<RectTransform>();
+            hudGroup.SetParent(hudRoot, false);
+            hudGroup.gameObject.layer = hudRoot.gameObject.layer;
+            hudGroup.anchorMin = hudGroup.anchorMax = new Vector2(1f, 1f);
+            hudGroup.pivot = new Vector2(1f, 0.5f);
+            hudGroup.anchoredPosition = HudGoldRight;
+
+            var rect = label.rectTransform;
+            rect.SetParent(hudGroup, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(0f, HudGroupHeight);
+            label.fontSize = HudFontSize;
+            label.alignment = TextAnchor.MiddleRight;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+
+            var coinRect = coin.rectTransform;
+            coinRect.SetParent(hudGroup, false);
+            coinRect.anchorMin = coinRect.anchorMax = coinRect.pivot = new Vector2(1f, 0.5f);
+            coinRect.sizeDelta = new Vector2(HudCoinSize, HudCoinSize);
+            plate.gameObject.SetActive(false);
+            Refresh(manager != null ? manager.CurrentRun : null);
+        }
+
+        private void LayoutHudGroup()
+        {
+            float width = label.preferredWidth;
+            coin.rectTransform.anchoredPosition = new Vector2(-(width + HudCoinGap), 0f);
+            hudGroup.sizeDelta = new Vector2(width + HudCoinGap + HudCoinSize, HudGroupHeight);
+        }
+
+        /// <summary>실제 소지 골드를 천 단위 쉼표로 표시합니다. K·M 축약은 쓰지 않습니다(기획서 7.2.4).</summary>
+        public static string FormatGold(int gold) => gold.ToString("#,0", CultureInfo.InvariantCulture);
 
         private void ShowPlate(bool visible)
         {
@@ -107,7 +161,8 @@ namespace ThrowingWorld.Unity
 
         private void ApplySafeArea()
         {
-            if (plate == null || canvas == null || canvas.scaleFactor <= 0f) return;
+            // HUD 안에서는 공용 Safe Area 루트가 위치를 맡습니다.
+            if (hudGroup != null || plate == null || canvas == null || canvas.scaleFactor <= 0f) return;
             var safeArea = Screen.safeArea;
             var inset = new Vector2(safeArea.xMin, safeArea.yMax - Screen.height) / canvas.scaleFactor;
             plate.anchoredPosition = Margin + inset;

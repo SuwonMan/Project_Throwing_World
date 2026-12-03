@@ -21,6 +21,8 @@ namespace ThrowingWorld.Unity
         private static readonly Color Better = new Color32(30, 140, 60, 255);
         private static readonly Color Worse = new Color32(205, 45, 35, 255);
         private int subMain = -1, compare = -1, compareMain;
+        // 장착 화면 정보 패널(중심 -243, 너비 975)의 왼쪽 끝 -730.5부터 장착하기 버튼(중심 569, 너비 322)의 오른쪽 끝 730까지입니다.
+        private const float InspectInfoWidth = 1461f;
         private string compareTitle = "";
 
         protected void ResetEquipmentSelection()
@@ -29,15 +31,20 @@ namespace ThrowingWorld.Unity
             compareTitle = "";
         }
 
+        /// <param name="inspect">
+        /// 정보 조회 모드(지도 상태창, 기획서 7.2.5)입니다. displayName을 제목으로 그대로 쓰고, 모든 칸을 고를 수 있으며,
+        /// 고른 칸의 현재 정보만 보여 줍니다. 장착하기 버튼과 변경 전후 비교는 그리지 않고 equip은 부르지 않습니다.
+        /// 기본값(false)이면 기존 장착 화면과 똑같이 동작합니다.
+        /// </param>
         protected void DrawEquipment(Transform host, RewardCatalog catalog, RunSkillData loadout, string skill,
-            string displayName, int capacity, Action redraw, Action<int> equip, Action cancel)
+            string displayName, int capacity, Action redraw, Action<int> equip, Action cancel, bool inspect = false)
         {
             var art = catalog.equipmentArt ? catalog.equipmentArt : null;
             var skills = catalog.startingLoadout.Catalog;
             int mainCount = loadout.mainSlots > 0 ? loadout.mainSlots : 5;
             int subCount = loadout.subSlots > 0 ? loadout.subSlots : 4;
             float ColumnX(int index, int count) => (index - (count - 1) / 2f) * 302;
-            bool CanEquip(int slot) => loadout.mainSlots > 0 ? loadout.CanEquip(slot) : slot < capacity;
+            bool CanEquip(int slot) => inspect || (loadout.mainSlots > 0 ? loadout.CanEquip(slot) : slot < capacity);
             string NameOf(string id) => skills.TryGetSkill(id, out var definition) ? definition.DisplayName : id;
 
             // 창 밖(어두운 배경)과 창 바탕을 누르면 열려 있는 서브 슬롯이 닫힙니다.
@@ -51,7 +58,7 @@ namespace ThrowingWorld.Unity
             Absorb(panel, CloseSub);
             var title = Box(panel, "Title", 0, 440, 600, 133, Card);
             Skin(title, art?.windowTitle, false);
-            var titleText = Label(title, $"{displayName} 장착 위치 선택");
+            var titleText = Label(title, inspect ? displayName : $"{displayName} 장착 위치 선택");
             titleText.fontSize = 34;
             titleText.resizeTextForBestFit = true;
             titleText.resizeTextMinSize = 18;
@@ -97,25 +104,33 @@ namespace ThrowingWorld.Unity
                 }
 
             // 아래 정보 패널: 현재 → 장착 후 비교
-            var info = Box(panel, "Info", -243, -258, 975, 225, Card);
+            // 조회 모드는 장착하기 버튼 자리를 비워 두지 않고, 기존 정보 패널 왼쪽 끝부터 버튼 오른쪽 끝까지 가운데로 채웁니다.
+            var info = inspect ? Box(panel, "Info", 0, -258, InspectInfoWidth, 225, Card) : Box(panel, "Info", -243, -258, 975, 225, Card);
             Skin(info, art?.infoPanel, true);
             Absorb(info, null);
-            if (compare < 0) Caption(info, "장착할 칸을 선택하세요", 0, 0, 850, 56, 32);
+            if (inspect)
+            {
+                if (compare >= 0) DrawDetail(info, art, catalog, loadout, skills);
+            }
+            else if (compare < 0) Caption(info, "장착할 칸을 선택하세요", 0, 0, 850, 56, 32);
             else DrawCompare(info, art, catalog, loadout, skills, skill);
 
-            // 장착하기 버튼
-            var confirm = Box(panel, "장착하기", 569, -258, 322, 152, Card);
-            Skin(confirm, art?.confirmButton, true);
+            // 장착하기 버튼(조회 모드에는 없습니다)
+            if (!inspect)
+            {
+                var confirm = Box(panel, "장착하기", 569, -258, 322, 152, Card);
+                Skin(confirm, art?.confirmButton, true);
 
-            var confirmLabel = Label(confirm, "장착하기");   // 글자를 변수에 담아 둠
-            confirmLabel.fontSize = 44;
-            confirmLabel.fontStyle = FontStyle.Bold;
-            confirmLabel.rectTransform.anchoredPosition = new Vector2(0f, 6f);  // 글자만 위로 6 이동
+                var confirmLabel = Label(confirm, "장착하기");   // 글자를 변수에 담아 둠
+                confirmLabel.fontSize = 44;
+                confirmLabel.fontStyle = FontStyle.Bold;
+                confirmLabel.rectTransform.anchoredPosition = new Vector2(0f, 6f);  // 글자만 위로 6 이동
 
-            var confirmButton = confirm.gameObject.AddComponent<Button>();
-            confirmButton.targetGraphic = confirm.GetComponent<Image>();
-            confirmButton.interactable = compare >= 0;
-            confirmButton.onClick.AddListener(() => equip(compare));
+                var confirmButton = confirm.gameObject.AddComponent<Button>();
+                confirmButton.targetGraphic = confirm.GetComponent<Image>();
+                confirmButton.interactable = compare >= 0;
+                confirmButton.onClick.AddListener(() => equip(compare));
+            }
 
             // 오른쪽 위 X 버튼: 한 단계 뒤로(비교 → 서브 → 메인 → 보상 선택)
             var close = Box(panel, "닫기", 850, 420, 130, 130, Red);
@@ -129,6 +144,8 @@ namespace ThrowingWorld.Unity
             closeButton.targetGraphic = close.GetComponent<Image>();
             closeButton.onClick.AddListener(() =>
             {
+                // 조회 모드는 장착 실수를 막을 필요가 없으므로 단계별로 되돌리지 않고 바로 나갑니다.
+                if (inspect) { cancel(); return; }
                 if (compare >= 0) compare = -1;
                 else if (subMain >= 0) subMain = -1;
                 else { cancel(); return; }
@@ -159,6 +176,13 @@ namespace ThrowingWorld.Unity
                     {
                         subMain = main;
                         compare = -1;
+                        // 조회 모드는 서브 줄을 바꾸면서 누른 메인 무기의 정보도 바로 보여 줍니다(장착 모드는 기존대로 단계별).
+                        if (inspect)
+                        {
+                            compare = slot;
+                            compareMain = main;
+                            compareTitle = caption;
+                        }
                         redraw();
                         return;
                     }
@@ -227,26 +251,11 @@ namespace ThrowingWorld.Unity
                 skills.TryGetSkill(skill, out next);
             }
 
-            float Arrival(SkillDefinition definition) =>
-                definition.ArrivalTimeOverride ??
-                (catalog.projectiles != null && catalog.projectiles.TryGetProjectile(definition.ProjectileId, out var shot)
-                    ? shot.ProjectileArrivalTime : 0f);
             Sprite LaneIcon(SkillDefinition definition) =>
                 LaneSprite(art, definition != null ? definition.LaneId : 0);
-            static string Fmt(float value) => value.ToString("0.##");
-            static string Tier(SkillTier tier) => SkillTiers.Label(tier);
 
             Caption(info, $"{compareTitle} : {beforeName} → {afterName}", 0, 62, 850, 38, 27);
-            // 쿨타임·도착은 3단계 글자로 보여 주므로 값 대신 단계 번호(0 빠름, 1 중간, 2 느림)를 비교합니다.
-            // higherIsBetter: 공격력·내구도는 오르면 좋고, 나머지는 내려가야 좋습니다.
-            var rows = new (Sprite icon, string caption, Func<SkillDefinition, float> read, Func<float, string> show, bool higherIsBetter)[]
-            {
-                (art?.attackIcon, "공격력", d => d.AttackPower, Fmt, true),
-                (art?.durabilityIcon, "내구도", d => d.InitialDurability, Fmt, true),
-                (art?.cooldownIcon, "쿨타임", d => (float)SkillTiers.Cooldown(d.MaxCooldownSec), v => Tier((SkillTier)(int)v), false),
-                (art?.staminaIcon, "코스트", d => d.StaminaCost, Fmt, false),
-                (art?.speedIcon, "도착", d => (float)SkillTiers.Arrival(Arrival(d)), v => Tier((SkillTier)(int)v), false)
-            };
+            var rows = StatRows(art, catalog);
             for (int i = 0; i < rows.Length; i++)
             {
                 float cx = (i - 2.5f) * 150f;
@@ -267,6 +276,55 @@ namespace ThrowingWorld.Unity
             Icon(info, LaneIcon(now), lx - 46, -46, 34);
             Caption(info, "→", lx, -46, 40, 36, 24);
             Icon(info, LaneIcon(next), lx + 46, -46, 34);
+        }
+
+        // 장착 화면 정보 패널의 수치 행입니다. 비교(DrawCompare)와 조회(DrawDetail)가 같은 항목을 씁니다.
+        // 쿨타임·도착은 3단계 글자로 보여 주므로 값 대신 단계 번호(0 빠름, 1 중간, 2 느림)를 씁니다.
+        // higherIsBetter: 공격력·내구도는 오르면 좋고, 나머지는 내려가야 좋습니다.
+        private static (Sprite icon, string caption, Func<SkillDefinition, float> read, Func<float, string> show, bool higherIsBetter)[]
+            StatRows(EquipmentUIArt art, RewardCatalog catalog)
+        {
+            float Arrival(SkillDefinition definition) =>
+                definition.ArrivalTimeOverride ??
+                (catalog.projectiles != null && catalog.projectiles.TryGetProjectile(definition.ProjectileId, out var shot)
+                    ? shot.ProjectileArrivalTime : 0f);
+            static string Fmt(float value) => value.ToString("0.##");
+            static string Tier(SkillTier tier) => SkillTiers.Label(tier);
+            return new (Sprite, string, Func<SkillDefinition, float>, Func<float, string>, bool)[]
+            {
+                (art?.attackIcon, "공격력", d => d.AttackPower, Fmt, true),
+                (art?.durabilityIcon, "내구도", d => d.InitialDurability, Fmt, true),
+                (art?.cooldownIcon, "쿨타임", d => (float)SkillTiers.Cooldown(d.MaxCooldownSec), v => Tier((SkillTier)(int)v), false),
+                (art?.staminaIcon, "코스트", d => d.StaminaCost, Fmt, false),
+                (art?.speedIcon, "도착", d => (float)SkillTiers.Arrival(Arrival(d)), v => Tier((SkillTier)(int)v), false)
+            };
+        }
+
+        // 조회 모드: 고른 칸 무기의 현재 수치만 보여 줍니다(비교 없음). 메인 칸은 서브가 합산된 값, 서브 칸은 그 무기 자체의 값입니다.
+        private void DrawDetail(RectTransform info, EquipmentUIArt art, RewardCatalog catalog, RunSkillData loadout, SkillCatalog skills)
+        {
+            string id = loadout.At(compare);
+            if (string.IsNullOrEmpty(id))
+            {
+                Caption(info, $"{compareTitle} : 빈 슬롯", 0, 0, info.sizeDelta.x - 125f, 56, 32);
+                return;
+            }
+            string name = skills.TryGetSkill(id, out var own) ? own.DisplayName : id;
+            var current = compare == compareMain ? MainStats(loadout, compareMain, skills, catalog.projectiles, id) : own;
+            // 패널 너비에 맞춰 여섯 칸(수치 5개 + 라인)을 고르게 나눕니다. 장착 화면 너비 975에서는 기존 간격 150과 같습니다.
+            float width = info.sizeDelta.x, step = width / 6.5f;
+            Caption(info, $"{compareTitle} : {name}", 0, 62, width - 125f, 38, 27);
+            var rows = StatRows(art, catalog);
+            for (int i = 0; i < rows.Length; i++)
+            {
+                float cx = (i - 2.5f) * step;
+                Icon(info, rows[i].icon, cx - 40, 6, 40);
+                Caption(info, rows[i].caption, cx + 22, 6, 76, 32, 22);
+                Caption(info, current != null ? rows[i].show(rows[i].read(current)) : "-", cx, -46, 146, 36, 24);
+            }
+            float lx = 2.5f * step;
+            Caption(info, "라인", lx, 6, 76, 32, 22);
+            Icon(info, LaneSprite(art, current != null ? current.LaneId : 0), lx, -46, 34);
         }
 
         protected static Sprite LaneSprite(EquipmentUIArt art, int lane)

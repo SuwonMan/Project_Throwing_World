@@ -86,6 +86,17 @@ namespace ThrowingWorld.StageMap
             return true;
         }
 
+        /// <summary>
+        /// Drops only the temporary selection (e.g. when a map popup opens). Refused once a move was
+        /// requested; completed nodes and the current position are kept.
+        /// </summary>
+        public bool ClearSelection()
+        {
+            if (Requested.HasValue) return false;
+            Selected = null;
+            return true;
+        }
+
         public bool TryRequestConfirmation()
         {
             if (!CanConfirm) return false;
