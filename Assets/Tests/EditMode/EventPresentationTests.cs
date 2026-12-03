@@ -72,6 +72,30 @@ public sealed class EventPresentationTests
         }
         finally { EditorSceneManager.CloseScene(scene,true); }
     }
+    // 선택지 버튼은 사용자가 만든 선택지 그림(EventPannel_Choose_Icon)을 9분할로 씁니다(2026-12-03 사용자 결정).
+    [Test]
+    public void ChoiceButtonsUseTheChoiceArt()
+    {
+        var sprite=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/StageMap/EventPannel_Choose_Icon.png");
+        Assume.That(sprite!=null,"Choice art is imported as a single sprite.");
+        var scene=EditorSceneManager.OpenScene("Assets/Scenes/CommonEvent.unity",OpenSceneMode.Additive);
+        try
+        {
+            int found=0;
+            foreach(var root in scene.GetRootGameObjects())
+                foreach(var button in root.GetComponentsInChildren<Button>(true))
+                {
+                    if(!button.name.StartsWith("Choice")) continue;
+                    var image=button.GetComponent<Image>();
+                    Assert.That(image.sprite,Is.EqualTo(sprite),button.name);
+                    Assert.That(image.type,Is.EqualTo(Image.Type.Sliced),button.name);
+                    Assert.That(image.color,Is.EqualTo(Color.white),button.name);
+                    found++;
+                }
+            Assert.That(found,Is.EqualTo(4));
+        }
+        finally { EditorSceneManager.CloseScene(scene,true); }
+    }
     [Test]
     public void MissingResultReferencesAreReboundWithoutDuplicateUI()
     {

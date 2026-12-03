@@ -159,6 +159,23 @@ public class StageMapSceneSetupTests
         Assert.That(settings.spriteMeshType, Is.EqualTo(SpriteMeshType.FullRect), "Sliced images need a full-rect mesh.");
     }
 
+    // 이벤트 선택지 버튼 그림(EventPannel_Choose_Icon, 1600×160): 금색 모서리를 보존하는 9분할 단일 스프라이트.
+    [Test]
+    public void EventChoiceArtImportsAsASlicedSprite()
+    {
+        string path = ParchmentFolder + "EventPannel_Choose_Icon.png";
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        Assert.That(importer, Is.Not.Null, path);
+        Assert.That(importer.textureType, Is.EqualTo(TextureImporterType.Sprite));
+        Assert.That(importer.spriteImportMode, Is.EqualTo(SpriteImportMode.Single));
+        Assert.That(importer.mipmapEnabled, Is.False);
+        Assert.That(importer.spriteBorder, Is.EqualTo(new Vector4(48, 32, 48, 32)), "Gold corner ornaments are kept.");
+        var settings = new TextureImporterSettings();
+        importer.ReadTextureSettings(settings);
+        Assert.That(settings.spriteMeshType, Is.EqualTo(SpriteMeshType.FullRect), "Sliced images need a full-rect mesh.");
+        Assert.That(AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().Count(), Is.EqualTo(1));
+    }
+
     // 초상화 틀(Player_HUD_Pannel): 그림 둘레 정사각형 한 칸.
     [Test]
     public void PortraitFrameImportsAsOneSquareSpriteAroundTheArt()
