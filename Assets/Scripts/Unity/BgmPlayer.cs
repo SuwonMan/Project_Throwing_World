@@ -108,7 +108,12 @@ namespace ThrowingWorld.Unity
 
         private void Play(string trackId)
         {
-            if (trackId == TargetTrackId) return;
+            if (trackId == TargetTrackId)
+            {
+                // 같은 곡은 이어서 재생합니다. 오디오 장치 변경 등으로 소스가 멈춘 경우에만 다시 시작합니다.
+                if (!source.isPlaying && state != FadeState.FadingOut) StartTarget();
+                return;
+            }
             TargetTrackId = trackId;
 
             if (!source.isPlaying)

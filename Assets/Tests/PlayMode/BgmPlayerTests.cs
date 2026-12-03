@@ -57,6 +57,22 @@ namespace ThrowingWorld.Tests
             Assert.That(player.Volume, Is.EqualTo(BaseVolume).Within(0.02f));
         }
 
+        // 오디오 장치가 바뀌면(이어폰 연결·해제) Unity가 소스를 멈출 수 있습니다. 같은 곡을 다시 요청하면 되살아나야 합니다.
+        [UnityTest]
+        public IEnumerator SameTrackRequestRestartsAStoppedSource()
+        {
+            BgmPlayer.Request(BgmCue.Play("Map_Basement"));
+            yield return new WaitForSecondsRealtime(1.0f);
+            player.GetComponent<AudioSource>().Stop();
+
+            BgmPlayer.Request(BgmCue.Play("Map_Basement"));
+            yield return new WaitForSecondsRealtime(1.0f);
+
+            Assert.That(player.IsAudible, Is.True);
+            Assert.That(player.PlayingTrackId, Is.EqualTo("Map_Basement"));
+            Assert.That(player.Volume, Is.EqualTo(BaseVolume).Within(0.02f));
+        }
+
         [UnityTest]
         public IEnumerator SwitchFadesOutThenIn()
         {
