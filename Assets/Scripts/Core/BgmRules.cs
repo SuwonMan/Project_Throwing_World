@@ -79,6 +79,7 @@ namespace ThrowingWorld.Core
     public static class BgmRules
     {
         // 계층(1부터)별 곡. 인덱스 0은 1계층입니다.
+        // 2계층 보스는 지금 골렘뿐이므로 Boss_Canyon_G를 씁니다(2026-12-03 확정).
         private static readonly string[] BattleByFloor = { BgmTracks.BattlePlains, BgmTracks.BattleCanyon, BgmTracks.BattleVolcano };
         private static readonly string[] BossByFloor = { BgmTracks.BossPlains, BgmTracks.BossCanyonG, BgmTracks.BossVolcano };
 
