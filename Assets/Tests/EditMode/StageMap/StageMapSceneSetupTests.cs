@@ -104,10 +104,11 @@ public class StageMapSceneSetupTests
         }
     }
 
-    // HUD 버튼 아이콘(상태창 = 가방, 환경 설정 = 톱니바퀴). 원본 캔버스의 투명 여백이 커서,
-    // 임포트 도구가 그림 둘레의 정사각형 한 칸만 스프라이트로 잘라 88 버튼 안에서 두 아이콘이 같은 비율로 보이게 합니다.
+    // HUD 버튼 아이콘(상태창 = 가방, 환경 설정 = 톱니바퀴, 전투 일시정지). 원본 캔버스의 투명 여백이 커서,
+    // 임포트 도구가 그림 둘레의 정사각형 한 칸만 스프라이트로 잘라 88 버튼 안에서 아이콘들이 같은 비율로 보이게 합니다.
     [TestCase("Backpack_Icon")]
     [TestCase("Setting_Icon")]
+    [TestCase("Pause_Icon")]
     public void HudIconImportsAsOneSquareSpriteAroundTheArt(string name)
     {
         string path = ParchmentFolder + name + ".png";

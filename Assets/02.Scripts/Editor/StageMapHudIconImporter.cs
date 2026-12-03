@@ -5,7 +5,7 @@ using UnityEditor.U2D.Sprites;
 using UnityEngine;
 
 /// <summary>
-/// 지도 HUD 이미지(Resources/StageMap)의 임포트 설정을 맞춥니다: 버튼 아이콘(Backpack_Icon·Setting_Icon),
+/// 지도 HUD 이미지(Resources/StageMap)의 임포트 설정을 맞춥니다: 버튼 아이콘(Backpack_Icon·Setting_Icon·Pause_Icon),
 /// 초상화 틀(Player_HUD_Pannel), 체력 구간별 얼굴(PlayerTransformHP_Icon, 가로 3칸 → _0·_1·_2).
 /// 원본은 1254×1254 캔버스에 그림이 가운데 일부만 차지하므로, 불투명 영역 둘레의 정사각형 한 칸만 스프라이트로 잘라
 /// 88 버튼 안에서 두 아이콘이 같은 비율로 보이게 합니다. 표시 크기가 88이라 텍스처는 512까지만 씁니다.
@@ -19,6 +19,8 @@ public static class StageMapHudIconImporter
     private static readonly (string name, int columns, int maxSize)[] Sheets =
     {
         ("Backpack_Icon", 1, 512), ("Setting_Icon", 1, 512),
+        // 전투 일시정지 버튼도 같은 88 버튼 규격으로 씁니다.
+        ("Pause_Icon", 1, 512),
         ("Player_HUD_Pannel", 1, 512),
         ("PlayerTransformHP_Icon", 3, 1024)
     };
