@@ -14,6 +14,8 @@ namespace ThrowingWorld.Unity
         private static readonly Color Paper = Color.white;
         private static readonly Color Card = new Color32(245, 227, 196, 255);
         private static readonly Color Parchment = new Color32(233, 205, 160, 255);
+        // 보상 카드의 무기 아이콘은 전투 화면 규칙과 같이 원본 1픽셀 = 화면 4픽셀입니다.
+        private const int CardIconScale = 4;
         private RewardSession session;
         private RewardCatalog catalog;
         private Action updated;
@@ -206,6 +208,7 @@ namespace ThrowingWorld.Unity
                     icon.sprite = card.icon;
                     icon.preserveAspect = true;
                     icon.raycastTarget = false;
+                    if (card.id != null) SnapWeaponIcon(icon.rectTransform, catalog, card.icon, CardIconScale);
                 }
                 // 스킬, 골드 텍스트 위치 조정
                 var label = Label(rect, card.title);

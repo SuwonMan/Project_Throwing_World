@@ -90,7 +90,8 @@ namespace ThrowingWorld.Unity
             renderer.sprite = sprite;
             renderer.sortingOrder = 1;
             var pixels = sprite.rect.size;
-            var scale = size * (sprite.pixelsPerUnit / Mathf.Max(pixels.x, pixels.y));
+            var longestSide = Mathf.Max(pixels.x, pixels.y);
+            var scale = BattlePresentation.SnapProjectileSize(size, longestSide) * (sprite.pixelsPerUnit / longestSide);
             projectile.view.localScale = Vector3.one * scale;
             projectile.viewCenterOffset = (sprite.pivot - pixels * 0.5f) / sprite.pixelsPerUnit * scale;
 

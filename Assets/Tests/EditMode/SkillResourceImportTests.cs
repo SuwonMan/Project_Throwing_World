@@ -391,6 +391,25 @@ namespace ThrowingWorld.Tests
             Assert.That(checkedAliases, Is.GreaterThan(0));
         }
 
+        [Test]
+        public void ProjectWeaponSpritesUsePixelArtImportSettings()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<SkillResourceCatalog>(SkillResourceImporter.AssetPath);
+            foreach (var entry in catalog.Entries)
+            {
+                var sprite = entry.ProjectileSprite;
+                if (sprite == null || sprite == catalog.DefaultProjectileSprite) continue;
+                var path = AssetDatabase.GetAssetPath(sprite);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                Assert.That(settings.filterMode, Is.EqualTo(FilterMode.Point), path);
+                Assert.That(settings.mipmapEnabled, Is.False, path);
+                Assert.That(settings.spriteMeshType, Is.EqualTo(SpriteMeshType.FullRect), path);
+                Assert.That(importer.textureCompression, Is.EqualTo(TextureImporterCompression.Uncompressed), path);
+            }
+        }
+
         private static void AssertArea(Rect actual, Rect expected)
         {
             Assert.That(actual.x, Is.EqualTo(expected.x).Within(0.00001f));

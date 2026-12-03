@@ -31,6 +31,21 @@ namespace ThrowingWorld.Editor
             ImportFiles(SkillDataImporter.MasterCsvPath, ResourceCsvPath, SpriteFolder, AssetPath);
         }
 
+        // 무기 PNG를 전투 화면과 같은 픽셀 아트 설정(Point, 무압축, Full Rect)으로 맞춥니다.
+        // 대체 이미지는 픽셀 아트가 아니므로 제외합니다. 새 PNG를 추가한 뒤 실행합니다.
+        [MenuItem("Tools/Throwing World/Configure Skill Pixel Sprites")]
+        public static void ConfigurePixelSprites()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Configure skill sprites in Edit Mode.");
+
+            var paths = FindPngPaths(SpriteFolder);
+            paths.Remove($"{SpriteFolder}/{DefaultFileName}");
+            foreach (var path in paths)
+                BattlePixelSpriteImport.Configure(path);
+            Debug.Log($"Skill pixel sprites configured: {paths.Count} PNGs in {SpriteFolder}.");
+        }
+
         public static void ImportFiles(string masterPath, string resourcePath, string spriteFolder, string assetPath)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

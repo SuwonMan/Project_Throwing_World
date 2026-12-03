@@ -35,7 +35,6 @@ namespace ThrowingWorld.Tests
         [TestCase(200f, 100f, 112f, 56f)]
         [TestCase(100f, 200f, 52f, 104f)]
         [TestCase(800f, 800f, 104f, 104f)]
-        [TestCase(4f, 2f, 112f, 56f)]
         public void ContainsTheWholeFrameInTheIconArea(float width, float height, float shownWidth, float shownHeight)
         {
             AssertFit(new Vector2(width, height), new Rect(0f, 0f, 1f, 1f),
@@ -47,15 +46,47 @@ namespace ThrowingWorld.Tests
         {
             // A 40×20 silhouette left of and above the frame center: the frame moves right and down.
             var silhouette = new Rect(0.1f, 0.6f, 0.4f, 0.2f);
-            AssertFit(new Vector2(100f, 100f), silhouette, new Vector2(280f, 280f), new Vector2(56f, -48f));
+            // The 2.8× fit rounds to 3×, so the 40×20 silhouette is shown at 120×60.
+            AssertFit(new Vector2(100f, 100f), silhouette, new Vector2(300f, 300f), new Vector2(60f, -52f));
+        }
 
-            settings.FitSkillIcon(new Vector2(100f, 100f), silhouette, out var size, out var position);
-            var shown = Vector2.Scale(size, silhouette.size);
+        // 48×48 weapon frames: the fitted scale is rounded to a whole scale, at most the 4× battle rule.
+        [TestCase(26, 11, 4)] // dagger, 4.31× fit
+        [TestCase(29, 22, 4)] // axe, 3.86× fit
+        [TestCase(37, 39, 3)] // frying pan, 2.67× fit
+        [TestCase(40, 15, 3)] // carrot, 2.8× fit
+        [TestCase(8, 8, 4)]   // tiny silhouettes never exceed the source pixel scale
+        public void SnapsPixelArtIconsToWholeScales(int visibleWidth, int visibleHeight, int scale)
+        {
+            var silhouette = new Rect((48 - visibleWidth) / 2 / 48f, (48 - visibleHeight) / 2 / 48f,
+                visibleWidth / 48f, visibleHeight / 48f);
+
+            settings.FitSkillIcon(new Vector2(48f, 48f), silhouette, out var size, out var position);
+
+            Assert.That(size, Is.EqualTo(Vector2.one * (48f * scale)));
+            Assert.That(position.x, Is.EqualTo(Mathf.Round(position.x)));
+            Assert.That(position.y, Is.EqualTo(Mathf.Round(position.y)));
             var center = position + Vector2.Scale(silhouette.center - Vector2.one * 0.5f, size);
-            Assert.That(shown.x, Is.EqualTo(112f).Within(0.001f));
-            Assert.That(shown.y, Is.EqualTo(56f).Within(0.001f));
-            Assert.That(center.x, Is.EqualTo(0f).Within(0.001f));
-            Assert.That(center.y, Is.EqualTo(8f).Within(0.001f));
+            Assert.That(center.x, Is.EqualTo(0f).Within(0.51f));
+            // Taller than the 104 area: the extra height goes upwards, so the bottom edge stays put.
+            var expectedY = 8f + Mathf.Max(0f, visibleHeight * scale - 104f) / 2f;
+            Assert.That(center.y, Is.EqualTo(expectedY).Within(1.01f));
+            Assert.That(center.y - visibleHeight * scale / 2f, Is.GreaterThanOrEqualTo(-44.001f));
+        }
+
+        [TestCase(1.5f, 3)]
+        [TestCase(1.7f, 4)]
+        [TestCase(2f, 5)]
+        [TestCase(2.5f, 6)]
+        public void SnapsPixelArtProjectilesToWholeScreenPixels(float size, int scale)
+        {
+            Assert.That(BattlePresentation.SnapProjectileSize(size, 48f) * 108f, Is.EqualTo(48f * scale).Within(0.001f));
+        }
+
+        [Test]
+        public void KeepsTheSizeOfSpritesThatAreShrunkToFit()
+        {
+            Assert.That(BattlePresentation.SnapProjectileSize(1.5f, 1312f), Is.EqualTo(1.5f));
         }
 
         [Test]
