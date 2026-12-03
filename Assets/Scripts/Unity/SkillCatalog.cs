@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ThrowingWorld.Core;
 using UnityEngine;
 
 namespace ThrowingWorld.Unity
@@ -15,6 +16,7 @@ namespace ThrowingWorld.Unity
         [SerializeField] private float maxCooldownSec;
         [SerializeField] private float staminaCost;
         [SerializeField] private string projectileId;
+        [SerializeField] private int rarity;
 
         public string Id => id;
         public string DisplayName => displayName;
@@ -24,6 +26,8 @@ namespace ThrowingWorld.Unity
         public float MaxCooldownSec => maxCooldownSec;
         public float StaminaCost => staminaCost;
         public string ProjectileId => projectileId;
+        // 1 노말 / 2 레어 / 3 레전더리. 0은 등급을 아직 가져오지 않은 예전 데이터입니다.
+        public int Rarity => rarity;
         internal float? ArrivalTimeOverride { get; set; }
 
         public SkillDefinition(string id, string displayName, int attackPower, int initialDurability,
@@ -33,8 +37,9 @@ namespace ThrowingWorld.Unity
         }
 
         public SkillDefinition(string id, string displayName, int attackPower, int initialDurability,
-            int laneId, float maxCooldownSec, float staminaCost, string projectileId)
+            int laneId, float maxCooldownSec, float staminaCost, string projectileId, int rarity = 0)
         {
+            this.rarity = rarity;
             this.id = id;
             this.displayName = displayName;
             this.attackPower = attackPower;
@@ -51,6 +56,12 @@ namespace ThrowingWorld.Unity
         [SerializeField] private SkillDefinition[] skills = Array.Empty<SkillDefinition>();
 
         public IReadOnlyList<SkillDefinition> Skills => Array.AsReadOnly(skills);
+
+        private void OnEnable()
+        {
+            // 서브 슬롯 칸 수 규칙(RunSkillData)이 스킬 등급을 조회할 수 있게 연결합니다.
+            RunSkillData.RarityOf = id => TryGetSkill(id, out var skill) ? skill.Rarity : 0;
+        }
 
         public bool TryGetSkill(string skillId, out SkillDefinition definition)
         {
@@ -70,7 +81,7 @@ namespace ThrowingWorld.Unity
                 {
                     definition = new SkillDefinition(alias.skillId, alias.displayName, source.AttackPower,
                         source.InitialDurability, source.LaneId, source.MaxCooldownSec, source.StaminaCost,
-                        source.ProjectileId);
+                        source.ProjectileId, source.Rarity);
                     return true;
                 }
 

@@ -1,0 +1,546 @@
+fileFormatVersion: 2
+guid: 03a8c12659aefc24ea7f597171322b20
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4358466580125225977
+    second: VFX_CLASH_SMALLWEAPON_0
+  - first:
+      213: 6277188480307074255
+    second: VFX_CLASH_SMALLWEAPON_1
+  - first:
+      213: 1250020024724701312
+    second: VFX_CLASH_SMALLWEAPON_2
+  - first:
+      213: 7797022334579853816
+    second: VFX_CLASH_SMALLWEAPON_3
+  - first:
+      213: 8731581871526651961
+    second: VFX_CLASH_SMALLWEAPON_4
+  - first:
+      213: -7655032602905559664
+    second: VFX_CLASH_SMALLWEAPON_5
+  - first:
+      213: -319432020021816712
+    second: VFX_CLASH_SMALLWEAPON_6
+  - first:
+      213: -2129226601131128462
+    second: VFX_CLASH_SMALLWEAPON_7
+  - first:
+      213: -601042610151992089
+    second: VFX_CLASH_SMALLWEAPON_8
+  - first:
+      213: 2843056617111723869
+    second: VFX_CLASH_SMALLWEAPON_9
+  - first:
+      213: -8170865978756213045
+    second: VFX_CLASH_SMALLWEAPON_10
+  - first:
+      213: -5022085403037833590
+    second: VFX_CLASH_SMALLWEAPON_11
+  - first:
+      213: 1862549376912371466
+    second: VFX_CLASH_SMALLWEAPON_12
+  - first:
+      213: -6905031889893629087
+    second: VFX_CLASH_SMALLWEAPON_13
+  - first:
+      213: 2287053027429616718
+    second: VFX_CLASH_SMALLWEAPON_14
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_0
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 41
+        width: 21
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70c693eccbd9383c0800000000000000
+      internalID: -4358466580125225977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_1
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 55
+        width: 10
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc490e43aad0d1750800000000000000
+      internalID: 6277188480307074255
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_2
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 60
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08047dfe696f85110800000000000000
+      internalID: 1250020024724701312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_3
+      rect:
+        serializedVersion: 2
+        x: 19
+        y: 21
+        width: 38
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f94b6eb086943c60800000000000000
+      internalID: 7797022334579853816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_4
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 33
+        width: 19
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9382693437fcc2970800000000000000
+      internalID: 8731581871526651961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_5
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 37
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09db7cfd76cd3c590800000000000000
+      internalID: -7655032602905559664
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_6
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 37
+        width: 15
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 872d6bc2546219bf0800000000000000
+      internalID: -319432020021816712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_7
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 46
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2794449ffa77372e0800000000000000
+      internalID: -2129226601131128462
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_8
+      rect:
+        serializedVersion: 2
+        x: 248
+        y: 41
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e454073eeaa8a7f0800000000000000
+      internalID: -601042610151992089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_9
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 39
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5f944b1ee0947720800000000000000
+      internalID: 2843056617111723869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_10
+      rect:
+        serializedVersion: 2
+        x: 113
+        y: 24
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc659e4fea04b9e80800000000000000
+      internalID: -8170865978756213045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_11
+      rect:
+        serializedVersion: 2
+        x: 121
+        y: 20
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8661402fe7fd4ab0800000000000000
+      internalID: -5022085403037833590
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_12
+      rect:
+        serializedVersion: 2
+        x: 193
+        y: 21
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0fac734aca19d910800000000000000
+      internalID: 1862549376912371466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_13
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 15
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1636520a4166c20a0800000000000000
+      internalID: -6905031889893629087
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_SMALLWEAPON_14
+      rect:
+        serializedVersion: 2
+        x: 291
+        y: 11
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4c8c627c9e3dbf10800000000000000
+      internalID: 2287053027429616718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      VFX_CLASH_SMALLWEAPON_0: -4358466580125225977
+      VFX_CLASH_SMALLWEAPON_1: 6277188480307074255
+      VFX_CLASH_SMALLWEAPON_10: -8170865978756213045
+      VFX_CLASH_SMALLWEAPON_11: -5022085403037833590
+      VFX_CLASH_SMALLWEAPON_12: 1862549376912371466
+      VFX_CLASH_SMALLWEAPON_13: -6905031889893629087
+      VFX_CLASH_SMALLWEAPON_14: 2287053027429616718
+      VFX_CLASH_SMALLWEAPON_2: 1250020024724701312
+      VFX_CLASH_SMALLWEAPON_3: 7797022334579853816
+      VFX_CLASH_SMALLWEAPON_4: 8731581871526651961
+      VFX_CLASH_SMALLWEAPON_5: -7655032602905559664
+      VFX_CLASH_SMALLWEAPON_6: -319432020021816712
+      VFX_CLASH_SMALLWEAPON_7: -2129226601131128462
+      VFX_CLASH_SMALLWEAPON_8: -601042610151992089
+      VFX_CLASH_SMALLWEAPON_9: 2843056617111723869
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

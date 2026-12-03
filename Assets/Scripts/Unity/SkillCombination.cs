@@ -25,21 +25,21 @@ namespace ThrowingWorld.Unity
             float arrival = Arrival(primary);
             int count = 1;
             // 기본 무기로 교체하면 그 메인의 서브 수치는 적용하지 않습니다.
-            int activeSubs = RunSkillData.IsStartingWeapon(primary.Id) ? 0 : loadout.subSlots;
+            int activeSubs = RunSkillData.IsStartingWeapon(primary.Id) ? 0 : Math.Min(RunSkillData.MaxSubSlots, loadout.SubSlotsFor(primary.Id));
             for (int sub = 0; sub < activeSubs; sub++)
             {
                 var id = IdAt(RunSkillData.SubIndex(main, sub));
                 if (string.IsNullOrEmpty(id)) continue;
                 var skill = Find(id);
-                attack = checked(attack + skill.AttackPower);
-                durability = checked(durability + skill.InitialDurability);
+                attack = checked(attack + RunSkillData.ReflectSub(skill.AttackPower));
+                durability = checked(durability + RunSkillData.ReflectSub(skill.InitialDurability));
                 cooldown += skill.MaxCooldownSec;
                 stamina += skill.StaminaCost;
                 arrival += Arrival(skill);
                 count++;
             }
             return new SkillDefinition(primary.Id, primary.DisplayName, attack, durability, primary.LaneId,
-                cooldown / count, stamina / count, primary.ProjectileId) { ArrivalTimeOverride = arrival / count };
+                cooldown / count, stamina / count, primary.ProjectileId, primary.Rarity) { ArrivalTimeOverride = arrival / count };
         }
 
         internal static string Describe(SkillDefinition skill) =>

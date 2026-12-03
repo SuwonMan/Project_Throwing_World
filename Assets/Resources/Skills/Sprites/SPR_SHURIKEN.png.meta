@@ -1,0 +1,1300 @@
+fileFormatVersion: 2
+guid: acfa0ef5b2ba5b44e82d6c73ebad143a
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 766484329528624232
+    second: SPR_SHURIKEN_0
+  - first:
+      213: 6044121429043467571
+    second: SPR_SHURIKEN_1
+  - first:
+      213: -8420406237038165207
+    second: SPR_SHURIKEN_2
+  - first:
+      213: 1124131365939319388
+    second: SPR_SHURIKEN_3
+  - first:
+      213: 2017984980461114853
+    second: SPR_SHURIKEN_4
+  - first:
+      213: -1231504916435464927
+    second: SPR_SHURIKEN_5
+  - first:
+      213: -8902342833478747683
+    second: SPR_SHURIKEN_6
+  - first:
+      213: 6413774177526918767
+    second: SPR_SHURIKEN_7
+  - first:
+      213: 9164982991726050835
+    second: SPR_SHURIKEN_8
+  - first:
+      213: -386674562944529215
+    second: SPR_SHURIKEN_9
+  - first:
+      213: -7776243986039657139
+    second: SPR_SHURIKEN_10
+  - first:
+      213: -8569484777797599336
+    second: SPR_SHURIKEN_11
+  - first:
+      213: -6793590870694381453
+    second: SPR_SHURIKEN_12
+  - first:
+      213: -8147366743920143755
+    second: SPR_SHURIKEN_13
+  - first:
+      213: -4882767804294924144
+    second: SPR_SHURIKEN_14
+  - first:
+      213: -2820944757633310080
+    second: SPR_SHURIKEN_15
+  - first:
+      213: 4464670548537461525
+    second: SPR_SHURIKEN_16
+  - first:
+      213: 9152462462410138262
+    second: SPR_SHURIKEN_17
+  - first:
+      213: -5215978111111359669
+    second: SPR_SHURIKEN_18
+  - first:
+      213: -7744616967062436129
+    second: SPR_SHURIKEN_19
+  - first:
+      213: 588545914295248264
+    second: SPR_SHURIKEN_20
+  - first:
+      213: -2772871089004629415
+    second: SPR_SHURIKEN_21
+  - first:
+      213: 608860042376805665
+    second: SPR_SHURIKEN_22
+  - first:
+      213: -734181839150074639
+    second: SPR_SHURIKEN_23
+  - first:
+      213: 7409900959301444282
+    second: SPR_SHURIKEN_24
+  - first:
+      213: -9170692655063417760
+    second: SPR_SHURIKEN_25
+  - first:
+      213: -5135610397592878541
+    second: SPR_SHURIKEN_26
+  - first:
+      213: -6137047383989216096
+    second: SPR_SHURIKEN_27
+  - first:
+      213: -581995830081708475
+    second: SPR_SHURIKEN_28
+  - first:
+      213: -3547171344446609427
+    second: SPR_SHURIKEN_29
+  - first:
+      213: -8672857631469177734
+    second: SPR_SHURIKEN_30
+  - first:
+      213: -6505809286103360489
+    second: SPR_SHURIKEN_31
+  - first:
+      213: -9093014425678640258
+    second: SPR_SHURIKEN_32
+  - first:
+      213: 2253117227579580231
+    second: SPR_SHURIKEN_33
+  - first:
+      213: 1752112575055791108
+    second: SPR_SHURIKEN_34
+  - first:
+      213: -7512287792496263160
+    second: SPR_SHURIKEN_35
+  - first:
+      213: -4125163380165072488
+    second: SPR_SHURIKEN_36
+  - first:
+      213: -5942539107273674676
+    second: SPR_SHURIKEN_37
+  - first:
+      213: 4080260649399579275
+    second: SPR_SHURIKEN_38
+  - first:
+      213: 54293114050983151
+    second: SPR_SHURIKEN_39
+  - first:
+      213: -2666621611225339646
+    second: SPR_SHURIKEN_40
+  - first:
+      213: -6656516973133875981
+    second: SPR_SHURIKEN_41
+  - first:
+      213: 9002658820008899628
+    second: SPR_SHURIKEN_42
+  - first:
+      213: -3546608376270158016
+    second: SPR_SHURIKEN_43
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_0
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 55
+        width: 1636
+        height: 573
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 864057bcf6913aa00800000000000000
+      internalID: 766484329528624232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_1
+      rect:
+        serializedVersion: 2
+        x: 462
+        y: 596
+        width: 100
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3355675aa6801e350800000000000000
+      internalID: 6044121429043467571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_2
+      rect:
+        serializedVersion: 2
+        x: 1182
+        y: 610
+        width: 84
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9234bd00425b42b80800000000000000
+      internalID: -8420406237038165207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_3
+      rect:
+        serializedVersion: 2
+        x: 1329
+        y: 627
+        width: 100
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5210bb7587b99f00800000000000000
+      internalID: 1124131365939319388
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_4
+      rect:
+        serializedVersion: 2
+        x: 1398
+        y: 595
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e55572e5a2510c10800000000000000
+      internalID: 2017984980461114853
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_5
+      rect:
+        serializedVersion: 2
+        x: 1494
+        y: 571
+        width: 23
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12d87b4adc0d8eee0800000000000000
+      internalID: -1231504916435464927
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_6
+      rect:
+        serializedVersion: 2
+        x: 1528
+        y: 604
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd931cd0c56847480800000000000000
+      internalID: -8902342833478747683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_7
+      rect:
+        serializedVersion: 2
+        x: 1534
+        y: 594
+        width: 10
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6ea01102ad420950800000000000000
+      internalID: 6413774177526918767
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_8
+      rect:
+        serializedVersion: 2
+        x: 1158
+        y: 591
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31ef35a097f803f70800000000000000
+      internalID: 9164982991726050835
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_9
+      rect:
+        serializedVersion: 2
+        x: 1166
+        y: 578
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cc0300a88142aaf0800000000000000
+      internalID: -386674562944529215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_10
+      rect:
+        serializedVersion: 2
+        x: 1488
+        y: 580
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4da6558b4b351490800000000000000
+      internalID: -7776243986039657139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_11
+      rect:
+        serializedVersion: 2
+        x: 1488
+        y: 573
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89fb1476ff2131980800000000000000
+      internalID: -8569484777797599336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_12
+      rect:
+        serializedVersion: 2
+        x: 1520
+        y: 578
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 378bcead81158b1a0800000000000000
+      internalID: -6793590870694381453
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_13
+      rect:
+        serializedVersion: 2
+        x: 1526
+        y: 578
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5721fcdec1dbeee80800000000000000
+      internalID: -8147366743920143755
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_14
+      rect:
+        serializedVersion: 2
+        x: 1561
+        y: 579
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09879405d8cec3cb0800000000000000
+      internalID: -4882767804294924144
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_15
+      rect:
+        serializedVersion: 2
+        x: 1064
+        y: 561
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 082244e50bdf9d8d0800000000000000
+      internalID: -2820944757633310080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_16
+      rect:
+        serializedVersion: 2
+        x: 1540
+        y: 564
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51b49b48532b5fd30800000000000000
+      internalID: 4464670548537461525
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_17
+      rect:
+        serializedVersion: 2
+        x: 1007
+        y: 544
+        width: 28
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 692ad042e14140f70800000000000000
+      internalID: 9152462462410138262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_18
+      rect:
+        serializedVersion: 2
+        x: 1615
+        y: 545
+        width: 21
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b439efa1b8f1d97b0800000000000000
+      internalID: -5215978111111359669
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_19
+      rect:
+        serializedVersion: 2
+        x: 1633
+        y: 546
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd6c7c4b6e7958490800000000000000
+      internalID: -7744616967062436129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_20
+      rect:
+        serializedVersion: 2
+        x: 1639
+        y: 546
+        width: 9
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 885639b046fea2800800000000000000
+      internalID: 588545914295248264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_21
+      rect:
+        serializedVersion: 2
+        x: 851
+        y: 522
+        width: 9
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 952bde39f68c489d0800000000000000
+      internalID: -2772871089004629415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_22
+      rect:
+        serializedVersion: 2
+        x: 859
+        y: 528
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12d7ccf8bfa137800800000000000000
+      internalID: 608860042376805665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_23
+      rect:
+        serializedVersion: 2
+        x: 1647
+        y: 530
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f4bae4d189afc5f0800000000000000
+      internalID: -734181839150074639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_24
+      rect:
+        serializedVersion: 2
+        x: 185
+        y: 377
+        width: 67
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab22df3c9a145d660800000000000000
+      internalID: 7409900959301444282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_25
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 212
+        width: 74
+        height: 108
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06c39ae5e972bb080800000000000000
+      internalID: -9170692655063417760
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_26
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 160
+        width: 9
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3328ca29d85aab8b0800000000000000
+      internalID: -5135610397592878541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_27
+      rect:
+        serializedVersion: 2
+        x: 786
+        y: 158
+        width: 24
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ac15937be3d4daa0800000000000000
+      internalID: -6137047383989216096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_28
+      rect:
+        serializedVersion: 2
+        x: 941
+        y: 152
+        width: 7
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54e983740e55ce7f0800000000000000
+      internalID: -581995830081708475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_29
+      rect:
+        serializedVersion: 2
+        x: 947
+        y: 157
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de7a0d8b47ae5cec0800000000000000
+      internalID: -3547171344446609427
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_30
+      rect:
+        serializedVersion: 2
+        x: 1022
+        y: 152
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a747eb85fe1d3a780800000000000000
+      internalID: -8672857631469177734
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_31
+      rect:
+        serializedVersion: 2
+        x: 1567
+        y: 162
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71c1f5d6ce8b6b5a0800000000000000
+      internalID: -6505809286103360489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_32
+      rect:
+        serializedVersion: 2
+        x: 1575
+        y: 160
+        width: 19
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7b0ce38e8f1fc180800000000000000
+      internalID: -9093014425678640258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_33
+      rect:
+        serializedVersion: 2
+        x: 778
+        y: 136
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74f91335e2ea44f10800000000000000
+      internalID: 2253117227579580231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_34
+      rect:
+        serializedVersion: 2
+        x: 933
+        y: 128
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40402ba9a11c05810800000000000000
+      internalID: 1752112575055791108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_35
+      rect:
+        serializedVersion: 2
+        x: 1030
+        y: 130
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 800c1c5fd0efeb790800000000000000
+      internalID: -7512287792496263160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_36
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 130
+        width: 17
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 899afc403c970c6c0800000000000000
+      internalID: -4125163380165072488
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_37
+      rect:
+        serializedVersion: 2
+        x: 444
+        y: 63
+        width: 28
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c40f517ba2cd78da0800000000000000
+      internalID: -5942539107273674676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_38
+      rect:
+        serializedVersion: 2
+        x: 1341
+        y: 94
+        width: 16
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b827776417fff9830800000000000000
+      internalID: 4080260649399579275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_39
+      rect:
+        serializedVersion: 2
+        x: 1368
+        y: 108
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe432c0bc43e0c000800000000000000
+      internalID: 54293114050983151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_40
+      rect:
+        serializedVersion: 2
+        x: 539
+        y: 93
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 209a880e5c14efad0800000000000000
+      internalID: -2666621611225339646
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_41
+      rect:
+        serializedVersion: 2
+        x: 1327
+        y: 95
+        width: 15
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f43ff6a41d4f93a0800000000000000
+      internalID: -6656516973133875981
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_42
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 69
+        width: 6
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c24faa8af7edfec70800000000000000
+      internalID: 9002658820008899628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_SHURIKEN_43
+      rect:
+        serializedVersion: 2
+        x: 442
+        y: 67
+        width: 7
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0470ef6f87ae7cec0800000000000000
+      internalID: -3546608376270158016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      SPR_SHURIKEN_0: 766484329528624232
+      SPR_SHURIKEN_1: 6044121429043467571
+      SPR_SHURIKEN_10: -7776243986039657139
+      SPR_SHURIKEN_11: -8569484777797599336
+      SPR_SHURIKEN_12: -6793590870694381453
+      SPR_SHURIKEN_13: -8147366743920143755
+      SPR_SHURIKEN_14: -4882767804294924144
+      SPR_SHURIKEN_15: -2820944757633310080
+      SPR_SHURIKEN_16: 4464670548537461525
+      SPR_SHURIKEN_17: 9152462462410138262
+      SPR_SHURIKEN_18: -5215978111111359669
+      SPR_SHURIKEN_19: -7744616967062436129
+      SPR_SHURIKEN_2: -8420406237038165207
+      SPR_SHURIKEN_20: 588545914295248264
+      SPR_SHURIKEN_21: -2772871089004629415
+      SPR_SHURIKEN_22: 608860042376805665
+      SPR_SHURIKEN_23: -734181839150074639
+      SPR_SHURIKEN_24: 7409900959301444282
+      SPR_SHURIKEN_25: -9170692655063417760
+      SPR_SHURIKEN_26: -5135610397592878541
+      SPR_SHURIKEN_27: -6137047383989216096
+      SPR_SHURIKEN_28: -581995830081708475
+      SPR_SHURIKEN_29: -3547171344446609427
+      SPR_SHURIKEN_3: 1124131365939319388
+      SPR_SHURIKEN_30: -8672857631469177734
+      SPR_SHURIKEN_31: -6505809286103360489
+      SPR_SHURIKEN_32: -9093014425678640258
+      SPR_SHURIKEN_33: 2253117227579580231
+      SPR_SHURIKEN_34: 1752112575055791108
+      SPR_SHURIKEN_35: -7512287792496263160
+      SPR_SHURIKEN_36: -4125163380165072488
+      SPR_SHURIKEN_37: -5942539107273674676
+      SPR_SHURIKEN_38: 4080260649399579275
+      SPR_SHURIKEN_39: 54293114050983151
+      SPR_SHURIKEN_4: 2017984980461114853
+      SPR_SHURIKEN_40: -2666621611225339646
+      SPR_SHURIKEN_41: -6656516973133875981
+      SPR_SHURIKEN_42: 9002658820008899628
+      SPR_SHURIKEN_43: -3546608376270158016
+      SPR_SHURIKEN_5: -1231504916435464927
+      SPR_SHURIKEN_6: -8902342833478747683
+      SPR_SHURIKEN_7: 6413774177526918767
+      SPR_SHURIKEN_8: 9164982991726050835
+      SPR_SHURIKEN_9: -386674562944529215
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

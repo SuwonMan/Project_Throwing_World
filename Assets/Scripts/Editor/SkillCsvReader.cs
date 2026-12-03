@@ -16,6 +16,7 @@ namespace ThrowingWorld.Editor
         private const string LaneColumn = "skill_lane";
         private const string CooldownColumn = "skill_cooldown";
         private const string CostColumn = "skill_cost";
+        private const string RarityColumn = "skill_rarity";
         private static readonly (string Name, string Type)[] ResourceColumns =
         {
             (IdColumn, "string"),
@@ -46,7 +47,7 @@ namespace ThrowingWorld.Editor
             var definitions = new Dictionary<string, SkillDefinition>(StringComparer.Ordinal);
             foreach (var (line, values) in ReadRecords(statusPath,
                 (IdColumn, "string"), (AttackColumn, "int"), (DurabilityColumn, "int"),
-                (LaneColumn, "int"), (CooldownColumn, "float"), (CostColumn, "float")))
+                (LaneColumn, "int"), (CooldownColumn, "float"), (CostColumn, "float"), (RarityColumn, "int")))
             {
                 var id = values[0];
                 if (definitions.ContainsKey(id))
@@ -59,7 +60,8 @@ namespace ThrowingWorld.Editor
                 var laneId = ReadInt(statusPath, line, LaneColumn, values[3], 1, 3);
                 var cooldown = ReadNonNegativeFloat(statusPath, line, CooldownColumn, values[4]);
                 var cost = ReadNonNegativeFloat(statusPath, line, CostColumn, values[5]);
-                definitions.Add(id, new SkillDefinition(id, name, attackPower, durability, laneId, cooldown, cost, skillProjectiles[id]));
+                definitions.Add(id, new SkillDefinition(id, name, attackPower, durability, laneId, cooldown, cost, skillProjectiles[id],
+                    ReadInt(statusPath, line, RarityColumn, values[6], 1, 3)));
             }
 
             var skills = new SkillDefinition[masterIds.Count];

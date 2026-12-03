@@ -1,2 +1,2 @@
 default_price_skill_normal,default_price_skill_rare,default_price_skill_legendary,default_price_hp,default_price_stamina_max,default_price_stamina_recovery,default_variance_skill_normal,default_variance_skill_rare,default_variance_skill_legendary
-50,150,300,100,100,100,10,30,45
+25,75,150,35,35,35,5,15,22

@@ -14,147 +14,468 @@ MonoBehaviour:
   m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.ShopCatalog
   candidates:
   - floor: 1
+    sourceFloor: 1
     skillId: SK_CARROT
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_RADISH
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_DAGGER
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_SHORTSWORD
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_POTATO
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_FRYINGPAN
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_COOKINGPOT
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_SWORD
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_AXE
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_POTLID
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_WOODLOG
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_SHRUB
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_CLUB
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_SPIKEDCLUB
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_BRANCH
     rarity: 1
     needsUnlock: 0
   - floor: 1
+    sourceFloor: 1
     skillId: SK_HOLYRADISH
     rarity: 1
     needsUnlock: 1
   - floor: 2
+    sourceFloor: 1
+    skillId: SK_CARROT
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_RADISH
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_DAGGER
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_SHORTSWORD
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_POTATO
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_FRYINGPAN
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_COOKINGPOT
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_SWORD
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_AXE
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_POTLID
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_WOODLOG
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_SHRUB
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_CLUB
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_SPIKEDCLUB
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_BRANCH
+    rarity: 1
+    needsUnlock: 0
+  - floor: 2
+    sourceFloor: 1
+    skillId: SK_HOLYRADISH
+    rarity: 1
+    needsUnlock: 1
+  - floor: 2
+    sourceFloor: 2
     skillId: SK_TAINTEDCRYSTAL
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_STRANGEMUSHROOM
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_STEELARROW
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_GREATARROW
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_STRANGETUBE
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_HOE
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_STEELSHOVEL
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_CHAKRAM
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_HALBERD
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_SCYTHE
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_STONEPILLAR
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_BOULDER
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_HAMMER
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_MORNINGSTAR
     rarity: 2
     needsUnlock: 0
   - floor: 2
+    sourceFloor: 2
     skillId: SK_BRICK
     rarity: 2
     needsUnlock: 0
   - floor: 3
-    skillId: SK_SHOP_TMP_F3_01
+    sourceFloor: 1
+    skillId: SK_CARROT
     rarity: 1
     needsUnlock: 0
   - floor: 3
-    skillId: SK_SHOP_TMP_F3_02
+    sourceFloor: 1
+    skillId: SK_RADISH
     rarity: 1
     needsUnlock: 0
   - floor: 3
-    skillId: SK_SHOP_TMP_F3_03
+    sourceFloor: 1
+    skillId: SK_DAGGER
     rarity: 1
     needsUnlock: 0
   - floor: 3
-    skillId: SK_SHOP_TMP_F3_04
+    sourceFloor: 1
+    skillId: SK_SHORTSWORD
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_POTATO
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_FRYINGPAN
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_COOKINGPOT
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_SWORD
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_AXE
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_POTLID
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_WOODLOG
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_SHRUB
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_CLUB
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_SPIKEDCLUB
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_BRANCH
+    rarity: 1
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 1
+    skillId: SK_HOLYRADISH
+    rarity: 1
+    needsUnlock: 1
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_TAINTEDCRYSTAL
     rarity: 2
     needsUnlock: 0
   - floor: 3
-    skillId: SK_SHOP_TMP_F3_05
+    sourceFloor: 2
+    skillId: SK_STRANGEMUSHROOM
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_STEELARROW
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_GREATARROW
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_STRANGETUBE
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_HOE
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_STEELSHOVEL
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_CHAKRAM
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_HALBERD
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_SCYTHE
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_STONEPILLAR
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_BOULDER
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_HAMMER
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_MORNINGSTAR
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 2
+    skillId: SK_BRICK
+    rarity: 2
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_BOOMSTICK
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_ANCIENTTHRUSTER
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_SHURIKEN
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_GREATSHURIKEN
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_FIRECRACKER
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_SMITHTONGS
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_ANVIL
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_GREATSWORD
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_GREATAXE
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_FIREPOKER
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_REBAR
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_BATTERINGRAM
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_GREATHAMMER
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_GREATSHIELD
+    rarity: 3
+    needsUnlock: 0
+  - floor: 3
+    sourceFloor: 3
+    skillId: SK_IRONINGOT
     rarity: 3
     needsUnlock: 0
   aliases:
@@ -189,16 +510,16 @@ MonoBehaviour:
     sourceSkillId: SK_CARROT
     displayName: "tmp_3\uCE35 \uAE30\uBCF8 \uB4DC\uB78D_5"
   weaponPrices:
-  - amount: 50
-    variance: 10
+  - amount: 25
+    variance: 5
+  - amount: 75
+    variance: 15
   - amount: 150
-    variance: 30
-  - amount: 300
-    variance: 45
+    variance: 22
   statPrices:
-  - amount: 100
+  - amount: 35
     variance: 0
-  - amount: 100
+  - amount: 35
     variance: 0
-  - amount: 100
+  - amount: 35
     variance: 0
