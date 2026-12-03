@@ -56,7 +56,6 @@ namespace ThrowingWorld.Unity
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (!ReplacesScreen(mode)) return;
-            BgmPlayer.ClearDuck();
             BgmPlayer.SetListenerFallback(HasEnabledListener(scene));
 
             var screen = ScreenFor(scene.name);

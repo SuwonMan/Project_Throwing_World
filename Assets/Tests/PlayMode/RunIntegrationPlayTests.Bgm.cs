@@ -94,25 +94,31 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(player.TargetTrackId, Is.EqualTo("Map_Basement"));
     }
 
+    // 일시정지해도 BGM 볼륨은 그대로입니다(전투 일시정지 설계 결정 7, BGM duck 폐기).
     [UnityTest]
-    public IEnumerator PauseDucksAndASingleSceneLoadClearsIt()
+    public IEnumerator BattlePauseDoesNotLowerBgm()
     {
-        var player = BgmTestUtility.FreshPlayer();
-        var (_, node) = SeedMap(1, StageContent.Battle);
-        yield return Resume();
-        yield return WaitForScene(GameManager.MapScene);
-        EnterNode(node);
-        yield return WaitForScene(GameManager.Arena);
-        Assert.That(player.TargetTrackId, Is.EqualTo("Battle_Plains"));
-        yield return new WaitForSecondsRealtime(1f);
+        int savedBgm = AudioVolume.BgmPercent;
+        AudioVolume.SetBgm(100);
+        try
+        {
+            var player = BgmTestUtility.FreshPlayer();
+            var (_, node) = SeedMap(1, StageContent.Battle);
+            yield return Resume();
+            yield return WaitForScene(GameManager.MapScene);
+            EnterNode(node);
+            yield return WaitForScene(GameManager.Arena);
+            Assert.That(player.TargetTrackId, Is.EqualTo("Battle_Plains"));
+            yield return new WaitForSecondsRealtime(1f);
 
-        Battle.SetPaused(true);
-        yield return new WaitForSecondsRealtime(0.3f);
-        Assert.That(player.Volume, Is.EqualTo(BgmBaseVolume * 0.3f).Within(0.02f), "Pausing a battle lowers the BGM.");
-
-        yield return Load(GameManager.MapScene);
-        yield return new WaitForSecondsRealtime(1.2f);
-        Assert.That(player.Volume, Is.EqualTo(BgmBaseVolume).Within(0.02f), "A new scene never keeps the pause volume.");
+            Battle.SetPaused(true);
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.That(player.Volume, Is.EqualTo(BgmBaseVolume).Within(0.02f), "Pausing a battle keeps the BGM volume.");
+        }
+        finally
+        {
+            AudioVolume.SetBgm(savedBgm);
+        }
     }
 
     [UnityTest]

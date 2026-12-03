@@ -75,7 +75,6 @@ namespace ThrowingWorld.Unity
 
         public void SetPaused(bool paused)
         {
-            BgmPlayer.SetDucked(paused); // 일시정지 중에는 BGM 볼륨을 낮춥니다(BGM 설계 문서 6.4).
             effectsPaused = paused;
             if (!paused && regenPhase == RegenPhase.Paused)
                 projectileResumeFrame = Time.frameCount;

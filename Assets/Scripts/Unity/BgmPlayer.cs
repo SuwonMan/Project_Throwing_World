@@ -12,8 +12,6 @@ namespace ThrowingWorld.Unity
         private const float BaseVolume = 0.6f;
         private const float FadeOutSeconds = 0.3f;
         private const float FadeInSeconds = 0.8f;
-        private const float DuckedGain = 0.3f;
-        private const float DuckSeconds = 0.2f;
         private const float MaxFrameStep = 0.1f;
 
         private enum FadeState { Idle, FadingOut, FadingIn }
@@ -24,8 +22,6 @@ namespace ThrowingWorld.Unity
         private AudioListener fallbackListener;
         private FadeState state;
         private float fadeGain;
-        private float duckGain = 1f;
-        private float duckTarget = 1f;
         private string loadedTrackId;
 
         /// <summary>마지막으로 요청된 곡입니다. Silence 뒤에는 null입니다.</summary>
@@ -47,20 +43,6 @@ namespace ThrowingWorld.Unity
         public static void Request(BgmCue cue)
         {
             if (Instance != null) Instance.Apply(cue);
-        }
-
-        public static void SetDucked(bool ducked)
-        {
-            if (Instance != null) Instance.duckTarget = ducked ? DuckedGain : 1f;
-        }
-
-        // 씬이 바뀔 때 일시정지 볼륨 낮춤이 남지 않도록 바로 원래 볼륨으로 돌립니다.
-        public static void ClearDuck()
-        {
-            if (Instance == null) return;
-            Instance.duckTarget = 1f;
-            Instance.duckGain = 1f;
-            Instance.ApplyVolume();
         }
 
         // 씬에 켜진 AudioListener가 없을 때만 재생기의 리스너를 켭니다.
@@ -86,10 +68,14 @@ namespace ThrowingWorld.Unity
             source.volume = 0f;
             fallbackListener = gameObject.AddComponent<AudioListener>();
             fallbackListener.enabled = false;
+            // 볼륨 막대를 움직이면 페이드 없이 바로 반영합니다. 도메인 리로드가 꺼져 있으니 OnDestroy에서 꼭 해제합니다.
+            AudioVolume.Changed -= ApplyVolume;
+            AudioVolume.Changed += ApplyVolume;
         }
 
         private void OnDestroy()
         {
+            AudioVolume.Changed -= ApplyVolume;
             if (Instance == this) Instance = null;
         }
 
@@ -167,7 +153,6 @@ namespace ThrowingWorld.Unity
         private void Update()
         {
             float step = Mathf.Min(Time.unscaledDeltaTime, MaxFrameStep);
-            duckGain = Mathf.MoveTowards(duckGain, duckTarget, step * (1f - DuckedGain) / DuckSeconds);
 
             switch (state)
             {
@@ -184,6 +169,7 @@ namespace ThrowingWorld.Unity
             ApplyVolume();
         }
 
-        private void ApplyVolume() => source.volume = BaseVolume * fadeGain * duckGain;
+        // 최종 볼륨 = 0.6 × 페이드 × BGM 볼륨 설정. 일시정지 볼륨 낮춤(duck)은 폐기했습니다(전투 일시정지 설계 결정 7).
+        private void ApplyVolume() => source.volume = BaseVolume * fadeGain * AudioVolume.Bgm;
     }
 }

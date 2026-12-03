@@ -7,19 +7,27 @@ using UnityEngine.TestTools;
 
 namespace ThrowingWorld.Tests
 {
-    // BGM 재생기의 페이드·즉시 정지·볼륨 낮춤·중복 방지를 실제 클립으로 확인합니다(BGM 설계 문서 6.2, 7.1).
+    // BGM 재생기의 페이드·즉시 정지·볼륨 설정·중복 방지를 실제 클립으로 확인합니다(BGM 설계 문서 6.2, 7.1).
     public sealed class BgmPlayerTests
     {
         private const float BaseVolume = 0.6f;
         private BgmPlayer player;
+        private int savedBgm;
 
+        // 기대 볼륨이 0.6(볼륨 100%) 기준이라 저장된 BGM 볼륨을 잠시 100으로 두고 끝나면 되돌립니다.
         [SetUp]
-        public void SetUp() => player = BgmTestUtility.FreshPlayer();
+        public void SetUp()
+        {
+            savedBgm = AudioVolume.BgmPercent;
+            AudioVolume.SetBgm(100);
+            player = BgmTestUtility.FreshPlayer();
+        }
 
         [TearDown]
         public void TearDown()
         {
             Time.timeScale = 1f;
+            AudioVolume.SetBgm(savedBgm);
             BgmTestUtility.DestroyPlayer();
         }
 
@@ -177,47 +185,21 @@ namespace ThrowingWorld.Tests
             Assert.That(player.IsAudible, Is.False);
         }
 
+        // 볼륨 막대(AudioVolume.Bgm)는 페이드 없이 바로 반영됩니다. 0이어도 곡은 계속 재생 중입니다.
         [UnityTest]
-        public IEnumerator DuckLowersAndRestoresVolume()
+        public IEnumerator BgmVolumeScalesPlaybackAtOnce()
         {
             BgmPlayer.Request(BgmCue.Play("Map_Basement"));
             yield return new WaitForSecondsRealtime(1.0f);
 
-            BgmPlayer.SetDucked(true);
-            yield return new WaitForSecondsRealtime(0.3f);
-            Assert.That(player.Volume, Is.EqualTo(BaseVolume * 0.3f).Within(0.02f));
-
-            BgmPlayer.SetDucked(false);
-            yield return new WaitForSecondsRealtime(0.3f);
-            Assert.That(player.Volume, Is.EqualTo(BaseVolume).Within(0.02f));
-        }
-
-        [UnityTest]
-        public IEnumerator DuckSurvivesATrackChange()
-        {
-            BgmPlayer.Request(BgmCue.Play("Map_Basement"));
-            yield return new WaitForSecondsRealtime(1.0f);
-            BgmPlayer.SetDucked(true);
-
-            BgmPlayer.Request(BgmCue.Play("Map_Shop"));
-            yield return new WaitForSecondsRealtime(1.5f);
-
-            Assert.That(player.PlayingTrackId, Is.EqualTo("Map_Shop"));
-            Assert.That(player.Volume, Is.EqualTo(BaseVolume * 0.3f).Within(0.02f));
-        }
-
-        [UnityTest]
-        public IEnumerator ClearDuckRestoresFullVolumeAtOnce()
-        {
-            BgmPlayer.Request(BgmCue.Play("Map_Basement"));
-            yield return new WaitForSecondsRealtime(1.0f);
-            BgmPlayer.SetDucked(true);
-            yield return new WaitForSecondsRealtime(0.3f);
-
-            BgmPlayer.ClearDuck();
+            AudioVolume.SetBgm(50);
             yield return null;
+            Assert.That(player.Volume, Is.EqualTo(BaseVolume * 0.5f).Within(0.02f));
 
-            Assert.That(player.Volume, Is.EqualTo(BaseVolume).Within(0.02f));
+            AudioVolume.SetBgm(0);
+            yield return null;
+            Assert.That(player.Volume, Is.EqualTo(0f));
+            Assert.That(player.PlayingTrackId, Is.EqualTo("Map_Basement"));
         }
 
         [UnityTest]
@@ -248,8 +230,6 @@ namespace ThrowingWorld.Tests
             Assert.DoesNotThrow(() =>
             {
                 BgmPlayer.Request(BgmCue.Play("Map_Basement"));
-                BgmPlayer.SetDucked(true);
-                BgmPlayer.ClearDuck();
                 BgmPlayer.SetListenerFallback(false);
             });
             Assert.That(Object.FindObjectsByType<BgmPlayer>(FindObjectsSortMode.None), Is.Empty);
