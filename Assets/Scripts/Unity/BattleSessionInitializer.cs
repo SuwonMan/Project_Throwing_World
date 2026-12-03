@@ -150,11 +150,14 @@ namespace ThrowingWorld.Unity
             EnsureNoSession();
             Validate();
             if (entry?.Character == null) throw new InvalidOperationException("Run battle requires saved character stats.");
+            // 결과가 받아들여지면 일시정지를 끝냅니다(전투 일시정지 설계 문서). 판정 로직은 바꾸지 않습니다.
+            BattlePauseControl pause = null;
             StartSession(catalog.FindCharacter(entry.Character.CharacterId), entry.Character,
                 catalog.FindMonster(entry.MonsterId), entry.MonsterLevel,
                 entry.Loadout == null ? ResolveSlots(entry.Slots, rewards.startingLoadout.Catalog) :
                     ResolveCombination(entry.Loadout, rewards.startingLoadout.Catalog, rewards.projectiles),
-                entry, acceptResult, shots: rewards.projectiles);
+                entry, BattlePauseControl.WrapResult(acceptResult, () => pause), shots: rewards.projectiles);
+            pause = BattlePauseControl.Attach(this);
         }
 
         internal void InitializeRunTest(RunData run, SkillCatalog skills, Action<BattleManager, bool, float> onResult, ProjectileCatalog shots = null)

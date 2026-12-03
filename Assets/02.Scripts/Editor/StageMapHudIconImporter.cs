@@ -5,11 +5,12 @@ using UnityEditor.U2D.Sprites;
 using UnityEngine;
 
 /// <summary>
-/// 지도 HUD 이미지(Resources/StageMap)의 임포트 설정을 맞춥니다: 버튼 아이콘(Backpack_Icon·Setting_Icon),
+/// 지도 HUD 이미지(Resources/StageMap)의 임포트 설정을 맞춥니다: 버튼 아이콘(Backpack_Icon·Setting_Icon·Pause_Icon), 볼륨 막대 손잡이(Slidehandle_Icon),
 /// 초상화 틀(Player_HUD_Pannel), 체력 구간별 얼굴(PlayerTransformHP_Icon, 가로 3칸 → _0·_1·_2).
 /// 원본은 1254×1254 캔버스에 그림이 가운데 일부만 차지하므로, 불투명 영역 둘레의 정사각형 한 칸만 스프라이트로 잘라
 /// 88 버튼 안에서 두 아이콘이 같은 비율로 보이게 합니다. 표시 크기가 88이라 텍스처는 512까지만 씁니다.
 /// HUD 패널(HUD_Panel, 1920×120 픽셀 그림)은 Point·무압축 단일 스프라이트로, 좌우 장식 40을 보존하는 9분할 테두리를 줍니다.
+/// 이벤트 선택지 버튼(EventPannel_Choose_Icon)도 같은 방식의 9분할 단일 스프라이트입니다.
 /// 재실행해도 결과가 같으면 다시 임포트하지 않습니다.
 /// </summary>
 public static class StageMapHudIconImporter
@@ -19,12 +20,19 @@ public static class StageMapHudIconImporter
     private static readonly (string name, int columns, int maxSize)[] Sheets =
     {
         ("Backpack_Icon", 1, 512), ("Setting_Icon", 1, 512),
+        // 전투 일시정지 버튼도 같은 88 버튼 규격으로 씁니다.
+        ("Pause_Icon", 1, 512),
+        // 볼륨 막대 손잡이(72 칸)도 그림 둘레 정사각형 한 칸으로 자릅니다. 세로로 긴 그림은 비율 유지로 표시합니다.
+        ("Slidehandle_Icon", 1, 512),
         ("Player_HUD_Pannel", 1, 512),
         ("PlayerTransformHP_Icon", 3, 1024)
     };
     private const float Margin = 1.06f;
     public const string Panel = "HUD_Panel";
     private static readonly Vector4 PanelBorder = new Vector4(40, 0, 40, 0);
+    // 이벤트 선택지 버튼(1600×160): 금색 모서리 장식(가로 48·세로 32)을 보존하는 9분할입니다. 부드러운 그림이라 Bilinear입니다.
+    public const string EventChoice = "EventPannel_Choose_Icon";
+    private static readonly Vector4 EventChoiceBorder = new Vector4(48, 32, 48, 32);
 
     [MenuItem("Tools/Stage Map/Import HUD Images")]
     public static void Import()
@@ -41,33 +49,35 @@ public static class StageMapHudIconImporter
             changed |= ApplyCells(importer, name, path, columns);
             if (changed) importer.SaveAndReimport();
         }
-        ImportPanel();
+        ImportSliced(Panel, PanelBorder, FilterMode.Point);
+        ImportSliced(EventChoice, EventChoiceBorder, FilterMode.Bilinear);
     }
 
-    private static void ImportPanel()
+    // 9분할 단일 스프라이트(무압축·FullRect)로 맞춥니다. 같은 설정이면 다시 임포트하지 않습니다.
+    private static void ImportSliced(string name, Vector4 border, FilterMode filter)
     {
-        string path = Folder + Panel + ".png";
+        string path = Folder + name + ".png";
         if (AssetImporter.GetAtPath(path) is not TextureImporter importer)
         {
-            Debug.LogWarning("HUD 패널 이미지가 없습니다. 단색 배경으로 표시됩니다: " + path);
+            Debug.LogWarning("9분할 이미지가 없습니다. 단색으로 표시됩니다: " + path);
             return;
         }
         var settings = new TextureImporterSettings();
         importer.ReadTextureSettings(settings);
         bool changed = importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single ||
-                       importer.filterMode != FilterMode.Point || importer.textureCompression != TextureImporterCompression.Uncompressed ||
+                       importer.filterMode != filter || importer.textureCompression != TextureImporterCompression.Uncompressed ||
                        !Mathf.Approximately(importer.spritePixelsPerUnit, 100f) || importer.mipmapEnabled ||
-                       !importer.alphaIsTransparency || importer.spriteBorder != PanelBorder ||
+                       !importer.alphaIsTransparency || importer.spriteBorder != border ||
                        settings.spriteMeshType != SpriteMeshType.FullRect;
         if (!changed) return;
         importer.textureType = TextureImporterType.Sprite;
         importer.spriteImportMode = SpriteImportMode.Single;
-        importer.filterMode = FilterMode.Point;
+        importer.filterMode = filter;
         importer.textureCompression = TextureImporterCompression.Uncompressed;
         importer.spritePixelsPerUnit = 100f;
         importer.mipmapEnabled = false;
         importer.alphaIsTransparency = true;
-        importer.spriteBorder = PanelBorder;
+        importer.spriteBorder = border;
         importer.ReadTextureSettings(settings);
         settings.spriteMeshType = SpriteMeshType.FullRect;
         importer.SetTextureSettings(settings);

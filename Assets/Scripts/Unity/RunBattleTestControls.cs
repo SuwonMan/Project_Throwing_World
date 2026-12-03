@@ -32,7 +32,7 @@ namespace ThrowingWorld.Unity
             var rect = (RectTransform)button.transform;
             rect.anchorMin = rect.anchorMax = Vector2.one;
             rect.pivot = Vector2.one;
-            rect.anchoredPosition = new Vector2(-32f, -32f);
+            rect.anchoredPosition = new Vector2(-144f, -32f); // 오른쪽 위 일시정지 버튼(88, 중심 x -76) 왼쪽에 둡니다.
         }
     }
 }

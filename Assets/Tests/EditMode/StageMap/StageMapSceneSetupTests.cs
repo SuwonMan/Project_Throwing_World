@@ -104,10 +104,12 @@ public class StageMapSceneSetupTests
         }
     }
 
-    // HUD 버튼 아이콘(상태창 = 가방, 환경 설정 = 톱니바퀴). 원본 캔버스의 투명 여백이 커서,
-    // 임포트 도구가 그림 둘레의 정사각형 한 칸만 스프라이트로 잘라 88 버튼 안에서 두 아이콘이 같은 비율로 보이게 합니다.
+    // HUD 버튼 아이콘(상태창 = 가방, 환경 설정 = 톱니바퀴, 전투 일시정지, 볼륨 막대 손잡이). 원본 캔버스의 투명 여백이 커서,
+    // 임포트 도구가 그림 둘레의 정사각형 한 칸만 스프라이트로 잘라 88 버튼 안에서 아이콘들이 같은 비율로 보이게 합니다.
     [TestCase("Backpack_Icon")]
     [TestCase("Setting_Icon")]
+    [TestCase("Pause_Icon")]
+    [TestCase("Slidehandle_Icon")]
     public void HudIconImportsAsOneSquareSpriteAroundTheArt(string name)
     {
         string path = ParchmentFolder + name + ".png";
@@ -155,6 +157,23 @@ public class StageMapSceneSetupTests
         var settings = new TextureImporterSettings();
         importer.ReadTextureSettings(settings);
         Assert.That(settings.spriteMeshType, Is.EqualTo(SpriteMeshType.FullRect), "Sliced images need a full-rect mesh.");
+    }
+
+    // 이벤트 선택지 버튼 그림(EventPannel_Choose_Icon, 1600×160): 금색 모서리를 보존하는 9분할 단일 스프라이트.
+    [Test]
+    public void EventChoiceArtImportsAsASlicedSprite()
+    {
+        string path = ParchmentFolder + "EventPannel_Choose_Icon.png";
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        Assert.That(importer, Is.Not.Null, path);
+        Assert.That(importer.textureType, Is.EqualTo(TextureImporterType.Sprite));
+        Assert.That(importer.spriteImportMode, Is.EqualTo(SpriteImportMode.Single));
+        Assert.That(importer.mipmapEnabled, Is.False);
+        Assert.That(importer.spriteBorder, Is.EqualTo(new Vector4(48, 32, 48, 32)), "Gold corner ornaments are kept.");
+        var settings = new TextureImporterSettings();
+        importer.ReadTextureSettings(settings);
+        Assert.That(settings.spriteMeshType, Is.EqualTo(SpriteMeshType.FullRect), "Sliced images need a full-rect mesh.");
+        Assert.That(AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().Count(), Is.EqualTo(1));
     }
 
     // 초상화 틀(Player_HUD_Pannel): 그림 둘레 정사각형 한 칸.

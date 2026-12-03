@@ -11,6 +11,20 @@ namespace ThrowingWorld.Tests
             { StageContent.Battle, StageContent.Event, StageContent.Shop, StageContent.Battle };
 
         [Test]
+        public void TutorialScenesPlayTheSameMusicAsRunScenes()
+        {
+            var tutorial = ThrowingWorld.Unity.RunScenes.Tutorial;
+            var build = ThrowingWorld.Unity.RunScenes.Build;
+            foreach (var (scene, run) in new[]
+                     {
+                         (tutorial.Map, build.Map), (tutorial.Battle, build.Battle), (tutorial.Shop, build.Shop),
+                         (tutorial.Event, build.Event), (tutorial.Intermission, build.Intermission)
+                     })
+                Assert.That(ThrowingWorld.Unity.BgmDirector.ScreenFor(scene),
+                    Is.EqualTo(ThrowingWorld.Unity.BgmDirector.ScreenFor(run)), scene);
+        }
+
+        [Test]
         public void NodesAreVisitedOnlyInOrder()
         {
             var data = TutorialStageMap.Create("stage", Nodes, "Main-003");
