@@ -16,11 +16,22 @@ namespace ThrowingWorld.Unity
     {
         // 지금 안내하는 구간입니다. 다음 구현 단계에서 뒤 구간을 더합니다.
         private static readonly HashSet<string> GuidedSections = new(StringComparer.Ordinal)
-            { "map_1", "battle_1", "reward_1", "equip_1", "map_2", "event_1", "map_3", "shop_weapon", "equip_2", "shop_stat" };
+        {
+            "map_1", "battle_1", "reward_1", "equip_1", "map_2", "event_1", "map_3", "shop_weapon", "equip_2", "shop_stat",
+            "map_4", "battle_2"
+        };
 
         private const float TargetTimeoutSec = 10f;
+        // 적 투사체가 중앙에 오거나 지시한 무기가 명중하기를 기다리는 최대 게임 시간입니다. 넘으면 안내를 끝냅니다.
+        private const float ShotTimeoutSec = 6f;
         private const string StaminaTargetId = "player_stamina";
-        private const int GuidedBattleNode = 1;
+        private const string ProjectileTargetId = "enemy_projectile";
+        private const float MinProjectileMarker = 140f;
+        private const int LaneSamples = 40;
+        private const int FirstBattleNode = 1;
+        private const int FinalBattleNode = 4;
+        // 지시한 상단 무기가 있는 칸입니다(player_hit:3).
+        private const int CounterSlot = 3;
 
         // 대상이 준비될 때까지 입력만 막는 보이지 않는 단계입니다.
         private static readonly TutorialStep Blocker = new("input_blocker", 0, "", "", "", TutorialTimeMode.Keep, "",
@@ -32,6 +43,12 @@ namespace ThrowingWorld.Unity
         private TutorialOverlay overlay;
         private UIManager ui;
         private Combatant hero;
+        private BattleSessionInitializer battle;
+        // 날아오는 적 투사체와, 그 화면 위치를 따라다니는 강조용 영역입니다.
+        private BattleProjectile enemyShot;
+        private SpriteRenderer enemyShotView;
+        private Camera battleCamera;
+        private RectTransform shotMarker;
         private RewardSelectionView reward;
         // 씬이 바뀌면 파괴되어 Unity null이 되므로, 지금 화면이 준비됐는지 확인하는 데 씁니다.
         private StageMapPopupHost mapPopups;
@@ -101,11 +118,30 @@ namespace ThrowingWorld.Unity
 
         private IEnumerator EnterStep(TutorialStep step)
         {
-            // 지연 동안에는 화면을 멈추지 않아 직전 연출(예: 사망 동작)이 이어집니다.
-            if (step.ActionDelaySec > 0f) yield return new WaitForSecondsRealtime(step.ActionDelaySec);
+            // run 단계의 지연은 시간을 재개한 뒤의 게임 시간이고(적 발사 0.5초), 그 밖의 지연 동안에는
+            // 화면을 멈추지 않아 직전 연출(예: 사망 동작)이 이어집니다.
+            var resumeFirst = step.Time == TutorialTimeMode.Run;
+            if (step.ActionDelaySec > 0f && !resumeFirst) yield return new WaitForSecondsRealtime(step.ActionDelaySec);
             // 지도·이벤트처럼 시간이 의미 없는 화면의 pause는 입력 안내 상태일 뿐이므로 시간을 멈추지 않습니다.
             if (UsesTime(step.SectionId)) ApplyTime(step.Time);
             else RestoreTime();
+            if (step.ActionDelaySec > 0f && resumeFirst) yield return new WaitForSeconds(step.ActionDelaySec);
+
+            if (step.Action == TutorialEntryAction.MonsterAi)
+            {
+                // 자유 전투: 마스크를 치우고 몬스터 AI를 켭니다. 승리 신호만 기다립니다.
+                overlay.Hide();
+                SetMonsterAi(true);
+                ShownStepId = step.Id;
+                stepRoutine = null;
+                yield break;
+            }
+            if (step.Action == TutorialEntryAction.FireEnemy && !FireEnemy(step.ActionArg))
+            {
+                stepRoutine = null;
+                Fail($"monster skill '{step.ActionArg}' for step '{step.Id}' could not fire.");
+                yield break;
+            }
 
             RectTransform target = null;
             var waited = 0f;
@@ -122,7 +158,8 @@ namespace ThrowingWorld.Unity
                 waited += Time.unscaledDeltaTime;
             }
 
-            overlay.Show(step, target);
+            ShowStep(step, target);
+            if (Finished) yield break;
             ShownStepId = step.Id;
             shownStep = step;
             shownTarget = target;
@@ -138,15 +175,123 @@ namespace ThrowingWorld.Unity
                     Notify(TutorialSignalKind.Elapsed, requirement.Arg);
                     yield break;
                 }
+                if (requirement.Kind == TutorialSignalKind.EnemyShotMidway)
+                {
+                    for (var flown = 0f; enemyShot != null && flown < ShotTimeoutSec; flown += Time.deltaTime)
+                    {
+                        if (enemyShot.ElapsedTime >= enemyShot.ArrivalTime * 0.5f)
+                        {
+                            stepRoutine = null;
+                            Notify(TutorialSignalKind.EnemyShotMidway, "");
+                            yield break;
+                        }
+                        yield return null;
+                    }
+                    stepRoutine = null;
+                    Fail("the enemy projectile never reached the middle of the screen.");
+                    yield break;
+                }
+                if (requirement.Kind == TutorialSignalKind.PlayerHit)
+                {
+                    yield return new WaitForSeconds(ShotTimeoutSec);
+                    stepRoutine = null;
+                    Fail("the counter attack never hit the monster.");
+                    yield break;
+                }
             }
             stepRoutine = null;
             CheckStamina();
         }
 
+        private void ShowStep(TutorialStep step, RectTransform target)
+        {
+            overlay.Show(step, target);
+            if (step.Action != TutorialEntryAction.ShowImage) return;
+            var paths = EnemyLanePaths();
+            if (paths != null) overlay.ShowLanes(paths);
+            else Fail($"the lane preview for step '{step.Id}' could not be drawn.");
+        }
+
+        // ---- 전투 2 ----
+
+        // 몬스터가 던지는 실제 궤적(상단·중단·하단)을 화면 좌표로 구합니다. 설명 중인 통나무가 그 위에 놓입니다.
+        private Vector2[][] EnemyLanePaths()
+        {
+            var session = battle != null ? battle.Manager : null;
+            var view = Camera.main;
+            if (session == null || view == null) return null;
+            var paths = new Vector2[3][];
+            for (var i = 0; i < paths.Length; i++)
+            {
+                if (!session.TryGetLanePath(true, i + 1, out var start, out var end, out var height)) return null;
+                paths[i] = new Vector2[LaneSamples + 1];
+                for (var j = 0; j <= LaneSamples; j++)
+                    paths[i][j] = view.WorldToScreenPoint(BattleProjectile.PathPoint(start, end, height, (float)j / LaneSamples));
+            }
+            return paths;
+        }
+
+        private bool FireEnemy(string skillId)
+        {
+            var manager = battle != null ? battle.Manager : null;
+            if (manager == null || !manager.TryFireMonsterSkill(skillId)) return false;
+            enemyShot = manager.LatestMonsterShot;
+            if (enemyShot == null) return false;
+            enemyShotView = enemyShot.GetComponentInChildren<SpriteRenderer>();
+            battleCamera = Camera.main;
+            if (shotMarker == null) shotMarker = CreateShotMarker();
+            TrackShot();
+            TutorialTargets.Register(ProjectileTargetId, shotMarker);
+            return true;
+        }
+
+        // 투사체는 월드 오브젝트이므로, 화면 좌표를 그대로 쓰는(배율 없는) 캔버스에 같은 위치의 빈 영역을 둡니다.
+        private RectTransform CreateShotMarker()
+        {
+            var canvas = new GameObject("Tutorial Shot Marker", typeof(RectTransform), typeof(Canvas));
+            canvas.transform.SetParent(transform, false);
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var rect = new GameObject("Area", typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(canvas.transform, false);
+            rect.anchorMin = rect.anchorMax = Vector2.zero;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            return rect;
+        }
+
+        private void TrackShot()
+        {
+            if (shotMarker == null) return;
+            // 투사체가 사라지면 강조 영역도 숨겨 대사창이 빈자리를 피하지 않게 합니다.
+            var flying = enemyShot != null && enemyShotView != null && battleCamera != null && enemyShotView.enabled &&
+                         enemyShot.CurrentDurability > 0;
+            if (shotMarker.gameObject.activeSelf != flying) shotMarker.gameObject.SetActive(flying);
+            if (!flying) return;
+            var bounds = enemyShotView.bounds;
+            Vector2 min = battleCamera.WorldToScreenPoint(bounds.min);
+            Vector2 max = battleCamera.WorldToScreenPoint(bounds.max);
+            var minimum = MinProjectileMarker * Screen.height / 1080f;
+            shotMarker.position = (min + max) * 0.5f;
+            shotMarker.sizeDelta = Vector2.Max(max - min, new Vector2(minimum, minimum));
+        }
+
+        private void SetMonsterAi(bool enabled)
+        {
+            if (battle != null && battle.Manager != null) battle.Manager.SetMonsterAiEnabled(enabled);
+        }
+
+        private void OnProjectileHit(BattleProjectile shot, CombatantView owner, CombatantView target, SkillDefinition skill,
+            int power, Vector2 point)
+        {
+            if (battle == null || battle.Manager == null || owner != battle.Manager.Character) return;
+            if (skill.Id == manager.ShopLoadout.At(CounterSlot - 1)) Notify(TutorialSignalKind.PlayerHit, Number(CounterSlot));
+        }
+
         // 해상도 변경 등으로 화면이 다시 그려지면 새 대상을 다시 강조합니다. 끝내 없으면 마스크에 갇히지 않게 안내를 끝냅니다.
         private void Update()
         {
-            if (Finished || shownStep == null || string.IsNullOrEmpty(shownStep.TargetId)) return;
+            if (Finished) return;
+            TrackShot();
+            if (shownStep == null || string.IsNullOrEmpty(shownStep.TargetId)) return;
             if (shownTarget != null && shownTarget.gameObject.activeInHierarchy)
             {
                 lostSec = 0f;
@@ -155,7 +300,7 @@ namespace ThrowingWorld.Unity
             if (TutorialTargets.TryGet(shownStep.TargetId, out var again) && again.gameObject.activeInHierarchy)
             {
                 shownTarget = again;
-                overlay.Show(shownStep, again);
+                ShowStep(shownStep, again);
                 return;
             }
             lostSec += Time.unscaledDeltaTime;
@@ -170,6 +315,7 @@ namespace ThrowingWorld.Unity
         private bool ScreenReady(string section)
         {
             if (section.StartsWith("map_", StringComparison.Ordinal)) return mapPopups != null;
+            if (section.StartsWith("battle_", StringComparison.Ordinal)) return battle != null && battle.Manager != null;
             if (section.StartsWith("event_", StringComparison.Ordinal)) return events != null;
             if (section.StartsWith("shop_", StringComparison.Ordinal) || section == "equip_2") return shop != null;
             return true;
@@ -200,19 +346,21 @@ namespace ThrowingWorld.Unity
 
         private void OnTap() => Notify(TutorialSignalKind.Tap, "");
 
-        private void OnBattleStarted(BattleSessionInitializer battle, int node)
+        private void OnBattleStarted(BattleSessionInitializer started, int node)
         {
-            if (Finished || node != GuidedBattleNode) return;
+            if (Finished || (node != FirstBattleNode && node != FinalBattleNode)) return;
             try
             {
-                // 첫 전투의 고블린은 공격하지 않습니다.
-                battle.Manager.SetMonsterAiEnabled(false);
                 UnbindBattle();
+                battle = started;
+                // 안내하는 동안 고블린은 스스로 공격하지 않습니다.
+                SetMonsterAi(false);
                 ui = battle.BattleUI;
                 hero = battle.Character.State;
                 ui.CharacterResources.SetTargetId(StaminaTargetId);
                 ui.SkillRequested += OnSkillRequested;
                 hero.StaminaChanged += OnStaminaChanged;
+                battle.Events.ProjectileHit += OnProjectileHit;
                 Notify(TutorialSignalKind.NodeEntered, Number(node));
             }
             catch (Exception e)
@@ -260,8 +408,7 @@ namespace ThrowingWorld.Unity
             Notify(TutorialSignalKind.BattleWon, "");
             Notify(TutorialSignalKind.RewardShown, "");
             // 안내 순서보다 먼저 전투가 끝났다면 맞출 수 없으므로 안내를 끝내 화면이 잠기지 않게 합니다.
-            if (!Finished && runner.Current != null &&
-                (runner.Current.SectionId == "map_1" || runner.Current.SectionId == "battle_1"))
+            if (!Finished && runner.Current != null && runner.Current.SectionId is "map_1" or "map_4" or "battle_1" or "battle_2")
                 Fail($"the battle ended during step '{runner.Current.Id}'.");
         }
 
@@ -395,6 +542,8 @@ namespace ThrowingWorld.Unity
                 runner.Completed -= End;
                 if (!runner.IsCompleted) runner.Abort();
             }
+            // 안내를 끝낸 전투는 일반 전투처럼 이어져야 합니다. 첫 전투도 공격하지 않는 채로 남기지 않습니다.
+            SetMonsterAi(true);
             if (manager != null)
             {
                 manager.TutorialBattleStarted -= OnBattleStarted;
@@ -422,8 +571,11 @@ namespace ThrowingWorld.Unity
         {
             if (ui != null) ui.SkillRequested -= OnSkillRequested;
             if (hero != null) hero.StaminaChanged -= OnStaminaChanged;
+            if (battle != null) battle.Events.ProjectileHit -= OnProjectileHit;
             ui = null;
             hero = null;
+            battle = null;
+            enemyShot = null;
         }
 
         private void StopStepRoutine()

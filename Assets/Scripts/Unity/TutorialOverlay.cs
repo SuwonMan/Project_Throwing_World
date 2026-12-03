@@ -37,6 +37,15 @@ namespace ThrowingWorld.Unity
         private const string CursorPath = "TutorialUI/finger";
         private const float CursorSize = 170f;
         private const float CursorBob = 10f;
+        // 라인 이름을 붙이는 궤적상의 위치입니다. 가운데에는 설명 중인 투사체가 있어 피합니다.
+        private const float LaneLabelAt = 0.28f;
+        private const float LaneLabelRise = 34f;
+        // 위에서부터 상단·중단·하단입니다.
+        private static readonly string[] LaneNames = { "상단", "중단", "하단" };
+        private static readonly Color[] LaneColors =
+        {
+            new Color32(232, 90, 70, 255), new Color32(255, 196, 60, 255), new Color32(80, 170, 255, 255)
+        };
         // 손가락 그림(498px)에서 검지 끝의 위치입니다.
         private static readonly Vector2 CursorTip = new(0.38f, 0.80f);
 
@@ -62,7 +71,13 @@ namespace ThrowingWorld.Unity
         // 대사창이 피해야 하는 스킬 버튼의 강조 ID입니다(스킬 칸 1~5). 매 프레임 문자열을 만들지 않도록 미리 둡니다.
         private static readonly string[] SkillSlotIds =
             { "skill_slot_1", "skill_slot_2", "skill_slot_3", "skill_slot_4", "skill_slot_5" };
-        private readonly Rect[] avoid = new Rect[SkillSlotIds.Length + 2];
+        // 날아오는 적 투사체를 설명하는 동안에는 대사창이 투사체도 가리지 않게 합니다.
+        private const string ProjectileId = "enemy_projectile";
+        private readonly Rect[] avoid = new Rect[SkillSlotIds.Length + 3];
+        // 전투 화면의 실제 궤적 위에 그리는 라인 미리보기입니다.
+        private TutorialLaneGraphic lanes;
+        private readonly Text[] laneLabels = new Text[3];
+        private Vector2[][] laneScreenPoints;
         private Sprite heroPortrait;
         private RectTransform cursor;
         private bool showCursor;
@@ -100,6 +115,9 @@ namespace ThrowingWorld.Unity
         public bool PortraitMirrored => portrait.rectTransform.localScale.x < 0f;
         public int BodyTextSize => body.fontSize;
         public bool BodyBold => body.fontStyle == FontStyle.Bold;
+        public bool LanesVisible => lanes.gameObject.activeInHierarchy;
+        /// <summary>보이는 라인 미리보기의 화면 좌표입니다(0 상단, 1 중단, 2 하단).</summary>
+        public IReadOnlyList<Vector2> LaneScreenPoints(int index) => laneScreenPoints?[index];
 
         private void Awake()
         {
@@ -125,6 +143,10 @@ namespace ThrowingWorld.Unity
             tap.targetGraphic = mask;
             tap.onClick.AddListener(HandleTap);
 
+            var laneRect = new GameObject("Lane Preview", typeof(RectTransform), typeof(CanvasRenderer)).GetComponent<RectTransform>();
+            laneRect.SetParent(root.transform, false);
+            BuildLanes(laneRect);
+
             // 화면 전체인 Root 아래에만 SafeAreaFitter를 둡니다.
             var safeArea = Stretch("SafeArea", root.transform);
             safeArea.gameObject.AddComponent<SafeAreaFitter>();
@@ -132,6 +154,52 @@ namespace ThrowingWorld.Unity
             BuildCursor(root.transform);
 
             root.SetActive(false);
+        }
+
+        private void BuildLanes(RectTransform rect)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            lanes = rect.gameObject.AddComponent<TutorialLaneGraphic>();
+            lanes.raycastTarget = false;
+            for (var i = 0; i < laneLabels.Length; i++)
+            {
+                var label = Label("Lane " + LaneNames[i], rect, 34, LaneColors[i]);
+                label.alignment = TextAnchor.MiddleCenter;
+                label.fontStyle = FontStyle.Bold;
+                label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                label.text = LaneNames[i];
+                label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                label.rectTransform.sizeDelta = new Vector2(120f, 48f);
+                label.gameObject.AddComponent<Outline>().effectDistance = new Vector2(3f, -3f);
+                laneLabels[i] = label;
+            }
+            GameFont.Apply(rect.gameObject);
+            rect.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// 전투 화면의 라인을 실제 궤적 위에 겹쳐 그립니다. paths는 상단·중단·하단 순서의 화면 좌표이며,
+        /// 각 경로는 던지는 쪽에서 맞는 쪽으로 이어집니다. 다음 Show나 Hide에서 사라집니다.
+        /// </summary>
+        public void ShowLanes(Vector2[][] paths)
+        {
+            if (paths == null || paths.Length != LaneNames.Length)
+                throw new ArgumentException("Three lane paths are required.", nameof(paths));
+            laneScreenPoints = paths;
+            lanes.gameObject.SetActive(true);
+            var local = new Vector2[paths.Length][];
+            for (var i = 0; i < paths.Length; i++)
+            {
+                local[i] = new Vector2[paths[i].Length];
+                for (var j = 0; j < paths[i].Length; j++)
+                    RectTransformUtility.ScreenPointToLocalPointInRectangle(maskRect, paths[i][j], null, out local[i][j]);
+                var at = local[i][Mathf.RoundToInt((local[i].Length - 1) * LaneLabelAt)];
+                laneLabels[i].rectTransform.anchoredPosition = at - maskRect.rect.center + new Vector2(0f, LaneLabelRise);
+            }
+            lanes.SetLanes(local, LaneColors);
+            UpdateHole();
         }
 
         private void BuildDialogue(RectTransform parent)
@@ -277,6 +345,8 @@ namespace ThrowingWorld.Unity
             StartTyping(hasText ? step.Text : string.Empty);
             showCursor = step.FingerCursor && highlight != null;
             cursor.gameObject.SetActive(false);
+            // 라인 미리보기는 실제 궤적을 아는 TutorialGuide가 이어서 ShowLanes로 켭니다.
+            lanes.gameObject.SetActive(false);
 
             target = highlight;
             targetCamera = null;
@@ -302,6 +372,7 @@ namespace ThrowingWorld.Unity
             acceptTap = false;
             showCursor = false;
             cursor.gameObject.SetActive(false);
+            lanes.gameObject.SetActive(false);
             mask.SetHole(null);
             RestoreNavigation();
         }
@@ -371,7 +442,9 @@ namespace ThrowingWorld.Unity
             }
             mask.SetHole(hole);
             PlaceCursor(hole);
-            if (dialogue.activeSelf) PlaceDialogue(ChoosePlacement(hole, targetInLowerHalf));
+            // 라인은 화면 가운데를 가로지르므로 미리보기 중의 대사창은 아래에 둡니다.
+            if (dialogue.activeSelf)
+                PlaceDialogue(lanes.gameObject.activeSelf ? DialoguePlacement.Bottom : ChoosePlacement(hole, targetInLowerHalf));
         }
 
         // 손가락은 대상 아래에서 위를 가리키고, 화면 아래로 벗어나면 위에서 아래를 가리킵니다.
@@ -407,6 +480,9 @@ namespace ThrowingWorld.Unity
                     TryGetMaskRect(slot, CameraFor(slot), out var slotRect, out _))
                     avoid[avoidCount++] = slotRect;
             }
+            if (TutorialTargets.TryGet(ProjectileId, out var shot) && shot.gameObject.activeInHierarchy &&
+                TryGetMaskRect(shot, CameraFor(shot), out var shotRect, out _))
+                avoid[avoidCount++] = shotRect;
 
             var order = targetInLowerHalf ? TopFirst : BottomFirst;
             if (avoidCount == 0) return order[0];

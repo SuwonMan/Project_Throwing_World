@@ -42,7 +42,7 @@ public sealed class TutorialGuidePlayTests
     }
 
     [UnityTest]
-    public IEnumerator GuideRunsFromTheFirstMapThroughTheShop()
+    public IEnumerator GuideRunsFromTheFirstMapThroughTheLastBattle()
     {
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
@@ -196,15 +196,100 @@ public sealed class TutorialGuidePlayTests
         Assert.That(loadout.At(RunSkillData.SubIndex(2, 0)), Is.EqualTo("SK_FRYINGPAN"));
         yield return Press("shop_exit");
 
-        yield return WaitForScene(RunScenes.Tutorial.Map);
-        float deadline = Time.realtimeSinceStartup + 20;
-        while (!Guide.Finished)
-        {
-            Assert.Less(Time.realtimeSinceStartup, deadline, $"guide still showing '{Guide.ShownStepId}'");
-            yield return null;
-        }
+        // 지도 4
+        yield return Step("map4_enter_battle");
+        yield return EnterNode("map_node_4");
+
+        // 전투 2: 통나무가 화면 중앙에 오면 멈추고, 곤봉으로 막습니다.
+        yield return Step("b2_intro");
+        var second = Object.FindAnyObjectByType<BattleSessionInitializer>();
+        var player = second.Character.State;
+        var boss = second.Monster.State;
+        Assert.That(Time.timeScale, Is.Zero);
+        Assert.That(boss.MaxHp, Is.EqualTo(80));
+        Tap();
+        yield return Step("b2_scared");
+        Assert.That(Time.timeScale, Is.Zero);
+        var shots = Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None);
+        Assert.That(shots, Has.Length.EqualTo(1), "안내하는 동안 고블린은 지시한 공격만 합니다.");
+        var log = shots[0];
+        Assert.That(log.SkillId, Is.EqualTo("SK_WOODLOG"));
+        Assert.That(log.ElapsedTime / log.ArrivalTime, Is.InRange(0.5f, 0.7f));
+        Tap();
+        yield return Step("b2_intercept");
+        Assert.That(TutorialTargets.TryGet("enemy_projectile", out var marker), Is.True);
+        var onScreen = Camera.main.WorldToScreenPoint(log.GetComponentInChildren<SpriteRenderer>().bounds.center);
+        Assert.That(RectTransformUtility.RectangleContainsScreenPoint(marker, onScreen, null), Is.True,
+            "강조 영역이 투사체를 따라갑니다.");
+        Tap();
+        yield return Step("b2_lanes");
+        Assert.That(Guide.Overlay.LanesVisible, Is.True);
+        AssertLanesFollowTheRealPath(second, log);
+        Tap();
+        yield return Step("b2_counter");
+        Assert.That(Guide.Overlay.LanesVisible, Is.False);
+        Assert.That(Blocked("skill_slot_1"), Is.True);
+        yield return Press("skill_slot_3");
+        yield return Step("b2_durability");
+        Assert.That(log == null || log.CurrentDurability == 0, Is.True, "통나무는 상쇄되어 파괴됩니다.");
+        Assert.That(player.CurrentHp, Is.EqualTo(player.MaxHp).Or.GreaterThan(0));
+        // 공격력 30 × 남은 내구도 8/18
+        Assert.That(boss.CurrentHp, Is.InRange(66f, 67f));
+        Tap();
+
+        // 자유 전투: 마스크가 사라지고 고블린이 스스로 공격합니다. 주인공은 체력 1 아래로 내려가지 않습니다.
+        yield return Step("b2_free_fight");
         Assert.That(Guide.Overlay.IsShown, Is.False);
         Assert.That(Time.timeScale, Is.EqualTo(timeScale));
+        yield return Until(() => GoblinAttacks(second), "goblin attack");
+        player.ApplyDamage(9999f);
+        Assert.That(player.CurrentHp, Is.EqualTo(1f));
+        // 날아오던 공격이 사라진 뒤에도 같은 전투에서 고블린이 계속 공격합니다.
+        yield return Until(() => !GoblinAttacks(second), "first goblin attack to end");
+        yield return Until(() => GoblinAttacks(second), "next goblin attack");
+        Assert.That(player.CurrentHp, Is.EqualTo(1f));
+        Assert.That(Object.FindAnyObjectByType<BattleSessionInitializer>(), Is.SameAs(second));
+        Assert.That(Guide.Finished, Is.False);
+
+        var kill = GameObject.Find("몬스터 즉시 처치").GetComponent<UnityEngine.UI.Button>();
+        ExecuteEvents.Execute(kill.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+        yield return Until(() => Guide.Finished, "guide end");
+        Assert.That(Guide.Overlay.IsShown, Is.False);
+        Assert.That(Time.timeScale, Is.EqualTo(timeScale));
+    }
+
+    // 라인은 통나무가 실제로 날아가는 곡선 위에 그려져야 합니다. 위에서부터 상단·중단·하단입니다.
+    private static void AssertLanesFollowTheRealPath(BattleSessionInitializer battle, BattleProjectile log)
+    {
+        var upper = Guide.Overlay.LaneScreenPoints(0);
+        var middle = Guide.Overlay.LaneScreenPoints(1);
+        var lower = Guide.Overlay.LaneScreenPoints(2);
+        var half = upper.Count / 2;
+        Assert.That(upper[half].y, Is.GreaterThan(middle[half].y));
+        Assert.That(middle[half].y, Is.GreaterThan(lower[half].y));
+        Assert.That(lower[half].y, Is.EqualTo(lower[0].y).Within(Screen.height * 0.1f));
+        var start = (Vector2)Camera.main.WorldToScreenPoint(log.StartPoint);
+        var end = (Vector2)Camera.main.WorldToScreenPoint(log.EndPoint);
+        Assert.That(Vector2.Distance(upper[0], start), Is.LessThan(2f));
+        Assert.That(Vector2.Distance(upper[upper.Count - 1], end), Is.LessThan(2f));
+        var at = (Vector2)Camera.main.WorldToScreenPoint(log.transform.position);
+        var nearest = float.MaxValue;
+        for (var i = 0; i < upper.Count; i++) nearest = Mathf.Min(nearest, Vector2.Distance(upper[i], at));
+        Assert.That(nearest, Is.LessThan(Screen.width * 0.03f), "통나무는 상단 라인 위에 있습니다.");
+    }
+
+    private static bool GoblinAttacks(BattleSessionInitializer battle) =>
+        Array.Exists(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None),
+            shot => shot.Owner == battle.Monster);
+
+    private static IEnumerator Until(Func<bool> condition, string what)
+    {
+        float deadline = Time.realtimeSinceStartup + 25;
+        while (!condition())
+        {
+            Assert.Less(Time.realtimeSinceStartup, deadline, "Waiting for " + what);
+            yield return null;
+        }
     }
 
     // 첫 탭은 선택, 같은 노드를 다시 누르면 진입합니다. 오입력 방지 대기 시간은 테스트에서 끕니다.

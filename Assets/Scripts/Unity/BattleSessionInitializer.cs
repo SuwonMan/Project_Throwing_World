@@ -118,6 +118,9 @@ namespace ThrowingWorld.Unity
         public void InitializePreview(RewardRun run, RewardCatalog rewards = null) =>
             Initialize(catalog.FindCharacter(previewCharacter).Id, 1, run.hp,
                 FindPreviewMonster().Id, 1, run, rewards);
+        // 튜토리얼 런에서는 패배하지 않습니다. 피해를 받아도 체력은 이 값까지만 내려갑니다.
+        private const float HeroMinHpInTutorial = 1f;
+
         // 튜토리얼 런의 전투입니다. 저장된 런 값 위에 CSV의 덮어쓰기를 적용하고 시작 쿨타임을 0으로 둡니다.
         internal void InitializeTutorialRun(BattleStartData entry, RewardCatalog rewards, TutorialRunBattle battle,
             Func<BattleResult, Action, bool> acceptResult)
@@ -140,9 +143,27 @@ namespace ThrowingWorld.Unity
                     ArrivalTimeOverride = first.ArrivalTimeOverride
                 };
             }
+            SkillDefinition extra = null;
+            if (!string.IsNullOrEmpty(battle.extraMonsterSkillId) &&
+                !rewards.startingLoadout.Catalog.TryGetSkill(battle.extraMonsterSkillId, out extra))
+                throw new InvalidOperationException("Unknown tutorial monster skill: " + battle.extraMonsterSkillId);
             StartSession(catalog.FindCharacter(hero.CharacterId), hero, catalog.FindMonster(entry.MonsterId), entry.MonsterLevel,
                 loadout, entry, acceptResult, shots: rewards.projectiles,
-                tutorial: new TutorialBattleOptions { MonsterMaxHp = battle.monsterMaxHp });
+                tutorial: new TutorialBattleOptions
+                {
+                    MonsterMaxHp = battle.monsterMaxHp, ExtraMonsterSkill = extra, HeroMinHp = HeroMinHpInTutorial
+                });
+        }
+
+        // 패턴의 칸 뒤에 지시용 무기 칸을 하나 더합니다. AI는 패턴의 칸 번호만 고릅니다.
+        private void AddMonsterSlot(SkillDefinition skill, ref ResolvedMonsterSkill[] slots, ref SkillSlotSettings[] settings)
+        {
+            if (!TryResolveProjectile(skill.ProjectileId, out var definition, out var sprite, out var size))
+                throw new InvalidOperationException("Missing projectile for monster skill: " + skill.Id);
+            Array.Resize(ref slots, slots.Length + 1);
+            Array.Resize(ref settings, settings.Length + 1);
+            slots[slots.Length - 1] = new ResolvedMonsterSkill(skill, definition, sprite, size);
+            settings[settings.Length - 1] = new SkillSlotSettings(skill.StaminaCost, skill.MaxCooldownSec);
         }
 
         internal void InitializeRun(BattleStartData entry, RewardCatalog rewards, Func<BattleResult, Action, bool> acceptResult)
@@ -294,6 +315,8 @@ namespace ThrowingWorld.Unity
                 throw new InvalidOperationException($"{heroContext} and {enemyContext} share a unit ID.");
 
             var heroState = characterData.CreateCombatant();
+            if (tutorial != null && tutorial.HeroMinHp > 0f)
+                heroState.SetDamageFloor(Math.Min(tutorial.HeroMinHp, heroState.MaxHp));
             var monsterData = catalog.LoadMonster(monster, monsterLevel);
             if (tutorial != null && tutorial.MonsterMaxHp > 0)
                 monsterData = new MonsterData(monsterData.MonsterId, monsterData.PatternId, tutorial.MonsterMaxHp,
@@ -321,8 +344,9 @@ namespace ThrowingWorld.Unity
                         skill => new SkillSlotSettings(skill.StaminaCost, skill.MaxCooldownSec)), startReady: tutorial != null);
                 }
                 var aiSlots = ResolveMonsterSlots(pattern, slots, out var settings);
-                var cooldowns = new SkillManager(enemyState, settings, startReady: tutorial != null);
                 sessionProjectiles = shots;
+                if (tutorial?.ExtraMonsterSkill != null) AddMonsterSlot(tutorial.ExtraMonsterSkill, ref aiSlots, ref settings);
+                var cooldowns = new SkillManager(enemyState, settings, startReady: tutorial != null);
                 Manager = new BattleManager(this, hero, enemy, skills, definitions, pattern, slots,
                     aiSlots, cooldowns, pattern.CreateDecisions(new System.Random()), entry, acceptResult);
                 if (skillUI != null)

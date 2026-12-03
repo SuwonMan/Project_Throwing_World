@@ -169,7 +169,7 @@ public sealed class TutorialRunPlayTests
     }
 
     [UnityTest]
-    public IEnumerator DefeatReturnsToTheNormalModeAndKeepsTheRealSave()
+    public IEnumerator HeroCannotBeDefeatedAndTheRealSaveIsKept()
     {
         // 실제 런을 하나 만들어 둔 뒤 튜토리얼을 실행합니다.
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
@@ -192,16 +192,24 @@ public sealed class TutorialRunPlayTests
         BattleSessionInitializer battle = null;
         yield return Until(() => (battle = Object.FindAnyObjectByType<BattleSessionInitializer>()) != null &&
             battle.Manager != null, "battle");
-        battle.Character.State.SetCurrentHp(0);
-        battle.Events.PublishDeath(battle.Character.UnitId);
-        yield return WaitForScene(RunScenes.Tutorial.Intermission);
-        yield return ClickWhenReady("Next");
-        yield return WaitForScene(RunScenes.Build.Lobby);
-        yield return Until(() => Manager.Mode == RunMode.Build && TutorialDirector.Current == null, "main menu");
+        // 어떤 피해를 받아도 체력은 1에서 멈추고 전투가 이어집니다.
+        var hero = battle.Character.State;
+        hero.ApplyDamage(9999f);
+        Assert.That(hero.CurrentHp, Is.EqualTo(1f));
+        hero.ApplyDamage(9999f);
+        yield return null;
+        yield return null;
 
-        Assert.That(TutorialDirector.LastRunCompleted, Is.False);
-        Assert.That(Manager.RunInProgressId, Is.EqualTo(realRun));
-        Assert.That(Snapshot(), Is.EqualTo(before));
+        Assert.That(hero.CurrentHp, Is.EqualTo(1f));
+        Assert.That(Object.FindAnyObjectByType<BattleSessionInitializer>(), Is.SameAs(battle));
+        Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(RunScenes.Tutorial.Battle));
+        Assert.That(Manager.Mode, Is.EqualTo(RunMode.Tutorial));
+        Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Battle));
+        Assert.That(Snapshot(), Is.EqualTo(before), "실제 런 저장은 그대로입니다: " + realRun);
+
+        // 체력 1로 이겨도 평소처럼 보상으로 이어집니다.
+        yield return ClickWhenReady("몬스터 즉시 처치");
+        yield return Until(() => Find("전부 수령") != null, "reward");
     }
 
     private string[] Snapshot() => Directory.GetFiles(saveRoot, "*", SearchOption.AllDirectories)

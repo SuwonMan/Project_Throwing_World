@@ -224,8 +224,11 @@ namespace ThrowingWorld.Unity
             return false;
         }
 
-        private Vector2 PositionAt(float progress) => Vector2.Lerp(StartPoint, EndPoint, progress) +
-            Vector2.up * (4f * height * progress * (1f - progress));
+        private Vector2 PositionAt(float progress) => PathPoint(StartPoint, EndPoint, height, progress);
+
+        // 투사체의 포물선 궤적입니다. 튜토리얼의 라인 미리보기도 같은 식을 씁니다.
+        internal static Vector2 PathPoint(Vector2 start, Vector2 end, float height, float progress) =>
+            Vector2.Lerp(start, end, progress) + Vector2.up * (4f * height * progress * (1f - progress));
 
         private void SetPosition(Vector2 position) => transform.position = new Vector3(position.x, position.y, worldZ);
 

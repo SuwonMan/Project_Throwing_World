@@ -20,8 +20,7 @@ namespace ThrowingWorld.Editor
         private static readonly string[] SpritePaths =
         {
             "Assets/Resources/TutorialPortraits/mystery.png",
-            "Assets/Resources/TutorialUI/finger.png",
-            "Assets/Resources/TutorialUI/lane_guide.png"
+            "Assets/Resources/TutorialUI/finger.png"
         };
 
         public static IEnumerable<(string source, string target)> ScenePaths()
