@@ -16,7 +16,7 @@ namespace ThrowingWorld.Unity
     {
         // 지금 안내하는 구간입니다. 다음 구현 단계에서 뒤 구간을 더합니다.
         private static readonly HashSet<string> GuidedSections = new(StringComparer.Ordinal)
-            { "map_1", "battle_1", "reward_1", "equip_1", "map_2", "event_1", "map_3" };
+            { "map_1", "battle_1", "reward_1", "equip_1", "map_2", "event_1", "map_3", "shop_weapon", "equip_2", "shop_stat" };
 
         private const float TargetTimeoutSec = 10f;
         private const string StaminaTargetId = "player_stamina";
@@ -36,6 +36,11 @@ namespace ThrowingWorld.Unity
         // 씬이 바뀌면 파괴되어 Unity null이 되므로, 지금 화면이 준비됐는지 확인하는 데 씁니다.
         private StageMapPopupHost mapPopups;
         private EventManager events;
+        private RunShopView shop;
+        // 지금 보여 주는 단계와 강조 대상입니다. 화면이 다시 그려져 대상이 사라지는지 지켜봅니다.
+        private TutorialStep shownStep;
+        private RectTransform shownTarget;
+        private float lostSec;
         private Coroutine stepRoutine;
         private Coroutine rewardRoutine;
         private bool paused;
@@ -66,7 +71,7 @@ namespace ThrowingWorld.Unity
             manager.TutorialRewardOpened += OnRewardOpened;
             manager.TutorialMapShown += OnMapShown;
             manager.TutorialEventShown += OnEventShown;
-            manager.TutorialShopEntered += OnShopEntered;
+            manager.TutorialShopShown += OnShopShown;
         }
 
         // 전투 시작 알림은 지도에서 노드를 눌러야 오므로, 시작 직후에 호출해도 놓치지 않습니다.
@@ -89,6 +94,7 @@ namespace ThrowingWorld.Unity
         {
             StopStepRoutine();
             ShownStepId = "";
+            shownStep = null;
             overlay.Show(Blocker, null);
             stepRoutine = StartCoroutine(EnterStep(step));
         }
@@ -118,6 +124,9 @@ namespace ThrowingWorld.Unity
 
             overlay.Show(step, target);
             ShownStepId = step.Id;
+            shownStep = step;
+            shownTarget = target;
+            lostSec = 0f;
 
             // 단계에 들어온 시점에 이미 만족한 조건과 시간 조건을 처리합니다.
             foreach (var requirement in step.Completion)
@@ -134,6 +143,25 @@ namespace ThrowingWorld.Unity
             CheckStamina();
         }
 
+        // 해상도 변경 등으로 화면이 다시 그려지면 새 대상을 다시 강조합니다. 끝내 없으면 마스크에 갇히지 않게 안내를 끝냅니다.
+        private void Update()
+        {
+            if (Finished || shownStep == null || string.IsNullOrEmpty(shownStep.TargetId)) return;
+            if (shownTarget != null && shownTarget.gameObject.activeInHierarchy)
+            {
+                lostSec = 0f;
+                return;
+            }
+            if (TutorialTargets.TryGet(shownStep.TargetId, out var again) && again.gameObject.activeInHierarchy)
+            {
+                shownTarget = again;
+                overlay.Show(shownStep, again);
+                return;
+            }
+            lostSec += Time.unscaledDeltaTime;
+            if (lostSec >= TargetTimeoutSec) Fail($"target '{shownStep.TargetId}' for step '{shownStep.Id}' disappeared.");
+        }
+
         private static bool UsesTime(string section) =>
             section.StartsWith("battle_", StringComparison.Ordinal) ||
             section.StartsWith("reward_", StringComparison.Ordinal) || section == "equip_1";
@@ -143,6 +171,7 @@ namespace ThrowingWorld.Unity
         {
             if (section.StartsWith("map_", StringComparison.Ordinal)) return mapPopups != null;
             if (section.StartsWith("event_", StringComparison.Ordinal)) return events != null;
+            if (section.StartsWith("shop_", StringComparison.Ordinal) || section == "equip_2") return shop != null;
             return true;
         }
 
@@ -283,7 +312,36 @@ namespace ThrowingWorld.Unity
 
         private void OnEventConfirmed(EventSession session) => Notify(TutorialSignalKind.EventConfirmed, "");
 
-        private void OnShopEntered(int node) => Notify(TutorialSignalKind.NodeEntered, Number(node));
+        private void OnShopShown(RunShopView shown, int node)
+        {
+            if (Finished) return;
+            UnbindShop();
+            shop = shown;
+            shop.Signaled += Notify;
+            shop.Interacted += OnShopInteracted;
+            Notify(TutorialSignalKind.NodeEntered, Number(node));
+        }
+
+        // 상점의 장착 화면에서 오는 조작입니다.
+        private void OnShopInteracted(RewardInteraction kind, int arg)
+        {
+            switch (kind)
+            {
+                case RewardInteraction.SubOpened: Notify(TutorialSignalKind.EquipSubOpened, Number(arg)); break;
+                case RewardInteraction.SubChosen: Notify(TutorialSignalKind.EquipSubChosen, Number(arg)); break;
+                case RewardInteraction.EquipConfirmed: Notify(TutorialSignalKind.EquipConfirmed, ""); break;
+            }
+        }
+
+        private void UnbindShop()
+        {
+            if (shop != null)
+            {
+                shop.Signaled -= Notify;
+                shop.Interacted -= OnShopInteracted;
+            }
+            shop = null;
+        }
 
         private void UnbindMap()
         {
@@ -343,11 +401,13 @@ namespace ThrowingWorld.Unity
                 manager.TutorialRewardOpened -= OnRewardOpened;
                 manager.TutorialMapShown -= OnMapShown;
                 manager.TutorialEventShown -= OnEventShown;
-                manager.TutorialShopEntered -= OnShopEntered;
+                manager.TutorialShopShown -= OnShopShown;
             }
             UnbindBattle();
             UnbindMap();
             UnbindEvent();
+            UnbindShop();
+            shownStep = null;
             if (reward != null) reward.Interacted -= OnRewardInteracted;
             reward = null;
             if (overlay != null)

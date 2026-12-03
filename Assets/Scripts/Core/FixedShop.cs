@@ -31,7 +31,8 @@ namespace ThrowingWorld.Core
         {
             var stock = new ShopStock
             {
-                nodeId = nodeId, hpPrice = hpPrice, staminaPrice = staminaPrice, recoveryPrice = recoveryPrice
+                nodeId = nodeId, hpPrice = hpPrice, staminaPrice = staminaPrice, recoveryPrice = recoveryPrice,
+                oneStatPurchaseOnly = true
             };
             foreach (var (skillId, price) in weapons)
                 stock.weapons.Add(new ShopWeaponOffer { skillId = skillId, rarity = ShopRarity.Normal, price = price });

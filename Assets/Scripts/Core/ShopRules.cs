@@ -40,6 +40,9 @@ namespace ThrowingWorld.Core
         public int hpPrice, staminaPrice, recoveryPrice;
         public bool statPurchased;
         public CharacterStat purchasedStat;
+        // 튜토리얼 상점(FixedShop) 전용입니다. 일반 상점의 구매 횟수 규칙이 바뀌어도 능력치는 한 번만 팝니다.
+        public bool oneStatPurchaseOnly;
+        public bool StatSaleClosed => oneStatPurchaseOnly && statPurchased;
 
         public int? StatPrice(CharacterStat stat) => stat switch
         {

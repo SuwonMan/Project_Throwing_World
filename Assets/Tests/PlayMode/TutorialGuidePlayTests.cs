@@ -42,7 +42,7 @@ public sealed class TutorialGuidePlayTests
     }
 
     [UnityTest]
-    public IEnumerator GuideRunsFromTheFirstMapToTheShop()
+    public IEnumerator GuideRunsFromTheFirstMapThroughTheShop()
     {
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
@@ -140,11 +140,63 @@ public sealed class TutorialGuidePlayTests
         yield return Step("ev_leave");
         yield return Press("event_continue");
 
-        // 지도 3: 상점에 들어가면 지금까지의 안내가 끝납니다.
+        // 지도 3: 상점으로 들어갑니다.
         yield return Step("map3_enter_shop");
         Assert.That(Manager.CurrentRun.StatLevels.MaxHpLevel, Is.EqualTo(1), "떠나면 능력치가 오르지 않습니다.");
         yield return EnterNode("map_node_3");
-        yield return WaitForScene(RunScenes.Tutorial.Shop);
+
+        // 상점: 후라이팬을 사서 곤봉의 서브에 조합합니다.
+        yield return Step("s_intro");
+        Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(RunScenes.Tutorial.Shop));
+        Assert.That(Time.timeScale, Is.EqualTo(timeScale));
+        Tap();
+        yield return Step("s_open_weapons");
+        Assert.That(Blocked("shop_exit"), Is.True);
+        Assert.That(Blocked("shop_stat_button"), Is.True);
+        yield return Press("shop_weapon_button");
+        yield return Step("s_buy_pan");
+        yield return Press("shop_item_1");
+        yield return Step("s_buy_confirm");
+        yield return Press("shop_confirm");
+        yield return Step("e2_sub_area");
+        Tap();
+        yield return Step("e2_open_sub_3");
+        yield return Press("equip_sub_open_3");
+        yield return Step("e2_pick_sub");
+        Assert.That(Blocked("equip_sub_2"), Is.True);
+        yield return Press("equip_sub_1");
+        yield return Step("e2_preview");
+        Tap();
+        yield return Step("e2_confirm");
+        yield return Press("equip_confirm");
+
+        // 능력치: 최대 체력을 사고 상점에서 나갑니다.
+        yield return Step("ss_back");
+        Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(100));
+        yield return Press("shop_back");
+        yield return Step("ss_open_stats");
+        yield return Press("shop_stat_button");
+        yield return Step("ss_intro");
+        Tap();
+        yield return Step("ss_buy_hp");
+        yield return Press("shop_stat_max_hp");
+        yield return Step("ss_buy_confirm");
+        yield return Press("shop_confirm");
+        yield return Step("ss_levelup_close");
+        yield return Press("shop_confirm");
+        yield return Step("ss_done");
+        Tap();
+        yield return Step("ss_mutter");
+        Tap();
+        yield return Step("ss_exit");
+        Assert.That(Manager.CurrentRun.Gold, Is.Zero);
+        Assert.That(Manager.CurrentRun.StatLevels.MaxHpLevel, Is.EqualTo(2));
+        var loadout = (RewardRun)typeof(GameManager).GetProperty("ShopLoadout",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(Manager);
+        Assert.That(loadout.At(RunSkillData.SubIndex(2, 0)), Is.EqualTo("SK_FRYINGPAN"));
+        yield return Press("shop_exit");
+
+        yield return WaitForScene(RunScenes.Tutorial.Map);
         float deadline = Time.realtimeSinceStartup + 20;
         while (!Guide.Finished)
         {

@@ -1,12 +1,14 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using ThrowingWorld.Core;
 using ThrowingWorld.Unity;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -18,8 +20,35 @@ using Object = UnityEngine.Object;
 public sealed class TutorialRunPlayTests
 {
     private string saveRoot;
+    private readonly List<(Object asset, string json)> patched = new();
 
     private static GameManager Manager => GameManager.Instance;
+
+    // 일반 게임의 상점 가격·골드 수급량 밸런스 수정을 흉내 냅니다. 메모리에서만 바꾸고 테스트가 끝나면 되돌립니다.
+    private void ApplyBalancePatch()
+    {
+        var rewards = RewardCatalog.Load();
+        Remember(rewards);
+        foreach (var rule in rewards.gold) rule.amount += 500;
+
+        var shop = ShopCatalog.Load();
+        Remember(shop);
+        var serialized = new SerializedObject(shop);
+        foreach (var name in new[] { "weaponPrices", "statPrices" })
+        {
+            var prices = serialized.FindProperty(name);
+            for (int i = 0; i < prices.arraySize; i++)
+                prices.GetArrayElementAtIndex(i).FindPropertyRelative("amount").intValue += 999;
+        }
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+
+        // 튜토리얼이 고르는 "건드리지 않고 떠난다" 결과에도 골드 수급이 붙는 경우입니다.
+        var events = AssetDatabase.LoadAssetAtPath<StageEventCatalog>("Assets/Data/CommonEvents/StageEventCatalog.asset");
+        Remember(events);
+        events.Find("M_EV_03").data.FindResult("M_EV_S_13").goldDrop = EventResult.EarnGold;
+    }
+
+    private void Remember(Object asset) => patched.Add((asset, EditorJsonUtility.ToJson(asset)));
 
     [SetUp]
     public void IsolateSaves()
@@ -34,6 +63,8 @@ public sealed class TutorialRunPlayTests
         if (TutorialDirector.Current != null) Object.Destroy(TutorialDirector.Current.gameObject);
         if (Manager != null) Object.Destroy(Manager.gameObject);
         yield return null;
+        foreach (var (asset, json) in patched) EditorJsonUtility.FromJsonOverwrite(json, asset);
+        patched.Clear();
         RunSaveStore.TestDirectoryOverride = null;
         if (Directory.Exists(saveRoot)) Directory.Delete(saveRoot, true);
     }
@@ -41,6 +72,7 @@ public sealed class TutorialRunPlayTests
     [UnityTest]
     public IEnumerator FixedPathRunsToTheEndWithoutWritingARunSave()
     {
+        ApplyBalancePatch();
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
         TutorialDirector.Launch(guided: false);
@@ -74,6 +106,7 @@ public sealed class TutorialRunPlayTests
         entry.Events.View.Interact();
         yield return WaitForScene(RunScenes.Tutorial.Map);
         Assert.That(Manager.CurrentRun.StatLevels.MaxHpLevel, Is.EqualTo(1));
+        Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(150), "이벤트 골드 수급은 튜토리얼에 반영하지 않습니다.");
 
         // 상점: 후라이팬을 곤봉의 서브에 조합하고 최대 체력을 삽니다.
         yield return EnterNode("Node_R3_C3_Shop");
@@ -105,6 +138,18 @@ public sealed class TutorialRunPlayTests
         yield return ClickWhenReady("확인");
         yield return Until(() => Manager.CurrentRun.Gold == 0, "stat purchase");
         yield return ClickWhenReady("확인");
+
+        // 일반 상점이 능력치를 여러 번 팔게 되어도 튜토리얼 상점은 골드가 남아 있어도 한 번만 팝니다.
+        var shopScene = SceneManager.GetActiveScene();
+        Manager.ChangeGold(Manager.CurrentRun.Content, shopScene, 500);
+        yield return null;
+        Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(500));
+        Assert.That(Find("최대 스태미나").interactable, Is.False);
+        Assert.That(Manager.BuyShopStat(Manager.CurrentRun.Content, shopScene, CharacterStat.MaxStamina, 100), Is.False);
+        Assert.That(Manager.CurrentRun.StatLevels.MaxStaminaLevel, Is.EqualTo(1));
+        Manager.ChangeGold(Manager.CurrentRun.Content, shopScene, -500);
+        yield return null;
+
         yield return ClickWhenReady("상점 나가기");
         yield return WaitForScene(RunScenes.Tutorial.Map);
 

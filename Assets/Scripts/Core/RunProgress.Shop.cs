@@ -70,6 +70,9 @@ namespace ThrowingWorld.Core
             var stock = IsShopTicket(ticket) ? Stock(ticket.NodeId) : null;
             if (stock == null || stock.StatPrice(stat) != price || stock.statPurchased || price > Saved.gold)
                 return new StatLevelChangeResult(stat, 1, StatLevelChangeStatus.InvalidContent, Current?.StatLevels.GetLevel(stat));
+            // 튜토리얼 상점의 1회 제한은 위의 일반 상점 조건과 따로 둡니다.
+            if (stock.StatSaleClosed)
+                return new StatLevelChangeResult(stat, 1, StatLevelChangeStatus.InvalidContent, Current?.StatLevels.GetLevel(stat));
             return ChangeStatLevel(stat, 1, stock, price);
         }
 
