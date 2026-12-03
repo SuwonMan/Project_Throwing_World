@@ -18,18 +18,22 @@ namespace ThrowingWorld.StageMap
         public bool IsCompleted((int row, int col) node) => completed.Contains(node);
         public bool CanConfirm => Selected.HasValue && !Requested.HasValue;
 
-        public StageStartSelection(IEnumerable<(int row, int col)> startNodes)
+        public StageStartSelection(IEnumerable<(int row, int col)> startNodes) : this(startNodes, 2)
+        {
+        }
+
+        private StageStartSelection(IEnumerable<(int row, int col)> startNodes, int expectedStarts)
         {
             if (startNodes == null) throw new ArgumentNullException(nameof(startNodes));
             starts = new HashSet<(int row, int col)>(startNodes);
-            if (starts.Count != 2) throw new ArgumentException("Exactly two starting nodes are required.");
+            if (starts.Count != expectedStarts) throw new ArgumentException("Exactly two starting nodes are required.");
             foreach (var node in starts)
                 if (node.row != 1 || node.col < 1 || node.col > 5)
                     throw new ArgumentException("Starting nodes must be in row 1, columns 1..5.");
         }
 
         public StageStartSelection(IReadOnlyDictionary<(int row, int col), HashSet<(int row, int col)>> graph)
-            : this(GetStarts(graph))
+            : this(GetStarts(graph), IsChain(graph) ? 1 : 2)
         {
             // Copy adjacency so later caller edits cannot change the confirmed map's movement rules.
             next = new Dictionary<(int, int), HashSet<(int, int)>>();
@@ -41,6 +45,20 @@ namespace ThrowingWorld.StageMap
                         throw new ArgumentException("Invalid next-row connection.", nameof(graph));
                 next.Add(pair.Key, new HashSet<(int, int)>(pair.Value));
             }
+        }
+
+        // 갈림길 없이 한 줄로 이어진 고정 지도(튜토리얼)만 시작점 하나를 허용합니다.
+        private static bool IsChain(IReadOnlyDictionary<(int row, int col), HashSet<(int row, int col)>> graph)
+        {
+            if (graph == null || graph.Count == 0) return false;
+            var rows = new HashSet<int>();
+            int ends = 0;
+            foreach (var pair in graph)
+            {
+                if (pair.Value == null || pair.Value.Count > 1 || !rows.Add(pair.Key.row)) return false;
+                if (pair.Value.Count == 0) ends++;
+            }
+            return ends == 1;
         }
 
         private static IEnumerable<(int row, int col)> GetStarts(

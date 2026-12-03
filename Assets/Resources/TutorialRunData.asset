@@ -1,0 +1,1059 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7c461005e1caa241bfed6fd83064342, type: 3}
+  m_Name: TutorialRunData
+  m_EditorClassIdentifier: ThrowingWorld.Unity::ThrowingWorld.Unity.TutorialRunData
+  content:
+    config:
+      characterId: pc_hero
+      initialGold: 50
+      mainSkillIds:
+      - SK_RUSTYDAGGER
+      - SK_RUSTYSWORD
+      - SK_OLDCLUB
+      subSlotCount: 4
+    nodes:
+    - nodeId: node_1
+      nodeType: battle
+      refId: battle_1
+    - nodeId: node_2
+      nodeType: event
+      refId: Main-003
+    - nodeId: node_3
+      nodeType: shop
+      refId: tutorial_shop
+    - nodeId: node_4
+      nodeType: battle
+      refId: battle_2
+    battles:
+    - battleId: battle_1
+      monsterId: mon_gob_default
+      monsterLevel: 1
+      monsterMaxHp: 20
+      characterMaxStamina: 20
+      characterStaminaRecoveryPerSec: 4
+      slot1CooldownSec: 4
+      extraMonsterSkillId: 
+      rewardSkillId: SK_CLUB
+      rewardGold: 100
+    - battleId: battle_2
+      monsterId: mon_gob_default
+      monsterLevel: 1
+      monsterMaxHp: 0
+      characterMaxStamina: 0
+      characterStaminaRecoveryPerSec: -1
+      slot1CooldownSec: -1
+      extraMonsterSkillId: SK_WOODLOG
+      rewardSkillId: 
+      rewardGold: 39
+    shopItems:
+    - skillId: SK_FRYINGPAN
+      price: 50
+    - skillId: SK_DAGGER
+      price: 50
+    - skillId: SK_WOODLOG
+      price: 50
+    statPrices:
+      maxHp: 100
+      maxStamina: 100
+      staminaRecovery: 100
+    steps:
+    - sectionId: map_1
+      stepId: map1_enter_battle
+      stepOrder: 20
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: keep
+      targetId: map_node_1
+      cursor: finger
+      completion: node_entered:1
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: battle_1
+      stepId: b1_press_slot_1
+      stepOrder: 110
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uC774\uACF3\uC744 \uB20C\uB7EC \uC2A4\uD0AC\uC744 \uC0AC\uC6A9\uD560
+        \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uBA3C\uC800 \uB2E8\uAC80\uC744 \uB358\uC838\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: skill_slot_1
+      cursor: finger
+      completion: skill_used:1
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: battle_1
+      stepId: b1_after_throw
+      stepOrder: 120
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: run
+      targetId: 
+      cursor: 
+      completion: elapsed:0.2
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: battle_1
+      stepId: b1_stamina
+      stepOrder: 130
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uBB34\uAE30\uB97C \uB358\uC9C0\uBA74 \uC2A4\uD0DC\uBBF8\uB098\uAC00
+        \uC18C\uBAA8\uB429\uB2C8\uB2E4. \uC2A4\uD0DC\uBBF8\uB098\uAC00 \uBD80\uC871\uD560
+        \uB54C\uB294 \uC2A4\uD0AC\uC744 \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC73C\uB2C8
+        \uC8FC\uC758\uD558\uC138\uC694."
+      textStyle: normal
+      timeMode: pause
+      targetId: player_stamina
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: battle_1
+      stepId: b1_recover
+      stepOrder: 150
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: run
+      targetId: 
+      cursor: 
+      completion: stamina_ready:2
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: battle_1
+      stepId: b1_press_slot_2
+      stepOrder: 170
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uC2A4\uD0DC\uBBF8\uB098\uAC00 \uD68C\uBCF5\uB418\uC5C8\uC2B5\uB2C8\uB2E4.
+        \uC801\uC744 \uC4F0\uB7EC\uB728\uB9AC\uC138\uC694!"
+      textStyle: normal
+      timeMode: pause
+      targetId: skill_slot_2
+      cursor: finger
+      completion: skill_used:2
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: battle_1
+      stepId: b1_finish
+      stepOrder: 180
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: run
+      targetId: 
+      cursor: 
+      completion: battle_won
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: reward_1
+      stepId: r1_wait
+      stepOrder: 210
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: keep
+      targetId: 
+      cursor: 
+      completion: reward_shown
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: reward_1
+      stepId: r1_found
+      stepOrder: 220
+      speaker: ???
+      portraitId: mystery
+      text: "\uC774 \uB140\uC11D \uC88B\uC740 \uAC78 \uAC16\uACE0\uC788\uC5C8\uB124?
+        \uCC59\uACA8\uAC00\uC790!"
+      textStyle: normal
+      timeMode: pause
+      targetId: reward_panel
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: reward_1
+      stepId: r1_hesitate
+      stepOrder: 230
+      speaker: "\uC8FC\uC778\uACF5"
+      portraitId: hero
+      text: "\uADF8\uB798\uB3C4 \uB418\uB294\uAC70\uC57C..?"
+      textStyle: normal
+      timeMode: pause
+      targetId: reward_panel
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: reward_1
+      stepId: r1_justify
+      stepOrder: 240
+      speaker: ???
+      portraitId: mystery
+      text: "\uADF8\uB7FC! \uB098\uC05C \uB188\uB4E4\uC740 \uAD7D\uB358 \uC0B6\uB358
+        \uB9D8\uB300\uB85C \uD574\uB3C4 \uB41C\uB314\uC5B4."
+      textStyle: normal
+      timeMode: pause
+      targetId: reward_panel
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: reward_1
+      stepId: r1_silence
+      stepOrder: 250
+      speaker: "\uC8FC\uC778\uACF5"
+      portraitId: hero
+      text: "\u2026"
+      textStyle: normal
+      timeMode: pause
+      targetId: reward_panel
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: reward_1
+      stepId: r1_explain
+      stepOrder: 260
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uC804\uD22C\uC5D0\uC11C \uC2B9\uB9AC\uD558\uBA74 \uBB34\uAE30\uC640
+        \uACE8\uB4DC\uB97C \uC804\uB9AC\uD488\uC73C\uB85C \uC5BB\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: reward_panel
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: edited
+    - sectionId: reward_1
+      stepId: r1_take_all
+      stepOrder: 270
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uC774\uACF3\uC744 \uB20C\uB7EC \uC218\uB839\uD574\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: reward_take_all
+      cursor: finger
+      completion: reward_take_all
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: equip_1
+      stepId: e1_slots
+      stepOrder: 310
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uD68D\uB4DD\uD55C \uBB34\uAE30\uB294 \uC774\uACF3\uC5D0\uC11C \uC7A5\uCC29\uD558\uC5EC
+        \uC0AC\uC6A9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: equip_main_row
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: equip_1
+      stepId: e1_pick_slot_3
+      stepOrder: 320
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uBC29\uAE08 \uD68D\uB4DD\uD55C \uACE4\uBD09\uC744 \uC7A5\uCC29\uD574\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: equip_main_3
+      cursor: finger
+      completion: equip_slot_chosen:3
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: equip_1
+      stepId: e1_confirm
+      stepOrder: 330
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: pause
+      targetId: equip_confirm
+      cursor: finger
+      completion: equip_confirmed
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: map_2
+      stepId: map2_clear
+      stepOrder: 410
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uC2A4\uD14C\uC774\uC9C0\uB97C \uBB34\uC0AC\uD788 \uD074\uB9AC\uC5B4\uD588\uC2B5\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: map_2
+      stepId: map2_open_status
+      stepOrder: 420
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uD604\uC7AC \uC7A5\uCC29\uC911\uC778 \uBB34\uAE30\uB294 \uC774\uACF3\uC5D0\uC11C
+        \uD655\uC778\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: map_status_button
+      cursor: finger
+      completion: status_opened
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: map_2
+      stepId: map2_close_status
+      stepOrder: 440
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: pause
+      targetId: status_close
+      cursor: finger
+      completion: status_closed
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: map_2
+      stepId: map2_enter_event
+      stepOrder: 450
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uC774\uC81C \uB2E4\uC74C \uC2A4\uD14C\uC774\uC9C0\uB85C \uB118\uC5B4\uAC00\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: map_node_2
+      cursor: finger
+      completion: node_entered:2
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: event_1
+      stepId: ev_look
+      stepOrder: 510
+      speaker: "\uC8FC\uC778\uACF5"
+      portraitId: hero
+      text: "\uBB54\uAC00 \uB204\uB974\uBA74 \uC548\uB420 \uAC83 \uAC19\uC774 \uC0DD\uACBC\uB294\uB370.."
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: event_1
+      stepId: ev_agree
+      stepOrder: 520
+      speaker: ???
+      portraitId: mystery
+      text: "\uADF8\uB807\uC9C0? \uBE68\uB9AC \uC9C0\uB098\u3131\u2026"
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: event_1
+      stepId: ev_shout
+      stepOrder: 530
+      speaker: "\uC8FC\uC778\uACF5"
+      portraitId: hero
+      text: "\uB2F9\uC7A5 \uB20C\uB7EC\uBCF4\uC790!!!!"
+      textStyle: shout
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: event_1
+      stepId: ev_trap
+      stepOrder: 540
+      speaker: ???
+      portraitId: mystery
+      text: "\uBB50\uD558\uB294 \uAC70\uC57C! \uADF8\uAC70 \uD568\uC815\uC774\uB77C\uACE0!
+        \uB204\uB974\uBA74 \uD070\uC77C\uB098!"
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: event_1
+      stepId: ev_really
+      stepOrder: 550
+      speaker: "\uC8FC\uC778\uACF5"
+      portraitId: hero
+      text: "..\uC9C4\uC9DC?"
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: event_1
+      stepId: ev_excuse
+      stepOrder: 560
+      speaker: ???
+      portraitId: mystery
+      text: "\u2026\uC544\uB2C8~ \uBB54\uAC00 \uADF8\uB7F4 \uAC83 \uAC19\uB2E4\uACE0
+        \uD574\uC57C\uB418\uB098? \uB290\uB08C? \uC608\uAC10? \uADF8\uB7F0\uAC70\uC57C!
+        \uD558\uD558\u2026"
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: event_1
+      stepId: ev_doubt
+      stepOrder: 570
+      speaker: "\uC8FC\uC778\uACF5"
+      portraitId: hero
+      text: "(\uC218\uC0C1\uD55C\uB370.)"
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: event_1
+      stepId: ev_hurry
+      stepOrder: 580
+      speaker: ???
+      portraitId: mystery
+      text: "\uC774\uB7EC\uACE0 \uC788\uC744 \uC2DC\uAC04\uC774 \uC5C6\uC5B4. \uC5B4\uC11C
+        \uAC00\uC790!"
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: event_1
+      stepId: ev_choose
+      stepOrder: 590
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: pause
+      targetId: event_choice_1
+      cursor: finger
+      completion: event_result_shown
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: event_1
+      stepId: ev_result
+      stepOrder: 600
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uC774\uBCA4\uD2B8\uC5D0\uC11C\uB294 \uC9C0\uAE08\uCC98\uB7FC \uB2E4\uC591\uD55C
+        \uC0C1\uD669\uC774 \uBC1C\uC0DD\uD569\uB2C8\uB2E4. \uC798 \uC120\uD0DD\uD55C\uB2E4\uBA74
+        \uC88B\uC740 \uACB0\uACFC\uB97C \uC5BB\uC744 \uC218 \uC788\uC744\uC9C0\uB3C4
+        \uBAA8\uB985\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: event_1
+      stepId: ev_leave
+      stepOrder: 610
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: pause
+      targetId: event_continue
+      cursor: finger
+      completion: event_confirmed
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: map_3
+      stepId: map3_enter_shop
+      stepOrder: 710
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uB2E4\uC74C\uC740 \uC0C1\uC810 \uC2A4\uD14C\uC774\uC9C0\uC785\uB2C8\uB2E4.
+        \uBC14\uB85C \uC9C4\uD589\uD574\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: map_node_3
+      cursor: finger
+      completion: node_entered:3
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: shop_weapon
+      stepId: s_intro
+      stepOrder: 810
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uC774\uACF3\uC5D0\uC11C\uB294 \uACE8\uB4DC\uB97C \uC9C0\uBD88\uD574
+        \uBB34\uAE30\uC640 \uB2A5\uB825\uCE58\uB97C \uAD6C\uB9E4\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.
+        \uACE8\uB4DC\uB294 \uC804\uD22C\uC640 \uC774\uBCA4\uD2B8\uB97C \uD1B5\uD574
+        \uD68D\uB4DD\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: shop_weapon
+      stepId: s_open_weapons
+      stepOrder: 820
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uBA3C\uC800 \uBB34\uAE30\uB97C \uAD6C\uB9E4\uD574\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: shop_weapon_button
+      cursor: finger
+      completion: shop_page:weapons
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: shop_weapon
+      stepId: s_buy_pan
+      stepOrder: 830
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uD6C4\uB77C\uC774\uD32C\uC744 \uAD6C\uB9E4\uD574\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: shop_item_1
+      cursor: finger
+      completion: purchase_requested
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: shop_weapon
+      stepId: s_buy_confirm
+      stepOrder: 840
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: pause
+      targetId: shop_confirm
+      cursor: finger
+      completion: purchase_confirmed
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: equip_2
+      stepId: e2_sub_area
+      stepOrder: 910
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uD68D\uB4DD\uD55C \uBB34\uAE30\uB294 \uBA54\uC778 \uC2AC\uB86F\uC5D0
+        \uC7A5\uCC29\uD558\uB294 \uAC83 \uBFD0\uB9CC \uC544\uB2C8\uB77C, \uC870\uD569\uD558\uC5EC
+        \uC6D0\uB798\uC758 \uBB34\uAE30\uB97C \uAC15\uD558\uAC8C \uB9CC\uB4DC\uB294\uB370
+        \uC0AC\uC6A9\uD560 \uC218\uB3C4 \uC788\uC2B5\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: equip_sub_row
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: edited
+    - sectionId: equip_2
+      stepId: e2_open_sub_3
+      stepOrder: 920
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uCC98\uC74C \uAC00\uC9C0\uACE0 \uC2DC\uC791\uD55C \uBB34\uAE30\uB4E4\uC5D0\uB294
+        \uC870\uD569\uC744 \uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. \uC544\uAE4C \uD68D\uB4DD\uD55C
+        \uACE4\uBD09\uC5D0 \uD6C4\uB77C\uC774\uD32C\uC744 \uC7A5\uCC29\uD574\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: equip_sub_open_3
+      cursor: finger
+      completion: equip_sub_opened:3
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: equip_2
+      stepId: e2_pick_sub
+      stepOrder: 930
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: pause
+      targetId: equip_sub_1
+      cursor: finger
+      completion: equip_sub_chosen:1
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: equip_2
+      stepId: e2_preview
+      stepOrder: 940
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uC774\uACF3\uC5D0\uC11C \uBB34\uAE30\uB97C \uAD50\uCCB4\uD558\uAC70\uB098,
+        \uC870\uD569\uD588\uC744 \uB54C \uB2A5\uB825\uCE58\uC758 \uBCC0\uD654\uB97C
+        \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: equip_preview
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: equip_2
+      stepId: e2_confirm
+      stepOrder: 950
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: pause
+      targetId: equip_confirm
+      cursor: finger
+      completion: equip_confirmed
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: shop_stat
+      stepId: ss_back
+      stepOrder: 1010
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uB2E4\uC74C\uC740 \uB2A5\uB825\uCE58\uB97C \uAD6C\uB9E4\uD558\uB7EC
+        \uAC00\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: shop_back
+      cursor: finger
+      completion: shop_page:select
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: shop_stat
+      stepId: ss_open_stats
+      stepOrder: 1020
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: pause
+      targetId: shop_stat_button
+      cursor: finger
+      completion: shop_page:stats
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: shop_stat
+      stepId: ss_intro
+      stepOrder: 1030
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uC774\uACF3\uC5D0\uC11C\uB294 \uACE8\uB4DC\uB97C \uC9C0\uBD88\uD558\uACE0
+        \uB2A5\uB825\uCE58 \uB808\uBCA8\uC744 \uC0C1\uC2B9\uC2DC\uD0AC \uC218 \uC788\uC2B5\uB2C8\uB2E4.\n\uC0C1\uC2B9\uC2DC\uD0A8
+        \uB808\uBCA8\uC740 \uD604\uC7AC \uB3C4\uC804 \uB3D9\uC548\uC5D0\uB9CC \uC801\uC6A9\uB429\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: shop_stat
+      stepId: ss_buy_hp
+      stepOrder: 1040
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uCD5C\uB300 \uCCB4\uB825\uC744 \uAD6C\uB9E4\uD574\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: shop_stat_max_hp
+      cursor: finger
+      completion: stat_purchase_requested
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: shop_stat
+      stepId: ss_buy_confirm
+      stepOrder: 1050
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: pause
+      targetId: shop_confirm
+      cursor: finger
+      completion: purchase_confirmed
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: shop_stat
+      stepId: ss_levelup_close
+      stepOrder: 1060
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: pause
+      targetId: shop_confirm
+      cursor: finger
+      completion: popup_closed
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: shop_stat
+      stepId: ss_done
+      stepOrder: 1070
+      speaker: ???
+      portraitId: mystery
+      text: "\uC0B4\uAC74 \uB2E4 \uC0C0\uC9C0? \uADF8\uB7FC \uC5B4\uC11C \uCD9C\uBC1C\uD558\uC790!
+        \uB098 \uC2DC\uAC04\uC5C6\uB2E8 \uB9D0\uC57C."
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: shop_stat
+      stepId: ss_mutter
+      stepOrder: 1080
+      speaker: "\uC8FC\uC778\uACF5"
+      portraitId: hero
+      text: "(\uC2DC\uAC04 \uC5C6\uB2E4\uB294\uAC8C \uC790\uAE30 \uC2DC\uAC04 \uC774\uC57C\uAE30\uC600\uB098..)"
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: shop_stat
+      stepId: ss_exit
+      stepOrder: 1090
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: pause
+      targetId: shop_exit
+      cursor: finger
+      completion: shop_exited
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: map_4
+      stepId: map4_enter_battle
+      stepOrder: 1110
+      speaker: ???
+      portraitId: mystery
+      text: "\uC774 \uB140\uC11D\uB9CC \uC4F0\uB7EC\uB728\uB9AC\uBA74 \uD29C\uD1A0\uB9AC\uC5BC
+        \uB05D\u2026\n\uC774 \uC544\uB2C8\uB77C, \uBCF8\uACA9\uC801\uC778 \uBAA8\uD5D8\uC744
+        \uB5A0\uB0A0 \uC218 \uC788\uC5B4! \uC5B4\uC11C \uAC00\uC790!!"
+      textStyle: normal
+      timeMode: pause
+      targetId: map_node_4
+      cursor: finger
+      completion: node_entered:4
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: edited
+    - sectionId: battle_2
+      stepId: b2_intro
+      stepOrder: 1210
+      speaker: ???
+      portraitId: mystery
+      text: "\uADF8\uB807\uAC8C \uAC15\uD55C \uB140\uC11D\uC740 \uC544\uB2C8\uC57C.
+        \uD6C4\uB531 \uC4F0\uB7EC\uB728\uB824\uBC84\uB9AC\uC790!"
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: battle_2
+      stepId: b2_enemy_throw
+      stepOrder: 1220
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: run
+      targetId: 
+      cursor: 
+      completion: enemy_shot_midway
+      entryAction: fire_enemy
+      entryArg: SK_WOODLOG
+      entryDelaySec: 0.5
+      origin: added
+    - sectionId: battle_2
+      stepId: b2_scared
+      stepOrder: 1230
+      speaker: "\uC8FC\uC778\uACF5"
+      portraitId: hero
+      text: "\uC800\uAC74 \uB9DE\uC73C\uBA74 \uC8FD\uACA0\uB294\uB370?"
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: battle_2
+      stepId: b2_intercept
+      stepOrder: 1240
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uB0A0\uC544\uC624\uB294 \uBB34\uAE30\uB97C \uB9DE\uD600\uC11C \uC801\uC758
+        \uACF5\uACA9\uC744 \uB9C9\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: enemy_projectile
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: battle_2
+      stepId: b2_lanes
+      stepOrder: 1250
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uAC8C\uC784\uC5D0\uB294 3\uAC1C\uC758 \uB77C\uC778\uC774 \uC874\uC7AC\uD569\uB2C8\uB2E4.
+        \uBB34\uAE30 \uC815\uBCF4\uC5D0\uC11C \uC5B4\uB5A4 \uB77C\uC778\uC73C\uB85C
+        \uB358\uC838\uC9C0\uB294\uC9C0 \uD655\uC778\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: show_image
+      entryArg: lane_guide
+      entryDelaySec: 0
+      origin: edited
+    - sectionId: battle_2
+      stepId: b2_counter
+      stepOrder: 1260
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uC0C1\uB2E8\uC73C\uB85C \uACF5\uACA9\uC774 \uB0A0\uC544\uC624\uACE0
+        \uC788\uC73C\uB2C8, \uC0C1\uB2E8 \uBB34\uAE30\uB97C \uB358\uC838 \uB9C9\uC544\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: skill_slot_3
+      cursor: finger
+      completion: skill_used:3
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: edited
+    - sectionId: battle_2
+      stepId: b2_wait_hit
+      stepOrder: 1270
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: run
+      targetId: 
+      cursor: 
+      completion: player_hit:3
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: battle_2
+      stepId: b2_durability
+      stepOrder: 1280
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uBB34\uAE30\uB07C\uB9AC \uCDA9\uB3CC\uD558\uBA74 \uB0B4\uAD6C\uB3C4\uAC00
+        \uAE4E\uC774\uACE0, \uB0B4\uAD6C\uB3C4\uAC00 \uBAA8\uB450 \uAE4E\uC778 \uBB34\uAE30\uB294
+        \uD30C\uAD34\uB429\uB2C8\uB2E4.\n\uB0B4\uAD6C\uB3C4\uAC00 \uAE4E\uC778 \uBB34\uAE30\uB294
+        \uC8FC\uB294 \uB370\uBBF8\uC9C0\uB3C4 \uC904\uC5B4\uB4DC\uB2C8, \uC804\uB7B5\uC801\uC73C\uB85C
+        \uD65C\uC6A9\uD574\uBD05\uC2DC\uB2E4."
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script
+    - sectionId: battle_2
+      stepId: b2_free_fight
+      stepOrder: 1290
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: run
+      targetId: 
+      cursor: 
+      completion: battle_won
+      entryAction: monster_ai
+      entryArg: on
+      entryDelaySec: 0
+      origin: added
+    - sectionId: ending
+      stepId: end_wait_reward
+      stepOrder: 1310
+      speaker: 
+      portraitId: 
+      text: 
+      textStyle: normal
+      timeMode: keep
+      targetId: 
+      cursor: 
+      completion: reward_shown
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: added
+    - sectionId: ending
+      stepId: end_message
+      stepOrder: 1320
+      speaker: "\uB098\uB808\uC774\uC158"
+      portraitId: 
+      text: "\uD29C\uD1A0\uB9AC\uC5BC\uC774 \uC885\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4!
+        \uD604\uC7AC \uBC84\uC804\uC5D0\uC11C\uB294 \uBC14\uB85C \uB3C4\uC804\uC774
+        \uC2DC\uC791\uB429\uB2C8\uB2E4. \uADF8\uB7FC \uC990\uAC81\uAC8C \uD50C\uB808\uC774\uD574\uC8FC\uC138\uC694!"
+      textStyle: normal
+      timeMode: pause
+      targetId: 
+      cursor: 
+      completion: tap
+      entryAction: 
+      entryArg: 
+      entryDelaySec: 0
+      origin: script

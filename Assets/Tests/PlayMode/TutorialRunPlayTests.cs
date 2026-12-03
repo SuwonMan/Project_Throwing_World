@@ -1,0 +1,213 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using ThrowingWorld.Core;
+using ThrowingWorld.Unity;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+// 안내 없이 실제 화면의 버튼으로 튜토리얼 고정 지도를 지납니다. 전투 승리는 개발용 즉시 처치 버튼을 씁니다.
+public sealed class TutorialRunPlayTests
+{
+    private string saveRoot;
+
+    private static GameManager Manager => GameManager.Instance;
+
+    [SetUp]
+    public void IsolateSaves()
+    {
+        saveRoot = Path.Combine(Path.GetTempPath(), "TutorialRun_" + Guid.NewGuid().ToString("N"));
+        RunSaveStore.TestDirectoryOverride = saveRoot;
+    }
+
+    [UnityTearDown]
+    public IEnumerator CleanUp()
+    {
+        if (TutorialDirector.Current != null) Object.Destroy(TutorialDirector.Current.gameObject);
+        if (Manager != null) Object.Destroy(Manager.gameObject);
+        yield return null;
+        RunSaveStore.TestDirectoryOverride = null;
+        if (Directory.Exists(saveRoot)) Directory.Delete(saveRoot, true);
+    }
+
+    [UnityTest]
+    public IEnumerator FixedPathRunsToTheEndWithoutWritingARunSave()
+    {
+        yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
+        yield return null;
+        TutorialDirector.Launch();
+
+        yield return WaitForScene(RunScenes.Tutorial.Map);
+        Assert.That(Manager.Mode, Is.EqualTo(RunMode.Tutorial));
+        Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(50));
+        Assert.That(Manager.CurrentRun.Slots.Select(s => s.SkillId),
+            Is.EqualTo(new[] { "SK_RUSTYDAGGER", "SK_RUSTYSWORD", "SK_OLDCLUB" }));
+
+        // 전투 1: 곤봉을 3번 칸에 장착합니다.
+        yield return EnterNode("StartNode_R1_C3");
+        yield return WaitForScene(RunScenes.Tutorial.Battle);
+        yield return ClickWhenReady("몬스터 즉시 처치");
+        yield return ClickWhenReady("전부 수령");
+        yield return ClickWhenReady("메인 3");
+        yield return ClickWhenReady("장착하기");
+        yield return WaitForScene(RunScenes.Tutorial.Map);
+        Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(150));
+        Assert.That(Manager.CurrentRun.Slots[2].SkillId, Is.EqualTo("SK_CLUB"));
+
+        // 이벤트: 정체불명의 유물에서 버튼을 누릅니다.
+        yield return EnterNode("Node_R2_C3_Event");
+        yield return WaitForScene(RunScenes.Tutorial.Event);
+        RunEventEntry entry = null;
+        yield return Until(() => (entry = Object.FindAnyObjectByType<RunEventEntry>()) != null &&
+            entry.Events != null && entry.Events.Session != null, "event screen");
+        Assert.That(entry.Events.Session.Data.eventId, Is.EqualTo("M_EV_03"));
+        entry.Events.View.SelectChoice(0);
+        yield return null;
+        entry.Events.View.Interact();
+        yield return WaitForScene(RunScenes.Tutorial.Map);
+        Assert.That(Manager.CurrentRun.StatLevels.MaxHpLevel, Is.EqualTo(2));
+
+        // 상점: 후라이팬을 곤봉의 서브에 조합하고 최대 체력을 삽니다.
+        yield return EnterNode("Node_R3_C3_Shop");
+        yield return WaitForScene(RunScenes.Tutorial.Shop);
+        yield return Until(() => Find("무기 상점") != null, "shop screen");
+        var stock = Manager.GetShopStock(Manager.CurrentRun.Content);
+        Assert.That(stock.weapons.Select(w => (w.skillId, w.price)),
+            Is.EqualTo(new[] { ("SK_FRYINGPAN", 50), ("SK_DAGGER", 50), ("SK_WOODLOG", 50) }));
+        yield return ClickWhenReady("무기 상점");
+        yield return ClickWhenReady("SK_FRYINGPAN");
+        yield return ClickWhenReady("확인");
+        yield return Until(() => Find("장착하기") != null, "equip screen");
+        // "Sub" 버튼은 메인 칸마다 하나이며 가로 순서가 칸 순서입니다.
+        var subs = Object.FindObjectsByType<Button>(FindObjectsSortMode.None).Where(b => b.name == "Sub")
+            .OrderBy(b => b.transform.position.x).ToArray();
+        Assert.That(subs.Select(b => b.interactable), Is.EqualTo(new[] { false, false, true }),
+            "시작 무기에는 조합할 수 없습니다.");
+        Click(subs[2]);
+        yield return null;
+        yield return ClickWhenReady("메인 3의 서브 1");
+        yield return ClickWhenReady("장착하기");
+        yield return Until(() => Manager.CurrentRun.Gold == 100, "weapon purchase");
+        var loadout = (RewardRun)typeof(GameManager)
+            .GetProperty("ShopLoadout", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(Manager);
+        Assert.That(loadout.At(RunSkillData.SubIndex(2, 0)), Is.EqualTo("SK_FRYINGPAN"));
+        yield return ClickWhenReady("뒤로");
+        yield return ClickWhenReady("능력치 상점");
+        yield return ClickWhenReady("최대 HP");
+        yield return ClickWhenReady("확인");
+        yield return Until(() => Manager.CurrentRun.Gold == 0, "stat purchase");
+        yield return ClickWhenReady("확인");
+        yield return ClickWhenReady("상점 나가기");
+        yield return WaitForScene(RunScenes.Tutorial.Map);
+
+        // 전투 2: 보상까지 받으면 튜토리얼 런이 끝나고 메인 화면의 일반 모드로 돌아갑니다.
+        yield return EnterNode("Node_R4_C3_Battle");
+        yield return WaitForScene(RunScenes.Tutorial.Battle);
+        yield return ClickWhenReady("몬스터 즉시 처치");
+        yield return ClickWhenReady("전부 수령");
+        yield return WaitForScene(RunScenes.Build.Lobby);
+        yield return Until(() => Manager.Mode == RunMode.Build && TutorialDirector.Current == null, "main menu");
+
+        Assert.That(TutorialDirector.LastRunCompleted, Is.True);
+        Assert.That(Manager.CurrentRun, Is.Null);
+        Assert.That(Manager.HasRunInProgress, Is.False);
+        Assert.That(Directory.Exists(saveRoot) ? Directory.GetFiles(saveRoot, "*", SearchOption.AllDirectories) : new string[0],
+            Is.Empty, "튜토리얼은 저장 파일을 만들지 않습니다.");
+    }
+
+    [UnityTest]
+    public IEnumerator DefeatReturnsToTheNormalModeAndKeepsTheRealSave()
+    {
+        // 실제 런을 하나 만들어 둔 뒤 튜토리얼을 실행합니다.
+        yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
+        yield return null;
+        yield return ClickWhenReady("New Game");
+        yield return ClickWhenReady("New Game");
+        yield return WaitForScene(RunScenes.Build.Map);
+        var realRun = Manager.CurrentRun.RunId;
+        var before = Snapshot();
+        Assert.That(before, Is.Not.Empty);
+        Object.Destroy(Manager.gameObject);
+        yield return null;
+
+        yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
+        yield return null;
+        TutorialDirector.Launch();
+        yield return WaitForScene(RunScenes.Tutorial.Map);
+        yield return EnterNode("StartNode_R1_C3");
+        yield return WaitForScene(RunScenes.Tutorial.Battle);
+        BattleSessionInitializer battle = null;
+        yield return Until(() => (battle = Object.FindAnyObjectByType<BattleSessionInitializer>()) != null &&
+            battle.Manager != null, "battle");
+        battle.Character.State.SetCurrentHp(0);
+        battle.Events.PublishDeath(battle.Character.UnitId);
+        yield return WaitForScene(RunScenes.Tutorial.Intermission);
+        yield return ClickWhenReady("Next");
+        yield return WaitForScene(RunScenes.Build.Lobby);
+        yield return Until(() => Manager.Mode == RunMode.Build && TutorialDirector.Current == null, "main menu");
+
+        Assert.That(TutorialDirector.LastRunCompleted, Is.False);
+        Assert.That(Manager.RunInProgressId, Is.EqualTo(realRun));
+        Assert.That(Snapshot(), Is.EqualTo(before));
+    }
+
+    private string[] Snapshot() => Directory.GetFiles(saveRoot, "*", SearchOption.AllDirectories)
+        .OrderBy(path => path, StringComparer.Ordinal)
+        .Select(path => path + "\n" + File.ReadAllText(path)).ToArray();
+
+    // 첫 탭은 선택, 같은 노드를 다시 누르면 진입합니다. 오입력 방지 대기 시간은 테스트에서 끕니다.
+    private static IEnumerator EnterNode(string name)
+    {
+        yield return Until(() => Find(name) != null, name);
+        var viewType = Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
+        viewType.GetField("entryDelay", BindingFlags.NonPublic | BindingFlags.Instance)
+            .SetValue(Object.FindFirstObjectByType(viewType), 0f);
+        var button = Find(name);
+        Click(button);
+        Click(button);
+    }
+
+    private static Button Find(string name)
+    {
+        var go = GameObject.Find(name);
+        return go != null && go.TryGetComponent<Button>(out var button) ? button : null;
+    }
+
+    private static IEnumerator ClickWhenReady(string name)
+    {
+        yield return Until(() => Find(name) is { interactable: true }, "button " + name);
+        Click(Find(name));
+        yield return null;
+    }
+
+    private static void Click(Button button)
+    {
+        Assert.That(button.interactable, Is.True, button.name);
+        ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+    }
+
+    private static IEnumerator Until(Func<bool> condition, string what)
+    {
+        float deadline = Time.realtimeSinceStartup + 15;
+        while (!condition())
+        {
+            Assert.Less(Time.realtimeSinceStartup, deadline, "Waiting for " + what);
+            yield return null;
+        }
+    }
+
+    private static IEnumerator WaitForScene(string scene)
+    {
+        yield return Until(() => SceneManager.GetActiveScene().name == scene, scene);
+        yield return null;
+    }
+}
+#endif

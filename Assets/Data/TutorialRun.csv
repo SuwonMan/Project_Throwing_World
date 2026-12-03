@@ -1,0 +1,69 @@
+﻿tutorial_run,,,,,,,tutorial_node,,,,,tutorial_battle,,,,,,,,,,,tutorial_shop_item,,,,tutorial_shop_stat,,,tutorial_step,,,,,,,,,,,,,,
+character_id,initial_gold,main_slot_1_skill_id,main_slot_2_skill_id,main_slot_3_skill_id,sub_slot_count,,node_id,node_order,node_type,ref_id,,battle_id,monster_id,monster_level,monster_max_hp,character_max_stamina,character_stamina_recovery_per_sec,slot_1_cooldown_sec,extra_monster_skill_id,reward_skill_id,reward_gold,,slot_index,skill_id,price,,stat_id,price,,section_id,step_id,step_order,speaker,portrait_id,text,text_style,time_mode,target_id,cursor,completion,entry_action,entry_arg,entry_delay_sec,origin
+string,int,string,string,string,int,,string,int,string,string,,string,string,int,int,int,float,float,string,string,int,,int,string,int,,string,int,,string,string,int,string,string,string,string,string,string,string,string,string,string,float,string
+pc_hero,50,SK_RUSTYDAGGER,SK_RUSTYSWORD,SK_OLDCLUB,4,,node_1,1,battle,battle_1,,battle_1,mon_gob_default,1,20,20,4,4,,SK_CLUB,100,,1,SK_FRYINGPAN,50,,max_hp,100,,map_1,map1_enter_battle,20,,,,normal,keep,map_node_1,finger,node_entered:1,,,0,added
+,,,,,,,node_2,2,event,Main-003,,battle_2,mon_gob_default,1,,,,,SK_WOODLOG,,39,,2,SK_DAGGER,50,,max_stamina,100,,battle_1,b1_press_slot_1,110,나레이션,,이곳을 눌러 스킬을 사용할 수 있습니다. 먼저 단검을 던져봅시다.,normal,pause,skill_slot_1,finger,skill_used:1,,,0,script
+,,,,,,,node_3,3,shop,tutorial_shop,,,,,,,,,,,,,3,SK_WOODLOG,50,,stamina_recovery,100,,battle_1,b1_after_throw,120,,,,normal,run,,,elapsed:0.2,,,0,added
+,,,,,,,node_4,4,battle,battle_2,,,,,,,,,,,,,,,,,,,,battle_1,b1_stamina,130,나레이션,,무기를 던지면 스태미나가 소모됩니다. 스태미나가 부족할 때는 스킬을 사용할 수 없으니 주의하세요.,normal,pause,player_stamina,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_1,b1_recover,150,,,,normal,run,,,stamina_ready:2,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_1,b1_press_slot_2,170,나레이션,,스태미나가 회복되었습니다. 적을 쓰러뜨리세요!,normal,pause,skill_slot_2,finger,skill_used:2,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_1,b1_finish,180,,,,normal,run,,,battle_won,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_wait,210,,,,normal,keep,,,reward_shown,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_found,220,???,mystery,이 녀석 좋은 걸 갖고있었네? 챙겨가자!,normal,pause,reward_panel,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_hesitate,230,주인공,hero,그래도 되는거야..?,normal,pause,reward_panel,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_justify,240,???,mystery,그럼! 나쁜 놈들은 굽던 삶던 맘대로 해도 된댔어.,normal,pause,reward_panel,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_silence,250,주인공,hero,…,normal,pause,reward_panel,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_explain,260,나레이션,,전투에서 승리하면 무기와 골드를 전리품으로 얻을 수 있습니다.,normal,pause,reward_panel,,tap,,,0,edited
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,reward_1,r1_take_all,270,나레이션,,이곳을 눌러 수령해봅시다.,normal,pause,reward_take_all,finger,reward_take_all,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,equip_1,e1_slots,310,나레이션,,획득한 무기는 이곳에서 장착하여 사용할 수 있습니다.,normal,pause,equip_main_row,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,equip_1,e1_pick_slot_3,320,나레이션,,방금 획득한 곤봉을 장착해봅시다.,normal,pause,equip_main_3,finger,equip_slot_chosen:3,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,equip_1,e1_confirm,330,,,,normal,pause,equip_confirm,finger,equip_confirmed,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,map_2,map2_clear,410,나레이션,,스테이지를 무사히 클리어했습니다.,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,map_2,map2_open_status,420,나레이션,,현재 장착중인 무기는 이곳에서 확인할 수 있습니다.,normal,pause,map_status_button,finger,status_opened,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,map_2,map2_close_status,440,,,,normal,pause,status_close,finger,status_closed,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,map_2,map2_enter_event,450,나레이션,,이제 다음 스테이지로 넘어가봅시다.,normal,pause,map_node_2,finger,node_entered:2,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_look,510,주인공,hero,뭔가 누르면 안될 것 같이 생겼는데..,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_agree,520,???,mystery,그렇지? 빨리 지나ㄱ…,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_shout,530,주인공,hero,당장 눌러보자!!!!,shout,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_trap,540,???,mystery,뭐하는 거야! 그거 함정이라고! 누르면 큰일나!,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_really,550,주인공,hero,..진짜?,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_excuse,560,???,mystery,…아니~ 뭔가 그럴 것 같다고 해야되나? 느낌? 예감? 그런거야! 하하…,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_doubt,570,주인공,hero,(수상한데.),normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_hurry,580,???,mystery,이러고 있을 시간이 없어. 어서 가자!,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_choose,590,,,,normal,pause,event_choice_1,finger,event_result_shown,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_result,600,나레이션,,이벤트에서는 지금처럼 다양한 상황이 발생합니다. 잘 선택한다면 좋은 결과를 얻을 수 있을지도 모릅니다.,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_leave,610,,,,normal,pause,event_continue,finger,event_confirmed,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,map_3,map3_enter_shop,710,나레이션,,다음은 상점 스테이지입니다. 바로 진행해봅시다.,normal,pause,map_node_3,finger,node_entered:3,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_weapon,s_intro,810,나레이션,,이곳에서는 골드를 지불해 무기와 능력치를 구매할 수 있습니다. 골드는 전투와 이벤트를 통해 획득할 수 있습니다.,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_weapon,s_open_weapons,820,나레이션,,먼저 무기를 구매해봅시다.,normal,pause,shop_weapon_button,finger,shop_page:weapons,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_weapon,s_buy_pan,830,나레이션,,후라이팬을 구매해봅시다.,normal,pause,shop_item_1,finger,purchase_requested,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_weapon,s_buy_confirm,840,,,,normal,pause,shop_confirm,finger,purchase_confirmed,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,equip_2,e2_sub_area,910,나레이션,,"획득한 무기는 메인 슬롯에 장착하는 것 뿐만 아니라, 조합하여 원래의 무기를 강하게 만드는데 사용할 수도 있습니다.",normal,pause,equip_sub_row,,tap,,,0,edited
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,equip_2,e2_open_sub_3,920,나레이션,,처음 가지고 시작한 무기들에는 조합을 할 수 없습니다. 아까 획득한 곤봉에 후라이팬을 장착해봅시다.,normal,pause,equip_sub_open_3,finger,equip_sub_opened:3,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,equip_2,e2_pick_sub,930,,,,normal,pause,equip_sub_1,finger,equip_sub_chosen:1,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,equip_2,e2_preview,940,나레이션,,"이곳에서 무기를 교체하거나, 조합했을 때 능력치의 변화를 볼 수 있습니다.",normal,pause,equip_preview,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,equip_2,e2_confirm,950,,,,normal,pause,equip_confirm,finger,equip_confirmed,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_stat,ss_back,1010,나레이션,,다음은 능력치를 구매하러 가봅시다.,normal,pause,shop_back,finger,shop_page:select,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_stat,ss_open_stats,1020,,,,normal,pause,shop_stat_button,finger,shop_page:stats,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_stat,ss_intro,1030,나레이션,,"이곳에서는 골드를 지불하고 능력치 레벨을 상승시킬 수 있습니다.
+상승시킨 레벨은 현재 도전 동안에만 적용됩니다.",normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_stat,ss_buy_hp,1040,나레이션,,최대 체력을 구매해봅시다.,normal,pause,shop_stat_max_hp,finger,stat_purchase_requested,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_stat,ss_buy_confirm,1050,,,,normal,pause,shop_confirm,finger,purchase_confirmed,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_stat,ss_levelup_close,1060,,,,normal,pause,shop_confirm,finger,popup_closed,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_stat,ss_done,1070,???,mystery,살건 다 샀지? 그럼 어서 출발하자! 나 시간없단 말야.,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_stat,ss_mutter,1080,주인공,hero,(시간 없다는게 자기 시간 이야기였나..),normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,shop_stat,ss_exit,1090,,,,normal,pause,shop_exit,finger,shop_exited,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,map_4,map4_enter_battle,1110,???,mystery,"이 녀석만 쓰러뜨리면 튜토리얼 끝…
+이 아니라, 본격적인 모험을 떠날 수 있어! 어서 가자!!",normal,pause,map_node_4,finger,node_entered:4,,,0,edited
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_2,b2_intro,1210,???,mystery,그렇게 강한 녀석은 아니야. 후딱 쓰러뜨려버리자!,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_2,b2_enemy_throw,1220,,,,normal,run,,,enemy_shot_midway,fire_enemy,SK_WOODLOG,0.5,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_2,b2_scared,1230,주인공,hero,저건 맞으면 죽겠는데?,normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_2,b2_intercept,1240,나레이션,,날아오는 무기를 맞혀서 적의 공격을 막을 수 있습니다.,normal,pause,enemy_projectile,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_2,b2_lanes,1250,나레이션,,게임에는 3개의 라인이 존재합니다. 무기 정보에서 어떤 라인으로 던져지는지 확인할 수 있습니다.,normal,pause,,,tap,show_image,lane_guide,0,edited
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_2,b2_counter,1260,나레이션,,"상단으로 공격이 날아오고 있으니, 상단 무기를 던져 막아봅시다.",normal,pause,skill_slot_3,finger,skill_used:3,,,0,edited
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_2,b2_wait_hit,1270,,,,normal,run,,,player_hit:3,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_2,b2_durability,1280,나레이션,,"무기끼리 충돌하면 내구도가 깎이고, 내구도가 모두 깎인 무기는 파괴됩니다.
+내구도가 깎인 무기는 주는 데미지도 줄어드니, 전략적으로 활용해봅시다.",normal,pause,,,tap,,,0,script
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,battle_2,b2_free_fight,1290,,,,normal,run,,,battle_won,monster_ai,on,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,ending,end_wait_reward,1310,,,,normal,keep,,,reward_shown,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,ending,end_message,1320,나레이션,,튜토리얼이 종료되었습니다! 현재 버전에서는 바로 도전이 시작됩니다. 그럼 즐겁게 플레이해주세요!,normal,pause,,,tap,,,0,script

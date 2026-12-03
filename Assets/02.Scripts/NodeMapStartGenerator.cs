@@ -55,7 +55,7 @@ public class NodeMapStartGenerator : MonoBehaviour
         var manager = GameManager.Instance;
         if (manager != null && manager.TryGetRunMap(gameObject.scene, out var snapshot))
         {
-            var (runStructure, runContent) = ReadStage(snapshot);
+            var (runStructure, runContent) = manager.Mode == RunMode.Tutorial ? ReadTutorialStage(snapshot) : ReadStage(snapshot);
             var view = DrawMap(runStructure, runContent, null, true, true);
             view.RestoreRunProgress(runStructure.Next, snapshot);
             view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col, view.MapScrollPosition);
@@ -200,6 +200,15 @@ public class NodeMapStartGenerator : MonoBehaviour
     {
         var (structure, _) = ReadStage(stage);
         return StageStartSelection.Restore(structure.Next, stage);
+    }
+
+    // 튜토리얼의 고정 지도는 일반 지도의 8행·보스 검증을 거치지 않습니다.
+    private static (StageMapStructure structure, Dictionary<(int row, int col), StageContent> content)
+        ReadTutorialStage(StageSaveData snapshot)
+    {
+        var content = new Dictionary<(int row, int col), StageContent>();
+        foreach (var node in snapshot.content) content.Add((node.row, node.col), node.type);
+        return (TutorialStageMap.Structure(snapshot), content);
     }
 
     private static (StageMapStructure structure, Dictionary<(int row, int col), StageContent> content)

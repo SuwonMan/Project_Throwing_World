@@ -7,7 +7,7 @@ using UnityEditor.SceneManagement;
 
 namespace ThrowingWorld.Unity
 {
-    public enum RunMode { Build, Test }
+    public enum RunMode { Build, Test, Tutorial }
 
     public sealed class RunScenes
     {
@@ -16,6 +16,9 @@ namespace ThrowingWorld.Unity
             "BuildRunEvent", "BuildRunIntermission", "BuildRun");
         public static readonly RunScenes Test = new(GameManager.Lobby, GameManager.MapScene, GameManager.Arena,
             GameManager.ShopScene, GameManager.EventScene, GameManager.Intermission, GameManager.Main);
+        // 튜토리얼 런은 빌드 런 씬의 사본을 따로 씁니다. 끝나면 빌드의 메인 화면으로 돌아갑니다.
+        public static readonly RunScenes Tutorial = new("BuildRun", "TutorialMap", "TutorialBattle", "TutorialShop",
+            "TutorialEvent", "TutorialIntermission", "BuildRun");
 
         public string Lobby { get; }
         public string Map { get; }

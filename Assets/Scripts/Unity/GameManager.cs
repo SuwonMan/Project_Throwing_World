@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace ThrowingWorld.Unity
 {
-    public sealed class GameManager : MonoBehaviour
+    public sealed partial class GameManager : MonoBehaviour
     {
         public const string Lobby = "RunTest";
         public const string Arena = "Battle";
@@ -137,6 +137,7 @@ namespace ThrowingWorld.Unity
             legacyBattle = null;
             legacyRun = null;
             progress = null;
+            tutorial = null;
             available = null;
             LastStatLevelChange = null;
             contentAttempt = null;
@@ -691,6 +692,7 @@ namespace ThrowingWorld.Unity
 
         private void RouteCurrent()
         {
+            if (TryFinishTutorialRun()) return;
             if (progress.NeedsShopPreparation)
             {
                 if (!progress.PrepareRestoredShop()) return;
@@ -802,7 +804,8 @@ namespace ThrowingWorld.Unity
                     initializer.InitializeRun(progress.BattleStart(), rewardCatalog, (result, retry) =>
                         attempt == battleAttempt && HandleBattleResult(result, retry));
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                    if (HasRunTestTools)
+                    // 튜토리얼 런도 개발 중에는 전투를 건너뛰어 흐름을 확인할 수 있게 합니다.
+                    if (HasRunTestTools || Mode == RunMode.Tutorial)
                         battleTestControls = RunBattleTestControls.Show(scene, initializer.BattleUI.BattleArea, () =>
                         {
                             if (!Busy && attempt == battleAttempt && IsRunArena(scene) &&
@@ -866,7 +869,9 @@ namespace ThrowingWorld.Unity
                 }
                 return saved;
             }, goldCatalog.MaxGold);
-            if (snapshot.pending == null)
+            if (snapshot.pending == null && tutorial != null)
+                session.BeginFixed(TutorialReward(ticket, lastCheckpoint));
+            else if (snapshot.pending == null)
             {
                 string sequence = ticket.NodeType == StageContent.Boss ? "battle_boss" : "battle_normal";
                 session.Begin(ticket.NodeId, owner.Saved.Floor, sequence, snapshot.hp, savedGold: lastCheckpoint.rewardGold, goldTaken: lastCheckpoint.rewardGoldTaken);

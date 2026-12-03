@@ -8,6 +8,8 @@ namespace ThrowingWorld.Core
     public sealed partial class RunProgress
     {
         private readonly ShopRules shopRules;
+        // 있으면 추첨 대신 이 재고를 씁니다(튜토리얼).
+        private readonly FixedShop fixedShop;
         public bool HasPendingShopPurchase { get; private set; }
 
         private ShopStock Stock(string nodeId) => Saved?.shops?.Find(stock => stock.nodeId == nodeId);
@@ -34,17 +36,28 @@ namespace ThrowingWorld.Core
 
         private void PrepareShopFloor(RunCheckpoint candidate)
         {
-            if (shopRules == null || candidate.shopFloors?.Exists(item => item.floor == candidate.Floor) == true) return;
+            if ((shopRules == null && fixedShop == null) ||
+                candidate.shopFloors?.Exists(item => item.floor == candidate.Floor) == true) return;
             candidate.shopFloors = new List<ShopFloor>(candidate.shopFloors ?? Enumerable.Empty<ShopFloor>())
             {
-                shopRules.CreateFloor(candidate.Floor, candidate.initialUnlocks ?? new List<string>())
+                fixedShop?.CreateFloor(candidate.Floor) ??
+                    shopRules.CreateFloor(candidate.Floor, candidate.initialUnlocks ?? new List<string>())
             };
         }
 
         private void PrepareShopStock(RunCheckpoint candidate)
         {
-            if (shopRules == null || candidate.shops?.Exists(stock => stock.nodeId == candidate.Ticket.NodeId) == true) return;
+            if ((shopRules == null && fixedShop == null) ||
+                candidate.shops?.Exists(stock => stock.nodeId == candidate.Ticket.NodeId) == true) return;
             PrepareShopFloor(candidate);
+            if (fixedShop != null)
+            {
+                candidate.shops = new List<ShopStock>(candidate.shops ?? Enumerable.Empty<ShopStock>())
+                {
+                    fixedShop.CreateStock(candidate.Ticket.NodeId)
+                };
+                return;
+            }
             var floor = candidate.shopFloors.Find(item => item.floor == candidate.Floor);
             candidate.shops = new List<ShopStock>(candidate.shops ?? Enumerable.Empty<ShopStock>())
             {
