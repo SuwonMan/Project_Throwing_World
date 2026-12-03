@@ -20,6 +20,8 @@ namespace ThrowingWorld.Unity
 
         public static GameManager Instance { get; private set; }
         public RunMode Mode { get; private set; }
+        // CBT에는 육지 지역 데이터만 있으므로 모드와 관계없이 육지 테마로 고정합니다. 바다·하늘 데이터가 준비되면 false로 바꿉니다.
+        public const bool CbtLandOnly = true;
         public bool ForceLandThemeForTesting { get; private set; }
         public bool HasRunTestTools
         {
@@ -272,7 +274,7 @@ namespace ThrowingWorld.Unity
         private void BeginFullRun(BattleCharacterData hero, CharacterSkillLoadout loadout, int subSlots,
             IEnumerable<string> unlockedSkills)
         {
-            var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper), ForceLandThemeForTesting);
+            var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper), CbtLandOnly || ForceLandThemeForTesting);
             void StartPrepared()
             {
                 var id = runCatalog.FindCharacter(hero).Id;
