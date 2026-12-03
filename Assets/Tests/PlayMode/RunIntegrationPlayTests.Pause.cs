@@ -203,7 +203,56 @@ public sealed partial class RunIntegrationPlayTests
 
             Assert.That(() => control.Pause(), Throws.Exception);
             Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(AudioListener.pause, Is.False, "Sound effects come back too.");
             Assert.That(control.State, Is.EqualTo(BattlePauseControl.PauseState.Running));
+        }
+        finally
+        {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+        }
+    }
+
+    // 멈춘 채 전투 결과가 정해져도 효과음 정지가 풀려야 합니다(PR 리뷰 테스트 보강).
+    [UnityTest]
+    public IEnumerator ResultWhilePausedReleasesTheSound()
+    {
+        try
+        {
+            yield return EnterRunBattle();
+            var control = PauseControl;
+            Click(ButtonNamed("PauseButton"));
+            Assert.That(AudioListener.pause, Is.True);
+
+            Win(Battle, 20);
+            yield return null;
+            Assert.That(control.State, Is.EqualTo(BattlePauseControl.PauseState.Ended));
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(AudioListener.pause, Is.False);
+        }
+        finally
+        {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+        }
+    }
+
+    // 멈춘 채 같은 전투를 다시 초기화(Attach → Restart)해도 효과음 정지가 풀려야 합니다(PR 리뷰 테스트 보강).
+    [UnityTest]
+    public IEnumerator RestartWhilePausedReleasesTheSound()
+    {
+        try
+        {
+            yield return EnterRunBattle();
+            var control = PauseControl;
+            Click(ButtonNamed("PauseButton"));
+            Assert.That(AudioListener.pause, Is.True);
+
+            control.SendMessage("Restart");
+            Assert.That(control.State, Is.EqualTo(BattlePauseControl.PauseState.Running));
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(AudioListener.pause, Is.False);
+            yield return null;
         }
         finally
         {
