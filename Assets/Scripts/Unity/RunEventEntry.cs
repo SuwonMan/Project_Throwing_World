@@ -111,6 +111,7 @@ namespace ThrowingWorld.Unity
                 finally { restoring = null; }
                 RestoredResult = true;
             }
+            manager.ReportTutorialEvent(Events);
         }
 
         // 선택 시점에 골드를 내는 결과(SPENT)만 비용 규칙을 돌려줍니다. 금액·변동폭은 보상 표가 정합니다.

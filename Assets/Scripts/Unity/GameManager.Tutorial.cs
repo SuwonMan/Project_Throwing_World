@@ -20,6 +20,21 @@ namespace ThrowingWorld.Unity
         // 안내 진행기가 받는 화면 알림입니다. 튜토리얼 런에서만 발생합니다. 전투는 (초기화 객체, 지도 노드 순번)입니다.
         internal event Action<BattleSessionInitializer, int> TutorialBattleStarted;
         internal event Action<RewardSelectionView> TutorialRewardOpened;
+        // 지도(팝업 틀), 이벤트(화면 준비, 노드 순번), 상점(노드 순번)입니다.
+        internal event Action<StageMapPopupHost> TutorialMapShown;
+        internal event Action<EventManager, int> TutorialEventShown;
+        internal event Action<int> TutorialShopEntered;
+
+        // 지도는 Assembly-CSharp에 있어 화면이 준비되면 직접 알려 줍니다. 일반 런에서는 아무것도 하지 않습니다.
+        public void ReportTutorialMap(StageMapPopupHost popups)
+        {
+            if (tutorial != null) TutorialMapShown?.Invoke(popups);
+        }
+
+        internal void ReportTutorialEvent(EventManager events)
+        {
+            if (tutorial != null) TutorialEventShown?.Invoke(events, progress.Saved.Stage.pending.row);
+        }
 
         // 로비(메인 화면)가 카탈로그를 설정한 뒤에 시작할 수 있습니다.
         public bool CanStartTutorialRun => CanStart && !lobbyLoadFailed && runCatalog != null && goldCatalog != null &&

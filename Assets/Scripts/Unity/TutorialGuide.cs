@@ -15,8 +15,8 @@ namespace ThrowingWorld.Unity
     public sealed class TutorialGuide : MonoBehaviour
     {
         // 지금 안내하는 구간입니다. 다음 구현 단계에서 뒤 구간을 더합니다.
-        private static readonly HashSet<string> GuidedSections =
-            new(StringComparer.Ordinal) { "map_1", "battle_1", "reward_1", "equip_1" };
+        private static readonly HashSet<string> GuidedSections = new(StringComparer.Ordinal)
+            { "map_1", "battle_1", "reward_1", "equip_1", "map_2", "event_1", "map_3" };
 
         private const float TargetTimeoutSec = 10f;
         private const string StaminaTargetId = "player_stamina";
@@ -33,6 +33,9 @@ namespace ThrowingWorld.Unity
         private UIManager ui;
         private Combatant hero;
         private RewardSelectionView reward;
+        // 씬이 바뀌면 파괴되어 Unity null이 되므로, 지금 화면이 준비됐는지 확인하는 데 씁니다.
+        private StageMapPopupHost mapPopups;
+        private EventManager events;
         private Coroutine stepRoutine;
         private Coroutine rewardRoutine;
         private bool paused;
@@ -61,6 +64,9 @@ namespace ThrowingWorld.Unity
             overlay.TapAdvanced += OnTap;
             manager.TutorialBattleStarted += OnBattleStarted;
             manager.TutorialRewardOpened += OnRewardOpened;
+            manager.TutorialMapShown += OnMapShown;
+            manager.TutorialEventShown += OnEventShown;
+            manager.TutorialShopEntered += OnShopEntered;
         }
 
         // 전투 시작 알림은 지도에서 노드를 눌러야 오므로, 시작 직후에 호출해도 놓치지 않습니다.
@@ -91,23 +97,23 @@ namespace ThrowingWorld.Unity
         {
             // 지연 동안에는 화면을 멈추지 않아 직전 연출(예: 사망 동작)이 이어집니다.
             if (step.ActionDelaySec > 0f) yield return new WaitForSecondsRealtime(step.ActionDelaySec);
-            ApplyTime(step.Time);
+            // 지도·이벤트처럼 시간이 의미 없는 화면의 pause는 입력 안내 상태일 뿐이므로 시간을 멈추지 않습니다.
+            if (UsesTime(step.SectionId)) ApplyTime(step.Time);
+            else RestoreTime();
 
             RectTransform target = null;
-            if (!string.IsNullOrEmpty(step.TargetId))
+            var waited = 0f;
+            while (!ScreenReady(step.SectionId) || (!string.IsNullOrEmpty(step.TargetId) &&
+                       (!TutorialTargets.TryGet(step.TargetId, out target) || !target.gameObject.activeInHierarchy)))
             {
-                var waited = 0f;
-                while (!TutorialTargets.TryGet(step.TargetId, out target) || !target.gameObject.activeInHierarchy)
+                if (waited >= TargetTimeoutSec)
                 {
-                    if (waited >= TargetTimeoutSec)
-                    {
-                        stepRoutine = null;
-                        Fail($"target '{step.TargetId}' for step '{step.Id}' was not found.");
-                        yield break;
-                    }
-                    yield return null;
-                    waited += Time.unscaledDeltaTime;
+                    stepRoutine = null;
+                    Fail($"the screen or target '{step.TargetId}' for step '{step.Id}' was not ready.");
+                    yield break;
                 }
+                yield return null;
+                waited += Time.unscaledDeltaTime;
             }
 
             overlay.Show(step, target);
@@ -126,6 +132,18 @@ namespace ThrowingWorld.Unity
             }
             stepRoutine = null;
             CheckStamina();
+        }
+
+        private static bool UsesTime(string section) =>
+            section.StartsWith("battle_", StringComparison.Ordinal) ||
+            section.StartsWith("reward_", StringComparison.Ordinal) || section == "equip_1";
+
+        // 대상이 없는 대사도 자기 화면이 뜬 뒤에 보여야 합니다. 나머지 구간은 강조 대상이나 신호가 화면을 보장합니다.
+        private bool ScreenReady(string section)
+        {
+            if (section.StartsWith("map_", StringComparison.Ordinal)) return mapPopups != null;
+            if (section.StartsWith("event_", StringComparison.Ordinal)) return events != null;
+            return true;
         }
 
         private void ApplyTime(TutorialTimeMode mode)
@@ -228,6 +246,65 @@ namespace ThrowingWorld.Unity
             }
         }
 
+        private void OnMapShown(StageMapPopupHost popups)
+        {
+            if (Finished) return;
+            UnbindMap();
+            mapPopups = popups;
+            popups.Opened += OnPopupOpened;
+            popups.Closed += OnPopupClosed;
+        }
+
+        // 지도에서 안내하는 동안 열 수 있는 팝업은 강조한 상태창뿐입니다.
+        private void OnPopupOpened() => Notify(TutorialSignalKind.StatusOpened, "");
+
+        private void OnPopupClosed() => Notify(TutorialSignalKind.StatusClosed, "");
+
+        private void OnEventShown(EventManager shown, int node)
+        {
+            if (Finished) return;
+            try
+            {
+                UnbindEvent();
+                events = shown;
+                events.ResultShown += OnEventResultShown;
+                events.ResultConfirmed += OnEventConfirmed;
+                TutorialTargets.Register("event_choice_4", events.View.ChoiceArea(3));
+                TutorialTargets.Register("event_continue", events.View.InteractionArea);
+                Notify(TutorialSignalKind.NodeEntered, Number(node));
+            }
+            catch (Exception e)
+            {
+                Fail(e.ToString());
+            }
+        }
+
+        private void OnEventResultShown(EventSession session) => Notify(TutorialSignalKind.EventResultShown, "");
+
+        private void OnEventConfirmed(EventSession session) => Notify(TutorialSignalKind.EventConfirmed, "");
+
+        private void OnShopEntered(int node) => Notify(TutorialSignalKind.NodeEntered, Number(node));
+
+        private void UnbindMap()
+        {
+            if (mapPopups != null)
+            {
+                mapPopups.Opened -= OnPopupOpened;
+                mapPopups.Closed -= OnPopupClosed;
+            }
+            mapPopups = null;
+        }
+
+        private void UnbindEvent()
+        {
+            if (events != null)
+            {
+                events.ResultShown -= OnEventResultShown;
+                events.ResultConfirmed -= OnEventConfirmed;
+            }
+            events = null;
+        }
+
         // 신호를 보낸 화면의 남은 처리가 끊기지 않도록 예외를 밖으로 던지지 않습니다.
         private void Notify(TutorialSignalKind kind, string arg)
         {
@@ -264,8 +341,13 @@ namespace ThrowingWorld.Unity
             {
                 manager.TutorialBattleStarted -= OnBattleStarted;
                 manager.TutorialRewardOpened -= OnRewardOpened;
+                manager.TutorialMapShown -= OnMapShown;
+                manager.TutorialEventShown -= OnEventShown;
+                manager.TutorialShopEntered -= OnShopEntered;
             }
             UnbindBattle();
+            UnbindMap();
+            UnbindEvent();
             if (reward != null) reward.Interacted -= OnRewardInteracted;
             reward = null;
             if (overlay != null)

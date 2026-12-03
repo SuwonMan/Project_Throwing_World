@@ -58,9 +58,6 @@ public class NodeMapStartGenerator : MonoBehaviour
             var (runStructure, runContent) = manager.Mode == RunMode.Tutorial ? ReadTutorialStage(snapshot) : ReadStage(snapshot);
             var view = DrawMap(runStructure, runContent, null, true, true);
             view.RestoreRunProgress(runStructure.Next, snapshot);
-            // 튜토리얼 안내가 강조할 노드를 순번(행)으로 등록합니다.
-            if (manager.Mode == RunMode.Tutorial)
-                foreach (var node in _nodes) TutorialTargets.Register($"map_node_{node.Key.row}", node.Value);
             view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col, view.MapScrollPosition);
             // 상단 HUD(초상화·체력·계층 정보·버튼)입니다. 팝업보다 먼저 만들어 팝업 배경 뒤에 그립니다(기획서 7.2.3).
             _hud = StageMapHudView.Create(_fixedUi, _safeArea);
@@ -84,6 +81,13 @@ public class NodeMapStartGenerator : MonoBehaviour
                     popups.Open(slot => RunLoadoutStatusView.ShowCurrentRun(slot, popups.Close));
             });
             _hud.SetSettingsAction(() => popups.Open(slot => MapSettingsView.Show(slot, popups.Close)));
+            // 튜토리얼 안내가 강조할 노드(순번 = 행)와 상태창 버튼을 등록하고 지도가 준비됐음을 알립니다.
+            if (manager.Mode == RunMode.Tutorial)
+            {
+                foreach (var node in _nodes) TutorialTargets.Register($"map_node_{node.Key.row}", node.Value);
+                TutorialTargets.Register("map_status_button", (RectTransform)_hud.StatusButton.transform);
+                manager.ReportTutorialMap(popups);
+            }
             return;
         }
 

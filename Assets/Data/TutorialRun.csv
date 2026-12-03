@@ -30,7 +30,7 @@ pc_hero,50,SK_RUSTYDAGGER,SK_RUSTYSWORD,SK_OLDCLUB,4,,node_1,1,battle,battle_1,,
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_excuse,560,???,mystery,…아니~ 뭔가 그럴 것 같다고 해야되나? 느낌? 예감? 그런거야! 하하…,normal,pause,,,tap,,,0,script
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_doubt,570,주인공,hero,(수상한데.),normal,pause,,,tap,,,0,script
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_hurry,580,???,mystery,이러고 있을 시간이 없어. 어서 가자!,normal,pause,,,tap,,,0,script
-,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_choose,590,,,,normal,pause,event_choice_1,finger,event_result_shown,,,0,added
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_choose,590,,,,normal,pause,event_choice_4,finger,event_result_shown,,,0,added
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_result,600,나레이션,,이벤트에서는 지금처럼 다양한 상황이 발생합니다. 잘 선택한다면 좋은 결과를 얻을 수 있을지도 모릅니다.,normal,pause,,,tap,,,0,script
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,event_1,ev_leave,610,,,,normal,pause,event_continue,finger,event_confirmed,,,0,added
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,map_3,map3_enter_shop,710,나레이션,,다음은 상점 스테이지입니다. 바로 진행해봅시다.,normal,pause,map_node_3,finger,node_entered:3,,,0,script

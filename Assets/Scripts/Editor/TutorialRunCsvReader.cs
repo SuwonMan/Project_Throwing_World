@@ -47,7 +47,7 @@ namespace ThrowingWorld.Editor
             "", "player_stamina", "skill_slot_1", "skill_slot_2", "skill_slot_3", "enemy_projectile",
             "map_node_1", "map_node_2", "map_node_3", "map_node_4", "map_status_button", "status_close",
             "reward_panel", "reward_take_all", "equip_main_row", "equip_main_3", "equip_confirm", "equip_sub_row",
-            "equip_sub_open_3", "equip_sub_1", "equip_preview", "event_choice_1", "event_continue",
+            "equip_sub_open_3", "equip_sub_1", "equip_preview", "event_choice_4", "event_continue",
             "shop_weapon_button", "shop_item_1", "shop_confirm", "shop_back", "shop_stat_button", "shop_stat_max_hp", "shop_exit"
         };
 

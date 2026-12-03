@@ -22,6 +22,9 @@ namespace ThrowingWorld.Unity
         private const float BoxHeight = 280f;
         private const float BoxPadding = 30f;
         private const float PortraitSize = 256f;
+        private const int BodyFontSize = 40;
+        // text_style이 shout인 대사는 2배 크기의 굵은 글씨입니다.
+        private const string ShoutStyle = "shout";
         private const string PortraitPath = "TutorialPortraits/";
         // 나레이션은 인게임 대사가 아니므로 화자 이름과 스프라이트를 표시하지 않습니다.
         public const string Narrator = "나레이션";
@@ -95,6 +98,8 @@ namespace ThrowingWorld.Unity
         public bool SpeakerVisible => speaker.gameObject.activeInHierarchy;
         public Sprite PortraitSprite => portrait.gameObject.activeInHierarchy ? portrait.sprite : null;
         public bool PortraitMirrored => portrait.rectTransform.localScale.x < 0f;
+        public int BodyTextSize => body.fontSize;
+        public bool BodyBold => body.fontStyle == FontStyle.Bold;
 
         private void Awake()
         {
@@ -158,7 +163,7 @@ namespace ThrowingWorld.Unity
             speakerRect.offsetMin = new Vector2(textLeft, -BoxPadding - 44f);
             speakerRect.offsetMax = new Vector2(-BoxPadding, -BoxPadding * 0.6f);
 
-            body = Label("Body", dialogueRect, 40, Color.white);
+            body = Label("Body", dialogueRect, BodyFontSize, Color.white);
             var bodyRect = body.rectTransform;
             bodyRect.anchorMin = Vector2.zero;
             bodyRect.anchorMax = Vector2.one;
@@ -266,6 +271,9 @@ namespace ThrowingWorld.Unity
             var textLeft = narration ? BoxPadding : BoxPadding * 2f + PortraitSize;
             body.rectTransform.offsetMin = new Vector2(textLeft, BoxPadding);
             body.rectTransform.offsetMax = new Vector2(-BoxPadding, narration ? -BoxPadding : -BoxPadding - 56f);
+            var shout = step.TextStyle == ShoutStyle;
+            body.fontSize = shout ? BodyFontSize * 2 : BodyFontSize;
+            body.fontStyle = shout ? FontStyle.Bold : FontStyle.Normal;
             StartTyping(hasText ? step.Text : string.Empty);
             showCursor = step.FingerCursor && highlight != null;
             cursor.gameObject.SetActive(false);

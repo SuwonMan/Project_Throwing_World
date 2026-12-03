@@ -42,22 +42,18 @@ public sealed class TutorialGuidePlayTests
     }
 
     [UnityTest]
-    public IEnumerator GuideRunsFromTheMapToEquippingTheThirdSlot()
+    public IEnumerator GuideRunsFromTheFirstMapToTheShop()
     {
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
         TutorialDirector.Launch();
         yield return WaitForScene(RunScenes.Tutorial.Map);
-        var viewType = Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
 
         // 지도 1: 대사 없이 첫 노드를 가리킵니다. 같은 노드를 두 번 눌러 진입합니다.
         yield return Step("map1_enter_battle");
         Assert.That(Guide.Overlay.CursorVisible, Is.True);
         Assert.That(Guide.Overlay.DialogueVisible, Is.False);
-        viewType.GetField("entryDelay", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-            .SetValue(Object.FindFirstObjectByType(viewType), 0f);
-        yield return Press("map_node_1");
-        yield return Press("map_node_1");
+        yield return EnterNode("map_node_1");
 
         yield return Step("b1_press_slot_1");
         var battle = Object.FindAnyObjectByType<BattleSessionInitializer>();
@@ -112,12 +108,61 @@ public sealed class TutorialGuidePlayTests
         Assert.That(Guide.Overlay.DialogueVisible, Is.False);
         yield return Press("equip_confirm");
 
-        yield return WaitForScene(RunScenes.Tutorial.Map);
-        Assert.That(Guide.Finished, Is.True);
-        Assert.That(Guide.Overlay.IsShown, Is.False);
+        // 지도 2: 상태창을 열고 닫은 뒤 이벤트 노드로 갑니다. 지도에서는 시간을 멈추지 않습니다.
+        yield return Step("map2_clear");
+        Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(RunScenes.Tutorial.Map));
         Assert.That(Time.timeScale, Is.EqualTo(timeScale));
         Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(150));
         Assert.That(Manager.CurrentRun.Slots[2].SkillId, Is.EqualTo("SK_CLUB"));
+        Tap();
+        yield return Step("map2_open_status");
+        Assert.That(Blocked("map_node_2"), Is.True);
+        yield return Press("map_status_button");
+        yield return Step("map2_close_status");
+        Assert.That(Guide.Overlay.CursorVisible, Is.True);
+        yield return Press("status_close");
+        yield return Step("map2_enter_event");
+        yield return EnterNode("map_node_2");
+
+        // 이벤트: 대화 뒤에 버튼을 누르고 결과를 확인합니다.
+        foreach (var id in new[] { "ev_look", "ev_agree", "ev_shout", "ev_trap", "ev_really", "ev_excuse", "ev_doubt", "ev_hurry" })
+        {
+            yield return Step(id);
+            Assert.That(Guide.Overlay.BodyTextSize, Is.EqualTo(id == "ev_shout" ? 80 : 40), id);
+            Assert.That(Guide.Overlay.BodyBold, Is.EqualTo(id == "ev_shout"), id);
+            Tap();
+        }
+        yield return Step("ev_choose");
+        Assert.That(Guide.Overlay.DialogueVisible, Is.False);
+        yield return Press("event_choice_4");
+        yield return Step("ev_result");
+        Tap();
+        yield return Step("ev_leave");
+        yield return Press("event_continue");
+
+        // 지도 3: 상점에 들어가면 지금까지의 안내가 끝납니다.
+        yield return Step("map3_enter_shop");
+        Assert.That(Manager.CurrentRun.StatLevels.MaxHpLevel, Is.EqualTo(1), "떠나면 능력치가 오르지 않습니다.");
+        yield return EnterNode("map_node_3");
+        yield return WaitForScene(RunScenes.Tutorial.Shop);
+        float deadline = Time.realtimeSinceStartup + 20;
+        while (!Guide.Finished)
+        {
+            Assert.Less(Time.realtimeSinceStartup, deadline, $"guide still showing '{Guide.ShownStepId}'");
+            yield return null;
+        }
+        Assert.That(Guide.Overlay.IsShown, Is.False);
+        Assert.That(Time.timeScale, Is.EqualTo(timeScale));
+    }
+
+    // 첫 탭은 선택, 같은 노드를 다시 누르면 진입합니다. 오입력 방지 대기 시간은 테스트에서 끕니다.
+    private static IEnumerator EnterNode(string targetId)
+    {
+        var viewType = Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
+        viewType.GetField("entryDelay", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+            .SetValue(Object.FindFirstObjectByType(viewType), 0f);
+        yield return Press(targetId);
+        yield return Press(targetId);
     }
 
     private static IEnumerator Step(string id)

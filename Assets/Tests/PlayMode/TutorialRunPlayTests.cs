@@ -62,18 +62,18 @@ public sealed class TutorialRunPlayTests
         Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(150));
         Assert.That(Manager.CurrentRun.Slots[2].SkillId, Is.EqualTo("SK_CLUB"));
 
-        // 이벤트: 정체불명의 유물에서 버튼을 누릅니다.
+        // 이벤트: 정체불명의 유물을 건드리지 않고 떠납니다.
         yield return EnterNode("Node_R2_C3_Event");
         yield return WaitForScene(RunScenes.Tutorial.Event);
         RunEventEntry entry = null;
         yield return Until(() => (entry = Object.FindAnyObjectByType<RunEventEntry>()) != null &&
             entry.Events != null && entry.Events.Session != null, "event screen");
         Assert.That(entry.Events.Session.Data.eventId, Is.EqualTo("M_EV_03"));
-        entry.Events.View.SelectChoice(0);
+        entry.Events.View.SelectChoice(3);
         yield return null;
         entry.Events.View.Interact();
         yield return WaitForScene(RunScenes.Tutorial.Map);
-        Assert.That(Manager.CurrentRun.StatLevels.MaxHpLevel, Is.EqualTo(2));
+        Assert.That(Manager.CurrentRun.StatLevels.MaxHpLevel, Is.EqualTo(1));
 
         // 상점: 후라이팬을 곤봉의 서브에 조합하고 최대 체력을 삽니다.
         yield return EnterNode("Node_R3_C3_Shop");

@@ -937,6 +937,7 @@ namespace ThrowingWorld.Unity
                 if (HasRunTestTools) panel.ShowStatTest(this, ticket);
             }
             enter?.Invoke(ticket);
+            if (tutorial != null && scene.name == scenes.Shop) TutorialShopEntered?.Invoke(progress.Saved.Stage.pending.row);
         }
 
         private static RunPrototypePanel ScenePanel(Scene scene) =>

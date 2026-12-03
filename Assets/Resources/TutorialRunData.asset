@@ -524,7 +524,7 @@ MonoBehaviour:
       text: 
       textStyle: normal
       timeMode: pause
-      targetId: event_choice_1
+      targetId: event_choice_4
       cursor: finger
       completion: event_result_shown
       entryAction: 

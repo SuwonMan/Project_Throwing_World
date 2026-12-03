@@ -194,6 +194,7 @@ namespace ThrowingWorld.Unity
             closeLabel.rectTransform.anchoredPosition = new Vector2(0f, 4f);
             var closeButton = close.gameObject.AddComponent<Button>();
             closeButton.targetGraphic = close.GetComponent<Image>();
+            if (inspect) RegisterTarget("status_close", close);
             closeButton.onClick.AddListener(() =>
             {
                 // 조회 모드는 장착 실수를 막을 필요가 없으므로 단계별로 되돌리지 않고 바로 나갑니다.
