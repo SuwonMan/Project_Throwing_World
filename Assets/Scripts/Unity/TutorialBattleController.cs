@@ -19,6 +19,7 @@ namespace ThrowingWorld.Unity
     {
         private const float TargetTimeoutSec = 1f;
         private const int RewardSortingOrder = 140;
+        private const string StaminaTargetId = "player_stamina";
 
         // 단계 대상이 준비되기 전까지 화면 전체 입력만 막는 보이지 않는 단계입니다(대사·강조·터치 진행 없음).
         private static readonly TutorialStep InputBlocker = new("input_blocker", 0, "", "", "", TutorialTimeMode.Keep, "",
@@ -32,6 +33,10 @@ namespace ThrowingWorld.Unity
         private string heroId;
         private float slot2StaminaCost;
         private Action<BattleManager, bool, float> resultHandler;
+        private CombatantResourceUI heroPanel;
+        private string previousStaminaTargetId;
+        private bool staminaTargetSet;
+        private bool createdSession;
 
         private TutorialOverlay overlay;
         private GameObject rewardRoot;
@@ -80,8 +85,14 @@ namespace ThrowingWorld.Unity
                     return;
                 }
 
+                // 영웅 스태미나 영역을 직접 강조 대상으로 등록합니다(호출자가 따로 등록할 필요 없음). 종료 때 원래 ID로 되돌립니다.
+                previousStaminaTargetId = heroPanel.TargetId;
+                staminaTargetSet = true;
+                heroPanel.SetTargetId(StaminaTargetId);
+
                 resultHandler = OnBattleResult;
                 session.InitializeTutorial(options, resultHandler);
+                createdSession = true;
                 ui = session.BattleUI;
                 hero = session.Character.State;
                 heroId = hero.Id;
@@ -99,7 +110,8 @@ namespace ThrowingWorld.Unity
                 // 정지·마스크 전에 실패했습니다. 만들어진 전투 세션만 정리하고, 나머지 정리와 Failed 알림은 다음 프레임의 Finish가 합니다.
                 Debug.LogException(e);
                 startFailure = "Tutorial battle could not start: " + e.Message;
-                if (session != null && session.Manager != null) session.DisposePartial();
+                // 이 호출이 만든 세션만 정리합니다. 이미 있던 전투는 건드리지 않습니다.
+                if (createdSession && session.Manager != null) session.DisposePartial();
             }
         }
 
@@ -122,6 +134,11 @@ namespace ThrowingWorld.Unity
             options = null;
             steps = null;
             if (session == null) return "Tutorial battle requires a BattleSessionInitializer.";
+            if (session.Manager != null)
+                return "A battle is already running on this BattleSessionInitializer. Begin the tutorial before " +
+                    "BattleSessionInitializer.Start (e.g. from sceneLoaded) or end the existing battle first.";
+            heroPanel = session.BattleUI != null ? session.BattleUI.CharacterResources : null;
+            if (heroPanel == null) return "Battle scene has no UIManager with a hero CombatantResourceUI.";
             if (data == null) return "Tutorial battle requires TutorialData.";
             if (rewards == null) return "Tutorial battle requires a RewardCatalog.";
             config = data.Battle;
@@ -291,7 +308,12 @@ namespace ThrowingWorld.Unity
                     case TutorialEntryAction.FireEnemy:
                         var manager = session.Manager;
                         if (manager == null || !manager.TryFireMonsterSkill(config.MonsterSkillId))
-                            Debug.LogWarning($"Tutorial step '{step.Id}': monster skill '{config.MonsterSkillId}' could not fire.");
+                        {
+                            // 지시한 고블린 발사가 실패하면 피격 조건을 영원히 기다리게 되므로 안내를 종료합니다.
+                            stepRoutine = null;
+                            Finish(false, $"Tutorial step '{step.Id}': monster skill '{config.MonsterSkillId}' could not fire.");
+                            return false;
+                        }
                         break;
                     case TutorialEntryAction.ShowReward:
                         ShowReward();
@@ -384,6 +406,7 @@ namespace ThrowingWorld.Unity
         private void CheckStamina()
         {
             if (finished || hero == null || Runner?.Current == null || !RequiresStaminaReady(Runner.Current)) return;
+            // 다음 안내 스킬(슬롯 2)을 쓸 수 있을 만큼이면 충분합니다(배포 데이터에서는 10).
             if (hero.CurrentStamina >= slot2StaminaCost) Notify(TutorialSignalKind.StaminaReady, "");
         }
 
@@ -473,6 +496,8 @@ namespace ThrowingWorld.Unity
             rewardPopup = null;
             if (createdEventSystem != null) Destroy(createdEventSystem);
             createdEventSystem = null;
+            if (staminaTargetSet && heroPanel != null) heroPanel.SetTargetId(previousStaminaTargetId);
+            staminaTargetSet = false;
             RestoreTime();
         }
 

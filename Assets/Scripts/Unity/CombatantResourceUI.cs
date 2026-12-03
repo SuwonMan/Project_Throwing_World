@@ -51,6 +51,8 @@ namespace ThrowingWorld.Unity
             if (nameText != null) nameText.text = string.Empty;
         }
 
+        public string TargetId => targetId;
+
         /// <summary>튜토리얼 강조 ID를 바꿉니다. 바인딩 중이면 바로 다시 등록합니다.</summary>
         public void SetTargetId(string id)
         {

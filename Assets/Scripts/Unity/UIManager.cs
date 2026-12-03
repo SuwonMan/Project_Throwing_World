@@ -26,6 +26,8 @@ namespace ThrowingWorld.Unity
         private RectTransform testArea;
 
         internal RectTransform BattleArea => safeArea;
+        // 튜토리얼 컨트롤러가 영웅 스태미나 영역을 강조 대상으로 등록할 때 씁니다.
+        internal CombatantResourceUI CharacterResources => characterResources;
 
         private void Awake()
         {

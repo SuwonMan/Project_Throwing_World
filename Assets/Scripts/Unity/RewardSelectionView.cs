@@ -189,6 +189,15 @@ namespace ThrowingWorld.Unity
             if (AllowSkip) DrawExitButton(transform, catalog, "넘기기", () => { warning = true; Draw(); });
         }
 
-        private string Name(string id) => catalog.entries.FirstOrDefault(e => e.skill == id)?.displayName ?? id;
+        // 보상 후보 목록에 없으면 스킬 카탈로그의 표시 이름, 그것도 없으면 ID를 보입니다.
+        private string Name(string id)
+        {
+            var listed = catalog.entries.FirstOrDefault(e => e.skill == id)?.displayName;
+            if (listed != null) return listed;
+            var skills = catalog.startingLoadout != null ? catalog.startingLoadout.Catalog : null;
+            return skills != null && skills.TryGetSkill(id, out var definition) && !string.IsNullOrEmpty(definition.DisplayName)
+                ? definition.DisplayName
+                : id;
+        }
     }
 }

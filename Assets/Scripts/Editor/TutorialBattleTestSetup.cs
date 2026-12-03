@@ -9,14 +9,13 @@ namespace ThrowingWorld.Editor
 {
     /// <summary>
     /// 메뉴 한 번으로 튜토리얼 CSV를 변환하고 Play 모드에서 Battle 씬을 열어 튜토리얼 전투를 시작합니다.
-    /// Battle 씬 에셋은 수정하지 않습니다. 영웅 스태미나 영역의 강조 ID는 실행 중에만 등록합니다.
+    /// Battle 씬 에셋은 수정하지 않습니다. 영웅 스태미나 영역의 강조 대상은 컨트롤러가 실행 중에만 등록합니다.
     /// </summary>
     public sealed class TutorialBattleTestSetup
     {
         private const string BattlePath = "Assets/Scenes/Battle.unity";
         private const string RewardCatalogPath = "Assets/Resources/RewardCatalog.asset";
         private const string PendingKey = "ThrowingWorld.TutorialBattleTest.Pending";
-        private const string StaminaTargetId = "player_stamina";
 
         private TutorialBattleTestSetup()
         {
@@ -72,6 +71,8 @@ namespace ThrowingWorld.Editor
             {
                 // Play 모드 진입이 취소된 경우 다음 일반 실행에서 튜토리얼이 시작되지 않게 합니다.
                 SessionState.EraseBool(PendingKey);
+                // 씬 로드가 끝나기 전에 Play 모드를 나갔다면(도메인 재로드 꺼짐) 구독이 다음 실행으로 넘어가지 않게 합니다.
+                SceneManager.sceneLoaded -= InitializeBattle;
                 return;
             }
             if (change != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(PendingKey, false)) return;
@@ -82,34 +83,7 @@ namespace ThrowingWorld.Editor
         // RewardTestSceneSetup과 같이 sceneLoaded에서(BattleSessionInitializer.Start 전) 전투를 시작합니다.
         private static void LaunchBattle()
         {
-            void InitializeBattle(Scene scene, LoadSceneMode mode)
-            {
-                if (scene.path != BattlePath) return;
-                SceneManager.sceneLoaded -= InitializeBattle;
-                var roots = scene.GetRootGameObjects();
-                var battle = roots.Select(root => root.GetComponentInChildren<BattleSessionInitializer>(true))
-                    .FirstOrDefault(component => component != null);
-                var ui = roots.Select(root => root.GetComponentInChildren<UIManager>(true))
-                    .FirstOrDefault(component => component != null);
-                if (battle == null || ui == null)
-                {
-                    Debug.LogError("Tutorial battle test: Battle scene is missing BattleSessionInitializer or UIManager.");
-                    return;
-                }
-
-                var heroPanel = new SerializedObject(ui).FindProperty("characterResources")?.objectReferenceValue
-                    as CombatantResourceUI;
-                if (heroPanel == null)
-                {
-                    Debug.LogError("Tutorial battle test: UIManager has no hero CombatantResourceUI.");
-                    return;
-                }
-                heroPanel.SetTargetId(StaminaTargetId);
-
-                // 실패와 완료는 컨트롤러가 로그로 남깁니다.
-                TutorialBattleController.Begin(battle, TutorialData.Load(), Resources.Load<RewardCatalog>("RewardCatalog"));
-            }
-
+            SceneManager.sceneLoaded -= InitializeBattle;
             SceneManager.sceneLoaded += InitializeBattle;
             try
             {
@@ -120,6 +94,23 @@ namespace ThrowingWorld.Editor
                 SceneManager.sceneLoaded -= InitializeBattle;
                 throw;
             }
+        }
+
+        private static void InitializeBattle(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.path != BattlePath) return;
+            SceneManager.sceneLoaded -= InitializeBattle;
+            var battle = scene.GetRootGameObjects()
+                .Select(root => root.GetComponentInChildren<BattleSessionInitializer>(true))
+                .FirstOrDefault(component => component != null);
+            if (battle == null)
+            {
+                Debug.LogError("Tutorial battle test: Battle scene is missing BattleSessionInitializer.");
+                return;
+            }
+
+            // 스태미나 강조 대상 등록, 실패·완료 로그는 컨트롤러가 합니다.
+            TutorialBattleController.Begin(battle, TutorialData.Load(), Resources.Load<RewardCatalog>("RewardCatalog"));
         }
     }
 }

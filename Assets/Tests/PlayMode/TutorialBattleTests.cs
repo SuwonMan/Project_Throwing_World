@@ -490,6 +490,11 @@ namespace ThrowingWorld.Tests
             Assert.That(card.GetComponent<Button>().interactable, Is.True);
             var label = card.GetComponentsInChildren<Text>().Select(t => t.text).FirstOrDefault(t => !string.IsNullOrEmpty(t));
             Assert.That(label, Is.Not.Null.And.Not.Empty);
+            // 보상 후보 목록에 없는 지급 무기도 스킬 카탈로그의 한글 표시 이름으로 나옵니다.
+            Assert.That(Rewards().startingLoadout.Catalog.TryGetSkill(RewardSkillId, out var rewardSkill), Is.True);
+            Assert.That(rewardSkill.DisplayName, Is.Not.EqualTo(RewardSkillId).And.Not.Empty);
+            Assert.That(card.GetComponentsInChildren<Text>().Select(t => t.text), Has.Some.EqualTo(rewardSkill.DisplayName));
+            Assert.That(card.GetComponentsInChildren<Text>().Select(t => t.text), Has.None.EqualTo(RewardSkillId));
             var texts = popup.GetComponentsInChildren<Text>().Select(t => t.text).ToList();
             Assert.That(texts, Has.None.Contains("넘기기"));
             Assert.That(texts, Has.None.Contains("골드"));
@@ -544,7 +549,7 @@ namespace ThrowingWorld.Tests
         [UnityTest]
         public IEnumerator TargetsAreRegisteredAfterEachRedraw()
         {
-            OpenReward<TutorialRewardPopup>(out _);
+            var popup = OpenReward<TutorialRewardPopup>(out _);
             yield return null;
             Assert.That(TutorialTargets.TryGet("reward_card_1", out var card), Is.True);
             Assert.That(TutorialTargets.TryGet("equip_main_3", out _), Is.False);
@@ -555,6 +560,8 @@ namespace ThrowingWorld.Tests
             Assert.That(TutorialTargets.TryGet("reward_card_1", out _), Is.False);
             Assert.That(TutorialTargets.TryGet("equip_main_3", out var main3), Is.True);
             Assert.That(main3.GetComponent<Button>().interactable, Is.True);
+            Assert.That(Rewards().startingLoadout.Catalog.TryGetSkill(RewardSkillId, out var rewardSkill), Is.True);
+            Assert.That(popup.GetComponentsInChildren<Text>().Select(t => t.text), Has.Some.EqualTo($"{rewardSkill.DisplayName} 장착 위치 선택"));
             Assert.That(TutorialTargets.TryGet("equip_confirm", out var confirm), Is.True);
             Assert.That(confirm.GetComponent<Button>().interactable, Is.False);
 
@@ -884,6 +891,122 @@ namespace ThrowingWorld.Tests
             Assert.That(Time.timeScale, Is.EqualTo(1f));
             Assert.That(navigationSystem.sendNavigationEvents, Is.True);
             Assert.That(Object.FindObjectsByType<TutorialOverlay>(FindObjectsSortMode.None), Is.Empty);
+            // 컨트롤러가 등록한 스태미나 강조 대상도 원래 상태(씬 값: 빈 ID)로 돌아갑니다.
+            Assert.That(TutorialTargets.TryGet("player_stamina", out _), Is.False);
+            Assert.That(HeroPanel().TargetId, Is.Null.Or.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator BareBeginRegistersTheStaminaTargetItself()
+        {
+            yield return LoadBattle();
+            Assert.That(HeroPanel().TargetId, Is.Null.Or.Empty, "The Battle scene asset leaves the target ID empty.");
+            var c = BeginTutorial();
+            Assert.That(TutorialTargets.TryGet("player_stamina", out var stamina), Is.True);
+            Assert.That(stamina, Is.SameAs(((Image)new SerializedObject(HeroPanel()).FindProperty("staminaFill")
+                .objectReferenceValue).transform.parent));
+            yield return WaitFor(() => c.ShownStepId == "explain_stamina", "explain_stamina shown");
+        }
+
+        [UnityTest]
+        public IEnumerator StartingOnARunningBattleFailsAndLeavesItIntact()
+        {
+            yield return LoadBattle();
+            session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), null, "mon_gob_default", 1);
+            var existing = session.Manager;
+            var existingHero = session.Character;
+            Assert.That(existing, Is.Not.Null);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Tutorial battle failed.*already running"));
+            var c = BeginTutorial(enableNavigation: true);
+            string failure = null;
+            c.Failed += reason => failure = reason;
+            Assert.That(c.Overlay, Is.Null);
+            yield return WaitFor(() => failure != null, "failure");
+            Assert.That(session.Manager, Is.SameAs(existing), "The existing battle is not disposed.");
+            Assert.That(session.Character, Is.SameAs(existingHero));
+            Assert.That(existingHero != null, Is.True);
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(navigationSystem.sendNavigationEvents, Is.True);
+            Assert.That(HeroPanel().TargetId, Is.Null.Or.Empty);
+            Assert.That(Object.FindObjectsByType<TutorialOverlay>(FindObjectsSortMode.None), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator FailedEnemyShotAbortsTheTutorial()
+        {
+            yield return LoadBattle();
+            var c = BeginTutorial(enableNavigation: true);
+            string failure = null;
+            c.Failed += reason => failure = reason;
+            yield return WaitFor(() => c.ShownStepId == "explain_stamina", "explain_stamina shown");
+            yield return TapUntil(c, "press_slot_1");
+            yield return WaitFor(() => c.ShownStepId == "press_slot_1", "press_slot_1 shown");
+            Assert.That(ui.RequestSkillUse(1), Is.EqualTo(SkillUseResult.Success));
+            Assert.That(c.Runner.Current.Id, Is.EqualTo("enemy_turn"));
+            // 3단계의 지시 발사(0.3초 뒤) 전에 고블린 HP를 0으로 만들어 TryFireMonsterSkill이 false가 되게 합니다
+            // (사망 이벤트 없이 HP만 바꾸므로 전투 결과는 나지 않습니다).
+            session.Monster.State.SetCurrentHp(0f);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Tutorial battle failed.*could not fire"));
+            yield return WaitFor(() => failure != null, "failure", 3f);
+            Assert.That(failure, Does.Contain("could not fire"));
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(navigationSystem.sendNavigationEvents, Is.True);
+            yield return null;
+            Assert.That(Object.FindObjectsByType<TutorialOverlay>(FindObjectsSortMode.None), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator DialogueAvoidsTheTargetAndEverySkillButton()
+        {
+            yield return LoadBattle();
+            var c = BeginTutorial();
+            var box = (RectTransform)c.Overlay.transform.Find("Root/SafeArea/Dialogue");
+            Assert.That(box, Is.Not.Null);
+
+            IEnumerator Check(string stepId, string targetId)
+            {
+                yield return WaitFor(() => c.ShownStepId == stepId, stepId + " shown");
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                Assert.That(c.Overlay.DialogueVisible, Is.True, stepId);
+                var dialogue = ScreenRect(box);
+                Assert.That(TutorialTargets.TryGet(targetId, out var target), Is.True, targetId);
+                Assert.That(dialogue.Overlaps(ScreenRect(target)), Is.False, $"{stepId}: dialogue covers {targetId}");
+                for (var n = 1; n <= 5; n++)
+                {
+                    if (!TutorialTargets.TryGet("skill_slot_" + n, out var slot)) continue;
+                    Assert.That(dialogue.Overlaps(ScreenRect(slot)), Is.False, $"{stepId}: dialogue covers skill_slot_{n}");
+                }
+                Debug.Log($"Tutorial dialogue {stepId}: box={dialogue} screen={Screen.width}x{Screen.height}");
+            }
+
+            yield return Check("explain_stamina", "player_stamina");
+            yield return TapUntil(c, "press_slot_1");
+            yield return Check("press_slot_1", "skill_slot_1");
+            Assert.That(ui.RequestSkillUse(1), Is.EqualTo(SkillUseResult.Success));
+            yield return Check("explain_cooldown", "player_stamina");
+            yield return TapUntil(c, "press_slot_2");
+            yield return Check("press_slot_2", "skill_slot_2");
+        }
+
+        private CombatantResourceUI HeroPanel() =>
+            (CombatantResourceUI)new SerializedObject(ui).FindProperty("characterResources").objectReferenceValue;
+
+        private static Rect ScreenRect(RectTransform rect)
+        {
+            var canvas = rect.GetComponentInParent<Canvas>().rootCanvas;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            Vector2 min = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+            Vector2 max = min;
+            for (var i = 1; i < 4; i++)
+            {
+                var point = RectTransformUtility.WorldToScreenPoint(camera, corners[i]);
+                min = Vector2.Min(min, point);
+                max = Vector2.Max(max, point);
+            }
+            return new Rect(min, max - min);
         }
 
         [UnityTest]
@@ -911,10 +1034,7 @@ namespace ThrowingWorld.Tests
 
         private TutorialBattleController BeginTutorial(TutorialData data = null, bool enableNavigation = false)
         {
-            // 메뉴와 같이 영웅 스태미나 영역을 강조 대상으로 등록합니다.
-            var heroPanel = (CombatantResourceUI)new SerializedObject(ui)
-                .FindProperty("characterResources").objectReferenceValue;
-            heroPanel.SetTargetId("player_stamina");
+            // 스태미나 강조 대상은 컨트롤러가 직접 등록하므로 여기서는 아무것도 준비하지 않습니다(맨 Begin).
             navigationSystem = EventSystem.current;
             Assert.That(navigationSystem, Is.Not.Null, "Battle scene provides an EventSystem.");
             originalNavigation = navigationSystem.sendNavigationEvents;

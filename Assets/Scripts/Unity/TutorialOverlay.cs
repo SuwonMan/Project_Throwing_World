@@ -37,6 +37,17 @@ namespace ThrowingWorld.Unity
         private readonly Vector3[] corners = new Vector3[4];
         private readonly List<string> prefixes = new();
 
+        private enum DialoguePlacement { Bottom, Middle, Top }
+
+        private static readonly DialoguePlacement[] TopFirst =
+            { DialoguePlacement.Top, DialoguePlacement.Middle, DialoguePlacement.Bottom };
+        private static readonly DialoguePlacement[] BottomFirst =
+            { DialoguePlacement.Bottom, DialoguePlacement.Middle, DialoguePlacement.Top };
+        // 대사창이 피해야 하는 스킬 버튼의 강조 ID입니다(스킬 칸 1~5). 매 프레임 문자열을 만들지 않도록 미리 둡니다.
+        private static readonly string[] SkillSlotIds =
+            { "skill_slot_1", "skill_slot_2", "skill_slot_3", "skill_slot_4", "skill_slot_5" };
+        private readonly Rect[] avoid = new Rect[SkillSlotIds.Length + 1];
+
         private GameObject root;
         private TutorialMaskGraphic mask;
         private RectTransform maskRect;
@@ -52,7 +63,7 @@ namespace ThrowingWorld.Unity
         private bool typing;
         private float typedChars;
         private int shownChars;
-        private bool? dialogueAtTop;
+        private DialoguePlacement? dialoguePlacement;
 
         private EventSystem navigationSystem;
         private bool previousNavigation;
@@ -131,7 +142,7 @@ namespace ThrowingWorld.Unity
             bodyRect.offsetMax = new Vector2(-BoxPadding, -BoxPadding - 56f);
 
             GameFont.Apply(dialogue);
-            PlaceDialogue(false);
+            PlaceDialogue(DialoguePlacement.Bottom);
         }
 
         private static Text Label(string name, Transform parent, int size, Color color)
@@ -265,46 +276,112 @@ namespace ThrowingWorld.Unity
 
         private void UpdateHole()
         {
-            if (target == null)
+            Rect? hole = null;
+            var targetInLowerHalf = false;
+            if (target != null && TryGetMaskRect(target, targetCamera, out var targetRect, out var screenCenterY))
             {
-                mask.SetHole(null);
-                PlaceDialogue(false);
-                return;
+                hole = new Rect(targetRect.min - new Vector2(HolePadding, HolePadding),
+                    targetRect.size + new Vector2(HolePadding * 2f, HolePadding * 2f));
+                targetInLowerHalf = screenCenterY < Screen.height * 0.5f;
+            }
+            mask.SetHole(hole);
+            if (dialogue.activeSelf) PlaceDialogue(ChoosePlacement(hole, targetInLowerHalf));
+        }
+
+        /// <summary>
+        /// 대사창이 강조 대상과 스킬 버튼(쿨타임 표시 포함)을 모두 가리지 않는 위치를 고릅니다.
+        /// 대상이 아래쪽 절반이면 위 → 가운데 → 아래, 아니면 아래 → 가운데 → 위 순서로 시도하고, 모두 겹치면 첫 후보를 씁니다.
+        /// </summary>
+        private DialoguePlacement ChoosePlacement(Rect? hole, bool targetInLowerHalf)
+        {
+            var avoidCount = 0;
+            if (hole.HasValue) avoid[avoidCount++] = hole.Value;
+            for (var i = 0; i < SkillSlotIds.Length; i++)
+            {
+                if (TutorialTargets.TryGet(SkillSlotIds[i], out var slot) &&
+                    TryGetMaskRect(slot, CameraFor(slot), out var slotRect, out _))
+                    avoid[avoidCount++] = slotRect;
             }
 
-            target.GetWorldCorners(corners);
+            var order = targetInLowerHalf ? TopFirst : BottomFirst;
+            if (avoidCount == 0) return order[0];
+            var safe = SafeAreaInMask();
+            for (var i = 0; i < order.Length; i++)
+            {
+                var box = BoxRect(safe, order[i]);
+                var clear = true;
+                for (var j = 0; j < avoidCount && clear; j++)
+                    if (box.Overlaps(avoid[j])) clear = false;
+                if (clear) return order[i];
+            }
+            return order[0];
+        }
+
+        // 마스크 RectTransform의 로컬 좌표(기준 해상도 단위)로 대상 영역을 구합니다.
+        private bool TryGetMaskRect(RectTransform rect, Camera camera, out Rect local, out float screenCenterY)
+        {
+            rect.GetWorldCorners(corners);
             var min = new Vector2(float.MaxValue, float.MaxValue);
             var max = new Vector2(float.MinValue, float.MinValue);
             var screenMinY = float.MaxValue;
             var screenMaxY = float.MinValue;
             for (var i = 0; i < corners.Length; i++)
             {
-                var screen = RectTransformUtility.WorldToScreenPoint(targetCamera, corners[i]);
+                var screen = RectTransformUtility.WorldToScreenPoint(camera, corners[i]);
                 screenMinY = Mathf.Min(screenMinY, screen.y);
                 screenMaxY = Mathf.Max(screenMaxY, screen.y);
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(maskRect, screen, null, out var local);
-                min = Vector2.Min(min, local);
-                max = Vector2.Max(max, local);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(maskRect, screen, null, out var point);
+                min = Vector2.Min(min, point);
+                max = Vector2.Max(max, point);
             }
-
-            var padding = new Vector2(HolePadding, HolePadding);
-            min -= padding;
-            max += padding;
-            mask.SetHole(new Rect(min, max - min));
-            // 대상이 화면 아래쪽 절반이면 대사창을 위로 올려 대상을 가리지 않습니다.
-            PlaceDialogue((screenMinY + screenMaxY) * 0.5f < Screen.height * 0.5f);
+            local = new Rect(min, max - min);
+            screenCenterY = (screenMinY + screenMaxY) * 0.5f;
+            return true;
         }
 
-        private void PlaceDialogue(bool top)
+        private static Camera CameraFor(RectTransform rect)
         {
-            if (dialogueAtTop == top) return;
-            dialogueAtTop = top;
-            var y = top ? 1f : 0f;
+            var canvas = rect.GetComponentInParent<Canvas>();
+            var rootCanvas = canvas != null ? canvas.rootCanvas : null;
+            return rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? rootCanvas.worldCamera : null;
+        }
+
+        // Safe Area(대사창의 부모)를 마스크 로컬 좌표로 바꿉니다. 둘은 같은 캔버스에 있습니다.
+        private Rect SafeAreaInMask()
+        {
+            ((RectTransform)dialogueRect.parent).GetWorldCorners(corners);
+            Vector2 min = maskRect.InverseTransformPoint(corners[0]);
+            Vector2 max = maskRect.InverseTransformPoint(corners[2]);
+            return new Rect(min, max - min);
+        }
+
+        // PlaceDialogue와 같은 배치 규칙으로 후보 위치의 대사창 영역을 계산합니다.
+        private static Rect BoxRect(Rect safe, DialoguePlacement placement)
+        {
+            var yMin = placement switch
+            {
+                DialoguePlacement.Top => safe.yMax - BoxEdge - BoxHeight,
+                DialoguePlacement.Middle => safe.center.y - BoxHeight * 0.5f,
+                _ => safe.yMin + BoxEdge
+            };
+            return new Rect(safe.xMin + BoxMargin, yMin, safe.width - BoxMargin * 2f, BoxHeight);
+        }
+
+        private void PlaceDialogue(DialoguePlacement placement)
+        {
+            if (dialoguePlacement == placement) return;
+            dialoguePlacement = placement;
+            var y = placement switch { DialoguePlacement.Top => 1f, DialoguePlacement.Middle => 0.5f, _ => 0f };
             dialogueRect.anchorMin = new Vector2(0f, y);
             dialogueRect.anchorMax = new Vector2(1f, y);
             dialogueRect.pivot = new Vector2(0.5f, y);
             dialogueRect.sizeDelta = new Vector2(-BoxMargin * 2f, BoxHeight);
-            dialogueRect.anchoredPosition = new Vector2(0f, top ? -BoxEdge : BoxEdge);
+            dialogueRect.anchoredPosition = new Vector2(0f, placement switch
+            {
+                DialoguePlacement.Top => -BoxEdge,
+                DialoguePlacement.Middle => 0f,
+                _ => BoxEdge
+            });
         }
 
         private static Color BlockColor(string name)
