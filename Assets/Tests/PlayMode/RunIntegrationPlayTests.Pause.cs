@@ -178,6 +178,27 @@ public sealed partial class RunIntegrationPlayTests
         }
     }
 
+    // 팝업을 만들다 실패해도 전투가 멈춘 채 남지 않아야 합니다(최종 리뷰 I1).
+    [UnityTest]
+    public IEnumerator FailedPopupLeavesTheBattleRunning()
+    {
+        try
+        {
+            yield return EnterRunBattle();
+            var control = PauseControl;
+            var host = Object.FindAnyObjectByType<StageMapPopupHost>(FindObjectsInactive.Include);
+            Object.DestroyImmediate(host.Slot.gameObject);
+
+            Assert.That(() => control.Pause(), Throws.Exception);
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(control.State, Is.EqualTo(BattlePauseControl.PauseState.Running));
+        }
+        finally
+        {
+            Time.timeScale = 1f;
+        }
+    }
+
     [UnityTest]
     public IEnumerator TestButtonSitsLeftOfPause()
     {

@@ -135,6 +135,23 @@ public class MapSettingsViewTests
         host.Close();
     }
 
+    // Android에서 손가락으로 잡기 쉽도록 막대의 누르는 영역과 손잡이를 72 이상으로 둡니다(AGENTS 6.2).
+    [Test]
+    public void SliderTouchAreaIsLargeEnough()
+    {
+        var view = OpenSettings(out var host);
+        var slider = SliderIn(view, "BgmRow");
+        var rect = (RectTransform)slider.transform;
+
+        Assert.That(rect.rect.height, Is.GreaterThanOrEqualTo(72f));
+        var hit = slider.GetComponent<Image>();
+        Assert.That(hit, Is.Not.Null, "The whole slider area receives touches.");
+        Assert.That(hit.raycastTarget, Is.True);
+        Assert.That(slider.handleRect.rect.width, Is.GreaterThanOrEqualTo(72f));
+        Assert.That(slider.handleRect.rect.height, Is.GreaterThanOrEqualTo(72f));
+        host.Close();
+    }
+
     private MapSettingsView OpenSettings(out StageMapPopupHost host)
     {
         host = StageMapPopupHost.Create(fixedUi);

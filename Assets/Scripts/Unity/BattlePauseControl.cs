@@ -70,7 +70,17 @@ namespace ThrowingWorld.Unity
             Time.timeScale = 0f;
             session.SetPaused(true);
             AudioVolume.Save(); // 앱이 이대로 종료돼도 볼륨이 남도록 일시정지에 들어갈 때 저장합니다.
-            popups.Open(slot => MapSettingsView.Show(slot, popups.Close, PauseTitle, popups.Close));
+            try
+            {
+                popups.Open(slot => MapSettingsView.Show(slot, popups.Close, PauseTitle, popups.Close));
+            }
+            catch
+            {
+                // 팝업을 못 만들면 닫을 방법이 없으므로 멈춘 채 두지 않고 바로 되돌립니다.
+                Unfreeze();
+                State = PauseState.Running;
+                throw;
+            }
         }
 
         // X·계속하기·뒤로 가기는 모두 팝업을 닫고, 닫힘(Closed)이 이 메서드를 부릅니다. 여러 번 불려도 한 번만 풉니다.
@@ -107,14 +117,19 @@ namespace ThrowingWorld.Unity
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused && State == PauseState.Running) Pause();
+            if (!paused) return;
+            // 일시정지 창에서 막대를 움직인 뒤 홈으로 나가 앱이 종료돼도 볼륨이 남도록 상태와 관계없이 저장합니다.
+            AudioVolume.Save();
+            if (State == PauseState.Running) Pause();
         }
 
 #if !UNITY_EDITOR
         // 일부 Android 기기는 홈 버튼에서 OnApplicationPause보다 포커스 해제가 먼저 옵니다.
         private void OnApplicationFocus(bool focused)
         {
-            if (!focused && State == PauseState.Running) Pause();
+            if (focused) return;
+            AudioVolume.Save();
+            if (State == PauseState.Running) Pause();
         }
 #endif
 

@@ -61,7 +61,7 @@ namespace ThrowingWorld.Unity
             });
         }
 
-        // 손가락으로 잡기 쉽도록 막대와 손잡이를 기본보다 크게 만듭니다.
+        // 손가락으로 잡기 쉽도록 누르는 영역은 행 높이(80) 전체, 손잡이는 72×72로 두고 보이는 막대만 얇게 그립니다(AGENTS 6.2).
         private static Slider CreateSlider(RectTransform row)
         {
             var go = DefaultControls.CreateSlider(new DefaultControls.Resources());
@@ -69,18 +69,25 @@ namespace ThrowingWorld.Unity
             var rect = (RectTransform)go.transform;
             rect.SetParent(row, false);
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(480f, 28f);
+            rect.sizeDelta = new Vector2(480f, RowHeight);
             rect.anchoredPosition = new Vector2(20f, 0f);
+            var hit = go.AddComponent<Image>();
+            hit.color = Clear; // 투명하지만 터치는 받습니다.
 
             var slider = go.GetComponent<Slider>();
             slider.minValue = 0f;
             slider.maxValue = 100f;
             slider.wholeNumbers = true;
-            var background = rect.Find("Background").GetComponent<Image>();
-            background.color = Track;
+            var background = (RectTransform)rect.Find("Background");
+            background.anchorMin = new Vector2(0f, 0.4f);
+            background.anchorMax = new Vector2(1f, 0.6f);
+            background.GetComponent<Image>().color = Track;
+            var fillArea = (RectTransform)rect.Find("Fill Area");
+            fillArea.anchorMin = new Vector2(0f, 0.4f);
+            fillArea.anchorMax = new Vector2(1f, 0.6f);
             slider.fillRect.GetComponent<Image>().color = Gold;
             var handle = slider.handleRect;
-            handle.sizeDelta = new Vector2(48f, 36f);
+            handle.sizeDelta = new Vector2(72f, 72f - RowHeight); // 세로는 행 높이에 맞춰 늘어나므로 72가 되게 줄입니다.
             handle.GetComponent<Image>().color = Color.white;
             return slider;
         }
