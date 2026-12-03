@@ -104,11 +104,18 @@ namespace ThrowingWorld.Tests
             }
         }
 
-        private void ForceMonsterRoll(System.Random random)
-        {
-            var decisions = session.MonsterPattern.CreateDecisions(random);
+        // 몬스터 투사체와 부딪히면 플레이어 투사체가 사라지므로, 플레이어 쪽만 보는 테스트는 몬스터 공격을 막습니다.
+        private void SilenceMonster() => SetDecisions(new MonsterSkillPattern(
+            new float[session.MonsterSkills.Count], new float[session.MonsterSkills.Count, session.MonsterSkills.Count],
+            0f, 0f, () => double.MaxValue, () => 0d));
+
+        private void SetDecisions(MonsterSkillPattern decisions) =>
             typeof(BattleManager).GetField("decisions",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(session.Manager, decisions);
+
+        private void ForceMonsterRoll(System.Random random)
+        {
+            SetDecisions(session.MonsterPattern.CreateDecisions(random));
         }
 
         private sealed class FirstSlotRoll : System.Random
@@ -610,7 +617,7 @@ namespace ThrowingWorld.Tests
         public IEnumerator RestartDiscardsInFlightProjectilesAndZeroRotationKeepsTheTangent()
         {
             Restart(2);
-            ForceMonsterRoll(new FirstSlotRoll());
+            SilenceMonster();
             SetProjectileCatalog(2f, rotationSpeed: 0f);
             SetProjectileResource(1f);
             FirstButton().onClick.Invoke();
@@ -622,7 +629,7 @@ namespace ThrowingWorld.Tests
             Assert.That(Mathf.DeltaAngle(view.transform.eulerAngles.z, angle), Is.EqualTo(0f).Within(0.001f));
             var oldMonster = session.Monster;
             Restart(2);
-            ForceMonsterRoll(new FirstSlotRoll());
+            SilenceMonster();
             Assert.That(session.Monster, Is.Not.SameAs(oldMonster));
             Assert.That(shot.gameObject.activeSelf, Is.False);
             Assert.That(ActiveProjectiles(), Is.Empty);
@@ -775,7 +782,8 @@ namespace ThrowingWorld.Tests
             Time.timeScale = 1;
             for (int i = 0; i < 4 && b.CurrentDurability != 0; i++) yield return null;
             Assert.That(a.CurrentDurability, Is.EqualTo(15));
-            Assert.That(a.GetComponentInChildren<Image>().rectTransform.localScale.x, Is.EqualTo(0.5f));
+            Assert.That(a.GetComponentsInChildren<Image>().Single(image => image.name != "DurabilityTrack")
+                .rectTransform.localScale.x, Is.EqualTo(0.5f));
             Assert.That(b.GetComponent<CircleCollider2D>().enabled, Is.False);
             Assert.That(b.GetComponentInChildren<Image>(), Is.Null);
             Time.captureDeltaTime = 0.05f;
@@ -887,7 +895,7 @@ namespace ThrowingWorld.Tests
         }
 
         [UnityTest]
-        public IEnumerator OneDurabilityAfterClashHitsForFullLaunchPower()
+        public IEnumerator OneDurabilityAfterClashHitsForTheRemainingShare()
         {
             Restart(3);
             Launch(true, 11, 0.01f);
@@ -895,8 +903,9 @@ namespace ThrowingWorld.Tests
             Time.timeScale = 1;
             yield return null;
             yield return null;
-            Assert.That(session.Character.State.CurrentHp, Is.EqualTo(30));
-            Assert.That(session.Character.GetComponentsInChildren<Text>().Single().text, Is.EqualTo("20"));
+            // 내구도 11 중 1만 남았으므로 공격력 20의 1/11만 들어갑니다.
+            Assert.That(session.Character.State.CurrentHp, Is.EqualTo(50f - 20f / 11f).Within(0.001f));
+            Assert.That(session.Character.GetComponentsInChildren<Text>().Single().text, Is.EqualTo("2"));
             Assert.That(Object.FindObjectsByType<BattleProjectile>(FindObjectsSortMode.None)
                 .Any(p => p.Owner == session.Monster), Is.False);
         }
@@ -995,7 +1004,9 @@ namespace ThrowingWorld.Tests
             Assert.That(owner, Is.SameAs(session.Character));
             Assert.That(target, Is.SameAs(session.Monster));
             Assert.That(skill, Is.SameAs(shot.Skill));
-            Assert.That(attackPower, Is.EqualTo(skill.AttackPower));
+            // 이벤트는 남은 내구도 비율로 줄어든 피해를 반올림해 알립니다.
+            Assert.That(attackPower, Is.EqualTo((int)System.Math.Round(
+                skill.AttackPower * (double)shot.CurrentDurability / shot.InitialDurability, System.MidpointRounding.AwayFromZero)));
             contact = point;
             stoppedCenter = shot.transform.position;
             hitElapsed = shot.ElapsedTime;

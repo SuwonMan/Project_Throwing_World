@@ -420,9 +420,9 @@ namespace ThrowingWorld.Tests
                 AssertBar(characterPanel, "HP", 23f, 50f);
                 characterPanel.gameObject.SetActive(true);
                 AssertBar(characterPanel, "HP", 19.5f, 50f);
-                AssertBar(monsterPanel, "HP", 50f, 50f);
+                AssertBar(monsterPanel, "HP", 80f, 80f);
                 monster.SetCurrentHp(40f);
-                AssertBar(monsterPanel, "HP", 40f, 50f);
+                AssertBar(monsterPanel, "HP", 40f, 80f);
                 AssertBar(characterPanel, "HP", 19.5f, 50f);
 
                 session.Events.EndBattle();
@@ -557,7 +557,7 @@ namespace ThrowingWorld.Tests
                 AssertBar(characterPanel, "Stamina", 49.4f, 50f);
                 AssertBar(monsterPanel, "Stamina", 48f, 50f);
                 AssertBar(characterPanel, "HP", 23f, 50f);
-                AssertBar(monsterPanel, "HP", 50f, 50f);
+                AssertBar(monsterPanel, "HP", 80f, 80f);
 
                 session.Events.PublishDeath(session.Monster.UnitId);
                 session.SetPaused(true);
@@ -668,7 +668,7 @@ namespace ThrowingWorld.Tests
         {
             AssertBar(character, "HP", hp, 50f);
             AssertBar(character, "Stamina", stamina, 50f);
-            AssertBar(monster, "HP", 50f, 50f);
+            AssertBar(monster, "HP", 80f, 80f);
             AssertBar(monster, "Stamina", 50f, 50f);
         }
 

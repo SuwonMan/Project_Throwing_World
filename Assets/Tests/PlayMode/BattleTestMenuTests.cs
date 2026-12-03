@@ -79,9 +79,9 @@ namespace ThrowingWorld.Tests
             Assert.That(fields["staminaRegenLevel"].options.Count, Is.EqualTo(5));
             Assert.That(initial.UnitId, Is.EqualTo("mon_gob_default"));
             var monster = fields["monster"];
-            // 카탈로그 몬스터 11종(SPUM 9종, 공성 골렘, 샌드웜)과 기존 시트 외형의 레거시 미리보기 8개입니다.
+            // 카탈로그 몬스터 17종과 기존 시트 외형의 레거시 미리보기 8개입니다.
             Assert.That(monster.options.Count, Is.EqualTo(25));
-            Assert.That(monster.options.Skip(11).Select(option => option.text), Is.EqualTo(new[]
+            Assert.That(monster.options.Skip(17).Select(option => option.text), Is.EqualTo(new[]
             {
                 "[Legacy] Goblin_1", "[Legacy] Kobold_1", "[Legacy] Bandit_1", "[Legacy] GoblinArcher_1",
                 "[Legacy] KoboldArcher_1", "[Legacy] BanditArcher_1", "[Legacy] Troll_1", "[Legacy] DevilSL_1"
@@ -94,7 +94,7 @@ namespace ThrowingWorld.Tests
             Assert.That(session.Monster.UnitId, Is.EqualTo("mon_kobold_default"));
             Assert.That(initial.gameObject.activeSelf, Is.False);
             Assert.That(fields["monsterLevel"].options.Select(option => option.text), Is.EqualTo(new[] { "1" }));
-            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(60));
+            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(100));
             fields["maxHpLevel"].value = 0;
             fields["maxStaminaLevel"].value = 1;
             fields["staminaRegenLevel"].value = 2;
@@ -111,7 +111,7 @@ namespace ThrowingWorld.Tests
             Assert.That(GameObject.Find("Battle Test Input Error").GetComponent<Text>().text, Is.Empty);
             monster.value = 7;
             Assert.That(session.Monster.UnitId, Is.EqualTo("mon_kinggob_default"));
-            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(100));
+            Assert.That(session.Monster.State.MaxHp, Is.EqualTo(220));
             session.CharacterSkills.TickCooldowns(100, Time.frameCount + 1);
             Assert.That(Object.FindFirstObjectByType<UIManager>().RequestSkillUse(1),
                 Is.EqualTo(ThrowingWorld.Core.SkillUseResult.Success));

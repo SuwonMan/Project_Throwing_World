@@ -992,9 +992,10 @@ public sealed partial class RunIntegrationPlayTests
         yield return WaitForScene(GameManager.MapScene);
         Assert.That(Manager.CurrentRun.Floor, Is.EqualTo(floor + 1));
         var floorShop = MakeStore().Load(fixture.runId).shopFloors.Single(snapshot => snapshot.floor == floor + 1);
-        Assert.That(floorShop.table.Count, Is.EqualTo(5));
+        // 2층 상점 후보는 레어 15종, 3층은 아직 임시 후보 5종입니다.
+        Assert.That(floorShop.table.Count, Is.EqualTo(floor == 1 ? 15 : 5));
         Assert.That(floorShop.table.GroupBy(row => row.rarity).Select(group => group.Count()),
-            Is.EqualTo(new[] { 3, 1, 1 }));
+            Is.EqualTo(floor == 1 ? new[] { 15 } : new[] { 3, 1, 1 }));
         AssertMapGold(expected);
         Assert.That(Manager.CurrentRun.RegionId, Is.EqualTo(fixture.regionIds[floor]));
         Assert.That(Manager.CurrentRun.StageId, Is.Not.EqualTo(fixture.Stage.stageId));
@@ -1497,7 +1498,7 @@ public sealed partial class RunIntegrationPlayTests
         {
             "공격력", $"{current.AttackPower:0.##} → {expected.AttackPower:0.##}",
             "내구도", $"{current.InitialDurability:0.##} → {expected.InitialDurability:0.##}",
-            "쿨타임", $"{current.MaxCooldownSec:0.##} → {expected.MaxCooldownSec:0.##}",
+            "쿨타임", $"{SkillTiers.Label(SkillTiers.Cooldown(current.MaxCooldownSec))} → {SkillTiers.Label(SkillTiers.Cooldown(expected.MaxCooldownSec))}",
             "코스트", $"{current.StaminaCost:0.##} → {expected.StaminaCost:0.##}"
         }));
         Click(ShopButton("장착하기"));
@@ -1530,7 +1531,7 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That((projectile.AttackPower, projectile.InitialDurability, projectile.LaneId, projectile.ProjectileId),
             Is.EqualTo((expected.AttackPower, expected.InitialDurability, expected.LaneId, "PR_CARROT")));
         Assert.That(comparison[9], Is.EqualTo("도착"));
-        Assert.That(comparison[10], Does.EndWith($"→ {projectile.ArrivalTime:0.##}"));
+        Assert.That(comparison[10], Does.EndWith($"→ {SkillTiers.Label(SkillTiers.Arrival(projectile.ArrivalTime))}"));
         Assert.That(projectile.GetComponentInChildren<SpriteRenderer>().sprite, Is.EqualTo(carrot));
         Assert.That(stamina - Battle.Character.State.CurrentStamina, Is.EqualTo(expected.StaminaCost).Within(.001f));
         Assert.That(Battle.CharacterSkills.GetRemainingCooldown(1), Is.EqualTo(expected.MaxCooldownSec).Within(.001f));
