@@ -223,6 +223,7 @@ namespace ThrowingWorld.Unity
             RegisterTarget("reward_take_all", (RectTransform)takeAll.transform);
             // 튜토리얼의 "보상 UI" 강조 범위입니다. 카드 줄과 전부 수령 버튼을 감싸는 보이지 않는 영역입니다.
             RegisterTarget("reward_panel", Area(transform, "Reward area", -40, -157, Math.Max(1, count) * 300 + 20, 500));
+            SkinButtonPanel((RectTransform)takeAll.transform, GoldPanelPath);
             takeAll.GetComponentInChildren<Text>().color = Color.white;
             if (cards.Count > perPage)
                 Tile(transform, "다음 선택지", -330, -362, 220, 66, Card, () => { page = (page + 1) % ((cards.Count + perPage - 1) / perPage); Draw(); });

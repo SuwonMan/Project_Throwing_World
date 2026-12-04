@@ -21,6 +21,7 @@ namespace ThrowingWorld.Unity
         [SerializeField, Range(3, 5)] private int subSlots = ThrowingWorld.Core.RunSkillData.DefaultSubSlots;
         [SerializeField] private PointerOnlyButton newGameButton;
         [SerializeField] private PointerOnlyButton resumeButton;
+        [SerializeField] private PointerOnlyButton settingsButton;
         [SerializeField] private PointerOnlyButton quitButton;
         [SerializeField] private MainMenuPopup popupPrefab;
 
@@ -28,13 +29,17 @@ namespace ThrowingWorld.Unity
         private Func<StageSaveData, StageStartSelection> restoreMap;
         private GameManager manager;
         private MainMenuPopup popup;
+        // 설정 창은 지도·전투 일시정지와 같은 MapSettingsView를 팝업 틀에 띄웁니다. 처음 열 때 만듭니다.
+        private StageMapPopupHost settingsPopup;
+        private GameObject settingsRoot;
         private Button selected;
         private bool quitRequested;
 
         // 에디터에서는 Application.Quit이 동작하지 않으므로 테스트에서 호출을 대체합니다.
         public Action QuitHandler { get; set; } = Application.Quit;
 
-        private bool PopupOpen => popup != null && popup.IsOpen;
+        private bool SettingsOpen => settingsPopup != null && settingsPopup.IsOpen;
+        private bool PopupOpen => (popup != null && popup.IsOpen) || SettingsOpen;
 
         public void ConfigureMap(Func<StageSaveData> prepare, Func<StageSaveData, StageStartSelection> restore)
         {
@@ -49,6 +54,8 @@ namespace ThrowingWorld.Unity
             if (goldCatalog == null) goldCatalog = GoldCatalog.Load();
             newGameButton.onClick.AddListener(() => Press(newGameButton, NewGame));
             resumeButton.onClick.AddListener(() => Press(resumeButton, Resume));
+            // 설정 버튼이 없는 이전 씬에서도 동작하도록 비어 있으면 건너뜁니다.
+            if (settingsButton != null) settingsButton.onClick.AddListener(() => Press(settingsButton, OpenSettings));
             quitButton.onClick.AddListener(() => Press(quitButton, AskToQuit));
             manager.LobbyChanged += ShowSaveState;
             manager.MainScreenFailed += ShowFailure;
@@ -62,6 +69,7 @@ namespace ThrowingWorld.Unity
             if (manager == null) return;
             manager.LobbyChanged -= ShowSaveState;
             manager.MainScreenFailed -= ShowFailure;
+            if (settingsRoot != null) Destroy(settingsRoot);
         }
 
         private void Update()
@@ -73,6 +81,11 @@ namespace ThrowingWorld.Unity
         public void HandleBack()
         {
             if (manager == null) return;
+            if (SettingsOpen)
+            {
+                settingsPopup.Close();
+                return;
+            }
             if (PopupOpen)
             {
                 popup.Cancel();
@@ -138,6 +151,18 @@ namespace ThrowingWorld.Unity
         {
             if (manager.CanResume) manager.ResumeFullRun();
             else RefreshButtons();
+        }
+
+        private void OpenSettings()
+        {
+            if (settingsPopup == null)
+                settingsPopup = PausePopupUI.CreatePopupHost(gameObject.scene, "Main Settings Popup", out settingsRoot);
+            settingsPopup.Open(slot => MapSettingsView.Show(slot, settingsPopup.Close, onTutorial: OnTutorialPressed));
+        }
+
+        // 설정 창의 "튜토리얼" 버튼입니다. 아직 튜토리얼과 연결하지 않았고(2026-12-04 사용자 결정), 연결할 때 ReplayTutorial을 호출합니다.
+        private void OnTutorialPressed()
+        {
         }
 
         private void AskToQuit()

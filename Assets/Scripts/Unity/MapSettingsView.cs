@@ -23,8 +23,10 @@ namespace ThrowingWorld.Unity
         private Sprite slicedPanel;
 
         /// <summary>팝업 슬롯에 환경 설정 창을 그립니다. X는 한 번에 팝업을 닫습니다.
-        /// onContinue가 있으면 구분선과 "계속하기" 버튼을 더합니다(전투 일시정지 창).</summary>
-        public static MapSettingsView Show(RectTransform slot, Action onClose, string title = TempTitle, Action onContinue = null)
+        /// onContinue가 있으면 구분선과 "계속하기" 버튼을 더합니다(전투 일시정지 창).
+        /// onTutorial이 있으면 막대 아래에 금색 "튜토리얼" 버튼을 더합니다(메인 화면 설정 창).</summary>
+        public static MapSettingsView Show(RectTransform slot, Action onClose, string title = TempTitle, Action onContinue = null,
+            Action onTutorial = null)
         {
             if (slot == null) throw new ArgumentNullException(nameof(slot));
             var go = new GameObject("Map Settings", typeof(RectTransform));
@@ -34,7 +36,7 @@ namespace ThrowingWorld.Unity
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var view = go.AddComponent<MapSettingsView>();
-            view.Draw(onClose, LoadCatalog(), title, onContinue);
+            view.Draw(onClose, LoadCatalog(), title, onContinue, onTutorial);
             view.fitted = true;
             view.ApplyFit();
             return view;
@@ -71,7 +73,7 @@ namespace ThrowingWorld.Unity
             else DestroyImmediate(slicedPanel);
         }
 
-        private void Draw(Action onClose, RewardCatalog catalog, string titleText, Action onContinue)
+        private void Draw(Action onClose, RewardCatalog catalog, string titleText, Action onContinue, Action onTutorial)
         {
             float w = TempWindowSize.x, h = TempWindowSize.y;
             var art = catalog != null ? catalog.equipmentArt : null;
@@ -110,7 +112,15 @@ namespace ThrowingWorld.Unity
             if (onContinue != null)
             {
                 Box(body, "Divider", 0, -70, 760, 4, Navy).GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
-                Tile(body, "계속하기", 0, -130, 320, 84, Gold, onContinue);
+                var continueButton = Tile(body, "계속하기", 0, -130, 320, 84, Gold, onContinue);
+                SkinButtonPanel((RectTransform)continueButton.transform, GoldPanelPath);
+            }
+
+            // 튜토리얼 버튼은 "계속하기"와 같은 자리·크기의 금색 판입니다. 계속하기가 있는 창에서는 두지 않습니다.
+            if (onTutorial != null && onContinue == null)
+            {
+                var tutorialButton = Tile(body, "튜토리얼", 0, -130, 320, 84, Gold, onTutorial);
+                SkinButtonPanel((RectTransform)tutorialButton.transform, GoldPanelPath);
             }
 
             // 일시정지 창(계속하기가 있는 창)에는 X를 두지 않습니다(2026-12-03 사용자 결정). 뒤로 가기는 그대로 닫습니다.

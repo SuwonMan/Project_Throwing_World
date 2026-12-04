@@ -636,7 +636,7 @@ namespace ThrowingWorld.Tests
             Assert.That(rect.anchoredPosition, Is.EqualTo(new Vector2(x, -194f)));
             Assert.That(((RectTransform)rect.Find("HP")).anchoredPosition.y, Is.Zero);
             Assert.That(((RectTransform)rect.Find("Stamina")).anchoredPosition.y, Is.EqualTo(-40f));
-            Assert.That(panel.GetComponentsInChildren<Graphic>(), Has.Length.EqualTo(7));
+            Assert.That(panel.GetComponentsInChildren<Graphic>(), Has.Length.EqualTo(8), "Seven original graphics plus the shared bar frame.");
             Assert.That(panel.GetComponentsInChildren<Graphic>().All(graphic => !graphic.raycastTarget), Is.True);
 
             Canvas.ForceUpdateCanvases();

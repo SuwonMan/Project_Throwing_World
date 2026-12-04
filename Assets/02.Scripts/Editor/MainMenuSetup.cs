@@ -24,7 +24,9 @@ public static class MainMenuSetup
     private static readonly Rect LogoSource = Rect.MinMaxRect(900, 137, 1556, 323);
     private static readonly Rect NewGameSource = Rect.MinMaxRect(1210, 351, 1556, 429);
     private static readonly Rect ResumeSource = Rect.MinMaxRect(1210, 454, 1556, 531);
-    private static readonly Rect QuitSource = Rect.MinMaxRect(1210, 554, 1556, 631);
+    // 설정 버튼(2026-12-04 추가)은 이어하기와 종료 사이에 같은 간격으로 놓고, 종료를 한 칸 아래로 옮깁니다.
+    private static readonly Rect SettingsSource = Rect.MinMaxRect(1210, 554, 1556, 631);
+    private static readonly Rect QuitSource = Rect.MinMaxRect(1210, 654, 1556, 731);
 
     // 팝업 기준값은 1837×856 원본의 픽셀 경계이며, 나무판 너비를 기준 화면의 70%로 환산합니다.
     private static readonly Rect BoardSource = Rect.MinMaxRect(56, 22, 1782, 814);
@@ -117,8 +119,11 @@ public static class MainMenuSetup
             MenuButton(safeArea, "New Game", "ButtonNewGame", NewGameSource);
         data.FindProperty("resumeButton").objectReferenceValue =
             MenuButton(safeArea, "Continue", "ButtonResume", ResumeSource);
+        data.FindProperty("settingsButton").objectReferenceValue =
+            MenuButton(safeArea, "Settings", "ButtonSettings", SettingsSource, out bool createdSettings);
+        // 설정 버튼을 처음 만드는 실행에서만 종료를 아래로 옮겨, 에디터에서 조정한 배치는 다시 덮어쓰지 않습니다.
         data.FindProperty("quitButton").objectReferenceValue =
-            MenuButton(safeArea, "Quit", "ButtonQuit", QuitSource);
+            MenuButton(safeArea, "Quit", "ButtonQuit", QuitSource, out _, createdSettings);
         data.FindProperty("popupPrefab").objectReferenceValue = popup;
         data.ApplyModifiedPropertiesWithoutUndo();
 
@@ -211,10 +216,14 @@ public static class MainMenuSetup
         return AssetDatabase.LoadAssetAtPath<GameObject>(PopupPath).GetComponent<MainMenuPopup>();
     }
 
-    private static PointerOnlyButton MenuButton(Transform parent, string name, string sprite, Rect source)
+    private static PointerOnlyButton MenuButton(Transform parent, string name, string sprite, Rect source) =>
+        MenuButton(parent, name, sprite, source, out _);
+
+    private static PointerOnlyButton MenuButton(Transform parent, string name, string sprite, Rect source,
+        out bool created, bool replace = false)
     {
-        var rect = Child(parent, name, out bool created, typeof(Image), typeof(PointerOnlyButton));
-        if (created) PlaceMenu(rect, source);
+        var rect = Child(parent, name, out created, typeof(Image), typeof(PointerOnlyButton));
+        if (created || replace) PlaceMenu(rect, source);
         return SetUpButton(rect, sprite);
     }
 

@@ -82,7 +82,9 @@ public class NodeMapStartGenerator : MonoBehaviour
                 if (RunLoadoutStatusView.CanShowCurrentRun)
                     popups.Open(slot => RunLoadoutStatusView.ShowCurrentRun(slot, popups.Close));
             });
-            _hud.SetSettingsAction(() => popups.Open(slot => MapSettingsView.Show(slot, popups.Close)));
+            // 환경 설정의 "튜토리얼" 버튼입니다. 아직 튜토리얼과 연결하지 않았고(2026-12-04 사용자 결정), 튜토리얼 런 안에서는 숨깁니다.
+            System.Action onTutorial = manager.Mode == RunMode.Tutorial ? null : () => { };
+            _hud.SetSettingsAction(() => popups.Open(slot => MapSettingsView.Show(slot, popups.Close, onTutorial: onTutorial)));
             // 튜토리얼 안내가 강조할 노드(순번 = 행)·상태창 버튼·범례를 등록하고 지도가 준비됐음을 알립니다.
             if (manager.Mode == RunMode.Tutorial)
             {

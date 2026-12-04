@@ -19,7 +19,7 @@ public sealed partial class RunIntegrationPlayTests
 {
     private static BuildMainView Menu => Object.FindAnyObjectByType<BuildMainView>();
     private static MainMenuPopup Popup => Object.FindAnyObjectByType<MainMenuPopup>();
-    private static readonly string[] MenuButtons = { "New Game", "Continue", "Quit" };
+    private static readonly string[] MenuButtons = { "New Game", "Continue", "Settings", "Quit" };
 
     [UnityTest]
     public IEnumerator MenuSelectsOnFirstClickAndRunsOnSecondClick()
@@ -114,6 +114,24 @@ public sealed partial class RunIntegrationPlayTests
         Menu.HandleBack();
         Assert.That(Popup, Is.Null);
         Assert.That(quits, Is.Zero);
+    }
+
+    // 설정은 지도·전투 일시정지와 같은 설정 창을 띄우며, 뒤로 가기는 창만 닫습니다(2026-12-04).
+    [UnityTest]
+    public IEnumerator SettingsOpensTheSharedWindowAndBackClosesOnlyIt()
+    {
+        yield return LoadMenu();
+        Click(ButtonNamed("Settings"));
+        AssertScales("Settings");
+        Assert.That(Object.FindAnyObjectByType<MapSettingsView>(), Is.Null);
+        Click(ButtonNamed("Settings"));
+        yield return null;
+        Assert.That(Object.FindAnyObjectByType<MapSettingsView>(), Is.Not.Null);
+        Assert.That(Popup, Is.Null);
+        Menu.HandleBack();
+        yield return null;
+        Assert.That(Object.FindAnyObjectByType<MapSettingsView>(), Is.Null);
+        Assert.That(Popup, Is.Null, "Back closes the settings window instead of asking to quit.");
     }
 
     [UnityTest]
