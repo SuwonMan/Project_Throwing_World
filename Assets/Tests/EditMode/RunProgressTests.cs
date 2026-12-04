@@ -1321,6 +1321,39 @@ public sealed partial class RunProgressTests
     }
 
     [Test]
+    public void ShopAllowsTwoStatPurchasesPerShopThenRejectsTheThird()
+    {
+        // 초기 골드 상한이 100이므로 스텟 가격을 30으로 두어 세 번째 구매도 골드는 충분하게 만듭니다.
+        const int price = 30;
+        var progress = CreateProgress(_ => { }, shop: MakeShop(price));
+        Start(progress, destination: StageContent.Shop, initialGold: 100);
+        Assert.That(progress.Enter(progress.Current.StageId, 1, 1), Is.True);
+        Assert.That(progress.ApplyBattleResult(new BattleResult(progress.Current.Content, true, 35)), Is.True);
+        Assert.That(progress.Complete(RunPhase.Reward, progress.Current.Content), Is.True);
+        Assert.That(progress.Enter(progress.Current.StageId, 2, 1), Is.True);
+        var ticket = progress.Current.Content;
+        int gold = progress.Saved.gold;
+        Assert.That(gold, Is.GreaterThanOrEqualTo(price * 3));
+
+        Assert.That(progress.BuyShopStat(ticket, CharacterStat.MaxHp, price).Status, Is.EqualTo(StatLevelChangeStatus.Applied));
+        Assert.That(progress.GetShopStock(ticket).CanBuyStat, Is.True);
+        Assert.That(progress.BuyShopStat(ticket, CharacterStat.StaminaRegen, price).Status, Is.EqualTo(StatLevelChangeStatus.Applied));
+        Assert.That(progress.GetShopStock(ticket).StatPurchaseCount, Is.EqualTo(ShopStock.MaxStatPurchases));
+        Assert.That(progress.GetShopStock(ticket).CanBuyStat, Is.False);
+        Assert.That(progress.BuyShopStat(ticket, CharacterStat.MaxStamina, price).Status,
+            Is.Not.EqualTo(StatLevelChangeStatus.Applied));
+        Assert.That(progress.Saved.gold, Is.EqualTo(gold - price * 2));
+    }
+
+    [Test]
+    public void ShopStockFromAnOlderSaveCountsOnePurchase()
+    {
+        var legacy = new ShopStock { statPurchased = true, purchasedStat = CharacterStat.MaxHp };
+        Assert.That(legacy.StatPurchaseCount, Is.EqualTo(1));
+        Assert.That(legacy.CanBuyStat, Is.True);
+    }
+
+    [Test]
     public void ShopGrowthRejectsCappedStatWithoutConsumingThePurchase()
     {
         var progress = CreateProgress(_ => { }, shop: MakeShop());
@@ -1442,7 +1475,7 @@ public sealed partial class RunProgressTests
         var floor = progress.Saved.shopFloors.Single();
         Assert.That(floor.table.Select(row => row.skillId), Is.EquivalentTo(reward.entries
             .Where(row => row.pool == "POOL_F1_BASE" && !row.needsUnlock).Select(row => row.skill)));
-        Assert.That(floor.table.Sum(row => row.weight), Is.EqualTo(80).Within(1e-9));
+        Assert.That(floor.table.Sum(row => row.weight), Is.EqualTo(100).Within(1e-9));
         Assert.That(reward.entries.Any(row => row.skill.StartsWith("SK_SHOP_TMP_", StringComparison.Ordinal)), Is.False);
 
         const string aliasId = "SK_SHOP_TMP_F2_01";
@@ -1487,7 +1520,7 @@ public sealed partial class RunProgressTests
         unlocks.Add("LOCKED");
         Assert.That(progress.Saved.initialUnlocks, Is.EqualTo(new[] { "UNLOCKED" }));
         var table = progress.Saved.shopFloors.Single();
-        Assert.That(table.table.Select(row => (row.skillId, row.weight)), Is.EqualTo(new[] { ("UNLOCKED", 15d) }));
+        Assert.That(table.table.Select(row => (row.skillId, row.weight)), Is.EqualTo(new[] { ("UNLOCKED", 100d) }));
 
         Assert.That(progress.Enter(stage.stageId, 1, 1), Is.True);
         var first = progress.Current.Content;
@@ -1501,6 +1534,28 @@ public sealed partial class RunProgressTests
         Assert.That(progress.GetShopStock(second).weapons.Single().sold, Is.False);
         Assert.That(progress.Saved.shops.Single(stock => stock.nodeId == first.NodeId).weapons.Single().sold, Is.True);
         Assert.That(progress.Saved.shopFloors.Single(), Is.SameAs(table));
+    }
+
+    [Test]
+    public void ShopTableSplitsOddsEvenlyBetweenSourcePoolFloors()
+    {
+        var candidates = new List<ShopCandidate>();
+        for (int floor = 1; floor <= 3; floor++)
+            for (int source = 1; source <= floor; source++)
+                for (int index = 0; index < source + 1; index++)
+                    candidates.Add(new ShopCandidate { floor = floor, sourceFloor = source, skillId = $"F{floor}S{source}_{index}",
+                        rarity = (ShopRarity)source });
+        var prices = Enumerable.Repeat(new ShopPrice { amount = 10 }, 3).ToArray();
+        var rules = new ShopRules(candidates.ToArray(), prices, prices, _ => 1, new Random(5));
+        var noUnlocks = new List<string>();
+        foreach (var (floor, share) in new[] { (1, 100d), (2, 50d), (3, 100d / 3) })
+        {
+            var table = rules.CreateFloor(floor, noUnlocks);
+            Assert.That(table.table.Sum(row => row.weight), Is.EqualTo(100).Within(1e-9));
+            var bySource = table.table.GroupBy(row => (int)row.rarity).ToDictionary(group => group.Key, group => group.Sum(row => row.weight));
+            Assert.That(bySource.Keys, Is.EquivalentTo(Enumerable.Range(1, floor)));
+            Assert.That(bySource.Values, Has.All.EqualTo(share).Within(1e-9));
+        }
     }
 
     [Test]
@@ -1524,14 +1579,14 @@ public sealed partial class RunProgressTests
         public override int Next(int minValue, int maxValue) => Math.Min(minValue + offset, maxValue - 1);
     }
 
-    private static ShopRules MakeShop()
+    private static ShopRules MakeShop(int statPrice = 100)
     {
         var rows = Enumerable.Range(1, 5).Select(index => new ShopCandidate
         {
             floor = 1, skillId = $"W{index}", rarity = (ShopRarity)Math.Max(1, index - 2)
         }).ToArray();
         return new ShopRules(rows, new[] { 10, 20, 30 }.Select(value => new ShopPrice { amount = value }).ToArray(),
-            Enumerable.Repeat(new ShopPrice { amount = 100 }, 3).ToArray(), _ => 1, new Random(123));
+            Enumerable.Repeat(new ShopPrice { amount = statPrice }, 3).ToArray(), _ => 1, new Random(123));
     }
 
     [Serializable]

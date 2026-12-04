@@ -1,10 +1,14 @@
 using System;
+using System.Collections.Generic;
 using ThrowingWorld.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace ThrowingWorld.Unity
 {
+    // 튜토리얼이 보상·장착 화면의 조작을 알 수 있도록 내는 신호입니다.
+    public enum RewardInteraction { CardChosen, SlotChosen, EquipConfirmed, Claimed, TakeAll, SubOpened, SubChosen }
+
     // 보상 화면(RewardTestRoom)과 실제 런(RunTest → 전투 후 보상)이 함께 쓰는 장비 장착 화면입니다.
     // 스프라이트는 RewardCatalog.equipmentArt에서 읽고, 없으면 단색 칸으로 대신 표시합니다.
     public abstract class EquipmentSelectionView : RewardCanvasView
@@ -29,11 +33,68 @@ namespace ThrowingWorld.Unity
         // 장착 화면 정보 패널(중심 -243, 너비 975)의 왼쪽 끝 -730.5부터 장착하기 버튼(중심 569, 너비 322)의 오른쪽 끝 730까지입니다.
         private const float InspectInfoWidth = 1461f;
         private string compareTitle = "";
+        // 메인 교체로 비게 되는 라인(1 상단 / 2 중단 / 3 하단)입니다. 비어 있지 않으면 장착 전에 경고 창을 띄웁니다.
+        private List<int> laneWarning;
+        private readonly List<(string id, RectTransform rect)> targets = new List<(string, RectTransform)>();
+
+        // 화면을 다시 그린 뒤에 발생하므로 구독자는 TutorialTargets에서 새 대상을 바로 찾을 수 있습니다.
+        public event Action<RewardInteraction, int> Interacted;
+
+        protected void RaiseInteraction(RewardInteraction kind, int arg) => Interacted?.Invoke(kind, arg);
+
+        // 튜토리얼 강조 대상으로 등록하고, 다음 재그리기에서 해제할 수 있게 기억합니다.
+        protected void RegisterTarget(string id, RectTransform rect)
+        {
+            TutorialTargets.Register(id, rect);
+            // ReleaseTargets를 부르지 않는 화면(상점)에서도 목록이 계속 늘지 않도록 파괴된 항목을 버립니다.
+            targets.RemoveAll(target => target.rect == null);
+            targets.Add((id, rect));
+        }
+
+        // 이 화면이 등록한 대상만 해제합니다. 다른 곳에서 같은 ID를 다시 등록했다면 그대로 둡니다.
+        protected void ReleaseTargets()
+        {
+            foreach (var (id, rect) in targets) TutorialTargets.Unregister(id, rect);
+            targets.Clear();
+        }
+
+        // 강조 범위만 나타내는 빈 RectTransform입니다. 좌표는 부모 중앙 기준입니다.
+        protected static RectTransform Area(Transform parent, string name, float x, float y, float width, float height)
+        {
+            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, height);
+            return rect;
+        }
 
         protected void ResetEquipmentSelection()
         {
             subMain = compare = -1;
             compareTitle = "";
+            laneWarning = null;
+        }
+
+        public static string LaneName(int lane) => lane switch { 1 => "상단", 2 => "중단", 3 => "하단", _ => "?" };
+
+        // 메인 칸(slot)을 skill로 바꾸면 하나도 남지 않게 되는 라인 목록입니다. 서브 칸은 라인을 바꾸지 않으므로 빈 목록입니다.
+        public static List<int> LanesEmptiedByEquip(RunSkillData loadout, int slot, string skill,
+            SkillCatalog skills)
+        {
+            var before = new List<int>();
+            var after = new List<int>();
+            if (loadout.mainSlots <= 0 || slot < 0 || slot >= loadout.mainSlots) return new List<int>();
+            void Add(List<int> lanes, string id)
+            {
+                if (!string.IsNullOrEmpty(id) && skills.TryGetSkill(id, out var definition)) lanes.Add(definition.LaneId);
+            }
+            for (int main = 0; main < loadout.mainSlots; main++)
+            {
+                Add(before, loadout.At(main));
+                Add(after, main == slot ? skill : loadout.At(main));
+            }
+            return RunSkillData.LanesEmptiedBySwap(before, after);
         }
 
         /// <param name="inspect">
@@ -48,6 +109,8 @@ namespace ThrowingWorld.Unity
             var skills = catalog.startingLoadout.Catalog;
             int mainCount = loadout.mainSlots > 0 ? loadout.mainSlots : 5;
             int subCount = loadout.subSlots > 0 ? loadout.subSlots : 4;
+            // 서브 슬롯 칸 수는 선택한 메인 스킬의 등급(노말 3 / 레어 4 / 레전더리 5)을 따릅니다.
+            if (subMain >= 0 && loadout.mainSlots > 0) subCount = loadout.SubSlotsFor(loadout.At(subMain));
             float ColumnX(int index, int count) => (index - (count - 1) / 2f) * 302;
             bool CanEquip(int slot) => inspect || (loadout.mainSlots > 0 ? loadout.CanEquip(slot) : slot < capacity);
             string NameOf(string id) => skills.TryGetSkill(id, out var definition) ? definition.DisplayName : id;
@@ -95,24 +158,32 @@ namespace ThrowingWorld.Unity
                 if (subMain < 0)
                 {
                     var sub = SpriteTile(panel, "Sub", x, -25, 250, 100, art?.subSlot, true,
-                        () => { subMain = main; compare = -1; redraw(); });
+                        () => { subMain = main; compare = -1; redraw(); RaiseInteraction(RewardInteraction.SubOpened, main + 1); });
                     sub.interactable = CanEquip(RunSkillData.SubIndex(main, 0));
+                    RegisterTarget($"equip_sub_open_{main + 1}", (RectTransform)sub.transform);
                 }
             }
+            // 튜토리얼의 "서브 슬롯 영역" 강조 범위입니다.
+            if (subMain < 0)
+                RegisterTarget("equip_sub_row", Area(panel, "Sub row area", 0, -25, (mainCount - 1) * 302 + 270, 120));
             // 선택한 메인의 서브 슬롯 줄
             if (subMain >= 0)
                 for (int i = 0; i < subCount; i++)
                 {
                     int slot = RunSkillData.SubIndex(subMain, i);
                     SlotTile($"메인 {subMain + 1}의 서브 {i + 1}", slot, subMain, ColumnX(i, subCount), -25, 250, 100,
-                        art?.subSlot, false);
+                        art?.subSlot, false, i + 1);
                 }
+
+            // 튜토리얼의 "스킬 슬롯 영역" 강조 범위입니다. 그림이 없는 빈 영역이라 화면에는 보이지 않습니다.
+            RegisterTarget("equip_main_row", Area(panel, "Main row area", 0, 133.5f, (mainCount - 1) * 302 + 270, 430));
 
             // 아래 정보 패널: 현재 → 장착 후 비교
             // 조회 모드는 장착하기 버튼 자리를 비워 두지 않고, 기존 정보 패널 왼쪽 끝부터 버튼 오른쪽 끝까지 가운데로 채웁니다.
             var info = inspect ? Box(panel, "Info", 0, -258, InspectInfoWidth, 225, Card) : Box(panel, "Info", -243, -258, 975, 225, Card);
             Skin(info, art?.infoPanel, true);
             Absorb(info, null);
+            if (!inspect) RegisterTarget("equip_preview", info);
             if (inspect)
             {
                 if (compare >= 0) DrawDetail(info, art, catalog, loadout, skills);
@@ -134,7 +205,14 @@ namespace ThrowingWorld.Unity
                 var confirmButton = confirm.gameObject.AddComponent<Button>();
                 confirmButton.targetGraphic = confirm.GetComponent<Image>();
                 confirmButton.interactable = compare >= 0;
-                confirmButton.onClick.AddListener(() => equip(compare));
+                confirmButton.onClick.AddListener(() =>
+                {
+                    var emptied = LanesEmptiedByEquip(loadout, compare, skill, skills);
+                    if (emptied.Count == 0) { ConfirmEquip(); return; }
+                    laneWarning = emptied;
+                    redraw();
+                });
+                RegisterTarget("equip_confirm", confirm);
             }
 
             // 오른쪽 위 X 버튼: 한 단계 뒤로(비교 → 서브 → 메인 → 보상 선택)
@@ -147,6 +225,7 @@ namespace ThrowingWorld.Unity
             closeLabel.rectTransform.anchoredPosition = new Vector2(0f, 4f);
             var closeButton = close.gameObject.AddComponent<Button>();
             closeButton.targetGraphic = close.GetComponent<Image>();
+            if (inspect) RegisterTarget("status_close", close);
             closeButton.onClick.AddListener(() =>
             {
                 // 조회 모드는 장착 실수를 막을 필요가 없으므로 단계별로 되돌리지 않고 바로 나갑니다.
@@ -157,6 +236,51 @@ namespace ThrowingWorld.Unity
                 redraw();
             });
 
+            // 라인 경고 창: 메인 교체로 상단/중단/하단 중 한 라인의 스킬이 0개가 될 때 장착 전에 한 번 묻습니다.
+            if (!inspect && laneWarning != null && laneWarning.Count > 0 && compare >= 0)
+            {
+                var names = string.Join("·", laneWarning.ConvertAll(LaneName));
+                var shade = Box(host, "라인 경고 배경", 0, 0, 4000, 3000, new Color(0f, 0f, 0f, 0.55f));
+                Absorb(shade, null);
+                var dialog = Box(shade, "라인 경고", 0, 0, 980, 460, Card);
+                Skin(dialog, art?.infoPanel, true);
+                Absorb(dialog, null);
+                var warningTitle = Caption(dialog, "경고", 0, 150, 600, 60, 44);
+                warningTitle.fontStyle = FontStyle.Bold;
+                warningTitle.color = Worse;
+                Caption(dialog, $"이 무기로 교체하면 {names} 라인 스킬이 0개가 됩니다.\n그래도 장착할까요?", 0, 40, 880, 130, 32);
+                WarningButton(dialog, "라인 경고 장착", "장착", -190, () =>
+                {
+                    laneWarning = null;
+                    ConfirmEquip();
+                });
+                WarningButton(dialog, "라인 경고 취소", "취소", 190, () =>
+                {
+                    laneWarning = null;
+                    redraw();
+                });
+            }
+
+            void ConfirmEquip()
+            {
+                // equip가 선택을 초기화하고 다시 그리므로 칸 번호를 먼저 기억합니다.
+                int chosen = compare;
+                equip(chosen);
+                RaiseInteraction(RewardInteraction.EquipConfirmed, chosen + 1);
+            }
+
+            void WarningButton(RectTransform parent, string name, string text, float x, Action click)
+            {
+                var rect = Box(parent, name, x, -140, 300, 120, Card);
+                Skin(rect, art?.confirmButton, true);
+                var label = Label(rect, text);
+                label.fontSize = 40;
+                label.fontStyle = FontStyle.Bold;
+                var button = rect.gameObject.AddComponent<Button>();
+                button.targetGraphic = rect.GetComponent<Image>();
+                button.onClick.AddListener(() => click());
+            }
+
             void CloseSub()
             {
                 if (subMain < 0) return;
@@ -165,7 +289,8 @@ namespace ThrowingWorld.Unity
             }
 
             // 슬롯 칸 하나(아이콘 + 이름). 누르면 이 칸을 비교 대상으로 고릅니다.
-            void SlotTile(string caption, int slot, int main, float x, float y, float w, float h, Sprite sprite, bool tall)
+            void SlotTile(string caption, int slot, int main, float x, float y, float w, float h, Sprite sprite, bool tall,
+                int subNumber = 0)
             {
                 string id = loadout.At(slot);
                 var rect = Box(panel, caption, x, y, w, h, Card);
@@ -195,7 +320,10 @@ namespace ThrowingWorld.Unity
                     compareMain = main;
                     compareTitle = caption;
                     redraw();
+                    if (tall) RaiseInteraction(RewardInteraction.SlotChosen, main + 1);
+                    else RaiseInteraction(RewardInteraction.SubChosen, subNumber);
                 });
+                RegisterTarget(tall ? $"equip_main_{main + 1}" : $"equip_sub_{subNumber}", rect);
                 if (string.IsNullOrEmpty(id))
                 {
                     Label(rect, tall ? "+\n빈 슬롯" : "+ 빈 슬롯").fontSize = 30;
@@ -400,11 +528,14 @@ namespace ThrowingWorld.Unity
         }
 
         // 무기 픽셀 아트를 원본 크기의 정수배로 맞춥니다. 대체 이미지는 픽셀 아트가 아니므로 칸 크기를 그대로 둡니다.
+        // 정수배 크기가 칸보다 큰 고해상도 그림(예: 1254px 레전더리 임시 그림)도 칸 크기 안에서 비율만 유지합니다.
         protected static void SnapWeaponIcon(RectTransform rect, RewardCatalog catalog, Sprite sprite, int scale)
         {
             if (sprite == null || catalog.skillArt == null || sprite == catalog.skillArt.DefaultProjectileSprite) return;
+            var snapped = sprite.rect.size * scale;
+            if (snapped.x > rect.sizeDelta.x || snapped.y > rect.sizeDelta.y) return;
             rect.name = PixelIconName;
-            rect.sizeDelta = sprite.rect.size * scale;
+            rect.sizeDelta = snapped;
         }
 
         protected Text Caption(Transform parent, string value, float x, float y, float w, float h, int size)

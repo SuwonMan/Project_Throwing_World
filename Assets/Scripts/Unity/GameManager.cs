@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace ThrowingWorld.Unity
 {
-    public sealed class GameManager : MonoBehaviour
+    public sealed partial class GameManager : MonoBehaviour
     {
         public const string Lobby = "RunTest";
         public const string Arena = "Battle";
@@ -139,6 +139,7 @@ namespace ThrowingWorld.Unity
             legacyBattle = null;
             legacyRun = null;
             progress = null;
+            tutorial = null;
             available = null;
             LastStatLevelChange = null;
             contentAttempt = null;
@@ -693,6 +694,7 @@ namespace ThrowingWorld.Unity
 
         private void RouteCurrent()
         {
+            if (TryFinishTutorialRun()) return;
             if (progress.NeedsShopPreparation)
             {
                 if (!progress.PrepareRestoredShop()) return;
@@ -801,10 +803,15 @@ namespace ThrowingWorld.Unity
                 case RunPhase.Battle:
                     var attempt = battleAttempt = new object();
                     var initializer = FindBattle(scene);
-                    initializer.InitializeRun(progress.BattleStart(), rewardCatalog, (result, retry) =>
-                        attempt == battleAttempt && HandleBattleResult(result, retry));
+                    Func<BattleResult, Action, bool> accept = (result, retry) =>
+                        attempt == battleAttempt && HandleBattleResult(result, retry);
+                    if (tutorial != null)
+                        initializer.InitializeTutorialRun(progress.BattleStart(), rewardCatalog, TutorialBattle(progress.Saved), accept);
+                    else
+                        initializer.InitializeRun(progress.BattleStart(), rewardCatalog, accept);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                    if (HasRunTestTools)
+                    // BuildRun에서 시작하는 튜토리얼에는 두지 않고, 개발용 실행에서 요청한 경우에만 둡니다.
+                    if (HasRunTestTools || (Mode == RunMode.Tutorial && TutorialTestControls))
                         battleTestControls = RunBattleTestControls.Show(scene, initializer.BattleUI.BattleArea, () =>
                         {
                             if (!Busy && attempt == battleAttempt && IsRunArena(scene) &&
@@ -812,6 +819,7 @@ namespace ThrowingWorld.Unity
                                 initializer.Manager?.DefeatMonsterForTest();
                         });
 #endif
+                    if (tutorial != null) TutorialBattleStarted?.Invoke(initializer, progress.Saved.Stage.pending.row);
                     break;
                 case RunPhase.Reward:
                     contentAttempt = ticket;
@@ -868,7 +876,9 @@ namespace ThrowingWorld.Unity
                 }
                 return saved;
             }, goldCatalog.MaxGold);
-            if (snapshot.pending == null)
+            if (snapshot.pending == null && tutorial != null)
+                session.BeginFixed(TutorialReward(ticket, lastCheckpoint));
+            else if (snapshot.pending == null)
             {
                 string sequence = ticket.NodeType == StageContent.Boss ? "battle_boss" : "battle_normal";
                 session.Begin(ticket.NodeId, owner.Saved.Floor, sequence, snapshot.hp, savedGold: lastCheckpoint.rewardGold, goldTaken: lastCheckpoint.rewardGoldTaken);
@@ -898,6 +908,7 @@ namespace ThrowingWorld.Unity
                 if (!Busy && progress == owner && owner.Saved.phase != RunPhase.Reward)
                     Execute(RouteCurrent, RouteCurrent);
             });
+            if (tutorial != null) TutorialRewardOpened?.Invoke(rewardPopup);
         }
 
         private void ShowContentScreen(Scene scene, Action<RunContentTicket> enter, Action<RunContentTicket> complete)

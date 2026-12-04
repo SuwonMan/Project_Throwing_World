@@ -8,6 +8,8 @@ namespace ThrowingWorld.Core
     public sealed partial class RunProgress
     {
         private readonly ShopRules shopRules;
+        // 있으면 추첨 대신 이 재고를 씁니다(튜토리얼).
+        private readonly FixedShop fixedShop;
         public bool HasPendingShopPurchase { get; private set; }
 
         private ShopStock Stock(string nodeId) => Saved?.shops?.Find(stock => stock.nodeId == nodeId);
@@ -34,17 +36,28 @@ namespace ThrowingWorld.Core
 
         private void PrepareShopFloor(RunCheckpoint candidate)
         {
-            if (shopRules == null || candidate.shopFloors?.Exists(item => item.floor == candidate.Floor) == true) return;
+            if ((shopRules == null && fixedShop == null) ||
+                candidate.shopFloors?.Exists(item => item.floor == candidate.Floor) == true) return;
             candidate.shopFloors = new List<ShopFloor>(candidate.shopFloors ?? Enumerable.Empty<ShopFloor>())
             {
-                shopRules.CreateFloor(candidate.Floor, candidate.initialUnlocks ?? new List<string>())
+                fixedShop?.CreateFloor(candidate.Floor) ??
+                    shopRules.CreateFloor(candidate.Floor, candidate.initialUnlocks ?? new List<string>())
             };
         }
 
         private void PrepareShopStock(RunCheckpoint candidate)
         {
-            if (shopRules == null || candidate.shops?.Exists(stock => stock.nodeId == candidate.Ticket.NodeId) == true) return;
+            if ((shopRules == null && fixedShop == null) ||
+                candidate.shops?.Exists(stock => stock.nodeId == candidate.Ticket.NodeId) == true) return;
             PrepareShopFloor(candidate);
+            if (fixedShop != null)
+            {
+                candidate.shops = new List<ShopStock>(candidate.shops ?? Enumerable.Empty<ShopStock>())
+                {
+                    fixedShop.CreateStock(candidate.Ticket.NodeId)
+                };
+                return;
+            }
             var floor = candidate.shopFloors.Find(item => item.floor == candidate.Floor);
             candidate.shops = new List<ShopStock>(candidate.shops ?? Enumerable.Empty<ShopStock>())
             {
@@ -55,7 +68,10 @@ namespace ThrowingWorld.Core
         public StatLevelChangeResult BuyShopStat(RunContentTicket ticket, CharacterStat stat, int price)
         {
             var stock = IsShopTicket(ticket) ? Stock(ticket.NodeId) : null;
-            if (stock == null || stock.StatPrice(stat) != price || stock.statPurchased || price > Saved.gold)
+            if (stock == null || stock.StatPrice(stat) != price || !stock.CanBuyStat || price > Saved.gold)
+                return new StatLevelChangeResult(stat, 1, StatLevelChangeStatus.InvalidContent, Current?.StatLevels.GetLevel(stat));
+            // 튜토리얼 상점의 1회 제한은 위의 일반 상점 조건과 따로 둡니다.
+            if (stock.StatSaleClosed)
                 return new StatLevelChangeResult(stat, 1, StatLevelChangeStatus.InvalidContent, Current?.StatLevels.GetLevel(stat));
             return ChangeStatLevel(stat, 1, stock, price);
         }
@@ -146,6 +162,7 @@ namespace ThrowingWorld.Core
                     !shopNodes.TryGetValue(stock.nodeId, out int layer) || !floors.Contains(layer) ||
                     stock.hpPrice < 0 || stock.staminaPrice < 0 || stock.recoveryPrice < 0 ||
                     (stock.statPurchased && !stock.StatPrice(stock.purchasedStat).HasValue) ||
+                    stock.statPurchases < 0 || stock.statPurchases > ShopStock.MaxStatPurchases ||
                     stock.weapons == null || stock.weapons.Count > 3)
                     throw new InvalidDataException("Invalid shop stock.");
                 var table = data.shopFloors.Find(floor => floor.floor == layer).table;

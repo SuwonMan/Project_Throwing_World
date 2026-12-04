@@ -32,8 +32,9 @@ namespace ThrowingWorld.Core
             Action<string, int> validateMonster, Func<CharacterStatLevels> statCaps,
             Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold,
             Func<int, StageContent, (string RuleId, int Amount)> rollBattleGold, ShopRules shopRules = null,
-            Action<string> warnMonsterPool = null)
+            Action<string> warnMonsterPool = null, FixedShop fixedShop = null)
         {
+            this.fixedShop = fixedShop;
             this.rollBattleGold = rollBattleGold ?? throw new ArgumentNullException(nameof(rollBattleGold));
             if (maxGold < 0) throw new ArgumentOutOfRangeException(nameof(maxGold));
             this.maxGold = maxGold;
@@ -183,6 +184,7 @@ namespace ThrowingWorld.Core
             if (purchase != null)
             {
                 var stock = purchase.Copy();
+                stock.statPurchases = stock.StatPurchaseCount + 1;
                 stock.statPurchased = true;
                 stock.purchasedStat = stat;
                 RecordPurchase(candidate, stock, price);
@@ -426,8 +428,20 @@ namespace ThrowingWorld.Core
             candidate.stages.Add(nextStage);
             PrepareMonsterPools(candidate);
             PrepareShopFloor(candidate);
+            ExpandMainSlots(candidate);
             candidate.phase = RunPhase.Map;
             return Commit(candidate);
+        }
+
+        // 지금 계층의 메인 칸 수(RunSkillData.MainSlotsForFloor)만큼 빈 메인 칸을 뒤에 붙입니다. 칸을 줄이지는 않습니다.
+        // 빈 칸은 skillId가 비어 있고 instanceId가 0입니다.
+        private static void ExpandMainSlots(RunCheckpoint candidate)
+        {
+            int target = RunSkillData.MainSlotsForFloor(candidate.Floor);
+            if (candidate.slots.Count >= target) return;
+            candidate.slots = new List<RunSavedSlot>(candidate.slots);
+            while (candidate.slots.Count < target)
+                candidate.slots.Add(new RunSavedSlot { skillId = string.Empty });
         }
 
         public bool Abandon(string runId)
@@ -548,17 +562,28 @@ namespace ThrowingWorld.Core
             data.Character(data.hp);
             var instances = new HashSet<int>();
             foreach (var slot in data.slots)
-                if (slot == null || string.IsNullOrEmpty(slot.skillId) || slot.instanceId < 1 ||
+            {
+                // 계층이 올라 늘어난 빈 메인 칸입니다(ExpandMainSlots). 인스턴스 번호와 강화 수치가 없어야 합니다.
+                if (slot != null && string.IsNullOrEmpty(slot.skillId))
+                {
+                    if (slot.instanceId != 0 || slot.enhancementLevel != 0)
+                        throw new InvalidDataException("Invalid empty main slot.");
+                    continue;
+                }
+                if (slot == null || slot.instanceId < 1 ||
                     slot.enhancementLevel < 0 || !instances.Add(slot.instanceId) ||
                     !Enum.IsDefined(typeof(SkillAcquisition), slot.source))
                     throw new InvalidDataException("Invalid equipped skill instance.");
+            }
+            if (data.slots.Count > RunSkillData.MaxMainSlots || data.slots.TrueForAll(slot => string.IsNullOrEmpty(slot.skillId)))
+                throw new InvalidDataException("Invalid main slot count.");
 
             if (data.SubSlotCount < 3 || data.SubSlotCount > 5)
                 throw new InvalidDataException("Invalid reward sub slot count.");
             bool IsSubSlot(int index)
             {
                 for (int main = 0; main < data.slots.Count; main++)
-                    for (int sub = 0; sub < data.SubSlotCount; sub++)
+                    for (int sub = 0; sub < RunSkillData.MaxSubSlots; sub++)
                         if (RunSkillData.SubIndex(main, sub) == index) return true;
                 return false;
             }

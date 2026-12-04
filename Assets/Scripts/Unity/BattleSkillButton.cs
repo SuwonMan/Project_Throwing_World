@@ -9,6 +9,7 @@ namespace ThrowingWorld.Unity
     public sealed class BattleSkillButton : MonoBehaviour
     {
         private const float CostHighlightSeconds = 0.2f;
+        private const string TargetPrefix = "skill_slot_";
         private static readonly Color CostHighlight = new Color32(255, 115, 104, 255);
 
         private static readonly HashSet<Sprite> ReportedOversizedIcons = new();
@@ -30,6 +31,7 @@ namespace ThrowingWorld.Unity
         private int displayedSeconds = -1;
         private Color normalCostColor;
         private float costHighlightUntil;
+        private string targetId;
 
         internal void Bind(int id, SkillDefinition skill, Sprite sprite, SkillSpriteSilhouette silhouette,
             BattlePresentation presentation, Action<int> onClick)
@@ -46,6 +48,9 @@ namespace ThrowingWorld.Unity
             normalCostColor = cost.color;
             clicked = onClick;
             button.onClick.AddListener(OnClick);
+            // 튜토리얼이 이 버튼을 "skill_slot_N"으로 강조할 수 있게 등록합니다.
+            targetId = TargetPrefix + id;
+            TutorialTargets.Register(targetId, (RectTransform)transform);
         }
 
         private void BindIcon(SkillDefinition skill, Sprite sprite, SkillSpriteSilhouette silhouette,
@@ -129,6 +134,9 @@ namespace ThrowingWorld.Unity
             button.interactable = false;
             requestPending = false;
             clicked = null;
+            if (targetId == null) return;
+            TutorialTargets.Unregister(targetId, (RectTransform)transform);
+            targetId = null;
         }
 
         private void OnClick() => clicked?.Invoke(slotId);

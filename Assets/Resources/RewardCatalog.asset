@@ -395,3 +395,108 @@ MonoBehaviour:
     attack: 10
     durability: 16
     needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_BOOMSTICK
+    displayName: "\uBD90\uC2A4\uD2F1"
+    weight: 1
+    attack: 40
+    durability: 40
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_ANCIENTTHRUSTER
+    displayName: "\uACE0\uB300 \uCD94\uC9C4\uCCB4"
+    weight: 1
+    attack: 20
+    durability: 80
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_SHURIKEN
+    displayName: "\uC218\uB9AC\uAC80"
+    weight: 1
+    attack: 80
+    durability: 32
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_GREATSHURIKEN
+    displayName: "\uB300\uD615 \uD45C\uCC3D"
+    weight: 1
+    attack: 80
+    durability: 80
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_FIRECRACKER
+    displayName: "\uD3ED\uC8FD"
+    weight: 1
+    attack: 20
+    durability: 32
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_SMITHTONGS
+    displayName: "\uB300\uC7A5\uAC04 \uC9D1\uAC8C"
+    weight: 1
+    attack: 40
+    durability: 40
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_ANVIL
+    displayName: "\uBAA8\uB8E8"
+    weight: 1
+    attack: 20
+    durability: 80
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_GREATSWORD
+    displayName: "\uB300\uAC80"
+    weight: 1
+    attack: 80
+    durability: 32
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_GREATAXE
+    displayName: "\uB300\uD615 \uB3C4\uB07C"
+    weight: 1
+    attack: 80
+    durability: 80
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_FIREPOKER
+    displayName: "\uBD80\uC9C0\uAE7D\uC774"
+    weight: 1
+    attack: 20
+    durability: 32
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_REBAR
+    displayName: "\uCCA0\uADFC"
+    weight: 1
+    attack: 40
+    durability: 40
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_BATTERINGRAM
+    displayName: "\uACF5\uC131\uCD94"
+    weight: 1
+    attack: 20
+    durability: 80
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_GREATHAMMER
+    displayName: "\uB300\uD615 \uB9DD\uCE58"
+    weight: 1
+    attack: 80
+    durability: 32
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_GREATSHIELD
+    displayName: "\uB300\uD615 \uBC29\uD328"
+    weight: 1
+    attack: 80
+    durability: 80
+    needsUnlock: 0
+  - pool: POOL_F3_BASE
+    skill: SK_IRONINGOT
+    displayName: "\uCCA0\uAD34"
+    weight: 1
+    attack: 20
+    durability: 32
+    needsUnlock: 0

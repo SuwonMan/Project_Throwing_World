@@ -18,6 +18,7 @@ namespace ThrowingWorld.Unity
         private SkillManager monsterCooldowns;
         private ResolvedMonsterSkill[] monsterSlots;
         private int monsterStep;
+        private bool monsterAiEnabled = true;
         private Func<int, bool> useMonsterSlot;
         private int projectileResumeFrame = -1;
         private SkillDefinition[] equippedSkills;
@@ -32,6 +33,8 @@ namespace ThrowingWorld.Unity
         public IReadOnlyDictionary<string, ResolvedMonsterSkill> MonsterSkills { get; private set; }
 
         internal BattleSessionInitializer Initializer { get; }
+        // 몬스터가 마지막으로 발사한 투사체입니다. 사라졌으면 Unity null입니다(튜토리얼 안내가 추적합니다).
+        internal BattleProjectile LatestMonsterShot { get; private set; }
         private BattleViewEvents Events => Initializer.Events;
 
         internal BattleManager(BattleSessionInitializer initializer, CombatantView hero, CombatantView enemy,
@@ -122,6 +125,7 @@ namespace ThrowingWorld.Unity
                 Initializer.EffectPlayer.PlayCast(prepared.SkillId, caster.bounds.center, this);
                 prepared.Activate();
                 activated = true;
+                if (enemy) LatestMonsterShot = prepared;
                 Events.PublishAttack(owner.UnitId, attack);
                 return SkillUseResult.Success;
             }
@@ -152,21 +156,30 @@ namespace ThrowingWorld.Unity
             if (Initializer.ProjectilePrefab == null || skill.LaneId < 1 || skill.LaneId > 3 || sprite == null || !(size > 0f && float.IsFinite(size)) ||
                 !(definition.ProjectileArrivalTime > 0f && float.IsFinite(definition.ProjectileArrivalTime)) ||
                 !(definition.ProjectileRotationSpeed >= 0f && float.IsFinite(definition.ProjectileRotationSpeed)) ||
-                !IsActiveHitbox(characterHitbox) || !IsActiveHitbox(monsterHitbox)) return false;
+                !TryGetLanePath(enemy, skill.LaneId, out var start, out var end, out var height)) return false;
+
+            projectile = BattleProjectile.Prepare(this, enemy ? Monster : Character, enemy ? Character : Monster,
+                enemy ? characterHitbox : monsterHitbox, skill, definition, sprite, size, start, end, height);
+            projectiles.Add(projectile);
+            return true;
+        }
+
+        // 지정한 쪽에서 던지는 라인의 실제 시작점·끝점·높이입니다. 발사와 튜토리얼의 라인 미리보기가 함께 씁니다.
+        internal bool TryGetLanePath(bool enemy, int lane, out Vector2 start, out Vector2 end, out float height)
+        {
+            start = end = default;
+            height = 0f;
+            if (!IsActiveHitbox(characterHitbox) || !IsActiveHitbox(monsterHitbox)) return false;
 
             Physics2D.SyncTransforms();
             var source = (enemy ? monsterHitbox : characterHitbox).bounds;
-            var hitbox = enemy ? characterHitbox : monsterHitbox;
-            var target = hitbox.bounds;
+            var target = (enemy ? characterHitbox : monsterHitbox).bounds;
             if (source.size.x <= 0f || source.size.y <= 0f || target.size.x <= 0f || target.size.y <= 0f)
                 return false;
 
-            var start = new Vector2(source.max.x, source.center.y);
-            var end = new Vector2(target.max.x, target.center.y);
-            var height = skill.LaneId switch { 1 => Initializer.UpperLaneHeight, 2 => Initializer.MiddleLaneHeight, _ => 0f };
-            projectile = BattleProjectile.Prepare(this, enemy ? Monster : Character, enemy ? Character : Monster, hitbox, skill, definition,
-                sprite, size, start, end, height);
-            projectiles.Add(projectile);
+            start = new Vector2(source.max.x, source.center.y);
+            end = new Vector2(target.max.x, target.center.y);
+            height = lane switch { 1 => Initializer.UpperLaneHeight, 2 => Initializer.MiddleLaneHeight, _ => 0f };
             return true;
         }
 
@@ -218,7 +231,21 @@ namespace ThrowingWorld.Unity
                 monster.State.TickRegen(Time.fixedDeltaTime);
             if (Monster != monster || !CanTickRegen) return;
             monsterCooldowns.TickCooldowns(Time.fixedDeltaTime, ++monsterStep);
-            decisions.Tick(Time.fixedDeltaTime, monster.State, monsterCooldowns, useMonsterSlot);
+            if (monsterAiEnabled)
+                decisions.Tick(Time.fixedDeltaTime, monster.State, monsterCooldowns, useMonsterSlot);
+        }
+
+        // false면 몬스터가 스스로 스킬을 고르지 않습니다. 쿨타임과 회복은 계속 진행됩니다.
+        public void SetMonsterAiEnabled(bool enabled) => monsterAiEnabled = enabled;
+
+        // 지정한 스킬의 첫 칸을 AI와 같은 발사 경로로 사용합니다. 칸이 없거나 사용할 수 없으면 false입니다.
+        public bool TryFireMonsterSkill(string skillId)
+        {
+            var slots = monsterSlots;
+            if (slots == null || resolved || string.IsNullOrEmpty(skillId)) return false;
+            for (var i = 0; i < slots.Length; i++)
+                if (slots[i]?.Skill?.Id == skillId) return TryUseMonsterSlot(i);
+            return false;
         }
 
         internal void TickCharacterCooldowns()

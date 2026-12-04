@@ -42,7 +42,7 @@ namespace ThrowingWorld.Tests
                 var player = session.Character.State;
                 Assert.That((player.MaxHp, player.CurrentHp, player.MaxStamina, player.CurrentStamina, player.StaminaRegenPerSec),
                     Is.EqualTo((75f, 75f, 70f, 70f, 16f)));
-                Assert.That(session.Monster.State.MaxHp, Is.EqualTo(50f));
+                Assert.That(session.Monster.State.MaxHp, Is.EqualTo(80f));
             }
             finally
             {

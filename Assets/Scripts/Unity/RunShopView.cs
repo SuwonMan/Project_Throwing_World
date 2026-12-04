@@ -48,6 +48,11 @@ namespace ThrowingWorld.Unity
         private PrototypeBackgroundCatalog.Layers backgroundLayers;
         private bool showBackgroundFloor;
 
+        // 튜토리얼 안내가 받는 상점 조작 알림입니다. 화면을 다시 그린 뒤에 보냅니다.
+        internal event Action<TutorialSignalKind, string> Signaled;
+
+        private void Signal(TutorialSignalKind kind, string arg = "") => Signaled?.Invoke(kind, arg);
+
         private void OnEnable()
         {
             manager = GameManager.Instance;
@@ -78,6 +83,7 @@ namespace ThrowingWorld.Unity
             modal = Modal.Closed;
             open = true;
             Draw();
+            manager.ReportTutorialShop(this);
         }
 
         private static Texture2D LoadIcon(string name)
@@ -132,6 +138,7 @@ namespace ThrowingWorld.Unity
             exitButton.interactable = modal == Modal.Closed;
             exitButton.targetGraphic.raycastTarget = exitButton.interactable;
             exitButton.onClick.AddListener(ExitShop);
+            RegisterTarget("shop_exit", (RectTransform)exitButton.transform);
 
             // Keep the popup and its blocker above the shared exit button.
             viewport = new GameObject("Shop viewport", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -167,6 +174,8 @@ namespace ThrowingWorld.Unity
                     var upgrades = CardButton(panel, "능력치 상점", 305, -10, 554, 546, true, () => Navigate(Page.Stats));
                     TextureIcon(upgrades, icons[0], 0, 55, 210, 210);
                     Caption(upgrades, "능력치 상점", 0, -164, 470, 75, 49, bold: true);
+                    RegisterTarget("shop_weapon_button", armory);
+                    RegisterTarget("shop_stat_button", upgrades);
                     break;
                 case Page.Weapons:
                     DrawWeapons(panel, stock);
@@ -175,7 +184,8 @@ namespace ThrowingWorld.Unity
                     DrawStats(panel, stock);
                     break;
             }
-            if (page != Page.Select) Control(panel, "뒤로", 0, -336, 224, 66, () => Navigate(Page.Select));
+            if (page != Page.Select)
+                RegisterTarget("shop_back", Control(panel, "뒤로", 0, -336, 224, 66, () => Navigate(Page.Select)));
 
             if (modal != Modal.Closed) DrawModal();
             RestorePixelIcons();
@@ -215,8 +225,9 @@ namespace ThrowingWorld.Unity
 
         private void ExitShop()
         {
-            if (open && modal == Modal.Closed && manager.CanUseShop(ticket, gameObject.scene))
-                manager.CompleteShop(ticket);
+            if (!open || modal != Modal.Closed || !manager.CanUseShop(ticket, gameObject.scene)) return;
+            manager.CompleteShop(ticket);
+            Signal(TutorialSignalKind.ShopExited);
         }
 
         private void Navigate(Page next)
@@ -224,6 +235,7 @@ namespace ThrowingWorld.Unity
             if (modal != Modal.Closed || !manager.CanUseShop(ticket, gameObject.scene)) return;
             page = next;
             Draw();
+            Signal(TutorialSignalKind.ShopPage, next switch { Page.Weapons => "weapons", Page.Stats => "stats", _ => "select" });
         }
 
         private void DrawWeapons(RectTransform panel, ShopStock stock)
@@ -238,6 +250,7 @@ namespace ThrowingWorld.Unity
                 bool canBuy = skill != null && affordable && !item.sold;
                 float x = (i - (stock.weapons.Count - 1) / 2f) * 424;
                 var card = CardButton(panel, item.skillId, x, 10, 396, 536, canBuy, () => Confirm(item));
+                if (i == 0) RegisterTarget("shop_item_1", card);
                 var artBox = Box(card, "Weapon art", 0, 132, 202, 202, Inset);
                 artBox.GetComponent<Image>().raycastTarget = false;
                 WeaponIcon(artBox, item.skillId, 0, 0, 156, CardIconScale);
@@ -302,14 +315,19 @@ namespace ThrowingWorld.Unity
                 int cap = caps.GetLevel(kind).Value;
                 int cost = stock.StatPrice(kind).Value;
                 bool affordable = manager.CurrentRun.Gold >= cost;
-                bool canBuy = !stock.statPurchased && level < cap && affordable;
+                bool canBuy = stock.CanBuyStat && level < cap && affordable;
+                canBuy &= !stock.StatSaleClosed; // 튜토리얼 상점의 1회 제한(일반 상점 조건과 별개)
                 var card = CardButton(panel, StatName(kind), (i - 1) * 424, 10, 396, 536, canBuy, () => Confirm(kind, cost));
+                if (kind == CharacterStat.MaxHp) RegisterTarget("shop_stat_max_hp", card);
                 TextureIcon(card, icons[i + 1], 0, 102, 200, 200);
                 Caption(card, StatName(kind), 0, -44, 360, 56, 36, bold: true);
                 Caption(card, $"Lv. {level} / {cap}", 0, -108, 340, 54, 34);
                 Caption(card, $"{cost:N0} 골드", 0, -172, 340, 56, 34, bold: true);
-                string status = stock.statPurchased ? (stock.purchasedStat == kind ? "구매 완료" : "상점당 1회 구매 완료") :
-                    level >= cap ? "최대 레벨" : affordable ? "구매" : "골드 부족";
+                string status = stock.StatSaleClosed ? (stock.purchasedStat == kind ? "구매 완료" : "상점당 1회 구매 완료") :
+                    !stock.CanBuyStat ? $"상점당 {ShopStock.MaxStatPurchases}회 구매 완료" :
+                    level >= cap ? "최대 레벨" :
+                    !affordable ? "골드 부족" :
+                    stock.oneStatPurchaseOnly ? "구매" : $"구매 ({ShopStock.MaxStatPurchases - stock.StatPurchaseCount}회 남음)";
                 Caption(card, status, 0, -226, 360, 48, 26, bold: true);
             }
         }
@@ -321,6 +339,7 @@ namespace ThrowingWorld.Unity
             price = item.price;
             modal = Modal.Confirm;
             Draw();
+            Signal(TutorialSignalKind.PurchaseRequested);
         }
 
         private void Confirm(CharacterStat kind, int cost)
@@ -330,6 +349,7 @@ namespace ThrowingWorld.Unity
             price = cost;
             modal = Modal.Confirm;
             Draw();
+            Signal(TutorialSignalKind.StatPurchaseRequested);
         }
 
         private void DrawModal()
@@ -352,13 +372,13 @@ namespace ThrowingWorld.Unity
                     Caption(panel, $"{item} 구매", 0, 97, 645, 64, 42, bold: true);
                     Caption(panel, $"결제액 {price:N0} 골드", 0, 15, 620, 65, 35);
                     Control(panel, "취소", -128, -105, 220, 72, Dismiss);
-                    Control(panel, "확인", 128, -105, 220, 72, Approve);
+                    RegisterTarget("shop_confirm", Control(panel, "확인", 128, -105, 220, 72, Approve));
                     CloseButton(viewport, "팝업 닫기", 789, -398, Dismiss);
                     break;
                 case Modal.LevelUp:
                     Caption(panel, $"{StatName(stat)} 레벨 상승", 0, 82, 650, 70, 41, bold: true);
                     Caption(panel, $"Lv. {previousLevel} → {previousLevel + 1}", 0, 4, 550, 68, 39);
-                    Control(panel, "확인", 0, -108, 236, 72, Dismiss);
+                    RegisterTarget("shop_confirm", Control(panel, "확인", 0, -108, 236, 72, Dismiss));
                     CloseButton(viewport, "팝업 닫기", 789, -398, Dismiss);
                     break;
                 case Modal.Retry:
@@ -420,9 +440,12 @@ namespace ThrowingWorld.Unity
                 ResetEquipmentSelection();
                 modal = Modal.Equip;
                 Draw();
+                Signal(TutorialSignalKind.PurchaseConfirmed);
             }
             else if (!manager.BuyShopStat(ticket, gameObject.scene, stat, price))
                 HandleUncommittedPurchase();
+            else
+                Signal(TutorialSignalKind.PurchaseConfirmed);
         }
 
         private void Equip(int slot)
@@ -441,9 +464,11 @@ namespace ThrowingWorld.Unity
 
         private void Dismiss()
         {
+            bool levelUpClosed = modal == Modal.LevelUp;
             offer = null;
             modal = Modal.Closed;
             Draw();
+            if (levelUpClosed) Signal(TutorialSignalKind.PopupClosed);
         }
 
         private string SkillName(string id) =>
@@ -464,13 +489,14 @@ namespace ThrowingWorld.Unity
             return box;
         }
 
-        private void Control(Transform parent, string text, float x, float y, float width, float height, Action click)
+        private RectTransform Control(Transform parent, string text, float x, float y, float width, float height, Action click)
         {
             var box = Box(parent, text, x, y, width, height, Accent);
             var label = Label(box, text);
             label.fontSize = 36;
             label.fontStyle = FontStyle.Bold;
             AddButton(box, true, click);
+            return box;
         }
 
         private void CloseButton(Transform parent, string name, float x, float y, Action close)

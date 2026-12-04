@@ -116,6 +116,8 @@ namespace ThrowingWorld.Unity
             }
             // 저장된 전투 결과로 다시 들어온 경우 이벤트 곡을 틀지 않고 정적을 유지합니다.
             BgmDirector.EventShown(resultIsBattle);
+
+            manager.ReportTutorialEvent(Events);
         }
 
         // 선택 시점에 골드를 내는 결과(SPENT)만 비용 규칙을 돌려줍니다. 금액·변동폭은 보상 표가 정합니다.
@@ -146,7 +148,9 @@ namespace ThrowingWorld.Unity
         private void ShowResultGold(EventSession session)
         {
             var result = session.Result;
-            var earn = result.goldDrop == EventResult.EarnGold
+            // 튜토리얼의 골드는 TutorialRun.csv 값만 씁니다. 일반 게임의 골드 수급 표는 읽지 않습니다.
+            bool fixedGold = manager != null && manager.Mode == RunMode.Tutorial;
+            var earn = !fixedGold && result.goldDrop == EventResult.EarnGold
                 ? rewards.Find(session.Floor, EventRewardRules.EventSequence, EventRewardRules.GoldRuleId(session.Floor, EventResult.EarnGold))
                 : null;
             if (restoring is { } saved)
@@ -156,7 +160,7 @@ namespace ThrowingWorld.Unity
             }
             else
             {
-                ResultGold = EventRewardRules.ResultGold(session, earn, random);
+                ResultGold = fixedGold ? 0 : EventRewardRules.ResultGold(session, earn, random);
                 ResultWeapon = result.IsWeapon && ticket.HasValue ? RollWeapon(manager.EventRewardSnapshot, ticket.Value.NodeId, session.Floor) : null;
                 if (ticket.HasValue) manager.RecordEventResult(ticket.Value, result.scriptId, ResultGold, ResultWeapon);
             }

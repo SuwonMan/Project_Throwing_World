@@ -26,6 +26,8 @@ namespace ThrowingWorld.Unity
         private RectTransform testArea;
 
         internal RectTransform BattleArea => safeArea;
+        // 튜토리얼 컨트롤러가 영웅 스태미나 영역을 강조 대상으로 등록할 때 씁니다.
+        internal CombatantResourceUI CharacterResources => characterResources;
 
         private void Awake()
         {
@@ -44,7 +46,7 @@ namespace ThrowingWorld.Unity
         }
 
         internal void Bind(Combatant character, string characterName, Combatant monster, string monsterName,
-            SkillManager manager, SkillDefinition[] definitions, BattleSessionInitializer battleSession)
+            SkillManager manager, SkillDefinition[] definitions, BattleSessionInitializer battleSession, int displaySlots = 0)
         {
             if (presentation == null || battleCamera == null || safeArea == null || characterSkillUI == null ||
                 characterResources == null || monsterResources == null || characterResources == monsterResources)
@@ -54,13 +56,17 @@ namespace ThrowingWorld.Unity
             session = battleSession;
             BindResources(characterResources, character, characterName);
             BindResources(monsterResources, monster, monsterName);
-            characterSkillUI.Bind(manager, definitions, RequestSkillUse, presentation);
+            characterSkillUI.Bind(manager, definitions, RequestSkillUse, presentation, displaySlots);
             Refresh();
         }
+
+        // 스킬 버튼 요청의 칸 번호와 결과입니다. 결과를 얻은 직후 호출됩니다.
+        public event Action<int, SkillUseResult> SkillRequested;
 
         public SkillUseResult RequestSkillUse(int slotId)
         {
             var result = session?.TryUseCharacterSkill(slotId) ?? SkillUseResult.BattleInactive;
+            SkillRequested?.Invoke(slotId, result);
             if (characterSkillUI != null) characterSkillUI.Refresh();
             return result;
         }

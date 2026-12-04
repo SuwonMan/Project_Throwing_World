@@ -1,0 +1,3900 @@
+fileFormatVersion: 2
+guid: fc251483e2c4a3445b001e0065f2367c
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 1316588645669618344
+    second: SPR_FIRECRACKER_0
+  - first:
+      213: -6675042460008671676
+    second: SPR_FIRECRACKER_1
+  - first:
+      213: -5145520076540587475
+    second: SPR_FIRECRACKER_2
+  - first:
+      213: -3480206351481527764
+    second: SPR_FIRECRACKER_3
+  - first:
+      213: 5458722084086854405
+    second: SPR_FIRECRACKER_4
+  - first:
+      213: 5510887381866590560
+    second: SPR_FIRECRACKER_5
+  - first:
+      213: -6421119348870181943
+    second: SPR_FIRECRACKER_6
+  - first:
+      213: 8045247156701766203
+    second: SPR_FIRECRACKER_7
+  - first:
+      213: 2114498327495815952
+    second: SPR_FIRECRACKER_8
+  - first:
+      213: 835515031482194916
+    second: SPR_FIRECRACKER_9
+  - first:
+      213: 8259233823860917891
+    second: SPR_FIRECRACKER_10
+  - first:
+      213: 3127784940857807882
+    second: SPR_FIRECRACKER_11
+  - first:
+      213: -5359647394967520247
+    second: SPR_FIRECRACKER_12
+  - first:
+      213: -1976073497409111903
+    second: SPR_FIRECRACKER_13
+  - first:
+      213: 8523314070578436283
+    second: SPR_FIRECRACKER_14
+  - first:
+      213: -5644206220253205335
+    second: SPR_FIRECRACKER_15
+  - first:
+      213: -7654142129346351489
+    second: SPR_FIRECRACKER_16
+  - first:
+      213: -8363452391672159084
+    second: SPR_FIRECRACKER_17
+  - first:
+      213: -6585445120536316321
+    second: SPR_FIRECRACKER_18
+  - first:
+      213: 839574743715428454
+    second: SPR_FIRECRACKER_19
+  - first:
+      213: -4616216538971585618
+    second: SPR_FIRECRACKER_20
+  - first:
+      213: 2628827327727031017
+    second: SPR_FIRECRACKER_21
+  - first:
+      213: -7540695881735093185
+    second: SPR_FIRECRACKER_22
+  - first:
+      213: 8309119982851413786
+    second: SPR_FIRECRACKER_23
+  - first:
+      213: -6843145732768448384
+    second: SPR_FIRECRACKER_24
+  - first:
+      213: 5570534565057840428
+    second: SPR_FIRECRACKER_25
+  - first:
+      213: -3170264241873366271
+    second: SPR_FIRECRACKER_26
+  - first:
+      213: -4833836349185611915
+    second: SPR_FIRECRACKER_27
+  - first:
+      213: 7205491156755959866
+    second: SPR_FIRECRACKER_28
+  - first:
+      213: 6936951193685018691
+    second: SPR_FIRECRACKER_29
+  - first:
+      213: 3861464321749537953
+    second: SPR_FIRECRACKER_30
+  - first:
+      213: 7638267968147306547
+    second: SPR_FIRECRACKER_31
+  - first:
+      213: 1230564760872511495
+    second: SPR_FIRECRACKER_32
+  - first:
+      213: -5950760035571755253
+    second: SPR_FIRECRACKER_33
+  - first:
+      213: -2920173121792172579
+    second: SPR_FIRECRACKER_34
+  - first:
+      213: 5641378866742419043
+    second: SPR_FIRECRACKER_35
+  - first:
+      213: -8601711591628230105
+    second: SPR_FIRECRACKER_36
+  - first:
+      213: -7533266409738514371
+    second: SPR_FIRECRACKER_37
+  - first:
+      213: -6706127629685411286
+    second: SPR_FIRECRACKER_38
+  - first:
+      213: 520533937078193052
+    second: SPR_FIRECRACKER_39
+  - first:
+      213: -2020618911539645610
+    second: SPR_FIRECRACKER_40
+  - first:
+      213: 5345970742131531238
+    second: SPR_FIRECRACKER_41
+  - first:
+      213: 1021396724791218260
+    second: SPR_FIRECRACKER_42
+  - first:
+      213: 7169645803099884375
+    second: SPR_FIRECRACKER_43
+  - first:
+      213: -2066466343201203555
+    second: SPR_FIRECRACKER_44
+  - first:
+      213: -1704729047423307237
+    second: SPR_FIRECRACKER_45
+  - first:
+      213: -139398521224996084
+    second: SPR_FIRECRACKER_46
+  - first:
+      213: -3076769659857087141
+    second: SPR_FIRECRACKER_47
+  - first:
+      213: 7521588110146885857
+    second: SPR_FIRECRACKER_48
+  - first:
+      213: 5836729619950249880
+    second: SPR_FIRECRACKER_49
+  - first:
+      213: 228171437113535222
+    second: SPR_FIRECRACKER_50
+  - first:
+      213: 7350670538492514101
+    second: SPR_FIRECRACKER_51
+  - first:
+      213: 9043316105325352307
+    second: SPR_FIRECRACKER_52
+  - first:
+      213: -4761004153916122374
+    second: SPR_FIRECRACKER_53
+  - first:
+      213: -3850421766169936122
+    second: SPR_FIRECRACKER_54
+  - first:
+      213: -3853089403959949880
+    second: SPR_FIRECRACKER_55
+  - first:
+      213: 2693431027886210296
+    second: SPR_FIRECRACKER_56
+  - first:
+      213: 5346812542826722329
+    second: SPR_FIRECRACKER_57
+  - first:
+      213: 6202169626230138302
+    second: SPR_FIRECRACKER_58
+  - first:
+      213: 4726237766708756942
+    second: SPR_FIRECRACKER_59
+  - first:
+      213: -6761236427411312261
+    second: SPR_FIRECRACKER_60
+  - first:
+      213: -262015130943957622
+    second: SPR_FIRECRACKER_61
+  - first:
+      213: -5733926388679068333
+    second: SPR_FIRECRACKER_62
+  - first:
+      213: -7070648663827997197
+    second: SPR_FIRECRACKER_63
+  - first:
+      213: -2922472489885150683
+    second: SPR_FIRECRACKER_64
+  - first:
+      213: 607966065916480240
+    second: SPR_FIRECRACKER_65
+  - first:
+      213: 6552139050166665569
+    second: SPR_FIRECRACKER_66
+  - first:
+      213: 718340439300154337
+    second: SPR_FIRECRACKER_67
+  - first:
+      213: -671860109386981483
+    second: SPR_FIRECRACKER_68
+  - first:
+      213: 9166053752448408366
+    second: SPR_FIRECRACKER_69
+  - first:
+      213: 4607119594965517148
+    second: SPR_FIRECRACKER_70
+  - first:
+      213: -2594582817309400540
+    second: SPR_FIRECRACKER_71
+  - first:
+      213: -1807994411507465876
+    second: SPR_FIRECRACKER_72
+  - first:
+      213: 359614180895900668
+    second: SPR_FIRECRACKER_73
+  - first:
+      213: -3233731076825100994
+    second: SPR_FIRECRACKER_74
+  - first:
+      213: -4690300464832252747
+    second: SPR_FIRECRACKER_75
+  - first:
+      213: 5625034024943650219
+    second: SPR_FIRECRACKER_76
+  - first:
+      213: -8705530409463370678
+    second: SPR_FIRECRACKER_77
+  - first:
+      213: 7427356645972208768
+    second: SPR_FIRECRACKER_78
+  - first:
+      213: -6220350311849952055
+    second: SPR_FIRECRACKER_79
+  - first:
+      213: -5229277867771764518
+    second: SPR_FIRECRACKER_80
+  - first:
+      213: -9220279241409572935
+    second: SPR_FIRECRACKER_81
+  - first:
+      213: 6364921818837593336
+    second: SPR_FIRECRACKER_82
+  - first:
+      213: -4754535514928504776
+    second: SPR_FIRECRACKER_83
+  - first:
+      213: -1406582940402759176
+    second: SPR_FIRECRACKER_84
+  - first:
+      213: -734226755708895203
+    second: SPR_FIRECRACKER_85
+  - first:
+      213: 5383249058050888371
+    second: SPR_FIRECRACKER_86
+  - first:
+      213: 4294776252083759225
+    second: SPR_FIRECRACKER_87
+  - first:
+      213: 1804627229184790793
+    second: SPR_FIRECRACKER_88
+  - first:
+      213: -940740663270542156
+    second: SPR_FIRECRACKER_89
+  - first:
+      213: -3447535664674569259
+    second: SPR_FIRECRACKER_90
+  - first:
+      213: 7848307731601571306
+    second: SPR_FIRECRACKER_91
+  - first:
+      213: -5727725131881281220
+    second: SPR_FIRECRACKER_92
+  - first:
+      213: -2059293891913862435
+    second: SPR_FIRECRACKER_93
+  - first:
+      213: -7081247964109984116
+    second: SPR_FIRECRACKER_94
+  - first:
+      213: -2019782772473190790
+    second: SPR_FIRECRACKER_95
+  - first:
+      213: 8884934283980558098
+    second: SPR_FIRECRACKER_96
+  - first:
+      213: 4918510035547166936
+    second: SPR_FIRECRACKER_97
+  - first:
+      213: 1568664529444903757
+    second: SPR_FIRECRACKER_98
+  - first:
+      213: -7917188830553680559
+    second: SPR_FIRECRACKER_99
+  - first:
+      213: -1191846068663798461
+    second: SPR_FIRECRACKER_100
+  - first:
+      213: 2948228114816454890
+    second: SPR_FIRECRACKER_101
+  - first:
+      213: 6078195712139616123
+    second: SPR_FIRECRACKER_102
+  - first:
+      213: 8254948572037839632
+    second: SPR_FIRECRACKER_103
+  - first:
+      213: -6537862484077160565
+    second: SPR_FIRECRACKER_104
+  - first:
+      213: -2786845763481320679
+    second: SPR_FIRECRACKER_105
+  - first:
+      213: 2851652083556244115
+    second: SPR_FIRECRACKER_106
+  - first:
+      213: -1565799748169319082
+    second: SPR_FIRECRACKER_107
+  - first:
+      213: 3629731932773630713
+    second: SPR_FIRECRACKER_108
+  - first:
+      213: 9075304181570385432
+    second: SPR_FIRECRACKER_109
+  - first:
+      213: -6928415994805174626
+    second: SPR_FIRECRACKER_110
+  - first:
+      213: 4823255749004485893
+    second: SPR_FIRECRACKER_111
+  - first:
+      213: 3447712664532983244
+    second: SPR_FIRECRACKER_112
+  - first:
+      213: -6551489942805291281
+    second: SPR_FIRECRACKER_113
+  - first:
+      213: 3667739422528848342
+    second: SPR_FIRECRACKER_114
+  - first:
+      213: 4506153461200019985
+    second: SPR_FIRECRACKER_115
+  - first:
+      213: 1912884829465220729
+    second: SPR_FIRECRACKER_116
+  - first:
+      213: 2339756071847496211
+    second: SPR_FIRECRACKER_117
+  - first:
+      213: 5005811053806266763
+    second: SPR_FIRECRACKER_118
+  - first:
+      213: 4248506906002456824
+    second: SPR_FIRECRACKER_119
+  - first:
+      213: 893423011952016937
+    second: SPR_FIRECRACKER_120
+  - first:
+      213: -2745279918461546140
+    second: SPR_FIRECRACKER_121
+  - first:
+      213: -3708801064773957429
+    second: SPR_FIRECRACKER_122
+  - first:
+      213: -3364988403674290631
+    second: SPR_FIRECRACKER_123
+  - first:
+      213: 8368650386291310549
+    second: SPR_FIRECRACKER_124
+  - first:
+      213: 7552642035931535350
+    second: SPR_FIRECRACKER_125
+  - first:
+      213: -227238690798469967
+    second: SPR_FIRECRACKER_126
+  - first:
+      213: 4656674002799795454
+    second: SPR_FIRECRACKER_127
+  - first:
+      213: 903858375087815898
+    second: SPR_FIRECRACKER_128
+  - first:
+      213: -1748780079749597063
+    second: SPR_FIRECRACKER_129
+  - first:
+      213: 1587045717187518767
+    second: SPR_FIRECRACKER_130
+  - first:
+      213: 3701416956463850912
+    second: SPR_FIRECRACKER_131
+  - first:
+      213: -5335717219418167367
+    second: SPR_FIRECRACKER_132
+  - first:
+      213: -1186633816264274665
+    second: SPR_FIRECRACKER_133
+  - first:
+      213: 7836403038577775382
+    second: SPR_FIRECRACKER_134
+  - first:
+      213: 3936207345006952290
+    second: SPR_FIRECRACKER_135
+  - first:
+      213: -5966979149708206599
+    second: SPR_FIRECRACKER_136
+  - first:
+      213: -9079966370616606935
+    second: SPR_FIRECRACKER_137
+  - first:
+      213: -5172740177650660128
+    second: SPR_FIRECRACKER_138
+  - first:
+      213: -1943662093314478872
+    second: SPR_FIRECRACKER_139
+  - first:
+      213: 5432442137417073857
+    second: SPR_FIRECRACKER_140
+  - first:
+      213: 2124130409961552023
+    second: SPR_FIRECRACKER_141
+  - first:
+      213: 8153942887019447113
+    second: SPR_FIRECRACKER_142
+  - first:
+      213: -721925365691096810
+    second: SPR_FIRECRACKER_143
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_0
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 456
+        width: 300
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a2437cc566754210800000000000000
+      internalID: 1316588645669618344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_1
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 522
+        width: 21
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 446988e9f3c7d53a0800000000000000
+      internalID: -6675042460008671676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_2
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 546
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d225825a0c07798b0800000000000000
+      internalID: -5145520076540587475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_3
+      rect:
+        serializedVersion: 2
+        x: 229
+        y: 17
+        width: 1608
+        height: 543
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c22a2e223c2d3bfc0800000000000000
+      internalID: -3480206351481527764
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_4
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 578
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 503b39d50d641cb40800000000000000
+      internalID: 5458722084086854405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_5
+      rect:
+        serializedVersion: 2
+        x: 243
+        y: 506
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 061375930ea9a7c40800000000000000
+      internalID: 5510887381866590560
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_6
+      rect:
+        serializedVersion: 2
+        x: 312
+        y: 602
+        width: 11
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cb843609f993e6a0800000000000000
+      internalID: -6421119348870181943
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_7
+      rect:
+        serializedVersion: 2
+        x: 460
+        y: 659
+        width: 40
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b322e69d9a576af60800000000000000
+      internalID: 8045247156701766203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_8
+      rect:
+        serializedVersion: 2
+        x: 531
+        y: 608
+        width: 154
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 013bb889605385d10800000000000000
+      internalID: 2114498327495815952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_9
+      rect:
+        serializedVersion: 2
+        x: 567
+        y: 578
+        width: 58
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ebdeff8e78589b00800000000000000
+      internalID: 835515031482194916
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_10
+      rect:
+        serializedVersion: 2
+        x: 587
+        y: 596
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3860f1c4761be9270800000000000000
+      internalID: 8259233823860917891
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_11
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 634
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0455adf4df186b20800000000000000
+      internalID: 3127784940857807882
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_12
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 610
+        width: 22
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90cfc954715be95b0800000000000000
+      internalID: -5359647394967520247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_13
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 578
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a8bdd0bf939394e0800000000000000
+      internalID: -1976073497409111903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_14
+      rect:
+        serializedVersion: 2
+        x: 633
+        y: 569
+        width: 22
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb89aed1df4e84670800000000000000
+      internalID: 8523314070578436283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_15
+      rect:
+        serializedVersion: 2
+        x: 633
+        y: 578
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ace1c2d850cba1b0800000000000000
+      internalID: -5644206220253205335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_16
+      rect:
+        serializedVersion: 2
+        x: 639
+        y: 586
+        width: 21
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7e65f7694607c590800000000000000
+      internalID: -7654142129346351489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_17
+      rect:
+        serializedVersion: 2
+        x: 647
+        y: 517
+        width: 33
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4946d7a7c5c0feb80800000000000000
+      internalID: -8363452391672159084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_18
+      rect:
+        serializedVersion: 2
+        x: 658
+        y: 557
+        width: 67
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f567a96dd8ccb94a0800000000000000
+      internalID: -6585445120536316321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_19
+      rect:
+        serializedVersion: 2
+        x: 724
+        y: 618
+        width: 9
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6683c89f7c4c6ab00800000000000000
+      internalID: 839574743715428454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_20
+      rect:
+        serializedVersion: 2
+        x: 730
+        y: 612
+        width: 11
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea3c05cf387efefb0800000000000000
+      internalID: -4616216538971585618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_21
+      rect:
+        serializedVersion: 2
+        x: 742
+        y: 570
+        width: 25
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e25205c6887b7420800000000000000
+      internalID: 2628827327727031017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_22
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 544
+        width: 9
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f34cde14c011a5790800000000000000
+      internalID: -7540695881735093185
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_23
+      rect:
+        serializedVersion: 2
+        x: 770
+        y: 596
+        width: 21
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1755fdc99cef4370800000000000000
+      internalID: 8309119982851413786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_24
+      rect:
+        serializedVersion: 2
+        x: 786
+        y: 596
+        width: 18
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0804b1c66334801a0800000000000000
+      internalID: -6843145732768448384
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_25
+      rect:
+        serializedVersion: 2
+        x: 802
+        y: 616
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c25ce474ca38e4d40800000000000000
+      internalID: 5570534565057840428
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_26
+      rect:
+        serializedVersion: 2
+        x: 804
+        y: 608
+        width: 18
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 103d3030875f004d0800000000000000
+      internalID: -3170264241873366271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_27
+      rect:
+        serializedVersion: 2
+        x: 804
+        y: 594
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 577ab608373caecb0800000000000000
+      internalID: -4833836349185611915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_28
+      rect:
+        serializedVersion: 2
+        x: 810
+        y: 578
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3058aed70c0ff360800000000000000
+      internalID: 7205491156755959866
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_29
+      rect:
+        serializedVersion: 2
+        x: 812
+        y: 566
+        width: 10
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34841db6b50054060800000000000000
+      internalID: 6936951193685018691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_30
+      rect:
+        serializedVersion: 2
+        x: 814
+        y: 628
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a4d9ba775da69530800000000000000
+      internalID: 3861464321749537953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_31
+      rect:
+        serializedVersion: 2
+        x: 820
+        y: 578
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3383aac6f34900a60800000000000000
+      internalID: 7638267968147306547
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_32
+      rect:
+        serializedVersion: 2
+        x: 821
+        y: 560
+        width: 115
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7086be45128d31110800000000000000
+      internalID: 1230564760872511495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_33
+      rect:
+        serializedVersion: 2
+        x: 921
+        y: 544
+        width: 14
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b079720b647aa6da0800000000000000
+      internalID: -5950760035571755253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_34
+      rect:
+        serializedVersion: 2
+        x: 925
+        y: 562
+        width: 49
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ddd1fe874067977d0800000000000000
+      internalID: -2920173121792172579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_35
+      rect:
+        serializedVersion: 2
+        x: 941
+        y: 578
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36ed393a0343a4e40800000000000000
+      internalID: 5641378866742419043
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_36
+      rect:
+        serializedVersion: 2
+        x: 973
+        y: 578
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 722b3a891e490a880800000000000000
+      internalID: -8601711591628230105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_37
+      rect:
+        serializedVersion: 2
+        x: 979
+        y: 578
+        width: 14
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3057210d16747790800000000000000
+      internalID: -7533266409738514371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_38
+      rect:
+        serializedVersion: 2
+        x: 981
+        y: 610
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a223b2e837c0fe2a0800000000000000
+      internalID: -6706127629685411286
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_39
+      rect:
+        serializedVersion: 2
+        x: 985
+        y: 615
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9bc41d9bde493700800000000000000
+      internalID: 520533937078193052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_40
+      rect:
+        serializedVersion: 2
+        x: 987
+        y: 562
+        width: 16
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6533e3f3ec155f3e0800000000000000
+      internalID: -2020618911539645610
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_41
+      rect:
+        serializedVersion: 2
+        x: 1011
+        y: 576
+        width: 34
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ed9168d014b03a40800000000000000
+      internalID: 5345970742131531238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_42
+      rect:
+        serializedVersion: 2
+        x: 1016
+        y: 562
+        width: 17
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4509debd8eabc2e00800000000000000
+      internalID: 1021396724791218260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_43
+      rect:
+        serializedVersion: 2
+        x: 1038
+        y: 584
+        width: 33
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75b832b1fd2bf7360800000000000000
+      internalID: 7169645803099884375
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_44
+      rect:
+        serializedVersion: 2
+        x: 1054
+        y: 568
+        width: 19
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9a11393fcf6253e0800000000000000
+      internalID: -2066466343201203555
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_45
+      rect:
+        serializedVersion: 2
+        x: 1072
+        y: 532
+        width: 122
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b123b02a6f59758e0800000000000000
+      internalID: -1704729047423307237
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_46
+      rect:
+        serializedVersion: 2
+        x: 1092
+        y: 594
+        width: 16
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0b5b2498c1c01ef0800000000000000
+      internalID: -139398521224996084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_47
+      rect:
+        serializedVersion: 2
+        x: 1172
+        y: 578
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b55d488bb4e1d45d0800000000000000
+      internalID: -3076769659857087141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_48
+      rect:
+        serializedVersion: 2
+        x: 1182
+        y: 572
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e85b1cf88c026860800000000000000
+      internalID: 7521588110146885857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_49
+      rect:
+        serializedVersion: 2
+        x: 1190
+        y: 554
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 897a22f3aaa300150800000000000000
+      internalID: 5836729619950249880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_50
+      rect:
+        serializedVersion: 2
+        x: 1192
+        y: 582
+        width: 22
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6faea0196b0aa2300800000000000000
+      internalID: 228171437113535222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_51
+      rect:
+        serializedVersion: 2
+        x: 1207
+        y: 554
+        width: 85
+        height: 67
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53f86c3c8e3d20660800000000000000
+      internalID: 7350670538492514101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_52
+      rect:
+        serializedVersion: 2
+        x: 1238
+        y: 546
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3759c719510508d70800000000000000
+      internalID: 9043316105325352307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_53
+      rect:
+        serializedVersion: 2
+        x: 1245
+        y: 547
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afa9ba762f38dedb0800000000000000
+      internalID: -4761004153916122374
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_54
+      rect:
+        serializedVersion: 2
+        x: 1268
+        y: 610
+        width: 18
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60f3208ddcd809ac0800000000000000
+      internalID: -3850421766169936122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_55
+      rect:
+        serializedVersion: 2
+        x: 1285
+        y: 583
+        width: 37
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c545250a93178ac0800000000000000
+      internalID: -3853089403959949880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_56
+      rect:
+        serializedVersion: 2
+        x: 1295
+        y: 578
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fc3c2cdf3df06520800000000000000
+      internalID: 2693431027886210296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_57
+      rect:
+        serializedVersion: 2
+        x: 1299
+        y: 590
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9143ac7dda1b33a40800000000000000
+      internalID: 5346812542826722329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_58
+      rect:
+        serializedVersion: 2
+        x: 1301
+        y: 627
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb52a202a68821650800000000000000
+      internalID: 6202169626230138302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_59
+      rect:
+        serializedVersion: 2
+        x: 1325
+        y: 596
+        width: 21
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec106b84538f69140800000000000000
+      internalID: 4726237766708756942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_60
+      rect:
+        serializedVersion: 2
+        x: 1327
+        y: 624
+        width: 20
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b71b7b5ba434b22a0800000000000000
+      internalID: -6761236427411312261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_61
+      rect:
+        serializedVersion: 2
+        x: 1343
+        y: 644
+        width: 20
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a85de4a60a22d5cf0800000000000000
+      internalID: -262015130943957622
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_62
+      rect:
+        serializedVersion: 2
+        x: 1343
+        y: 610
+        width: 14
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 355bb8244500d60b0800000000000000
+      internalID: -5733926388679068333
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_63
+      rect:
+        serializedVersion: 2
+        x: 1357
+        y: 659
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fd11fc808200ed90800000000000000
+      internalID: -7070648663827997197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_64
+      rect:
+        serializedVersion: 2
+        x: 1365
+        y: 675
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5225b8e11ca4177d0800000000000000
+      internalID: -2922472489885150683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_65
+      rect:
+        serializedVersion: 2
+        x: 1365
+        y: 644
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0fa81727aedef6800800000000000000
+      internalID: 607966065916480240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_66
+      rect:
+        serializedVersion: 2
+        x: 1372
+        y: 660
+        width: 20
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 161462c50cfddea50800000000000000
+      internalID: 6552139050166665569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_67
+      rect:
+        serializedVersion: 2
+        x: 1382
+        y: 632
+        width: 11
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e3a848d2de08f900800000000000000
+      internalID: 718340439300154337
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_68
+      rect:
+        serializedVersion: 2
+        x: 1390
+        y: 672
+        width: 20
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59fdb394ac21da6f0800000000000000
+      internalID: -671860109386981483
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_69
+      rect:
+        serializedVersion: 2
+        x: 1398
+        y: 574
+        width: 69
+        height: 120
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2bd2d2f25d543f70800000000000000
+      internalID: 9166053752448408366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_70
+      rect:
+        serializedVersion: 2
+        x: 1450
+        y: 676
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5349afacd6cfef30800000000000000
+      internalID: 4607119594965517148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_71
+      rect:
+        serializedVersion: 2
+        x: 1492
+        y: 584
+        width: 48
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 422e0f1aca03efbd0800000000000000
+      internalID: -2594582817309400540
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_72
+      rect:
+        serializedVersion: 2
+        x: 1534
+        y: 657
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c61c43279a6b8e6e0800000000000000
+      internalID: -1807994411507465876
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_73
+      rect:
+        serializedVersion: 2
+        x: 1536
+        y: 635
+        width: 30
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf34e74313b9df400800000000000000
+      internalID: 359614180895900668
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_74
+      rect:
+        serializedVersion: 2
+        x: 1569
+        y: 610
+        width: 81
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3dc2baf7ba7f13d0800000000000000
+      internalID: -3233731076825100994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_75
+      rect:
+        serializedVersion: 2
+        x: 1655
+        y: 594
+        width: 25
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b4f2d7d394b8eeb0800000000000000
+      internalID: -4690300464832252747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_76
+      rect:
+        serializedVersion: 2
+        x: 1673
+        y: 568
+        width: 19
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba5804a94a2201e40800000000000000
+      internalID: 5625034024943650219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_77
+      rect:
+        serializedVersion: 2
+        x: 1703
+        y: 578
+        width: 22
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4c239a673ebf2780800000000000000
+      internalID: -8705530409463370678
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_78
+      rect:
+        serializedVersion: 2
+        x: 1717
+        y: 552
+        width: 22
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08c6f478485431760800000000000000
+      internalID: 7427356645972208768
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_79
+      rect:
+        serializedVersion: 2
+        x: 1719
+        y: 570
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cc71b32950eca9a0800000000000000
+      internalID: -6220350311849952055
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_80
+      rect:
+        serializedVersion: 2
+        x: 1727
+        y: 562
+        width: 8
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad0e6a33c7fdd67b0800000000000000
+      internalID: -5229277867771764518
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_81
+      rect:
+        serializedVersion: 2
+        x: 1746
+        y: 15
+        width: 413
+        height: 678
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9bfcfdd81ecfa0080800000000000000
+      internalID: -9220279241409572935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_82
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 370
+        width: 94
+        height: 77
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fca2f2ebaeb45850800000000000000
+      internalID: 6364921818837593336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_83
+      rect:
+        serializedVersion: 2
+        x: 1888
+        y: 433
+        width: 6
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83025b8c32f740eb0800000000000000
+      internalID: -4754535514928504776
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_84
+      rect:
+        serializedVersion: 2
+        x: 1892
+        y: 432
+        width: 10
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f94b22a440da7ce0800000000000000
+      internalID: -1406582940402759176
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_85
+      rect:
+        serializedVersion: 2
+        x: 185
+        y: 389
+        width: 43
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d104261e7a08fc5f0800000000000000
+      internalID: -734226755708895203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_86
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 307
+        width: 27
+        height: 89
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b254922f7425ba40800000000000000
+      internalID: 5383249058050888371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_87
+      rect:
+        serializedVersion: 2
+        x: 1880
+        y: 401
+        width: 30
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9786c3f1f3c1a9b30800000000000000
+      internalID: 4294776252083759225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_88
+      rect:
+        serializedVersion: 2
+        x: 1906
+        y: 403
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9019e8357e25b0910800000000000000
+      internalID: 1804627229184790793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_89
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 361
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b47efbd951d1f2f0800000000000000
+      internalID: -940740663270542156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_90
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 146
+        width: 120
+        height: 203
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d3059c2494e720d0800000000000000
+      internalID: -3447535664674569259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_91
+      rect:
+        serializedVersion: 2
+        x: 113
+        y: 196
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aed301ebc4acaec60800000000000000
+      internalID: 7848307731601571306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_92
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 158
+        width: 27
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c39832fd6580380b0800000000000000
+      internalID: -5727725131881281220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_93
+      rect:
+        serializedVersion: 2
+        x: 193
+        y: 128
+        width: 18
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd2b75cad1beb63e0800000000000000
+      internalID: -2059293891913862435
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_94
+      rect:
+        serializedVersion: 2
+        x: 619
+        y: 146
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8e24c4ae7a5abd90800000000000000
+      internalID: -7081247964109984116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_95
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 144
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a76284b054a48f3e0800000000000000
+      internalID: -2019782772473190790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_96
+      rect:
+        serializedVersion: 2
+        x: 654
+        y: 134
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21fc95928a0ad4b70800000000000000
+      internalID: 8884934283980558098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_97
+      rect:
+        serializedVersion: 2
+        x: 981
+        y: 154
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d89bf461de024440800000000000000
+      internalID: 4918510035547166936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_98
+      rect:
+        serializedVersion: 2
+        x: 1068
+        y: 146
+        width: 17
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4b9151141405c510800000000000000
+      internalID: 1568664529444903757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_99
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 139
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1555827a4be702290800000000000000
+      internalID: -7917188830553680559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_100
+      rect:
+        serializedVersion: 2
+        x: 1092
+        y: 95
+        width: 47
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3453952b056b57fe0800000000000000
+      internalID: -1191846068663798461
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_101
+      rect:
+        serializedVersion: 2
+        x: 1092
+        y: 142
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae0547c99d53ae820800000000000000
+      internalID: 2948228114816454890
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_102
+      rect:
+        serializedVersion: 2
+        x: 1156
+        y: 146
+        width: 38
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7f5269ebc61a5450800000000000000
+      internalID: 6078195712139616123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_103
+      rect:
+        serializedVersion: 2
+        x: 1190
+        y: 144
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01bfe6b5df77f8270800000000000000
+      internalID: 8254948572037839632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_104
+      rect:
+        serializedVersion: 2
+        x: 1689
+        y: 144
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b875a36b5b8d445a0800000000000000
+      internalID: -6537862484077160565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_105
+      rect:
+        serializedVersion: 2
+        x: 1703
+        y: 128
+        width: 34
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 913c4ef1b822359d0800000000000000
+      internalID: -2786845763481320679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_106
+      rect:
+        serializedVersion: 2
+        x: 1719
+        y: 159
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39a5f57167a139720800000000000000
+      internalID: 2851652083556244115
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_107
+      rect:
+        serializedVersion: 2
+        x: 1786
+        y: 264
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65db8fccc69254ae0800000000000000
+      internalID: -1565799748169319082
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_108
+      rect:
+        serializedVersion: 2
+        x: 1834
+        y: 239
+        width: 31
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f24dd236f56f5230800000000000000
+      internalID: 3629731932773630713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_109
+      rect:
+        serializedVersion: 2
+        x: 1856
+        y: 270
+        width: 27
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 816be13f115f1fd70800000000000000
+      internalID: 9075304181570385432
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_110
+      rect:
+        serializedVersion: 2
+        x: 1880
+        y: 287
+        width: 34
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9eb08d6c5259df90800000000000000
+      internalID: -6928415994805174626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_111
+      rect:
+        serializedVersion: 2
+        x: 979
+        y: 128
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 505e54c8c85afe240800000000000000
+      internalID: 4823255749004485893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_112
+      rect:
+        serializedVersion: 2
+        x: 1052
+        y: 134
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ccd9a11d66cb8df20800000000000000
+      internalID: 3447712664532983244
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_113
+      rect:
+        serializedVersion: 2
+        x: 1237
+        y: 81
+        width: 33
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: feedb89bb9e6415a0800000000000000
+      internalID: -6551489942805291281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_114
+      rect:
+        serializedVersion: 2
+        x: 1263
+        y: 128
+        width: 7
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d14780829d66e230800000000000000
+      internalID: 3667739422528848342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_115
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 122
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1126936c2b2198e30800000000000000
+      internalID: 4506153461200019985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_116
+      rect:
+        serializedVersion: 2
+        x: 714
+        y: 101
+        width: 21
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97612841e9eeb8a10800000000000000
+      internalID: 1912884829465220729
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_117
+      rect:
+        serializedVersion: 2
+        x: 732
+        y: 110
+        width: 7
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31a888330cb787020800000000000000
+      internalID: 2339756071847496211
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_118
+      rect:
+        serializedVersion: 2
+        x: 1140
+        y: 115
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b89a8daa1a6387540800000000000000
+      internalID: 5005811053806266763
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_119
+      rect:
+        serializedVersion: 2
+        x: 1152
+        y: 114
+        width: 36
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f0021e758ab5fa30800000000000000
+      internalID: 4248506906002456824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_120
+      rect:
+        serializedVersion: 2
+        x: 1199
+        y: 114
+        width: 27
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92e3f8dee73166c00800000000000000
+      internalID: 893423011952016937
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_121
+      rect:
+        serializedVersion: 2
+        x: 1285
+        y: 95
+        width: 13
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4611613957ec6e9d0800000000000000
+      internalID: -2745279918461546140
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_122
+      rect:
+        serializedVersion: 2
+        x: 1663
+        y: 114
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc8ce87e411b78cc0800000000000000
+      internalID: -3708801064773957429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_123
+      rect:
+        serializedVersion: 2
+        x: 611
+        y: 95
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9366fa510e82d41d0800000000000000
+      internalID: -3364988403674290631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_124
+      rect:
+        serializedVersion: 2
+        x: 815
+        y: 93
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5df3454ff2b632470800000000000000
+      internalID: 8368650386291310549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_125
+      rect:
+        serializedVersion: 2
+        x: 829
+        y: 95
+        width: 7
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f7d1638aef50d860800000000000000
+      internalID: 7552642035931535350
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_126
+      rect:
+        serializedVersion: 2
+        x: 835
+        y: 97
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bc7bbb5d9fa8dcf0800000000000000
+      internalID: -227238690798469967
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_127
+      rect:
+        serializedVersion: 2
+        x: 897
+        y: 77
+        width: 19
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efc9dab5554df9040800000000000000
+      internalID: 4656674002799795454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_128
+      rect:
+        serializedVersion: 2
+        x: 1072
+        y: 109
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: adcfe5e37662b8c00800000000000000
+      internalID: 903858375087815898
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_129
+      rect:
+        serializedVersion: 2
+        x: 1269
+        y: 93
+        width: 9
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 978fe3c68c51bb7e0800000000000000
+      internalID: -1748780079749597063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_130
+      rect:
+        serializedVersion: 2
+        x: 738
+        y: 81
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f216447dba1560610800000000000000
+      internalID: 1587045717187518767
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_131
+      rect:
+        serializedVersion: 2
+        x: 753
+        y: 79
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a5a2a76c131e5330800000000000000
+      internalID: 3701416956463850912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_132
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 73
+        width: 22
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b725a27579b3f5b0800000000000000
+      internalID: -5335717219418167367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_133
+      rect:
+        serializedVersion: 2
+        x: 883
+        y: 77
+        width: 17
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71d0a17c4da388fe0800000000000000
+      internalID: -1186633816264274665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_134
+      rect:
+        serializedVersion: 2
+        x: 1118
+        y: 97
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61358376b0f70cc60800000000000000
+      internalID: 7836403038577775382
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_135
+      rect:
+        serializedVersion: 2
+        x: 1276
+        y: 93
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26f3c61b9b730a630800000000000000
+      internalID: 3936207345006952290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_136
+      rect:
+        serializedVersion: 2
+        x: 1325
+        y: 85
+        width: 11
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fdda77e318013da0800000000000000
+      internalID: -5966979149708206599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_137
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 87
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92f77e291ba7df180800000000000000
+      internalID: -9079966370616606935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_138
+      rect:
+        serializedVersion: 2
+        x: 821
+        y: 81
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0eccdbbf63cb638b0800000000000000
+      internalID: -5172740177650660128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_139
+      rect:
+        serializedVersion: 2
+        x: 1008
+        y: 74
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ec2994cf99b605e0800000000000000
+      internalID: -1943662093314478872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_140
+      rect:
+        serializedVersion: 2
+        x: 263
+        y: 51
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c4cb977759e36b40800000000000000
+      internalID: 5432442137417073857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_141
+      rect:
+        serializedVersion: 2
+        x: 1092
+        y: 54
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 798fc5e8a5d6a7d10800000000000000
+      internalID: 2124130409961552023
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_142
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 23
+        width: 39
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9430e93badf982170800000000000000
+      internalID: 8153942887019447113
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SPR_FIRECRACKER_143
+      rect:
+        serializedVersion: 2
+        x: 547
+        y: 15
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61163af64b43bf5f0800000000000000
+      internalID: -721925365691096810
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      SPR_FIRECRACKER_0: 1316588645669618344
+      SPR_FIRECRACKER_1: -6675042460008671676
+      SPR_FIRECRACKER_10: 8259233823860917891
+      SPR_FIRECRACKER_100: -1191846068663798461
+      SPR_FIRECRACKER_101: 2948228114816454890
+      SPR_FIRECRACKER_102: 6078195712139616123
+      SPR_FIRECRACKER_103: 8254948572037839632
+      SPR_FIRECRACKER_104: -6537862484077160565
+      SPR_FIRECRACKER_105: -2786845763481320679
+      SPR_FIRECRACKER_106: 2851652083556244115
+      SPR_FIRECRACKER_107: -1565799748169319082
+      SPR_FIRECRACKER_108: 3629731932773630713
+      SPR_FIRECRACKER_109: 9075304181570385432
+      SPR_FIRECRACKER_11: 3127784940857807882
+      SPR_FIRECRACKER_110: -6928415994805174626
+      SPR_FIRECRACKER_111: 4823255749004485893
+      SPR_FIRECRACKER_112: 3447712664532983244
+      SPR_FIRECRACKER_113: -6551489942805291281
+      SPR_FIRECRACKER_114: 3667739422528848342
+      SPR_FIRECRACKER_115: 4506153461200019985
+      SPR_FIRECRACKER_116: 1912884829465220729
+      SPR_FIRECRACKER_117: 2339756071847496211
+      SPR_FIRECRACKER_118: 5005811053806266763
+      SPR_FIRECRACKER_119: 4248506906002456824
+      SPR_FIRECRACKER_12: -5359647394967520247
+      SPR_FIRECRACKER_120: 893423011952016937
+      SPR_FIRECRACKER_121: -2745279918461546140
+      SPR_FIRECRACKER_122: -3708801064773957429
+      SPR_FIRECRACKER_123: -3364988403674290631
+      SPR_FIRECRACKER_124: 8368650386291310549
+      SPR_FIRECRACKER_125: 7552642035931535350
+      SPR_FIRECRACKER_126: -227238690798469967
+      SPR_FIRECRACKER_127: 4656674002799795454
+      SPR_FIRECRACKER_128: 903858375087815898
+      SPR_FIRECRACKER_129: -1748780079749597063
+      SPR_FIRECRACKER_13: -1976073497409111903
+      SPR_FIRECRACKER_130: 1587045717187518767
+      SPR_FIRECRACKER_131: 3701416956463850912
+      SPR_FIRECRACKER_132: -5335717219418167367
+      SPR_FIRECRACKER_133: -1186633816264274665
+      SPR_FIRECRACKER_134: 7836403038577775382
+      SPR_FIRECRACKER_135: 3936207345006952290
+      SPR_FIRECRACKER_136: -5966979149708206599
+      SPR_FIRECRACKER_137: -9079966370616606935
+      SPR_FIRECRACKER_138: -5172740177650660128
+      SPR_FIRECRACKER_139: -1943662093314478872
+      SPR_FIRECRACKER_14: 8523314070578436283
+      SPR_FIRECRACKER_140: 5432442137417073857
+      SPR_FIRECRACKER_141: 2124130409961552023
+      SPR_FIRECRACKER_142: 8153942887019447113
+      SPR_FIRECRACKER_143: -721925365691096810
+      SPR_FIRECRACKER_15: -5644206220253205335
+      SPR_FIRECRACKER_16: -7654142129346351489
+      SPR_FIRECRACKER_17: -8363452391672159084
+      SPR_FIRECRACKER_18: -6585445120536316321
+      SPR_FIRECRACKER_19: 839574743715428454
+      SPR_FIRECRACKER_2: -5145520076540587475
+      SPR_FIRECRACKER_20: -4616216538971585618
+      SPR_FIRECRACKER_21: 2628827327727031017
+      SPR_FIRECRACKER_22: -7540695881735093185
+      SPR_FIRECRACKER_23: 8309119982851413786
+      SPR_FIRECRACKER_24: -6843145732768448384
+      SPR_FIRECRACKER_25: 5570534565057840428
+      SPR_FIRECRACKER_26: -3170264241873366271
+      SPR_FIRECRACKER_27: -4833836349185611915
+      SPR_FIRECRACKER_28: 7205491156755959866
+      SPR_FIRECRACKER_29: 6936951193685018691
+      SPR_FIRECRACKER_3: -3480206351481527764
+      SPR_FIRECRACKER_30: 3861464321749537953
+      SPR_FIRECRACKER_31: 7638267968147306547
+      SPR_FIRECRACKER_32: 1230564760872511495
+      SPR_FIRECRACKER_33: -5950760035571755253
+      SPR_FIRECRACKER_34: -2920173121792172579
+      SPR_FIRECRACKER_35: 5641378866742419043
+      SPR_FIRECRACKER_36: -8601711591628230105
+      SPR_FIRECRACKER_37: -7533266409738514371
+      SPR_FIRECRACKER_38: -6706127629685411286
+      SPR_FIRECRACKER_39: 520533937078193052
+      SPR_FIRECRACKER_4: 5458722084086854405
+      SPR_FIRECRACKER_40: -2020618911539645610
+      SPR_FIRECRACKER_41: 5345970742131531238
+      SPR_FIRECRACKER_42: 1021396724791218260
+      SPR_FIRECRACKER_43: 7169645803099884375
+      SPR_FIRECRACKER_44: -2066466343201203555
+      SPR_FIRECRACKER_45: -1704729047423307237
+      SPR_FIRECRACKER_46: -139398521224996084
+      SPR_FIRECRACKER_47: -3076769659857087141
+      SPR_FIRECRACKER_48: 7521588110146885857
+      SPR_FIRECRACKER_49: 5836729619950249880
+      SPR_FIRECRACKER_5: 5510887381866590560
+      SPR_FIRECRACKER_50: 228171437113535222
+      SPR_FIRECRACKER_51: 7350670538492514101
+      SPR_FIRECRACKER_52: 9043316105325352307
+      SPR_FIRECRACKER_53: -4761004153916122374
+      SPR_FIRECRACKER_54: -3850421766169936122
+      SPR_FIRECRACKER_55: -3853089403959949880
+      SPR_FIRECRACKER_56: 2693431027886210296
+      SPR_FIRECRACKER_57: 5346812542826722329
+      SPR_FIRECRACKER_58: 6202169626230138302
+      SPR_FIRECRACKER_59: 4726237766708756942
+      SPR_FIRECRACKER_6: -6421119348870181943
+      SPR_FIRECRACKER_60: -6761236427411312261
+      SPR_FIRECRACKER_61: -262015130943957622
+      SPR_FIRECRACKER_62: -5733926388679068333
+      SPR_FIRECRACKER_63: -7070648663827997197
+      SPR_FIRECRACKER_64: -2922472489885150683
+      SPR_FIRECRACKER_65: 607966065916480240
+      SPR_FIRECRACKER_66: 6552139050166665569
+      SPR_FIRECRACKER_67: 718340439300154337
+      SPR_FIRECRACKER_68: -671860109386981483
+      SPR_FIRECRACKER_69: 9166053752448408366
+      SPR_FIRECRACKER_7: 8045247156701766203
+      SPR_FIRECRACKER_70: 4607119594965517148
+      SPR_FIRECRACKER_71: -2594582817309400540
+      SPR_FIRECRACKER_72: -1807994411507465876
+      SPR_FIRECRACKER_73: 359614180895900668
+      SPR_FIRECRACKER_74: -3233731076825100994
+      SPR_FIRECRACKER_75: -4690300464832252747
+      SPR_FIRECRACKER_76: 5625034024943650219
+      SPR_FIRECRACKER_77: -8705530409463370678
+      SPR_FIRECRACKER_78: 7427356645972208768
+      SPR_FIRECRACKER_79: -6220350311849952055
+      SPR_FIRECRACKER_8: 2114498327495815952
+      SPR_FIRECRACKER_80: -5229277867771764518
+      SPR_FIRECRACKER_81: -9220279241409572935
+      SPR_FIRECRACKER_82: 6364921818837593336
+      SPR_FIRECRACKER_83: -4754535514928504776
+      SPR_FIRECRACKER_84: -1406582940402759176
+      SPR_FIRECRACKER_85: -734226755708895203
+      SPR_FIRECRACKER_86: 5383249058050888371
+      SPR_FIRECRACKER_87: 4294776252083759225
+      SPR_FIRECRACKER_88: 1804627229184790793
+      SPR_FIRECRACKER_89: -940740663270542156
+      SPR_FIRECRACKER_9: 835515031482194916
+      SPR_FIRECRACKER_90: -3447535664674569259
+      SPR_FIRECRACKER_91: 7848307731601571306
+      SPR_FIRECRACKER_92: -5727725131881281220
+      SPR_FIRECRACKER_93: -2059293891913862435
+      SPR_FIRECRACKER_94: -7081247964109984116
+      SPR_FIRECRACKER_95: -2019782772473190790
+      SPR_FIRECRACKER_96: 8884934283980558098
+      SPR_FIRECRACKER_97: 4918510035547166936
+      SPR_FIRECRACKER_98: 1568664529444903757
+      SPR_FIRECRACKER_99: -7917188830553680559
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,6 +1,7 @@
 using System;
 using ThrowingWorld.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ThrowingWorld.Unity
 {
@@ -14,10 +15,14 @@ namespace ThrowingWorld.Unity
         private RectTransform group;
         private SkillManager skills;
         private BattleSkillButton[] buttons;
+        private GameObject[] emptySlots;
         private Func<int, SkillUseResult> requestSkill;
 
+        private const string EmptySlotName = "EmptySlot";
+        private static readonly Color EmptySlotColor = new(0.2f, 0.2f, 0.2f, 0.5f);
+
         internal void Bind(SkillManager manager, SkillDefinition[] definitions,
-            Func<int, SkillUseResult> request, BattlePresentation presentation)
+            Func<int, SkillUseResult> request, BattlePresentation presentation, int displaySlots = 0)
         {
             group = (RectTransform)transform;
             if (buttonPrefab == null) throw new InvalidOperationException("Character skill UI needs a button prefab.");
@@ -25,9 +30,12 @@ namespace ThrowingWorld.Unity
             skills = manager;
             requestSkill = request;
             buttons = new BattleSkillButton[definitions.Length];
+            var slotCount = Math.Max(buttons.Length, displaySlots);
             var buttonSize = presentation.SkillButtonSize;
-            var groupWidth = presentation.SkillGroupWidth(buttons.Length);
+            var groupWidth = presentation.SkillGroupWidth(slotCount);
             group.sizeDelta = new Vector2(groupWidth, buttonSize.y);
+            Vector2 SlotPosition(int index) => new(
+                (buttonSize.x - groupWidth) / 2f + index * (buttonSize.x + presentation.SkillButtonGap), 0f);
             for (var i = 0; i < buttons.Length; i++)
             {
                 var view = Instantiate(buttonPrefab, group);
@@ -35,8 +43,7 @@ namespace ThrowingWorld.Unity
                 buttons[i] = view;
                 var rect = (RectTransform)view.transform;
                 rect.sizeDelta = buttonSize;
-                rect.anchoredPosition = new Vector2(
-                    (buttonSize.x - groupWidth) / 2f + i * (buttonSize.x + presentation.SkillButtonGap), 0f);
+                rect.anchoredPosition = SlotPosition(i);
                 var skill = definitions[i];
                 var sprite = skillResourceCatalog != null && skillResourceCatalog.TryGetResource(skill.Id, out var resource)
                     ? resource.ProjectileSprite : null;
@@ -45,6 +52,28 @@ namespace ThrowingWorld.Unity
                 SkillSpriteSilhouette silhouette = null;
                 if (sprite != null) skillResourceCatalog.TryGetSilhouette(sprite, out silhouette);
                 view.Bind(i + 1, skill, sprite, silhouette, presentation, HandleClick);
+            }
+
+            // 스킬이 없는 표시 칸은 누를 수 없는 빈 틀로만 보여줍니다.
+            emptySlots = new GameObject[slotCount - buttons.Length];
+            var frameSource = buttonPrefab.GetComponent<Image>();
+            for (var i = 0; i < emptySlots.Length; i++)
+            {
+                var frame = new GameObject(EmptySlotName, typeof(RectTransform), typeof(Image));
+                emptySlots[i] = frame;
+                frame.layer = gameObject.layer;
+                var rect = (RectTransform)frame.transform;
+                rect.SetParent(group, false);
+                rect.sizeDelta = buttonSize;
+                rect.anchoredPosition = SlotPosition(buttons.Length + i);
+                var image = frame.GetComponent<Image>();
+                if (frameSource != null)
+                {
+                    image.sprite = frameSource.sprite;
+                    image.type = frameSource.type;
+                }
+                image.color = EmptySlotColor;
+                image.raycastTarget = false;
             }
         }
 
@@ -59,18 +88,29 @@ namespace ThrowingWorld.Unity
         {
             skills = null;
             requestSkill = null;
+            if (emptySlots != null)
+            {
+                foreach (var frame in emptySlots)
+                    if (frame != null) Release(frame);
+                emptySlots = null;
+            }
             if (buttons == null) return;
 
             foreach (var view in buttons)
             {
                 if (view == null) continue;
                 view.Unbind();
-                view.gameObject.SetActive(false);
-                if (Application.isPlaying) Destroy(view.gameObject);
-                else DestroyImmediate(view.gameObject);
+                Release(view.gameObject);
             }
 
             buttons = null;
+        }
+
+        private static void Release(GameObject instance)
+        {
+            instance.SetActive(false);
+            if (Application.isPlaying) Destroy(instance);
+            else DestroyImmediate(instance);
         }
 
         private void HandleClick(int slotId)

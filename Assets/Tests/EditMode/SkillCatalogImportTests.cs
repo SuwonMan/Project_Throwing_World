@@ -13,9 +13,9 @@ namespace ThrowingWorld.Tests
     {
         private const string MasterHeader = "skill_id,skillI_name,projectile_id\nID,이름,투사체\nstring,string,string\n";
         private const string StatusHeader =
-            "skill_id,skill_atk,skill_durability,skill_lane,skill_cooldown,skill_cost\nID,공격력,내구도,라인,쿨타임,비용\nstring,int,int,int,float,float\n";
+            "skill_id,skill_atk,skill_durability,skill_lane,skill_cooldown,skill_cost,skill_rarity\nID,공격력,내구도,라인,쿨타임,비용,등급\nstring,int,int,int,float,float,int\n";
         private const string MasterRow = "SK_A,당근,PR_CARROT\n";
-        private const string StatusRow = "SK_A,10,10,3,1.5,10\n";
+        private const string StatusRow = "SK_A,10,10,3,1.5,10,1\n";
 
         private string directory;
         private string masterPath;
@@ -48,7 +48,7 @@ namespace ThrowingWorld.Tests
                          "PR_RADISH,\"성스러운, \"\"순무\"\"\r\n이름\",SK_A\r\nPR_CARROT,당근,SK_B\r\n";
             var status = "skill_cost,skill_lane,skill_atk,skill_id,skill_cooldown,skill_durability,skill_rarity\n" +
                          "비용,라인,공격력,ID,쿨타임,내구도,등급\nfloat,int,int,string,float,int,int\n" +
-                         "0,3,0,SK_B,0,1,ignored\n8.25,1,22,SK_A,1.5,20,ignored\n";
+                         "0,3,0,SK_B,0,1,1\n8.25,1,22,SK_A,1.5,20,3\n";
             WriteCsv(masterPath, master);
             WriteCsv(statusPath, status);
 
@@ -74,6 +74,8 @@ namespace ThrowingWorld.Tests
             Assert.That(skill.MaxCooldownSec, Is.EqualTo(1.5f));
             Assert.That(skill.StaminaCost, Is.EqualTo(8.25f));
             Assert.That(FindSkill(catalog, "SK_B").AttackPower, Is.Zero);
+            Assert.That(skill.Rarity, Is.EqualTo(3));
+            Assert.That(FindSkill(catalog, "SK_B").Rarity, Is.EqualTo(1));
             Assert.That(catalog.TryGetSkill("sk_a", out var missing), Is.False);
             Assert.That(missing, Is.Null);
             Assert.That(catalog.TryGetSkill(null, out _), Is.False);
@@ -86,7 +88,7 @@ namespace ThrowingWorld.Tests
             var original = AssetDatabase.LoadAssetAtPath<SkillCatalog>(assetPath);
             var guid = AssetDatabase.AssetPathToGUID(assetPath);
             WriteCsv(masterPath, MasterHeader + "SK_A,무,PR_CARROT\n");
-            WriteCsv(statusPath, StatusHeader + "SK_A,5,20,2,0.5,8\n");
+            WriteCsv(statusPath, StatusHeader + "SK_A,5,20,2,0.5,8,1\n");
             ImportFiles();
 
             Assert.That(AssetDatabase.LoadAssetAtPath<SkillCatalog>(assetPath), Is.SameAs(original));
@@ -102,17 +104,19 @@ namespace ThrowingWorld.Tests
         [TestCase(true, MasterRow + MasterRow, "line 5, column 'skill_id': Duplicate ID 'SK_A'")]
         [TestCase(true, "SK_A,\"Broken,None\n", "line 4, column 2")]
         [TestCase(false, StatusRow + StatusRow, "line 5, column 'skill_id': Duplicate ID 'SK_A'")]
-        [TestCase(false, "SK_B,10,10,3,1,10\n", "line 4, column 'skill_id': ID 'SK_B' is missing from Skill_Master.csv")]
+        [TestCase(false, "SK_B,10,10,3,1,10,1\n", "line 4, column 'skill_id': ID 'SK_B' is missing from Skill_Master.csv")]
         [TestCase(false, "", "missing skill_id 'SK_A'")]
-        [TestCase(false, "SK_A,1.2,10,3,1,10\n", "line 4, column 'skill_atk'")]
-        [TestCase(false, "SK_A,-1,10,3,1,10\n", "line 4, column 'skill_atk'")]
-        [TestCase(false, "SK_A,10,0,3,1,10\n", "line 4, column 'skill_durability'")]
-        [TestCase(false, "SK_A,10,10,4,1,10\n", "line 4, column 'skill_lane'")]
-        [TestCase(false, "SK_A,10,10,3,NaN,10\n", "line 4, column 'skill_cooldown'")]
-        [TestCase(false, "SK_A,10,10,3,Infinity,10\n", "line 4, column 'skill_cooldown'")]
-        [TestCase(false, "SK_A,10,10,3,-1,10\n", "line 4, column 'skill_cooldown'")]
-        [TestCase(false, "SK_A,10,10,3,1,1e50\n", "line 4, column 'skill_cost'")]
-        [TestCase(false, "SK_A,10,10,3,1,-1\n", "line 4, column 'skill_cost'")]
+        [TestCase(false, "SK_A,1.2,10,3,1,10,1\n", "line 4, column 'skill_atk'")]
+        [TestCase(false, "SK_A,-1,10,3,1,10,1\n", "line 4, column 'skill_atk'")]
+        [TestCase(false, "SK_A,10,0,3,1,10,1\n", "line 4, column 'skill_durability'")]
+        [TestCase(false, "SK_A,10,10,4,1,10,1\n", "line 4, column 'skill_lane'")]
+        [TestCase(false, "SK_A,10,10,3,NaN,10,1\n", "line 4, column 'skill_cooldown'")]
+        [TestCase(false, "SK_A,10,10,3,Infinity,10,1\n", "line 4, column 'skill_cooldown'")]
+        [TestCase(false, "SK_A,10,10,3,-1,10,1\n", "line 4, column 'skill_cooldown'")]
+        [TestCase(false, "SK_A,10,10,3,1,1e50,1\n", "line 4, column 'skill_cost'")]
+        [TestCase(false, "SK_A,10,10,3,1,-1,1\n", "line 4, column 'skill_cost'")]
+        [TestCase(false, "SK_A,10,10,3,1,10,4\n", "line 4, column 'skill_rarity'")]
+        [TestCase(false, "SK_A,10,10,3,1,10,0\n", "line 4, column 'skill_rarity'")]
         public void InvalidRecordPreservesSavedCatalog(bool master, string rows, string detail)
         {
             ImportValidFiles();

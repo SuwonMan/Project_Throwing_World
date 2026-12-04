@@ -1,0 +1,1820 @@
+fileFormatVersion: 2
+guid: 0b401948459c6694aaec0a88fb1edb8a
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2523474464134592793
+    second: VFX_CLASH_BOOM_0
+  - first:
+      213: 7952171379589448944
+    second: VFX_CLASH_BOOM_1
+  - first:
+      213: -7379357845242635965
+    second: VFX_CLASH_BOOM_2
+  - first:
+      213: 3570369460444909393
+    second: VFX_CLASH_BOOM_3
+  - first:
+      213: -3556126243863865121
+    second: VFX_CLASH_BOOM_4
+  - first:
+      213: -5658153085944220620
+    second: VFX_CLASH_BOOM_5
+  - first:
+      213: -2733341249319540477
+    second: VFX_CLASH_BOOM_6
+  - first:
+      213: 2903610546059264466
+    second: VFX_CLASH_BOOM_7
+  - first:
+      213: -1293304186597593318
+    second: VFX_CLASH_BOOM_8
+  - first:
+      213: -1269239622905913247
+    second: VFX_CLASH_BOOM_9
+  - first:
+      213: -7223116015717650446
+    second: VFX_CLASH_BOOM_10
+  - first:
+      213: -6698905035238487054
+    second: VFX_CLASH_BOOM_11
+  - first:
+      213: -343006376102608313
+    second: VFX_CLASH_BOOM_12
+  - first:
+      213: 8109579048760836708
+    second: VFX_CLASH_BOOM_13
+  - first:
+      213: -6100270256281012371
+    second: VFX_CLASH_BOOM_14
+  - first:
+      213: -7510091756530318444
+    second: VFX_CLASH_BOOM_15
+  - first:
+      213: -8748577130522775853
+    second: VFX_CLASH_BOOM_16
+  - first:
+      213: 6474770378259645956
+    second: VFX_CLASH_BOOM_17
+  - first:
+      213: 1546146665569314689
+    second: VFX_CLASH_BOOM_18
+  - first:
+      213: -4965803912505683152
+    second: VFX_CLASH_BOOM_19
+  - first:
+      213: -3536560187258426043
+    second: VFX_CLASH_BOOM_20
+  - first:
+      213: -3753605392301357243
+    second: VFX_CLASH_BOOM_21
+  - first:
+      213: -4620485822257298766
+    second: VFX_CLASH_BOOM_22
+  - first:
+      213: -5050748449846425168
+    second: VFX_CLASH_BOOM_23
+  - first:
+      213: -8784909363053310467
+    second: VFX_CLASH_BOOM_24
+  - first:
+      213: -5021374919303045020
+    second: VFX_CLASH_BOOM_25
+  - first:
+      213: 7419260257886364868
+    second: VFX_CLASH_BOOM_26
+  - first:
+      213: -3095911638477877991
+    second: VFX_CLASH_BOOM_27
+  - first:
+      213: 7734661344517096964
+    second: VFX_CLASH_BOOM_28
+  - first:
+      213: -6187198262972410033
+    second: VFX_CLASH_BOOM_29
+  - first:
+      213: 9202773597758002815
+    second: VFX_CLASH_BOOM_30
+  - first:
+      213: 7897451046850902407
+    second: VFX_CLASH_BOOM_31
+  - first:
+      213: 7368340096980656739
+    second: VFX_CLASH_BOOM_32
+  - first:
+      213: -3505613672964683970
+    second: VFX_CLASH_BOOM_33
+  - first:
+      213: -4979883425608196326
+    second: VFX_CLASH_BOOM_34
+  - first:
+      213: -5847299419233896770
+    second: VFX_CLASH_BOOM_35
+  - first:
+      213: 6614198062788971265
+    second: VFX_CLASH_BOOM_36
+  - first:
+      213: 141774376835197026
+    second: VFX_CLASH_BOOM_37
+  - first:
+      213: 8919889167517547498
+    second: VFX_CLASH_BOOM_38
+  - first:
+      213: 3414956639932198946
+    second: VFX_CLASH_BOOM_39
+  - first:
+      213: 6043638339765423136
+    second: VFX_CLASH_BOOM_40
+  - first:
+      213: -1031236764975391130
+    second: VFX_CLASH_BOOM_41
+  - first:
+      213: -6008291208777728668
+    second: VFX_CLASH_BOOM_42
+  - first:
+      213: 4202331855434450533
+    second: VFX_CLASH_BOOM_43
+  - first:
+      213: -6279287133427452301
+    second: VFX_CLASH_BOOM_44
+  - first:
+      213: -2506518824111071324
+    second: VFX_CLASH_BOOM_45
+  - first:
+      213: 8680750950461636796
+    second: VFX_CLASH_BOOM_46
+  - first:
+      213: 1601287380931076129
+    second: VFX_CLASH_BOOM_47
+  - first:
+      213: 6467909713996838110
+    second: VFX_CLASH_BOOM_48
+  - first:
+      213: 1127586405527523542
+    second: VFX_CLASH_BOOM_49
+  - first:
+      213: -172340603318961569
+    second: VFX_CLASH_BOOM_50
+  - first:
+      213: 2380612855348477642
+    second: VFX_CLASH_BOOM_51
+  - first:
+      213: -3818130006927028619
+    second: VFX_CLASH_BOOM_52
+  - first:
+      213: 2949911734767466439
+    second: VFX_CLASH_BOOM_53
+  - first:
+      213: 679266865795236493
+    second: VFX_CLASH_BOOM_54
+  - first:
+      213: -1764898685438511053
+    second: VFX_CLASH_BOOM_55
+  - first:
+      213: -5249403582004262794
+    second: VFX_CLASH_BOOM_56
+  - first:
+      213: -4271314821695742722
+    second: VFX_CLASH_BOOM_57
+  - first:
+      213: 4868892111686798640
+    second: VFX_CLASH_BOOM_58
+  - first:
+      213: -8815482830017333534
+    second: VFX_CLASH_BOOM_59
+  - first:
+      213: 4179270895101242045
+    second: VFX_CLASH_BOOM_60
+  - first:
+      213: -1898828757793649945
+    second: VFX_CLASH_BOOM_61
+  - first:
+      213: 6361836261255437246
+    second: VFX_CLASH_BOOM_62
+  - first:
+      213: 8125336696121227395
+    second: VFX_CLASH_BOOM_63
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_0
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 106
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 919f28ab7ae250320800000000000000
+      internalID: 2523474464134592793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_1
+      rect:
+        serializedVersion: 2
+        x: 427
+        y: 106
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f40571ccb9cb5e60800000000000000
+      internalID: 7952171379589448944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_2
+      rect:
+        serializedVersion: 2
+        x: 566
+        y: 111
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34912d32321479990800000000000000
+      internalID: -7379357845242635965
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_3
+      rect:
+        serializedVersion: 2
+        x: 694
+        y: 111
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15fc8be8b108c8130800000000000000
+      internalID: 3570369460444909393
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_4
+      rect:
+        serializedVersion: 2
+        x: 779
+        y: 14
+        width: 107
+        height: 104
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd8dc0ab50a16aec0800000000000000
+      internalID: -3556126243863865121
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_5
+      rect:
+        serializedVersion: 2
+        x: 907
+        y: 14
+        width: 107
+        height: 104
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 434b38b1fb33a71b0800000000000000
+      internalID: -5658153085944220620
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_6
+      rect:
+        serializedVersion: 2
+        x: 1032
+        y: 13
+        width: 109
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 309e2689d98311ad0800000000000000
+      internalID: -2733341249319540477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_7
+      rect:
+        serializedVersion: 2
+        x: 1069
+        y: 115
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d1c0fb5862bb4820800000000000000
+      internalID: 2903610546059264466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_8
+      rect:
+        serializedVersion: 2
+        x: 1160
+        y: 13
+        width: 109
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1f235bc1b24d0ee0800000000000000
+      internalID: -1293304186597593318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_9
+      rect:
+        serializedVersion: 2
+        x: 1197
+        y: 115
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 160a7d5a941c26ee0800000000000000
+      internalID: -1269239622905913247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_10
+      rect:
+        serializedVersion: 2
+        x: 1546
+        y: 7
+        width: 110
+        height: 113
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ffe6bfd04652cb90800000000000000
+      internalID: -7223116015717650446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_11
+      rect:
+        serializedVersion: 2
+        x: 1671
+        y: 28
+        width: 114
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2fbc88edc55b803a0800000000000000
+      internalID: -6698905035238487054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_12
+      rect:
+        serializedVersion: 2
+        x: 1799
+        y: 28
+        width: 114
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 742c5bca4856d3bf0800000000000000
+      internalID: -343006376102608313
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_13
+      rect:
+        serializedVersion: 2
+        x: 1945
+        y: 77
+        width: 71
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 462075fad230b8070800000000000000
+      internalID: 8109579048760836708
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_14
+      rect:
+        serializedVersion: 2
+        x: 2107
+        y: 101
+        width: 22
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d673d74c58c775ba0800000000000000
+      internalID: -6100270256281012371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_15
+      rect:
+        serializedVersion: 2
+        x: 269
+        y: 14
+        width: 104
+        height: 99
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 493cb6d665bc6c790800000000000000
+      internalID: -7510091756530318444
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_16
+      rect:
+        serializedVersion: 2
+        x: 397
+        y: 14
+        width: 104
+        height: 99
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3de6515a37fc69680800000000000000
+      internalID: -8748577130522775853
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_17
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 17
+        width: 101
+        height: 97
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 406436eaa510bd950800000000000000
+      internalID: 6474770378259645956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_18
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 17
+        width: 101
+        height: 97
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 187e9e35334057510800000000000000
+      internalID: 1546146665569314689
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_19
+      rect:
+        serializedVersion: 2
+        x: 1292
+        y: 7
+        width: 106
+        height: 106
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0339adac6abe51bb0800000000000000
+      internalID: -4965803912505683152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_20
+      rect:
+        serializedVersion: 2
+        x: 1420
+        y: 7
+        width: 106
+        height: 106
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54d2ca74f3d9beec0800000000000000
+      internalID: -3536560187258426043
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_21
+      rect:
+        serializedVersion: 2
+        x: 2017
+        y: 85
+        width: 18
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54703ec78c388ebc0800000000000000
+      internalID: -3753605392301357243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_22
+      rect:
+        serializedVersion: 2
+        x: 2066
+        y: 77
+        width: 36
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b200a200acb0efb0800000000000000
+      internalID: -4620485822257298766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_23
+      rect:
+        serializedVersion: 2
+        x: 2092
+        y: 103
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b98c0d7b0328e9b0800000000000000
+      internalID: -5050748449846425168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_24
+      rect:
+        serializedVersion: 2
+        x: 2139
+        y: 91
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfd443f8a7bb51680800000000000000
+      internalID: -8784909363053310467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_25
+      rect:
+        serializedVersion: 2
+        x: 2239
+        y: 103
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 460e2e28d1e705ab0800000000000000
+      internalID: -5021374919303045020
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_26
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 22
+        width: 77
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c46d7745e186f660800000000000000
+      internalID: 7419260257886364868
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_27
+      rect:
+        serializedVersion: 2
+        x: 2108
+        y: 66
+        width: 36
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91d478484cc1905d0800000000000000
+      internalID: -3095911638477877991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_28
+      rect:
+        serializedVersion: 2
+        x: 2205
+        y: 89
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40603e94389075b60800000000000000
+      internalID: 7734661344517096964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_29
+      rect:
+        serializedVersion: 2
+        x: 2263
+        y: 91
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f479d9406f7a22aa0800000000000000
+      internalID: -6187198262972410033
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_30
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 41
+        width: 43
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7695ba24d1d6bf70800000000000000
+      internalID: 9202773597758002815
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_31
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 80
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 789b59672e1699d60800000000000000
+      internalID: 7897451046850902407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_32
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 80
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 362acc0774a914660800000000000000
+      internalID: 7368340096980656739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_33
+      rect:
+        serializedVersion: 2
+        x: 1933
+        y: 79
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e37003f10fe895fc0800000000000000
+      internalID: -3505613672964683970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_34
+      rect:
+        serializedVersion: 2
+        x: 1977
+        y: 55
+        width: 47
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1f94c1b866e3eab0800000000000000
+      internalID: -4979883425608196326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_35
+      rect:
+        serializedVersion: 2
+        x: 2201
+        y: 81
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb6373598283adea0800000000000000
+      internalID: -5847299419233896770
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_36
+      rect:
+        serializedVersion: 2
+        x: 264
+        y: 47
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10b0d96381a5acb50800000000000000
+      internalID: 6614198062788971265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_37
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 35
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 268a3896b0fa7f100800000000000000
+      internalID: 141774376835197026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_38
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 47
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aebfcb130ffc9cb70800000000000000
+      internalID: 8919889167517547498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_39
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 35
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 220358688fc546f20800000000000000
+      internalID: 3414956639932198946
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_40
+      rect:
+        serializedVersion: 2
+        x: 1685
+        y: 13
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02c46a8ac015fd350800000000000000
+      internalID: 6043638339765423136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_41
+      rect:
+        serializedVersion: 2
+        x: 1714
+        y: 16
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66e915040af40b1f0800000000000000
+      internalID: -1031236764975391130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_42
+      rect:
+        serializedVersion: 2
+        x: 1733
+        y: 12
+        width: 34
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46d73b99af24e9ca0800000000000000
+      internalID: -6008291208777728668
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_43
+      rect:
+        serializedVersion: 2
+        x: 1813
+        y: 13
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5668a7fbe8ea15a30800000000000000
+      internalID: 4202331855434450533
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_44
+      rect:
+        serializedVersion: 2
+        x: 1842
+        y: 16
+        width: 18
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37630690f9d7bd8a0800000000000000
+      internalID: -6279287133427452301
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_45
+      rect:
+        serializedVersion: 2
+        x: 1861
+        y: 12
+        width: 34
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4af970ad86e073dd0800000000000000
+      internalID: -2506518824111071324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_46
+      rect:
+        serializedVersion: 2
+        x: 1932
+        y: 54
+        width: 25
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb086e13ff8387870800000000000000
+      internalID: 8680750950461636796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_47
+      rect:
+        serializedVersion: 2
+        x: 1937
+        y: 42
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12066b3936ae83610800000000000000
+      internalID: 1601287380931076129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_48
+      rect:
+        serializedVersion: 2
+        x: 1950
+        y: 31
+        width: 34
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed4741ecd91a2c950800000000000000
+      internalID: 6467909713996838110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_49
+      rect:
+        serializedVersion: 2
+        x: 1973
+        y: 15
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d017039cddf5af00800000000000000
+      internalID: 1127586405527523542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_50
+      rect:
+        serializedVersion: 2
+        x: 1995
+        y: 24
+        width: 23
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5afbc66229bb9df0800000000000000
+      internalID: -172340603318961569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_51
+      rect:
+        serializedVersion: 2
+        x: 2004
+        y: 43
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ace36c667c2a90120800000000000000
+      internalID: 2380612855348477642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_52
+      rect:
+        serializedVersion: 2
+        x: 2019
+        y: 47
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57ecadeecf6430bc0800000000000000
+      internalID: -3818130006927028619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_53
+      rect:
+        serializedVersion: 2
+        x: 2066
+        y: 44
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c7329de71130f820800000000000000
+      internalID: 2949911734767466439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_54
+      rect:
+        serializedVersion: 2
+        x: 2080
+        y: 22
+        width: 31
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d820b639d9d3d6900800000000000000
+      internalID: 679266865795236493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_55
+      rect:
+        serializedVersion: 2
+        x: 2096
+        y: 64
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33832e51ff1d187e0800000000000000
+      internalID: -1764898685438511053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_56
+      rect:
+        serializedVersion: 2
+        x: 2123
+        y: 24
+        width: 11
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67809f3314f5627b0800000000000000
+      internalID: -5249403582004262794
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_57
+      rect:
+        serializedVersion: 2
+        x: 2143
+        y: 43
+        width: 16
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efcd6f0dccd39b4c0800000000000000
+      internalID: -4271314821695742722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_58
+      rect:
+        serializedVersion: 2
+        x: 2196
+        y: 36
+        width: 27
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03d0bce3497c19340800000000000000
+      internalID: 4868892111686798640
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_59
+      rect:
+        serializedVersion: 2
+        x: 2240
+        y: 25
+        width: 37
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e6f241921d19a580800000000000000
+      internalID: -8815482830017333534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_60
+      rect:
+        serializedVersion: 2
+        x: 341
+        y: 15
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dba63a28cb0cff930800000000000000
+      internalID: 4179270895101242045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_61
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 15
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7eac9622e4106a5e0800000000000000
+      internalID: -1898828757793649945
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_62
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 14
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebb54578f58c94850800000000000000
+      internalID: 6361836261255437246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_BOOM_63
+      rect:
+        serializedVersion: 2
+        x: 1439
+        y: 14
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38870ccdcaef2c070800000000000000
+      internalID: 8125336696121227395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      VFX_CLASH_BOOM_0: 2523474464134592793
+      VFX_CLASH_BOOM_1: 7952171379589448944
+      VFX_CLASH_BOOM_10: -7223116015717650446
+      VFX_CLASH_BOOM_11: -6698905035238487054
+      VFX_CLASH_BOOM_12: -343006376102608313
+      VFX_CLASH_BOOM_13: 8109579048760836708
+      VFX_CLASH_BOOM_14: -6100270256281012371
+      VFX_CLASH_BOOM_15: -7510091756530318444
+      VFX_CLASH_BOOM_16: -8748577130522775853
+      VFX_CLASH_BOOM_17: 6474770378259645956
+      VFX_CLASH_BOOM_18: 1546146665569314689
+      VFX_CLASH_BOOM_19: -4965803912505683152
+      VFX_CLASH_BOOM_2: -7379357845242635965
+      VFX_CLASH_BOOM_20: -3536560187258426043
+      VFX_CLASH_BOOM_21: -3753605392301357243
+      VFX_CLASH_BOOM_22: -4620485822257298766
+      VFX_CLASH_BOOM_23: -5050748449846425168
+      VFX_CLASH_BOOM_24: -8784909363053310467
+      VFX_CLASH_BOOM_25: -5021374919303045020
+      VFX_CLASH_BOOM_26: 7419260257886364868
+      VFX_CLASH_BOOM_27: -3095911638477877991
+      VFX_CLASH_BOOM_28: 7734661344517096964
+      VFX_CLASH_BOOM_29: -6187198262972410033
+      VFX_CLASH_BOOM_3: 3570369460444909393
+      VFX_CLASH_BOOM_30: 9202773597758002815
+      VFX_CLASH_BOOM_31: 7897451046850902407
+      VFX_CLASH_BOOM_32: 7368340096980656739
+      VFX_CLASH_BOOM_33: -3505613672964683970
+      VFX_CLASH_BOOM_34: -4979883425608196326
+      VFX_CLASH_BOOM_35: -5847299419233896770
+      VFX_CLASH_BOOM_36: 6614198062788971265
+      VFX_CLASH_BOOM_37: 141774376835197026
+      VFX_CLASH_BOOM_38: 8919889167517547498
+      VFX_CLASH_BOOM_39: 3414956639932198946
+      VFX_CLASH_BOOM_4: -3556126243863865121
+      VFX_CLASH_BOOM_40: 6043638339765423136
+      VFX_CLASH_BOOM_41: -1031236764975391130
+      VFX_CLASH_BOOM_42: -6008291208777728668
+      VFX_CLASH_BOOM_43: 4202331855434450533
+      VFX_CLASH_BOOM_44: -6279287133427452301
+      VFX_CLASH_BOOM_45: -2506518824111071324
+      VFX_CLASH_BOOM_46: 8680750950461636796
+      VFX_CLASH_BOOM_47: 1601287380931076129
+      VFX_CLASH_BOOM_48: 6467909713996838110
+      VFX_CLASH_BOOM_49: 1127586405527523542
+      VFX_CLASH_BOOM_5: -5658153085944220620
+      VFX_CLASH_BOOM_50: -172340603318961569
+      VFX_CLASH_BOOM_51: 2380612855348477642
+      VFX_CLASH_BOOM_52: -3818130006927028619
+      VFX_CLASH_BOOM_53: 2949911734767466439
+      VFX_CLASH_BOOM_54: 679266865795236493
+      VFX_CLASH_BOOM_55: -1764898685438511053
+      VFX_CLASH_BOOM_56: -5249403582004262794
+      VFX_CLASH_BOOM_57: -4271314821695742722
+      VFX_CLASH_BOOM_58: 4868892111686798640
+      VFX_CLASH_BOOM_59: -8815482830017333534
+      VFX_CLASH_BOOM_6: -2733341249319540477
+      VFX_CLASH_BOOM_60: 4179270895101242045
+      VFX_CLASH_BOOM_61: -1898828757793649945
+      VFX_CLASH_BOOM_62: 6361836261255437246
+      VFX_CLASH_BOOM_63: 8125336696121227395
+      VFX_CLASH_BOOM_7: 2903610546059264466
+      VFX_CLASH_BOOM_8: -1293304186597593318
+      VFX_CLASH_BOOM_9: -1269239622905913247
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

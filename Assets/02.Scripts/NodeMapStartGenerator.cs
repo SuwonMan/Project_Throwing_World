@@ -55,8 +55,10 @@ public class NodeMapStartGenerator : MonoBehaviour
         var manager = GameManager.Instance;
         if (manager != null && manager.TryGetRunMap(gameObject.scene, out var snapshot))
         {
-            var (runStructure, runContent) = ReadStage(snapshot);
-            var view = DrawMap(runStructure, runContent, null, true, true);
+            var (runStructure, runContent) = manager.Mode == RunMode.Tutorial ? ReadTutorialStage(snapshot) : ReadStage(snapshot);
+            // 튜토리얼 지도의 마지막 전투는 대사에서 보스로 부르므로 보스 모양으로 그립니다. 전투 규칙은 일반 전투 그대로입니다.
+            var bossLookRow = manager.Mode == RunMode.Tutorial ? snapshot.content.Count : 0;
+            var view = DrawMap(runStructure, runContent, null, true, true, bossLookRow);
             view.RestoreRunProgress(runStructure.Next, snapshot);
             view.ConfirmationRequested += (row, col) => manager.EnterNode(snapshot.stageId, row, col, view.MapScrollPosition);
             // 상단 HUD(초상화·체력·계층 정보·버튼)입니다. 팝업보다 먼저 만들어 팝업 배경 뒤에 그립니다(기획서 7.2.3).
@@ -81,6 +83,14 @@ public class NodeMapStartGenerator : MonoBehaviour
                     popups.Open(slot => RunLoadoutStatusView.ShowCurrentRun(slot, popups.Close));
             });
             _hud.SetSettingsAction(() => popups.Open(slot => MapSettingsView.Show(slot, popups.Close)));
+            // 튜토리얼 안내가 강조할 노드(순번 = 행)·상태창 버튼·범례를 등록하고 지도가 준비됐음을 알립니다.
+            if (manager.Mode == RunMode.Tutorial)
+            {
+                foreach (var node in _nodes) TutorialTargets.Register($"map_node_{node.Key.row}", node.Value);
+                TutorialTargets.Register("map_status_button", (RectTransform)_hud.StatusButton.transform);
+                TutorialTargets.Register("map_legend", GetComponent<StageMapLegendView>().Panel);
+                manager.ReportTutorialMap(popups);
+            }
             return;
         }
 
@@ -202,6 +212,15 @@ public class NodeMapStartGenerator : MonoBehaviour
         return StageStartSelection.Restore(structure.Next, stage);
     }
 
+    // 튜토리얼의 고정 지도는 일반 지도의 8행·보스 검증을 거치지 않습니다.
+    private static (StageMapStructure structure, Dictionary<(int row, int col), StageContent> content)
+        ReadTutorialStage(StageSaveData snapshot)
+    {
+        var content = new Dictionary<(int row, int col), StageContent>();
+        foreach (var node in snapshot.content) content.Add((node.row, node.col), node.type);
+        return (TutorialStageMap.Structure(snapshot), content);
+    }
+
     private static (StageMapStructure structure, Dictionary<(int row, int col), StageContent> content)
         ReadStage(StageSaveData snapshot)
     {
@@ -224,7 +243,8 @@ public class NodeMapStartGenerator : MonoBehaviour
     }
 
     private StageStartSelectionView DrawMap(StageMapStructure structure,
-        Dictionary<(int row, int col), StageContent> stageContent, StageContentAllocation allocation, bool ready, bool fullRoute)
+        Dictionary<(int row, int col), StageContent> stageContent, StageContentAllocation allocation, bool ready, bool fullRoute,
+        int bossLookRow = 0)
     {
         var graph = structure.Next;
         _firstNode = GetNode(1, structure.LeftStart);
@@ -265,6 +285,9 @@ public class NodeMapStartGenerator : MonoBehaviour
                     image.preserveAspect = true;
                 }
             }
+            // 회색 아이콘은 밝은 아이콘을 기준으로 고르므로, 선택 화면을 만들기 전에 바꿉니다.
+            foreach (var pair in _nodes)
+                if (pair.Key.row == bossLookRow) ShowAsBoss(pair.Value);
             if (_eventIcon == null || _shopIcon == null)
                 Debug.LogWarning("Event Icon / Shop Icon 참조를 연결해 주세요. 배정 결과는 노드 이름에서도 확인할 수 있습니다.", this);
             if (allocation != null) Debug.Log($"콘텐츠 전체 경로 검증 통과 | 탐색 {allocation.SearchAttempts}회 | 후보 검사 {string.Join(",", allocation.CandidateChecks)} | 즉시 제외 {string.Join(",", allocation.ImmediateRejections)} | 되돌림 {string.Join(",", allocation.Backtracks)} | D 복구 {allocation.UsedRecovery} | 복구 제안/검사/수용 {allocation.RecoveryProposals}/{allocation.RecoveryChecks}/{allocation.RecoveryAccepted}", this);
@@ -393,6 +416,16 @@ public class NodeMapStartGenerator : MonoBehaviour
         // 보스는 열 좌표가 없는 공통 노드이며, 화면에서는 세로 가운데에 표시합니다.
         int boss = StageMapStructure.Boss.row;
         CreateNode(boss, StageMapLayout.BossDisplayColumn, $"Preview_R{boss}_Boss");
+    }
+
+    private void ShowAsBoss(RectTransform node)
+    {
+        node.sizeDelta = Vector2.one * _bossNodeSize;
+        if (_bossIcon != null && node.TryGetComponent<Image>(out var image))
+        {
+            image.sprite = _bossIcon;
+            image.preserveAspect = true;
+        }
     }
 
     private RectTransform CreateNode(int row, int column, string displayName = null)
