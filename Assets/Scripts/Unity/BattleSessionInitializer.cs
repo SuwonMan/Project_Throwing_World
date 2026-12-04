@@ -105,10 +105,12 @@ namespace ThrowingWorld.Unity
 
         private static SkillDefinition[] ResolveCombination(RunSkillData runSkills, SkillCatalog definitions, ProjectileCatalog shots)
         {
-            var skills = new SkillDefinition[runSkills.mainSlots];
-            for (int main = 0; main < skills.Length; main++)
-                skills[main] = SkillCombination.Resolve(runSkills, main, definitions, shots);
-            return skills;
+            // 계층이 올라 늘어난 빈 메인 칸은 전투 스킬 버튼으로 만들지 않습니다.
+            var skills = new List<SkillDefinition>(runSkills.mainSlots);
+            for (int main = 0; main < runSkills.mainSlots; main++)
+                if (!string.IsNullOrEmpty(runSkills.At(main)))
+                    skills.Add(SkillCombination.Resolve(runSkills, main, definitions, shots));
+            return skills.ToArray();
         }
 
         private CombatantDefinition FindPreviewMonster() => string.IsNullOrWhiteSpace(previewMonsterId)
@@ -146,11 +148,15 @@ namespace ThrowingWorld.Unity
 
         private static SkillDefinition[] ResolveSlots(IReadOnlyList<SkillInstanceData> slots, SkillCatalog skills)
         {
-            var definitions = new SkillDefinition[slots.Count];
-            for (int i = 0; i < definitions.Length; i++)
-                if (!skills.TryGetSkill(slots[i].SkillId, out definitions[i]))
-                    throw new InvalidOperationException($"Unknown run skill: {slots[i].SkillId}");
-            return definitions;
+            var definitions = new List<SkillDefinition>(slots.Count);
+            foreach (var slot in slots)
+            {
+                if (string.IsNullOrEmpty(slot.SkillId)) continue;   // 늘어난 빈 메인 칸
+                if (!skills.TryGetSkill(slot.SkillId, out var definition))
+                    throw new InvalidOperationException($"Unknown run skill: {slot.SkillId}");
+                definitions.Add(definition);
+            }
+            return definitions.ToArray();
         }
 
         internal void InitializeTestBattle(CharacterData hero, CombatantLevel enemy, SkillDefinition[] loadout,
