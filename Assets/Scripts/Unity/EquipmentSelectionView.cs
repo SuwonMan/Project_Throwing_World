@@ -85,6 +85,8 @@ namespace ThrowingWorld.Unity
             var skills = catalog.startingLoadout.Catalog;
             int mainCount = loadout.mainSlots > 0 ? loadout.mainSlots : 5;
             int subCount = loadout.subSlots > 0 ? loadout.subSlots : 4;
+            // 서브 슬롯 칸 수는 선택한 메인 스킬의 등급(노말 3 / 레어 4 / 레전더리 5)을 따릅니다.
+            if (subMain >= 0 && loadout.mainSlots > 0) subCount = loadout.SubSlotsFor(loadout.At(subMain));
             float ColumnX(int index, int count) => (index - (count - 1) / 2f) * 302;
             bool CanEquip(int slot) => inspect || (loadout.mainSlots > 0 ? loadout.CanEquip(slot) : slot < capacity);
             string NameOf(string id) => skills.TryGetSkill(id, out var definition) ? definition.DisplayName : id;

@@ -45,8 +45,8 @@ namespace ThrowingWorld.Tests
             Write(definitionPath, DefinitionHeader + DefinitionRow);
             Write(resourcePath, ResourceHeader + ResourceRow);
             Write(masterPath, MasterHeader + "SK_A,Example,PR_OTHER\n");
-            Write(statusPath, "skill_id,skill_atk,skill_durability,skill_lane,skill_cooldown,skill_cost\n" +
-                "ID,Attack,Durability,Lane,Cooldown,Cost\nstring,int,int,int,float,float\nSK_A,10,20,2,0.5,3\n");
+            Write(statusPath, "skill_id,skill_atk,skill_durability,skill_lane,skill_cooldown,skill_cost,skill_rarity\n" +
+                "ID,Attack,Durability,Lane,Cooldown,Cost,Rarity\nstring,int,int,int,float,float,int\nSK_A,10,20,2,0.5,3,1\n");
             // Reuse the project's existing default PNG rather than generating a second default implementation.
             File.Copy(SkillResourceImporter.SpriteFolder + "/DefaultProjectileSprite.png", folder + "/DefaultProjectileSprite.png");
             var texture = new Texture2D(4, 4);

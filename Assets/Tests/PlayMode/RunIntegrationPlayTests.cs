@@ -995,9 +995,9 @@ public sealed partial class RunIntegrationPlayTests
         yield return WaitForScene(GameManager.MapScene);
         Assert.That(Manager.CurrentRun.Floor, Is.EqualTo(floor + 1));
         var floorShop = MakeStore().Load(fixture.runId).shopFloors.Single(snapshot => snapshot.floor == floor + 1);
-        Assert.That(floorShop.table.Count, Is.EqualTo(5));
-        Assert.That(floorShop.table.GroupBy(row => row.rarity).Select(group => group.Count()),
-            Is.EqualTo(new[] { 3, 1, 1 }));
+        Assert.That(floorShop.table.Sum(row => row.weight), Is.EqualTo(100).Within(1e-9));
+        Assert.That(floorShop.table.Select(row => row.rarity).Distinct().OrderBy(rarity => rarity),
+            Is.EqualTo(Enumerable.Range(1, floor + 1).Select(grade => (ShopRarity)grade)));
         AssertMapGold(expected);
         Assert.That(Manager.CurrentRun.RegionId, Is.EqualTo(fixture.regionIds[floor]));
         Assert.That(Manager.CurrentRun.StageId, Is.Not.EqualTo(fixture.Stage.stageId));
@@ -1356,12 +1356,15 @@ public sealed partial class RunIntegrationPlayTests
         yield return WaitForScene(GameManager.ShopScene);
         var ticket = Manager.CurrentRun.Content;
         var scene = SceneManager.GetActiveScene();
+        // 가격표가 바뀌어도 "1번 사면 골드가 0"이 되도록 골드를 최대 HP 가격과 같게 맞춥니다.
+        int price = Manager.GetShopStock(ticket).hpPrice;
+        Assert.That(Manager.TrySetTestShopGold(ticket, scene, price), Is.True);
         var before = Manager.CurrentRun;
         Click(ShopButton("능력치 상점"));
         Assert.That(ShopButton("최대 HP").IsInteractable(), Is.True);
         var hpCard = ShopButton("최대 HP");
         Click(hpCard);
-        StringAssert.Contains("100 골드", ShopLabel("결제액"));
+        StringAssert.Contains($"{price:N0} 골드", ShopLabel("결제액"));
         Assert.That(ShopButton("최대 HP").IsInteractable(), Is.False);
         yield return null;
         AssertShopBlocked("최대 HP");
@@ -1381,7 +1384,7 @@ public sealed partial class RunIntegrationPlayTests
             var confirm = ShopButton("확인");
             Click(confirm);
             confirm.onClick.Invoke();
-            Assert.That(Manager.BuyShopStat(ticket, scene, CharacterStat.MaxHp, 100), Is.False);
+            Assert.That(Manager.BuyShopStat(ticket, scene, CharacterStat.MaxHp, price), Is.False);
             Assert.That(Manager.CurrentRun, Is.SameAs(before));
             Assert.That(File.ReadAllText(path), Is.EqualTo(original));
             Assert.That(committed, Is.Zero);
@@ -1400,11 +1403,12 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(Manager.CurrentRun.Content, Is.EqualTo(ticket));
         Click(ShopButton("능력치 상점"));
         Assert.That(ShopButton("최대 HP").IsInteractable(), Is.False);
-        Assert.That(ShopButton("최대 HP").GetComponentsInChildren<Text>().Any(label => label.text == "구매 완료"), Is.True);
+        // 상점당 2번까지 살 수 있으므로, 1번 산 뒤 골드가 0이면 세 카드 모두 "골드 부족"으로 보입니다.
+        Assert.That(ShopButton("최대 HP").GetComponentsInChildren<Text>().Any(label => label.text == "골드 부족"), Is.True);
         Assert.That(ShopButton("최대 스태미나").GetComponentsInChildren<Text>()
-            .Any(label => label.text == "상점당 1회 구매 완료"), Is.True);
+            .Any(label => label.text == "골드 부족"), Is.True);
         Assert.That(ShopButton("스태미나 회복").GetComponentsInChildren<Text>()
-            .Any(label => label.text == "상점당 1회 구매 완료"), Is.True);
+            .Any(label => label.text == "골드 부족"), Is.True);
         Click(ShopButton("상점 나가기"));
         yield return WaitForScene(GameManager.MapScene);
         Assert.That(Manager.CurrentRun.CompletedNodeIds.Last(), Is.EqualTo(ticket.NodeId));
@@ -1415,6 +1419,11 @@ public sealed partial class RunIntegrationPlayTests
     public IEnumerator RealShopCarrotAliasesResumeAndMatchTheNextBattleProjectile()
     {
         var (fixture, node) = SeedMap(3, StageContent.Shop, 1000, legacyShopData: true, needsNextBattle: true);
+        // 무작위 상품 중 비싼 레전더리 조합도 다음 전투에서 쓸 수 있도록 스태미나를 최대 레벨로 둡니다.
+        fixture.maxStaminaLevel = LoadCatalog().GetMaxCharacterStatLevels().MaxStaminaLevel;
+        fixture.maxStamina = LoadCharacter(fixture.characterId,
+            new CharacterStatLevels(fixture.maxHpLevel, fixture.maxStaminaLevel, fixture.staminaRegenLevel)).MaxStamina;
+        MakeStore().Save(fixture);
         var route = fixture.Stage.routes.First(item =>
             item.columns[node.row - 1] == node.col &&
             fixture.Stage.completed.All(step => item.columns[step.row - 1] == step.col) &&
@@ -1429,10 +1438,12 @@ public sealed partial class RunIntegrationPlayTests
         var stock = Manager.GetShopStock(ticket);
         var initialOffers = stock.weapons.Select(offer => (offer.skillId, offer.price)).ToArray();
         Assert.That(stock.weapons.Select(offer => offer.skillId).Distinct().Count(), Is.EqualTo(3));
-        Assert.That(stock.weapons.All(offer => offer.skillId.StartsWith("SK_SHOP_TMP_F3_", StringComparison.Ordinal)), Is.True);
+        // 3층 상점은 1+2+3층 드랍 풀을 후보로 쓰므로 임시 스킬만 나오지 않습니다.
         var table = MakeStore().Load(fixture.runId).shopFloors.Single().table;
-        Assert.That(table.GroupBy(offer => offer.rarity).Select(g => g.Sum(row => row.weight)),
-            Is.EqualTo(new[] { 80d, 15d, 5d }).Within(1e-9));
+        Assert.That(table.Sum(row => row.weight), Is.EqualTo(100).Within(1e-9));
+        Assert.That(table.Select(row => row.rarity).Distinct().OrderBy(rarity => rarity),
+            Is.EqualTo(new[] { ShopRarity.Normal, ShopRarity.Rare, ShopRarity.Legendary }));
+        Assert.That(stock.weapons.All(offer => table.Any(row => row.skillId == offer.skillId)), Is.True);
 
         var rewards = RewardCatalog.Load();
         var skills = rewards.startingLoadout.Catalog;
@@ -1441,7 +1452,8 @@ public sealed partial class RunIntegrationPlayTests
         Click(ShopButton("뒤로"));
         Click(ShopButton("무기 상점"));
         Assert.That(Manager.GetShopStock(ticket).weapons.Select(item => (item.skillId, item.price)), Is.EqualTo(initialOffers));
-        Assert.That(ShopButton(initialOffers[0].skillId).GetComponentsInChildren<Image>().Any(image => image.sprite == carrot), Is.True);
+        if (initialOffers[0].skillId.StartsWith("SK_SHOP_TMP_", StringComparison.Ordinal))
+            Assert.That(ShopButton(initialOffers[0].skillId).GetComponentsInChildren<Image>().Any(image => image.sprite == carrot), Is.True);
         PreviewOffer(initialOffers[0].skillId);
         yield return null;
         AssertShopBlocked(initialOffers[0].skillId);
@@ -1500,7 +1512,7 @@ public sealed partial class RunIntegrationPlayTests
         {
             "공격력", $"{current.AttackPower:0.##} → {expected.AttackPower:0.##}",
             "내구도", $"{current.InitialDurability:0.##} → {expected.InitialDurability:0.##}",
-            "쿨타임", $"{current.MaxCooldownSec:0.##} → {expected.MaxCooldownSec:0.##}",
+            "쿨타임", $"{SkillTiers.Label(SkillTiers.Cooldown(current.MaxCooldownSec))} → {SkillTiers.Label(SkillTiers.Cooldown(expected.MaxCooldownSec))}",
             "코스트", $"{current.StaminaCost:0.##} → {expected.StaminaCost:0.##}"
         }));
         Click(ShopButton("장착하기"));
@@ -1531,17 +1543,23 @@ public sealed partial class RunIntegrationPlayTests
             .Single(shot => shot.Owner == Battle.Character);
         Assert.That(projectile.SkillId, Is.EqualTo(expected.Id));
         Assert.That((projectile.AttackPower, projectile.InitialDurability, projectile.LaneId, projectile.ProjectileId),
-            Is.EqualTo((expected.AttackPower, expected.InitialDurability, expected.LaneId, "PR_CARROT")));
+            Is.EqualTo((expected.AttackPower, expected.InitialDurability, expected.LaneId, expected.ProjectileId)));
         Assert.That(comparison[9], Is.EqualTo("도착"));
-        Assert.That(comparison[10], Does.EndWith($"→ {projectile.ArrivalTime:0.##}"));
-        Assert.That(projectile.GetComponentInChildren<SpriteRenderer>().sprite, Is.EqualTo(carrot));
+        Assert.That(comparison[10], Does.EndWith($"→ {SkillTiers.Label(SkillTiers.Arrival(projectile.ArrivalTime))}"));
+        // 3층 상점 상품은 무작위입니다. 임시 상점 스킬이 뽑히면 당근 별칭까지 확인합니다.
+        var aliased = expected.Id.StartsWith("SK_SHOP_TMP_", StringComparison.Ordinal);
+        if (aliased) Assert.That(projectile.ProjectileId, Is.EqualTo("PR_CARROT"));
+        Assert.That(projectile.GetComponentInChildren<SpriteRenderer>().sprite,
+            Is.EqualTo(aliased ? carrot : iconResource.ProjectileSprite));
         Assert.That(stamina - Battle.Character.State.CurrentStamina, Is.EqualTo(expected.StaminaCost).Within(.001f));
         Assert.That(Battle.CharacterSkills.GetRemainingCooldown(1), Is.EqualTo(expected.MaxCooldownSec).Within(.001f));
 
         Win(Battle, 33);
         SkipReward();
         yield return WaitForScene(GameManager.MapScene);
-        Assert.That(MakeStore().Load(fixture.runId).acquiredRewards.Intersect(initialOffers.Select(item => item.skillId)), Is.Empty);
+        // 상점에서 산 상품은 획득 보상에 남지 않습니다. 교체돼 기록된 시드 장착과 같은 무작위 상품은 제외합니다.
+        Assert.That(MakeStore().Load(fixture.runId).acquiredRewards.Intersect(initialOffers.Select(item => item.skillId))
+            .Except(fixture.slots.Select(slot => slot.skillId)), Is.Empty);
     }
 
     [UnityTest]
@@ -1654,11 +1672,13 @@ public sealed partial class RunIntegrationPlayTests
         var run = Manager.CurrentRun;
         Assert.That(GameObject.Find("테스트 골드"), Is.Null);
         Assert.That(Manager.TrySetTestShopGold(run.Content, SceneManager.GetActiveScene(), 321), Is.False);
+        int goldBefore = run.Gold;
+        int hpPrice = Manager.GetShopStock(run.Content).hpPrice;
         Click(ShopButton("능력치 상점"));
         Click(ShopButton("최대 HP"));
         Click(ShopButton("확인"));
         Click(ShopButton("팝업 닫기"));
-        Assert.That(MakeStore(RunMode.Build).Load(run.RunId).gold, Is.Zero);
+        Assert.That(MakeStore(RunMode.Build).Load(run.RunId).gold, Is.EqualTo(goldBefore - hpPrice));
         Click(ShopButton("상점 나가기"));
         yield return WaitForScene(build.Map);
         EnterNode(next);

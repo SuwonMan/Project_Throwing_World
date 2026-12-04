@@ -316,42 +316,42 @@ MonoBehaviour:
     staminaRegenPerSec: 16
   - id: mon_lizardman_default
     level: 1
-    maxHp: 360
+    maxHp: 190
     maxStamina: 50
     staminaRegenPerSec: 10
   - id: mon_sandworm_default
     level: 1
-    maxHp: 450
+    maxHp: 235
     maxStamina: 40
     staminaRegenPerSec: 8
   - id: mon_devilsc_default
     level: 1
-    maxHp: 290
+    maxHp: 155
     maxStamina: 60
     staminaRegenPerSec: 12
   - id: mon_vkobold_default
     level: 1
-    maxHp: 360
+    maxHp: 190
     maxStamina: 50
     staminaRegenPerSec: 10
   - id: mon_lizardman_solder
     level: 1
-    maxHp: 450
+    maxHp: 235
     maxStamina: 40
     staminaRegenPerSec: 8
   - id: mon_vkobold_archer
     level: 1
-    maxHp: 290
+    maxHp: 155
     maxStamina: 60
     staminaRegenPerSec: 12
   - id: mon_sandworm_mutant
     level: 1
-    maxHp: 540
+    maxHp: 285
     maxStamina: 60
     staminaRegenPerSec: 12
   - id: mon_golem_valley
     level: 1
-    maxHp: 1000
+    maxHp: 530
     maxStamina: 80
     staminaRegenPerSec: 16
   maxHpLevel: 5

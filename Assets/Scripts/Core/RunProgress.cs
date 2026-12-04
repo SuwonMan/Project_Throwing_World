@@ -184,6 +184,7 @@ namespace ThrowingWorld.Core
             if (purchase != null)
             {
                 var stock = purchase.Copy();
+                stock.statPurchases = stock.StatPurchaseCount + 1;
                 stock.statPurchased = true;
                 stock.purchasedStat = stat;
                 RecordPurchase(candidate, stock, price);
@@ -559,7 +560,7 @@ namespace ThrowingWorld.Core
             bool IsSubSlot(int index)
             {
                 for (int main = 0; main < data.slots.Count; main++)
-                    for (int sub = 0; sub < data.SubSlotCount; sub++)
+                    for (int sub = 0; sub < RunSkillData.MaxSubSlots; sub++)
                         if (RunSkillData.SubIndex(main, sub) == index) return true;
                 return false;
             }

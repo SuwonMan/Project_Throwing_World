@@ -21,6 +21,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 15
     projectileId: PR_CARROT
+    rarity: 1
   - id: SK_RADISH
     displayName: "\uBB34"
     attackPower: 5
@@ -29,6 +30,7 @@ MonoBehaviour:
     maxCooldownSec: 2.25
     staminaCost: 15
     projectileId: PR_RADISH
+    rarity: 1
   - id: SK_DAGGER
     displayName: "\uB2E8\uAC80"
     attackPower: 20
@@ -37,6 +39,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 15
     projectileId: PR_DAGGER
+    rarity: 1
   - id: SK_SHORTSWORD
     displayName: "\uC20F\uC18C\uB4DC"
     attackPower: 20
@@ -45,6 +48,7 @@ MonoBehaviour:
     maxCooldownSec: 3
     staminaCost: 30
     projectileId: PR_SHORTSWORD
+    rarity: 1
   - id: SK_POTATO
     displayName: "\uAC10\uC790"
     attackPower: 5
@@ -53,6 +57,7 @@ MonoBehaviour:
     maxCooldownSec: 0.75
     staminaCost: 7.5
     projectileId: PR_POTATO
+    rarity: 1
   - id: SK_FRYINGPAN
     displayName: "\uD6C4\uB77C\uC774\uD32C"
     attackPower: 10
@@ -61,6 +66,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 15
     projectileId: PR_FRYINGPAN
+    rarity: 1
   - id: SK_COOKINGPOT
     displayName: "\uB0C4\uBE44"
     attackPower: 5
@@ -69,6 +75,7 @@ MonoBehaviour:
     maxCooldownSec: 2.25
     staminaCost: 15
     projectileId: PR_COOKINGPOT
+    rarity: 1
   - id: SK_SWORD
     displayName: "\uC9C1\uAC80"
     attackPower: 20
@@ -77,6 +84,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 15
     projectileId: PR_SWORD
+    rarity: 1
   - id: SK_AXE
     displayName: "\uB3C4\uB07C"
     attackPower: 20
@@ -85,6 +93,7 @@ MonoBehaviour:
     maxCooldownSec: 3
     staminaCost: 30
     projectileId: PR_AXE
+    rarity: 1
   - id: SK_POTLID
     displayName: "\uB0C4\uBE44\uB69C\uAED1"
     attackPower: 5
@@ -93,6 +102,7 @@ MonoBehaviour:
     maxCooldownSec: 0.75
     staminaCost: 7.5
     projectileId: PR_POTLID
+    rarity: 1
   - id: SK_WOODLOG
     displayName: "\uD1B5\uB098\uBB34"
     attackPower: 10
@@ -101,6 +111,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 15
     projectileId: PR_WOODLOG
+    rarity: 1
   - id: SK_SHRUB
     displayName: "\uAD00\uBAA9"
     attackPower: 5
@@ -109,6 +120,7 @@ MonoBehaviour:
     maxCooldownSec: 2.25
     staminaCost: 15
     projectileId: PR_SHRUB
+    rarity: 1
   - id: SK_CLUB
     displayName: "\uACE4\uBD09"
     attackPower: 20
@@ -117,6 +129,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 15
     projectileId: PR_CLUB
+    rarity: 1
   - id: SK_SPIKEDCLUB
     displayName: "\uAC00\uC2DC\uBC15\uD78C \uACE4\uBD09"
     attackPower: 20
@@ -125,6 +138,7 @@ MonoBehaviour:
     maxCooldownSec: 3
     staminaCost: 30
     projectileId: PR_SPIKEDCLUB
+    rarity: 1
   - id: SK_BRANCH
     displayName: "\uB098\uBB47\uAC00\uC9C0"
     attackPower: 5
@@ -133,6 +147,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 15
     projectileId: PR_BRANCH
+    rarity: 1
   - id: SK_RUSTYDAGGER
     displayName: "\uB179\uC2A8 \uB2E8\uAC80"
     attackPower: 10
@@ -141,6 +156,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 15
     projectileId: PR_RUSTYDAGGER
+    rarity: 1
   - id: SK_RUSTYSWORD
     displayName: "\uB179\uC2A8 \uC9C1\uAC80"
     attackPower: 10
@@ -149,6 +165,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 15
     projectileId: PR_RUSTYSWORD
+    rarity: 1
   - id: SK_OLDCLUB
     displayName: "\uB0A1\uC740 \uACE4\uBD09"
     attackPower: 10
@@ -157,6 +174,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 15
     projectileId: PR_OLDCLUB
+    rarity: 1
   - id: SK_HOLYRADISH
     displayName: "\uC131\uC2A4\uB7EC\uC6B4 \uC21C\uBB34"
     attackPower: 22
@@ -165,6 +183,7 @@ MonoBehaviour:
     maxCooldownSec: 2
     staminaCost: 8
     projectileId: PR_HOLYRADISH
+    rarity: 1
   - id: SK_TAINTEDCRYSTAL
     displayName: "\uC624\uC5FC\uB41C \uD68C\uBCF5 \uACB0\uC815"
     attackPower: 20
@@ -173,6 +192,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 22.5
     projectileId: PR_TAINTEDCRYSTAL
+    rarity: 2
   - id: SK_STRANGEMUSHROOM
     displayName: "\uC218\uC0C1\uD55C \uBC84\uC12F"
     attackPower: 10
@@ -181,6 +201,7 @@ MonoBehaviour:
     maxCooldownSec: 2.25
     staminaCost: 22.5
     projectileId: PR_STRANGEMUSHROOM
+    rarity: 2
   - id: SK_STEELARROW
     displayName: "\uAC15\uCCA0 \uD654\uC0B4"
     attackPower: 40
@@ -189,6 +210,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 22.5
     projectileId: PR_STEELARROW
+    rarity: 2
   - id: SK_GREATARROW
     displayName: "\uB300\uD615 \uD654\uC0B4"
     attackPower: 40
@@ -197,6 +219,7 @@ MonoBehaviour:
     maxCooldownSec: 3
     staminaCost: 45
     projectileId: PR_GREATARROW
+    rarity: 2
   - id: SK_STRANGETUBE
     displayName: "\uC218\uC0C1\uD55C \uC2DC\uD5D8\uAD00"
     attackPower: 10
@@ -205,6 +228,7 @@ MonoBehaviour:
     maxCooldownSec: 0.75
     staminaCost: 11.25
     projectileId: PR_STRANGETUBE
+    rarity: 2
   - id: SK_HOE
     displayName: "\uD638\uBBF8"
     attackPower: 20
@@ -213,6 +237,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 22.5
     projectileId: PR_HOE
+    rarity: 2
   - id: SK_STEELSHOVEL
     displayName: "\uAC15\uCCA0 \uC0BD"
     attackPower: 10
@@ -221,6 +246,7 @@ MonoBehaviour:
     maxCooldownSec: 2.25
     staminaCost: 22.5
     projectileId: PR_STEELSHOVEL
+    rarity: 2
   - id: SK_CHAKRAM
     displayName: "\uCC28\uD06C\uB78C"
     attackPower: 40
@@ -229,6 +255,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 22.5
     projectileId: PR_CHAKRAM
+    rarity: 2
   - id: SK_HALBERD
     displayName: "\uD560\uBC84\uB4DC"
     attackPower: 40
@@ -237,6 +264,7 @@ MonoBehaviour:
     maxCooldownSec: 3
     staminaCost: 45
     projectileId: PR_HALBERD
+    rarity: 2
   - id: SK_SCYTHE
     displayName: "\uAC15\uCCA0 \uB0AB"
     attackPower: 10
@@ -245,6 +273,7 @@ MonoBehaviour:
     maxCooldownSec: 0.75
     staminaCost: 11.25
     projectileId: PR_SCYTHE
+    rarity: 2
   - id: SK_STONEPILLAR
     displayName: "\uB3CC\uAE30\uB465"
     attackPower: 20
@@ -253,6 +282,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 22.5
     projectileId: PR_STONEPILLAR
+    rarity: 2
   - id: SK_BOULDER
     displayName: "\uBC14\uC704"
     attackPower: 10
@@ -261,6 +291,7 @@ MonoBehaviour:
     maxCooldownSec: 2.25
     staminaCost: 22.5
     projectileId: PR_BOULDER
+    rarity: 2
   - id: SK_HAMMER
     displayName: "\uB9DD\uCE58"
     attackPower: 40
@@ -269,6 +300,7 @@ MonoBehaviour:
     maxCooldownSec: 1.5
     staminaCost: 22.5
     projectileId: PR_HAMMER
+    rarity: 2
   - id: SK_MORNINGSTAR
     displayName: "\uBAA8\uB2DD\uC2A4\uD0C0"
     attackPower: 40
@@ -277,6 +309,7 @@ MonoBehaviour:
     maxCooldownSec: 3
     staminaCost: 45
     projectileId: PR_MORNINGSTAR
+    rarity: 2
   - id: SK_BRICK
     displayName: "\uBCBD\uB3CC"
     attackPower: 10
@@ -285,3 +318,139 @@ MonoBehaviour:
     maxCooldownSec: 0.75
     staminaCost: 11.25
     projectileId: PR_BRICK
+    rarity: 2
+  - id: SK_BOOMSTICK
+    displayName: "\uBD90\uC2A4\uD2F1"
+    attackPower: 40
+    initialDurability: 40
+    laneId: 3
+    maxCooldownSec: 1.5
+    staminaCost: 33.75
+    projectileId: PR_BOOMSTICK
+    rarity: 3
+  - id: SK_ANCIENTTHRUSTER
+    displayName: "\uACE0\uB300 \uCD94\uC9C4\uCCB4"
+    attackPower: 20
+    initialDurability: 80
+    laneId: 3
+    maxCooldownSec: 2.25
+    staminaCost: 33.75
+    projectileId: PR_ANCIENTTHRUSTER
+    rarity: 3
+  - id: SK_SHURIKEN
+    displayName: "\uC218\uB9AC\uAC80"
+    attackPower: 80
+    initialDurability: 32
+    laneId: 3
+    maxCooldownSec: 1.5
+    staminaCost: 33.75
+    projectileId: PR_SHURIKEN
+    rarity: 3
+  - id: SK_GREATSHURIKEN
+    displayName: "\uB300\uD615 \uD45C\uCC3D"
+    attackPower: 80
+    initialDurability: 80
+    laneId: 3
+    maxCooldownSec: 3
+    staminaCost: 67.5
+    projectileId: PR_GREATSHURIKEN
+    rarity: 3
+  - id: SK_FIRECRACKER
+    displayName: "\uD3ED\uC8FD"
+    attackPower: 20
+    initialDurability: 32
+    laneId: 3
+    maxCooldownSec: 0.75
+    staminaCost: 16.875
+    projectileId: PR_FIRECRACKER
+    rarity: 3
+  - id: SK_SMITHTONGS
+    displayName: "\uB300\uC7A5\uAC04 \uC9D1\uAC8C"
+    attackPower: 40
+    initialDurability: 40
+    laneId: 2
+    maxCooldownSec: 1.5
+    staminaCost: 33.75
+    projectileId: PR_SMITHTONGS
+    rarity: 3
+  - id: SK_ANVIL
+    displayName: "\uBAA8\uB8E8"
+    attackPower: 20
+    initialDurability: 80
+    laneId: 2
+    maxCooldownSec: 2.25
+    staminaCost: 33.75
+    projectileId: PR_ANVIL
+    rarity: 3
+  - id: SK_GREATSWORD
+    displayName: "\uB300\uAC80"
+    attackPower: 80
+    initialDurability: 32
+    laneId: 2
+    maxCooldownSec: 1.5
+    staminaCost: 33.75
+    projectileId: PR_GREATSWORD
+    rarity: 3
+  - id: SK_GREATAXE
+    displayName: "\uB300\uD615 \uB3C4\uB07C"
+    attackPower: 80
+    initialDurability: 80
+    laneId: 2
+    maxCooldownSec: 3
+    staminaCost: 67.5
+    projectileId: PR_GREATAXE
+    rarity: 3
+  - id: SK_FIREPOKER
+    displayName: "\uBD80\uC9C0\uAE7D\uC774"
+    attackPower: 20
+    initialDurability: 32
+    laneId: 2
+    maxCooldownSec: 0.75
+    staminaCost: 16.875
+    projectileId: PR_FIREPOKER
+    rarity: 3
+  - id: SK_REBAR
+    displayName: "\uCCA0\uADFC"
+    attackPower: 40
+    initialDurability: 40
+    laneId: 1
+    maxCooldownSec: 1.5
+    staminaCost: 33.75
+    projectileId: PR_REBAR
+    rarity: 3
+  - id: SK_BATTERINGRAM
+    displayName: "\uACF5\uC131\uCD94"
+    attackPower: 20
+    initialDurability: 80
+    laneId: 1
+    maxCooldownSec: 2.25
+    staminaCost: 33.75
+    projectileId: PR_BATTERINGRAM
+    rarity: 3
+  - id: SK_GREATHAMMER
+    displayName: "\uB300\uD615 \uB9DD\uCE58"
+    attackPower: 80
+    initialDurability: 32
+    laneId: 1
+    maxCooldownSec: 1.5
+    staminaCost: 33.75
+    projectileId: PR_GREATHAMMER
+    rarity: 3
+  - id: SK_GREATSHIELD
+    displayName: "\uB300\uD615 \uBC29\uD328"
+    attackPower: 80
+    initialDurability: 80
+    laneId: 1
+    maxCooldownSec: 3
+    staminaCost: 60
+    projectileId: PR_GREATSHIELD
+    rarity: 3
+  - id: SK_IRONINGOT
+    displayName: "\uCCA0\uAD34"
+    attackPower: 20
+    initialDurability: 32
+    laneId: 1
+    maxCooldownSec: 0.75
+    staminaCost: 16.875
+    projectileId: PR_IRONINGOT
+    rarity: 3

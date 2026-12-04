@@ -67,7 +67,7 @@ namespace ThrowingWorld.Editor
                 });
             }).ToLookup(row => row.pool, row => row.candidate, StringComparer.Ordinal);
 
-            var candidates = new List<ShopCandidate>();
+            var baseCandidates = new List<ShopCandidate>();
             foreach (var pool in poolFloors)
             {
                 if (real.Contains(pool.Key))
@@ -78,12 +78,18 @@ namespace ThrowingWorld.Editor
                             !rewards.projectiles.TryGetProjectile(skill.ProjectileId, out _) ||
                             !rarity.TryGetValue(row.skill, out var grade))
                             throw new FormatException($"WeaponDropEntry.csv: invalid shop skill {row.skill}.");
-                        candidates.Add(new ShopCandidate { floor = pool.Value, skillId = row.skill,
+                        baseCandidates.Add(new ShopCandidate { floor = pool.Value, skillId = row.skill,
                             rarity = grade, needsUnlock = row.needsUnlock || restricted.Contains(row.skill) });
                     }
                 }
-                else candidates.AddRange(fallback[pool.Key]);
+                else baseCandidates.AddRange(fallback[pool.Key]);
             }
+            // 상점은 지금 층과 아래층의 드랍 풀을 모두 후보로 씁니다(2층: 1+2층 풀, 3층: 1+2+3층 풀).
+            var candidates = new List<ShopCandidate>();
+            for (int shopFloor = 1; shopFloor <= RunStageRules.FloorCount; shopFloor++)
+                foreach (var poolRow in baseCandidates.Where(candidate => candidate.floor <= shopFloor))
+                    candidates.Add(new ShopCandidate { floor = shopFloor, sourceFloor = poolRow.floor, skillId = poolRow.skillId,
+                        rarity = poolRow.rarity, needsUnlock = poolRow.needsUnlock });
             if (candidates.GroupBy(row => (row.floor, row.skillId)).Any(group => group.Count() > 1))
                 throw new FormatException("Duplicate shop candidate on a floor.");
 

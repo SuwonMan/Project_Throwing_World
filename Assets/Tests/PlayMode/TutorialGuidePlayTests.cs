@@ -256,8 +256,8 @@ public sealed class TutorialGuidePlayTests
         yield return Step("b2_durability");
         Assert.That(log == null || log.CurrentDurability == 0, Is.True, "통나무는 상쇄되어 파괴됩니다.");
         Assert.That(player.CurrentHp, Is.EqualTo(player.MaxHp).Or.GreaterThan(0));
-        // 공격력 30 × 남은 내구도 8/18
-        Assert.That(boss.CurrentHp, Is.InRange(66f, 67f));
+        // 서브(후라이팬) 70% 반영: 공격력 27 × 남은 내구도 5/15 = 9
+        Assert.That(boss.CurrentHp, Is.EqualTo(71f));
         Tap();
 
         // 자유 전투: 마스크가 사라지고 고블린이 스스로 공격합니다. 주인공은 체력 1 아래로 내려가지 않습니다.

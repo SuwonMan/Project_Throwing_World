@@ -315,7 +315,7 @@ namespace ThrowingWorld.Unity
                 int cap = caps.GetLevel(kind).Value;
                 int cost = stock.StatPrice(kind).Value;
                 bool affordable = manager.CurrentRun.Gold >= cost;
-                bool canBuy = !stock.statPurchased && level < cap && affordable;
+                bool canBuy = stock.CanBuyStat && level < cap && affordable;
                 canBuy &= !stock.StatSaleClosed; // 튜토리얼 상점의 1회 제한(일반 상점 조건과 별개)
                 var card = CardButton(panel, StatName(kind), (i - 1) * 424, 10, 396, 536, canBuy, () => Confirm(kind, cost));
                 if (kind == CharacterStat.MaxHp) RegisterTarget("shop_stat_max_hp", card);
@@ -323,8 +323,11 @@ namespace ThrowingWorld.Unity
                 Caption(card, StatName(kind), 0, -44, 360, 56, 36, bold: true);
                 Caption(card, $"Lv. {level} / {cap}", 0, -108, 340, 54, 34);
                 Caption(card, $"{cost:N0} 골드", 0, -172, 340, 56, 34, bold: true);
-                string status = stock.statPurchased ? (stock.purchasedStat == kind ? "구매 완료" : "상점당 1회 구매 완료") :
-                    level >= cap ? "최대 레벨" : affordable ? "구매" : "골드 부족";
+                string status = stock.StatSaleClosed ? (stock.purchasedStat == kind ? "구매 완료" : "상점당 1회 구매 완료") :
+                    !stock.CanBuyStat ? $"상점당 {ShopStock.MaxStatPurchases}회 구매 완료" :
+                    level >= cap ? "최대 레벨" :
+                    !affordable ? "골드 부족" :
+                    stock.oneStatPurchaseOnly ? "구매" : $"구매 ({ShopStock.MaxStatPurchases - stock.StatPurchaseCount}회 남음)";
                 Caption(card, status, 0, -226, 360, 48, 26, bold: true);
             }
         }

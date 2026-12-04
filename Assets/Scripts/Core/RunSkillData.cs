@@ -8,6 +8,13 @@ namespace ThrowingWorld.Core
     {
         public const int MaxMainSlots = 5;
         public const int DefaultSubSlots = 4;
+        // 서브 슬롯 칸 수는 메인 스킬 등급에 따라 노말 3 / 레어 4 / 레전더리 5입니다.
+        public const int MaxSubSlots = 5;
+        // 서브 스킬의 공격력·내구도는 이 비율만 합산합니다. 쿨타임·코스트·도착 시간은 평균이라 영향이 없습니다.
+        public const float SubReflectRate = 0.7f;
+        // 스킬 ID로 등급(1 노말 / 2 레어 / 3 레전더리)을 알려 주는 함수입니다. 스킬 카탈로그가 불러올 때 지정합니다.
+        // 등급을 모르면(0) 예전처럼 subSlots 값을 그대로 씁니다.
+        public static Func<string, int> RarityOf { get; set; }
         public const int StorageSlots = 30;
         public int mainSlots;
         public int subSlots;
@@ -60,6 +67,16 @@ namespace ThrowingWorld.Core
         public static int SubIndex(int main, int sub) =>
             sub == DefaultSubSlots ? 25 + main : MaxMainSlots + main * DefaultSubSlots + sub;
 
+        public static int SubSlotsForRarity(int rarity) => rarity switch { 1 => 3, 2 => 4, 3 => 5, _ => 0 };
+
+        public int SubSlotsFor(string mainSkillId)
+        {
+            int count = string.IsNullOrEmpty(mainSkillId) ? 0 : SubSlotsForRarity(RarityOf?.Invoke(mainSkillId) ?? 0);
+            return count > 0 ? count : subSlots;
+        }
+
+        public static int ReflectSub(int value) => (int)Math.Round(value * SubReflectRate, MidpointRounding.AwayFromZero);
+
         public string At(int slot) => slot >= 0 && slot < weapons.Count ? weapons[slot] : null;
 
         public bool CanEquip(int slot)
@@ -68,7 +85,7 @@ namespace ThrowingWorld.Core
             if (slot < MaxMainSlots) return slot < mainSlots;
             for (int main = 0; main < mainSlots; main++)
                 if (!string.IsNullOrEmpty(At(main)) && !IsStartingWeapon(At(main)))
-                    for (int sub = 0; sub < subSlots; sub++)
+                    for (int sub = 0, subs = SubSlotsFor(At(main)); sub < subs; sub++)
                         if (SubIndex(main, sub) == slot) return true;
             return false;
         }
