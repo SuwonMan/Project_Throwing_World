@@ -1,0 +1,780 @@
+fileFormatVersion: 2
+guid: 8b86f7a89aae5094db096ea4a5f91d62
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4409023272200315100
+    second: VFX_CLASH_LARGEWEAPON_0
+  - first:
+      213: -3746966708048554740
+    second: VFX_CLASH_LARGEWEAPON_1
+  - first:
+      213: 2602357390142071803
+    second: VFX_CLASH_LARGEWEAPON_2
+  - first:
+      213: -2437376043035209391
+    second: VFX_CLASH_LARGEWEAPON_3
+  - first:
+      213: 5200175502673980802
+    second: VFX_CLASH_LARGEWEAPON_4
+  - first:
+      213: -8980308461668402377
+    second: VFX_CLASH_LARGEWEAPON_5
+  - first:
+      213: 3075157250798377436
+    second: VFX_CLASH_LARGEWEAPON_6
+  - first:
+      213: -174420196996037643
+    second: VFX_CLASH_LARGEWEAPON_7
+  - first:
+      213: 6569863643132953953
+    second: VFX_CLASH_LARGEWEAPON_8
+  - first:
+      213: 3842280125399507810
+    second: VFX_CLASH_LARGEWEAPON_9
+  - first:
+      213: 1536363551568209830
+    second: VFX_CLASH_LARGEWEAPON_10
+  - first:
+      213: -1251706910313742889
+    second: VFX_CLASH_LARGEWEAPON_11
+  - first:
+      213: 6357946985774611671
+    second: VFX_CLASH_LARGEWEAPON_12
+  - first:
+      213: -968093907269610371
+    second: VFX_CLASH_LARGEWEAPON_13
+  - first:
+      213: 8706230488862798030
+    second: VFX_CLASH_LARGEWEAPON_14
+  - first:
+      213: -8016673542420324963
+    second: VFX_CLASH_LARGEWEAPON_15
+  - first:
+      213: 5893626295614653127
+    second: VFX_CLASH_LARGEWEAPON_16
+  - first:
+      213: 5554978276535627240
+    second: VFX_CLASH_LARGEWEAPON_17
+  - first:
+      213: -523255197184555497
+    second: VFX_CLASH_LARGEWEAPON_18
+  - first:
+      213: -1386365082213548445
+    second: VFX_CLASH_LARGEWEAPON_19
+  - first:
+      213: -641823398245693424
+    second: VFX_CLASH_LARGEWEAPON_20
+  - first:
+      213: -7034365543806732558
+    second: VFX_CLASH_LARGEWEAPON_21
+  - first:
+      213: 611974126758078098
+    second: VFX_CLASH_LARGEWEAPON_22
+  - first:
+      213: 2791881285401923345
+    second: VFX_CLASH_LARGEWEAPON_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_0
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 3
+        width: 106
+        height: 106
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd02ee95e4fff2d30800000000000000
+      internalID: 4409023272200315100
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_1
+      rect:
+        serializedVersion: 2
+        x: 125
+        y: 13
+        width: 86
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c051d8d91a9100cc0800000000000000
+      internalID: -3746966708048554740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_2
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 62
+        width: 62
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf3e70a224e6d1420800000000000000
+      internalID: 2602357390142071803
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_3
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 60
+        width: 77
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 151d6d21763bc2ed0800000000000000
+      internalID: -2437376043035209391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_4
+      rect:
+        serializedVersion: 2
+        x: 355
+        y: 90
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28d2296611cba2840800000000000000
+      internalID: 5200175502673980802
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_5
+      rect:
+        serializedVersion: 2
+        x: 473
+        y: 64
+        width: 67
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 73bf1d8a8098f5380800000000000000
+      internalID: -8980308461668402377
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_6
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 29
+        width: 62
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd9dd4a0a372daa20800000000000000
+      internalID: 3075157250798377436
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_7
+      rect:
+        serializedVersion: 2
+        x: 600
+        y: 78
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f3c56441c5549df0800000000000000
+      internalID: -174420196996037643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_8
+      rect:
+        serializedVersion: 2
+        x: 713
+        y: 80
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16581bfbc28dc2b50800000000000000
+      internalID: 6569863643132953953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_9
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 38
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2632bf1ba65825530800000000000000
+      internalID: 3842280125399507810
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_10
+      rect:
+        serializedVersion: 2
+        x: 378
+        y: 42
+        width: 28
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a7a4199282425510800000000000000
+      internalID: 1536363551568209830
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_11
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 37
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ddf8d7623b01aee0800000000000000
+      internalID: -1251706910313742889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_12
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 40
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7dc7cd30917fb3850800000000000000
+      internalID: 6357946985774611671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_13
+      rect:
+        serializedVersion: 2
+        x: 499
+        y: 51
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7499f378b3a092f0800000000000000
+      internalID: -968093907269610371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_14
+      rect:
+        serializedVersion: 2
+        x: 518
+        y: 39
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec0b755808eb2d870800000000000000
+      internalID: 8706230488862798030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_15
+      rect:
+        serializedVersion: 2
+        x: 595
+        y: 42
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9d93c723ed0fb090800000000000000
+      internalID: -8016673542420324963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_16
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 16
+        width: 58
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c2430dd3ed5ac150800000000000000
+      internalID: 5893626295614653127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_17
+      rect:
+        serializedVersion: 2
+        x: 310
+        y: 39
+        width: 15
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8edeaeb9f4f371d40800000000000000
+      internalID: 5554978276535627240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_18
+      rect:
+        serializedVersion: 2
+        x: 357
+        y: 14
+        width: 88
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71600f4ab260db8f0800000000000000
+      internalID: -523255197184555497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_19
+      rect:
+        serializedVersion: 2
+        x: 468
+        y: 18
+        width: 67
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36ef7a19d44a2cce0800000000000000
+      internalID: -1386365082213548445
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_20
+      rect:
+        serializedVersion: 2
+        x: 633
+        y: 41
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01808031509c717f0800000000000000
+      internalID: -641823398245693424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_21
+      rect:
+        serializedVersion: 2
+        x: 707
+        y: 44
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f6f62dbec9e06e90800000000000000
+      internalID: -7034365543806732558
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_22
+      rect:
+        serializedVersion: 2
+        x: 747
+        y: 42
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2962525d93b2e7800800000000000000
+      internalID: 611974126758078098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_CLASH_LARGEWEAPON_23
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 9
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11f417fac31ceb620800000000000000
+      internalID: 2791881285401923345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      VFX_CLASH_LARGEWEAPON_0: 4409023272200315100
+      VFX_CLASH_LARGEWEAPON_1: -3746966708048554740
+      VFX_CLASH_LARGEWEAPON_10: 1536363551568209830
+      VFX_CLASH_LARGEWEAPON_11: -1251706910313742889
+      VFX_CLASH_LARGEWEAPON_12: 6357946985774611671
+      VFX_CLASH_LARGEWEAPON_13: -968093907269610371
+      VFX_CLASH_LARGEWEAPON_14: 8706230488862798030
+      VFX_CLASH_LARGEWEAPON_15: -8016673542420324963
+      VFX_CLASH_LARGEWEAPON_16: 5893626295614653127
+      VFX_CLASH_LARGEWEAPON_17: 5554978276535627240
+      VFX_CLASH_LARGEWEAPON_18: -523255197184555497
+      VFX_CLASH_LARGEWEAPON_19: -1386365082213548445
+      VFX_CLASH_LARGEWEAPON_2: 2602357390142071803
+      VFX_CLASH_LARGEWEAPON_20: -641823398245693424
+      VFX_CLASH_LARGEWEAPON_21: -7034365543806732558
+      VFX_CLASH_LARGEWEAPON_22: 611974126758078098
+      VFX_CLASH_LARGEWEAPON_23: 2791881285401923345
+      VFX_CLASH_LARGEWEAPON_3: -2437376043035209391
+      VFX_CLASH_LARGEWEAPON_4: 5200175502673980802
+      VFX_CLASH_LARGEWEAPON_5: -8980308461668402377
+      VFX_CLASH_LARGEWEAPON_6: 3075157250798377436
+      VFX_CLASH_LARGEWEAPON_7: -174420196996037643
+      VFX_CLASH_LARGEWEAPON_8: 6569863643132953953
+      VFX_CLASH_LARGEWEAPON_9: 3842280125399507810
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

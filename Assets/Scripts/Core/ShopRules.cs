@@ -10,9 +10,13 @@ namespace ThrowingWorld.Core
     public sealed class ShopCandidate
     {
         public int floor;
+        // 이 후보가 원래 속한 드랍 풀의 층입니다. 0이면 floor와 같습니다(예전 저장/자산 호환).
+        public int sourceFloor;
         public string skillId;
         public ShopRarity rarity;
         public bool needsUnlock;
+
+        public int SourceFloor => sourceFloor > 0 ? sourceFloor : floor;
     }
 
     [Serializable]
@@ -38,8 +42,17 @@ namespace ThrowingWorld.Core
         public string nodeId;
         public List<ShopWeaponOffer> weapons = new();
         public int hpPrice, staminaPrice, recoveryPrice;
+        // 상점 하나에서 스텟을 살 수 있는 최대 횟수입니다.
+        public const int MaxStatPurchases = 2;
+
+        // statPurchased/purchasedStat은 예전 저장과의 호환을 위해 남겨 둡니다(마지막으로 산 스텟).
         public bool statPurchased;
         public CharacterStat purchasedStat;
+        public int statPurchases;
+
+        // 예전 저장은 statPurchases가 0이고 statPurchased만 true이므로 1번 산 것으로 칩니다.
+        public int StatPurchaseCount => statPurchases > 0 ? statPurchases : (statPurchased ? 1 : 0);
+        public bool CanBuyStat => StatPurchaseCount < MaxStatPurchases;
 
         public int? StatPrice(CharacterStat stat) => stat switch
         {
@@ -98,21 +111,24 @@ namespace ThrowingWorld.Core
             this.random = random;
         }
 
-        internal ShopFloor CreateFloor(int floor, IReadOnlyCollection<string> unlocks)
+        public ShopFloor CreateFloor(int floor, IReadOnlyCollection<string> unlocks)
         {
             var result = new ShopFloor { floor = floor };
             var eligible = candidates.Where(row => row.floor == floor && !RunSkillData.IsStartingWeapon(row.skillId) &&
-                (!row.needsUnlock || unlocks.Contains(row.skillId)));
-            foreach (var group in eligible.GroupBy(row => row.rarity).OrderBy(group => group.Key))
+                (!row.needsUnlock || unlocks.Contains(row.skillId))).ToList();
+            // 상품 확률은 등급이 아니라 "어느 층의 드랍 풀에서 왔는가"로 나눕니다.
+            // 풀이 2개면 각각 50%, 3개면 각각 33.3%이고, 한 풀 안에서는 스킬마다 같은 확률입니다.
+            var pools = eligible.GroupBy(row => row.SourceFloor).OrderBy(group => group.Key).ToList();
+            foreach (var pool in pools)
             {
-                double total = group.Key switch
+                double total = 100.0 / pools.Count;
+                var skills = pool.GroupBy(row => row.skillId).Select(group => group.First()).ToList();
+                foreach (var skill in skills)
                 {
-                    ShopRarity.Normal => 80, ShopRarity.Rare => 15, ShopRarity.Legendary => 5,
-                    _ => throw new InvalidOperationException($"Invalid shop rarity: {group.Key}.")
-                };
-                var ids = group.Select(row => row.skillId).Distinct().ToArray();
-                foreach (var id in ids)
-                    result.table.Add(new ShopWeightedWeapon { skillId = id, rarity = group.Key, weight = total / ids.Length });
+                    if (!Enum.IsDefined(typeof(ShopRarity), skill.rarity))
+                        throw new InvalidOperationException($"Invalid shop rarity: {skill.rarity}.");
+                    result.table.Add(new ShopWeightedWeapon { skillId = skill.skillId, rarity = skill.rarity, weight = total / skills.Count });
+                }
             }
             return result;
         }

@@ -115,3 +115,48 @@ MonoBehaviour:
   - id: PR_BRICK
     projectileArrivalTime: 1
     projectileRotationSpeed: 5
+  - id: PR_BOOMSTICK
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 0
+  - id: PR_ANCIENTTHRUSTER
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 0
+  - id: PR_SHURIKEN
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 0
+  - id: PR_GREATSHURIKEN
+    projectileArrivalTime: 2.2
+    projectileRotationSpeed: 5
+  - id: PR_FIRECRACKER
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 0
+  - id: PR_SMITHTONGS
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 3
+  - id: PR_ANVIL
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 1
+  - id: PR_GREATSWORD
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 2
+  - id: PR_GREATAXE
+    projectileArrivalTime: 2.2
+    projectileRotationSpeed: 2
+  - id: PR_FIREPOKER
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 5
+  - id: PR_REBAR
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 1
+  - id: PR_BATTERINGRAM
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 1
+  - id: PR_GREATHAMMER
+    projectileArrivalTime: 1.6
+    projectileRotationSpeed: 2
+  - id: PR_GREATSHIELD
+    projectileArrivalTime: 2.2
+    projectileRotationSpeed: 2
+  - id: PR_IRONINGOT
+    projectileArrivalTime: 1
+    projectileRotationSpeed: 3

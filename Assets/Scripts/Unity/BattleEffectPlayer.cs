@@ -18,6 +18,13 @@ namespace ThrowingWorld.Unity
         private const float EffectFramesPerSecond = 15f;
         private const float EffectPixelsPerUnit = 100f;
         private const float CollisionEffectScale = 2f;
+        // 아래 충돌 이펙트는 기본 크기(CollisionEffectScale)의 1.5배로 재생합니다.
+        private const float LargeCollisionEffectMultiplier = 1.5f;
+        private static readonly HashSet<string> LargeCollisionEffects = new()
+        {
+            "VFX_CLASH_BOOM", "VFX_CLASH_ROCK", "VFX_CLASH_SMALLWEAPON",
+            "VFX_CLASH_VEGE", "VFX_CLASH_GLASS", "VFX_CLASH_LARGEWEAPON"
+        };
 
         private readonly Dictionary<string, AudioClip> clips = new();
         private readonly Dictionary<string, Sprite[]> effects = new();
@@ -91,7 +98,8 @@ namespace ThrowingWorld.Unity
             var resources = session.ProjectileResources;
             if (resources == null || !resources.TryGetResource(projectileId, out var entry)) return;
             PlaySound(entry.CollisionSoundId);
-            PlayEffect(entry.CollisionEffectId, position, manager, CollisionEffectScale);
+            PlayEffect(entry.CollisionEffectId, position, manager, CollisionEffectScale *
+                (LargeCollisionEffects.Contains(entry.CollisionEffectId) ? LargeCollisionEffectMultiplier : 1f));
         }
 
         internal AudioClip FlightClip(string projectileId)

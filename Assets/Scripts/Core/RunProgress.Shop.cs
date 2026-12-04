@@ -55,7 +55,7 @@ namespace ThrowingWorld.Core
         public StatLevelChangeResult BuyShopStat(RunContentTicket ticket, CharacterStat stat, int price)
         {
             var stock = IsShopTicket(ticket) ? Stock(ticket.NodeId) : null;
-            if (stock == null || stock.StatPrice(stat) != price || stock.statPurchased || price > Saved.gold)
+            if (stock == null || stock.StatPrice(stat) != price || !stock.CanBuyStat || price > Saved.gold)
                 return new StatLevelChangeResult(stat, 1, StatLevelChangeStatus.InvalidContent, Current?.StatLevels.GetLevel(stat));
             return ChangeStatLevel(stat, 1, stock, price);
         }
@@ -146,6 +146,7 @@ namespace ThrowingWorld.Core
                     !shopNodes.TryGetValue(stock.nodeId, out int layer) || !floors.Contains(layer) ||
                     stock.hpPrice < 0 || stock.staminaPrice < 0 || stock.recoveryPrice < 0 ||
                     (stock.statPurchased && !stock.StatPrice(stock.purchasedStat).HasValue) ||
+                    stock.statPurchases < 0 || stock.statPurchases > ShopStock.MaxStatPurchases ||
                     stock.weapons == null || stock.weapons.Count > 3)
                     throw new InvalidDataException("Invalid shop stock.");
                 var table = data.shopFloors.Find(floor => floor.floor == layer).table;
