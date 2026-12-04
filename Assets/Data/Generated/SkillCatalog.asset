@@ -352,7 +352,7 @@ MonoBehaviour:
     initialDurability: 80
     laneId: 3
     maxCooldownSec: 3
-    staminaCost: 67.5
+    staminaCost: 60
     projectileId: PR_GREATSHURIKEN
     rarity: 3
   - id: SK_FIRECRACKER
@@ -397,7 +397,7 @@ MonoBehaviour:
     initialDurability: 80
     laneId: 2
     maxCooldownSec: 3
-    staminaCost: 67.5
+    staminaCost: 60
     projectileId: PR_GREATAXE
     rarity: 3
   - id: SK_FIREPOKER
