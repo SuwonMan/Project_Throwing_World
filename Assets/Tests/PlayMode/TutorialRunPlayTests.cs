@@ -11,6 +11,7 @@ using ThrowingWorld.Unity;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -76,7 +77,7 @@ public sealed class TutorialRunPlayTests
         ApplyBalancePatch();
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
-        TutorialDirector.Launch(guided: false, testControls: true);
+        TutorialDirector.LaunchTest(guided: false);
 
         yield return WaitForScene(RunScenes.Tutorial.Map);
         Assert.That(Manager.Mode, Is.EqualTo(RunMode.Tutorial));
@@ -187,7 +188,7 @@ public sealed class TutorialRunPlayTests
 
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
-        TutorialDirector.Launch(guided: false, testControls: true);
+        TutorialDirector.LaunchTest(guided: false);
         yield return WaitForScene(RunScenes.Tutorial.Map);
         yield return EnterNode("StartNode_R1_C3");
         yield return WaitForScene(RunScenes.Tutorial.Battle);
@@ -302,6 +303,56 @@ public sealed class TutorialRunPlayTests
         Assert.That(TutorialRecord.Completed, Is.True);
         File.Delete(TutorialRecord.FilePath);
         Assert.That(Snapshot(), Is.EqualTo(before), "실제 런 저장은 그대로입니다.");
+    }
+
+    [UnityTest]
+    public IEnumerator DevTestRunStartsWhileTheBuildMenuIsOpen()
+    {
+        yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
+        yield return null;
+
+        yield return RunFromTestMenu();
+
+        yield return AssertDevTestRunIsRunning();
+    }
+
+    [UnityTest]
+    public IEnumerator DevTestRunReplacesTheBuildTutorialInProgress()
+    {
+        yield return OpenMenuAndStartNewGame();
+        yield return WaitForScene(RunScenes.Tutorial.Map);
+        var buildTutorial = TutorialDirector.Current;
+
+        yield return RunFromTestMenu();
+
+        yield return AssertDevTestRunIsRunning();
+        Assert.That(TutorialDirector.Current, Is.Not.SameAs(buildTutorial));
+        Assert.That(Object.FindObjectsByType<TutorialDirector>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
+        Assert.That(TutorialRecord.Completed, Is.False);
+    }
+
+    // 에디터 메뉴(Run Tutorial Run Test)와 같이 로비를 다시 열고 sceneLoaded에서 시작합니다.
+    private static IEnumerator RunFromTestMenu()
+    {
+        UnityAction<Scene, LoadSceneMode> launch = null;
+        launch = (scene, _) =>
+        {
+            if (scene.name != RunScenes.Build.Lobby) return;
+            SceneManager.sceneLoaded -= launch;
+            TutorialDirector.LaunchTest();
+        };
+        SceneManager.sceneLoaded += launch;
+        yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
+    }
+
+    private static IEnumerator AssertDevTestRunIsRunning()
+    {
+        yield return WaitForScene(RunScenes.Tutorial.Map);
+        for (var i = 0; i < 5; i++) yield return null;
+        Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(RunScenes.Tutorial.Map));
+        Assert.That(Manager.Mode, Is.EqualTo(RunMode.Tutorial));
+        Assert.That(Manager.TutorialTestControls, Is.True);
+        Assert.That(TutorialDirector.Current != null && TutorialDirector.Current.Started, Is.True);
     }
 
     // 메인 화면의 버튼은 선택한 뒤 다시 눌러 실행합니다.
