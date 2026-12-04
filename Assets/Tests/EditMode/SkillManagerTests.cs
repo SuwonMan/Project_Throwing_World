@@ -53,6 +53,28 @@ namespace ThrowingWorld.Tests
         }
 
         [Test]
+        public void StartReadySlotsAreInputReadyAtOnceAndCooldownStartsAfterUse()
+        {
+            var skills = new SkillManager(CreateOwner(10f), new[] { new SkillSlotSettings(10f, 4f) }, startReady: true);
+
+            Assert.That(skills.GetRemainingCooldown(1), Is.Zero);
+            skills.StartBattle(1);
+            Assert.That(skills.IsInputReady(1), Is.True);
+            Assert.That(skills.TryUseSkill(1, 2), Is.EqualTo(SkillUseResult.Success));
+            Assert.That(skills.GetRemainingCooldown(1), Is.EqualTo(4f));
+        }
+
+        [Test]
+        public void DefaultConstructorStillStartsOnFullCooldown()
+        {
+            var skills = new SkillManager(CreateOwner(10f), new[] { new SkillSlotSettings(10f, 4f) });
+
+            Assert.That(skills.GetRemainingCooldown(1), Is.EqualTo(4f));
+            skills.StartBattle(1);
+            Assert.That(skills.IsInputReady(1), Is.False);
+        }
+
+        [Test]
         public void SameFrameRequestsUseTheUpdatedStaminaAndEachSlotsOwnCooldown()
         {
             var owner = CreateOwner(5f);

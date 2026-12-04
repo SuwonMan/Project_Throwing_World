@@ -32,8 +32,9 @@ namespace ThrowingWorld.Core
             Action<string, int> validateMonster, Func<CharacterStatLevels> statCaps,
             Func<string, CharacterStatLevels, CharacterData> loadCharacter, int maxGold,
             Func<int, StageContent, (string RuleId, int Amount)> rollBattleGold, ShopRules shopRules = null,
-            Action<string> warnMonsterPool = null)
+            Action<string> warnMonsterPool = null, FixedShop fixedShop = null)
         {
+            this.fixedShop = fixedShop;
             this.rollBattleGold = rollBattleGold ?? throw new ArgumentNullException(nameof(rollBattleGold));
             if (maxGold < 0) throw new ArgumentOutOfRangeException(nameof(maxGold));
             this.maxGold = maxGold;

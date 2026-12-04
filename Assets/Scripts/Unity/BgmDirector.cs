@@ -19,7 +19,7 @@ namespace ThrowingWorld.Unity
         public static BgmScreen ScreenFor(string sceneName)
         {
             if (string.IsNullOrEmpty(sceneName)) return BgmScreen.Other;
-            foreach (var scenes in new[] { RunScenes.Build, RunScenes.Test })
+            foreach (var scenes in new[] { RunScenes.Build, RunScenes.Test, RunScenes.Tutorial })
             {
                 if (sceneName == scenes.Lobby || sceneName == scenes.Main) return BgmScreen.Title;
                 if (sceneName == scenes.Map) return BgmScreen.Map;

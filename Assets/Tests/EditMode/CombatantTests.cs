@@ -58,7 +58,7 @@ namespace ThrowingWorld.Tests
             Assert.That(catalog.Characters[0].DisplayName, Is.EqualTo("주인공"));
             Assert.That(catalog.Monsters[0].DisplayName, Is.EqualTo("고블린"));
             Assert.That(catalog.LoadCharacter("pc_hero", new CharacterStatLevels(5, 5, 5), 12).MaxHp, Is.EqualTo(150));
-            Assert.That(catalog.LoadMonster("mon_devilsl_default", 1).MaxHp, Is.EqualTo(80));
+            Assert.That(catalog.LoadMonster("mon_devilsl_default", 1).MaxHp, Is.EqualTo(180));
             Assert.That(catalog.LoadMonster("mon_gob_default", 1).PatternId, Is.EqualTo("pat_gob_a"));
         }
 
@@ -241,7 +241,7 @@ namespace ThrowingWorld.Tests
             Assert.That(session.MonsterSkills.Count, Is.EqualTo(2));
             Assert.That(session.Monster.Data, Is.Null, "SPUM monsters do not use Pixem appearance data.");
             var state = session.Monster.State;
-            Assert.That(state.MaxHp, Is.EqualTo(50));
+            Assert.That(state.MaxHp, Is.EqualTo(80));
             state.ApplyDamage(10);
             state.TrySpendStamina(10);
             var pattern = session.MonsterPattern;
@@ -257,7 +257,7 @@ namespace ThrowingWorld.Tests
             session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, "mon_kinggob_default", 1);
             Assert.That(session.Monster.name, Is.EqualTo("SPUM_Goblin_King(Clone)"));
             Assert.That(session.Monster.State, Is.Not.SameAs(state));
-            Assert.That(session.Monster.State.CurrentHp, Is.EqualTo(100));
+            Assert.That(session.Monster.State.CurrentHp, Is.EqualTo(220));
             Assert.That(session.Monster.State.CurrentStamina, Is.EqualTo(60));
             Assert.That(session.MonsterPattern.Id, Is.EqualTo("pat_kinggob_a"));
             Assert.That(session.MonsterSkills.Count, Is.EqualTo(4));
@@ -275,7 +275,7 @@ namespace ThrowingWorld.Tests
         {
             var data = catalog.LoadMonster("mon_kinggob_default", 1);
             var first = data.CreateCombatant();
-            Assert.That(first.CurrentHp, Is.EqualTo(100));
+            Assert.That(first.CurrentHp, Is.EqualTo(220));
             Assert.That(first.CurrentStamina, Is.EqualTo(60));
             Assert.That(data.CreateCombatant(), Is.Not.SameAs(first));
         }
@@ -365,7 +365,7 @@ namespace ThrowingWorld.Tests
             Assert.That(heroSlot.childCount, Is.Zero);
             Assert.That(enemySlot.childCount, Is.Zero);
             initializer.Initialize("pc_hero", new CharacterStatLevels(2, 2, 2), 60, "mon_devilsl_default", 1);
-            Assert.That(initializer.Monster.State.MaxHp, Is.EqualTo(80));
+            Assert.That(initializer.Monster.State.MaxHp, Is.EqualTo(180));
         }
         [Test] public void InvalidMonsterLeavesNoPartialCharacter()
         {
@@ -471,7 +471,7 @@ namespace ThrowingWorld.Tests
             Assert.That(enemy.transform.parent, Is.SameAs(enemySlot));
             Assert.That(enemy.name, Is.EqualTo("SPUM_Goblin_Default(Clone)"));
             Assert.That(enemy.UnitId, Is.EqualTo(savedMonster.Id));
-            Assert.That(enemy.State.MaxHp, Is.EqualTo(80));
+            Assert.That(enemy.State.MaxHp, Is.EqualTo(180));
             Assert.That(enemy.Data, Is.Null);
         }
 
@@ -759,6 +759,27 @@ namespace ThrowingWorld.Tests
                 ("goblin", "pat_gob_a", "Goblin_1"), ("king", "pat_kinggob_a", "Goblin_1")
             }));
             Assert.That(table.Levels.Select(row => row.Level), Is.EqualTo(new[] { 1, 2 }));
+        }
+
+        [Test]
+        public void DamageFloorStopsHealthAtTheFloorWithoutRaisingIt()
+        {
+            var state = new Combatant("hero", 100f, 100f, 10f, 1f);
+            state.SetDamageFloor(1f);
+            state.ApplyDamage(30f);
+            Assert.That(state.CurrentHp, Is.EqualTo(70f));
+            state.ApplyDamage(9999f);
+            Assert.That(state.CurrentHp, Is.EqualTo(1f));
+
+            var wounded = new Combatant("hero", 100f, 0.5f, 10f, 1f);
+            wounded.SetDamageFloor(1f);
+            wounded.ApplyDamage(10f);
+            Assert.That(wounded.CurrentHp, Is.EqualTo(0.5f), "A floor must not heal.");
+
+            var normal = new Combatant("hero", 100f, 100f, 10f, 1f);
+            normal.ApplyDamage(9999f);
+            Assert.That(normal.CurrentHp, Is.Zero);
+            Assert.Throws<ArgumentOutOfRangeException>(() => normal.SetDamageFloor(101f));
         }
 
         private const string MonsterHeader =

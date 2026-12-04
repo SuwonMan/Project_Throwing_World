@@ -26,7 +26,7 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
-  - enabled: 0
+  - enabled: 1
     path: Assets/Scenes/Battle.unity
     guid: 4cf524b8c05bada419977b306a8f1a30
   - enabled: 0
@@ -35,6 +35,21 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/CommonEvent.unity
     guid: 480ce1035b69bc84e96ce2cb56fe8f59
+  - enabled: 1
+    path: Assets/Scenes/Tutorial/TutorialMap.unity
+    guid: 399af8b8034347c449ffec9a750c7127
+  - enabled: 1
+    path: Assets/Scenes/Tutorial/TutorialBattle.unity
+    guid: 69797cc1ccec0e44ca10e3d78d06a12e
+  - enabled: 1
+    path: Assets/Scenes/Tutorial/TutorialShop.unity
+    guid: 17ef7f336b146e44e820ed8fcfa0c8ea
+  - enabled: 1
+    path: Assets/Scenes/Tutorial/TutorialEvent.unity
+    guid: 3f8dda8c5253fc14aa32017964aeedbf
+  - enabled: 1
+    path: Assets/Scenes/Tutorial/TutorialIntermission.unity
+    guid: b47f852b517954640aa20b5dfeed91a1
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0
