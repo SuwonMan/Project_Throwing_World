@@ -6,6 +6,9 @@ using UnityEngine.UI;
 
 namespace ThrowingWorld.Unity
 {
+    // 튜토리얼이 보상·장착 화면의 조작을 알 수 있도록 내는 신호입니다.
+    public enum RewardInteraction { CardChosen, SlotChosen, EquipConfirmed, Claimed, TakeAll, SubOpened, SubChosen }
+
     // 보상 화면(RewardTestRoom)과 실제 런(RunTest → 전투 후 보상)이 함께 쓰는 장비 장착 화면입니다.
     // 스프라이트는 RewardCatalog.equipmentArt에서 읽고, 없으면 단색 칸으로 대신 표시합니다.
     public abstract class EquipmentSelectionView : RewardCanvasView
@@ -32,6 +35,39 @@ namespace ThrowingWorld.Unity
         private string compareTitle = "";
         // 메인 교체로 비게 되는 라인(1 상단 / 2 중단 / 3 하단)입니다. 비어 있지 않으면 장착 전에 경고 창을 띄웁니다.
         private List<int> laneWarning;
+        private readonly List<(string id, RectTransform rect)> targets = new List<(string, RectTransform)>();
+
+        // 화면을 다시 그린 뒤에 발생하므로 구독자는 TutorialTargets에서 새 대상을 바로 찾을 수 있습니다.
+        public event Action<RewardInteraction, int> Interacted;
+
+        protected void RaiseInteraction(RewardInteraction kind, int arg) => Interacted?.Invoke(kind, arg);
+
+        // 튜토리얼 강조 대상으로 등록하고, 다음 재그리기에서 해제할 수 있게 기억합니다.
+        protected void RegisterTarget(string id, RectTransform rect)
+        {
+            TutorialTargets.Register(id, rect);
+            // ReleaseTargets를 부르지 않는 화면(상점)에서도 목록이 계속 늘지 않도록 파괴된 항목을 버립니다.
+            targets.RemoveAll(target => target.rect == null);
+            targets.Add((id, rect));
+        }
+
+        // 이 화면이 등록한 대상만 해제합니다. 다른 곳에서 같은 ID를 다시 등록했다면 그대로 둡니다.
+        protected void ReleaseTargets()
+        {
+            foreach (var (id, rect) in targets) TutorialTargets.Unregister(id, rect);
+            targets.Clear();
+        }
+
+        // 강조 범위만 나타내는 빈 RectTransform입니다. 좌표는 부모 중앙 기준입니다.
+        protected static RectTransform Area(Transform parent, string name, float x, float y, float width, float height)
+        {
+            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, height);
+            return rect;
+        }
 
         protected void ResetEquipmentSelection()
         {
@@ -122,24 +158,32 @@ namespace ThrowingWorld.Unity
                 if (subMain < 0)
                 {
                     var sub = SpriteTile(panel, "Sub", x, -25, 250, 100, art?.subSlot, true,
-                        () => { subMain = main; compare = -1; redraw(); });
+                        () => { subMain = main; compare = -1; redraw(); RaiseInteraction(RewardInteraction.SubOpened, main + 1); });
                     sub.interactable = CanEquip(RunSkillData.SubIndex(main, 0));
+                    RegisterTarget($"equip_sub_open_{main + 1}", (RectTransform)sub.transform);
                 }
             }
+            // 튜토리얼의 "서브 슬롯 영역" 강조 범위입니다.
+            if (subMain < 0)
+                RegisterTarget("equip_sub_row", Area(panel, "Sub row area", 0, -25, (mainCount - 1) * 302 + 270, 120));
             // 선택한 메인의 서브 슬롯 줄
             if (subMain >= 0)
                 for (int i = 0; i < subCount; i++)
                 {
                     int slot = RunSkillData.SubIndex(subMain, i);
                     SlotTile($"메인 {subMain + 1}의 서브 {i + 1}", slot, subMain, ColumnX(i, subCount), -25, 250, 100,
-                        art?.subSlot, false);
+                        art?.subSlot, false, i + 1);
                 }
+
+            // 튜토리얼의 "스킬 슬롯 영역" 강조 범위입니다. 그림이 없는 빈 영역이라 화면에는 보이지 않습니다.
+            RegisterTarget("equip_main_row", Area(panel, "Main row area", 0, 133.5f, (mainCount - 1) * 302 + 270, 430));
 
             // 아래 정보 패널: 현재 → 장착 후 비교
             // 조회 모드는 장착하기 버튼 자리를 비워 두지 않고, 기존 정보 패널 왼쪽 끝부터 버튼 오른쪽 끝까지 가운데로 채웁니다.
             var info = inspect ? Box(panel, "Info", 0, -258, InspectInfoWidth, 225, Card) : Box(panel, "Info", -243, -258, 975, 225, Card);
             Skin(info, art?.infoPanel, true);
             Absorb(info, null);
+            if (!inspect) RegisterTarget("equip_preview", info);
             if (inspect)
             {
                 if (compare >= 0) DrawDetail(info, art, catalog, loadout, skills);
@@ -164,10 +208,11 @@ namespace ThrowingWorld.Unity
                 confirmButton.onClick.AddListener(() =>
                 {
                     var emptied = LanesEmptiedByEquip(loadout, compare, skill, skills);
-                    if (emptied.Count == 0) { equip(compare); return; }
+                    if (emptied.Count == 0) { ConfirmEquip(); return; }
                     laneWarning = emptied;
                     redraw();
                 });
+                RegisterTarget("equip_confirm", confirm);
             }
 
             // 오른쪽 위 X 버튼: 한 단계 뒤로(비교 → 서브 → 메인 → 보상 선택)
@@ -180,6 +225,7 @@ namespace ThrowingWorld.Unity
             closeLabel.rectTransform.anchoredPosition = new Vector2(0f, 4f);
             var closeButton = close.gameObject.AddComponent<Button>();
             closeButton.targetGraphic = close.GetComponent<Image>();
+            if (inspect) RegisterTarget("status_close", close);
             closeButton.onClick.AddListener(() =>
             {
                 // 조회 모드는 장착 실수를 막을 필요가 없으므로 단계별로 되돌리지 않고 바로 나갑니다.
@@ -206,13 +252,21 @@ namespace ThrowingWorld.Unity
                 WarningButton(dialog, "라인 경고 장착", "장착", -190, () =>
                 {
                     laneWarning = null;
-                    equip(compare);
+                    ConfirmEquip();
                 });
                 WarningButton(dialog, "라인 경고 취소", "취소", 190, () =>
                 {
                     laneWarning = null;
                     redraw();
                 });
+            }
+
+            void ConfirmEquip()
+            {
+                // equip가 선택을 초기화하고 다시 그리므로 칸 번호를 먼저 기억합니다.
+                int chosen = compare;
+                equip(chosen);
+                RaiseInteraction(RewardInteraction.EquipConfirmed, chosen + 1);
             }
 
             void WarningButton(RectTransform parent, string name, string text, float x, Action click)
@@ -235,7 +289,8 @@ namespace ThrowingWorld.Unity
             }
 
             // 슬롯 칸 하나(아이콘 + 이름). 누르면 이 칸을 비교 대상으로 고릅니다.
-            void SlotTile(string caption, int slot, int main, float x, float y, float w, float h, Sprite sprite, bool tall)
+            void SlotTile(string caption, int slot, int main, float x, float y, float w, float h, Sprite sprite, bool tall,
+                int subNumber = 0)
             {
                 string id = loadout.At(slot);
                 var rect = Box(panel, caption, x, y, w, h, Card);
@@ -265,7 +320,10 @@ namespace ThrowingWorld.Unity
                     compareMain = main;
                     compareTitle = caption;
                     redraw();
+                    if (tall) RaiseInteraction(RewardInteraction.SlotChosen, main + 1);
+                    else RaiseInteraction(RewardInteraction.SubChosen, subNumber);
                 });
+                RegisterTarget(tall ? $"equip_main_{main + 1}" : $"equip_sub_{subNumber}", rect);
                 if (string.IsNullOrEmpty(id))
                 {
                     Label(rect, tall ? "+\n빈 슬롯" : "+ 빈 슬롯").fontSize = 30;

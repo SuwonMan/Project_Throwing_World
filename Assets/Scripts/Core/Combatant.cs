@@ -12,6 +12,8 @@ namespace ThrowingWorld.Core
         public string Id { get; }
         public float MaxHp { get; }
         public float CurrentHp { get; private set; }
+        // 피해로 내려갈 수 있는 가장 낮은 체력입니다. 0이면 제한이 없습니다.
+        public float DamageFloor { get; private set; }
         public float MaxStamina { get; }
         public float CurrentStamina { get; private set; }
         public float StaminaRegenPerSec { get; }
@@ -39,7 +41,14 @@ namespace ThrowingWorld.Core
         public void ApplyDamage(float amount)
         {
             if (!IsFinite(amount) || amount < 0f) throw new ArgumentOutOfRangeException(nameof(amount));
-            SetCurrentHp(Math.Max(0f, CurrentHp - amount));
+            // 이미 바닥보다 낮은 체력은 피해로 올라가지 않습니다.
+            SetCurrentHp(Math.Max(Math.Min(DamageFloor, CurrentHp), CurrentHp - amount));
+        }
+
+        public void SetDamageFloor(float value)
+        {
+            ValidateCurrentHp(value, MaxHp, nameof(value));
+            DamageFloor = value;
         }
 
         public void SetCurrentHp(float value)

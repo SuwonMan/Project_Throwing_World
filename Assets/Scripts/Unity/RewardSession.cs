@@ -82,6 +82,14 @@ namespace ThrowingWorld.Unity
         public bool CanChooseEvent(int floor, string goldId, int entryGold) =>
             catalog.Find(floor, "event", goldId).CanAfford(entryGold);
 
+        // 추첨하지 않고 정해진 보상으로 시작합니다(튜토리얼).
+        internal void BeginFixed(NodeReward reward)
+        {
+            var next = Editable();
+            next.pending = reward.Copy();
+            Persist(next);
+        }
+
         // 보상 창을 열기 전에 호출합니다. 추첨 결과를 먼저 저장해야 게임을 다시 켜도 같은 선택지가 보입니다.
         public void Begin(string node, int floor, int nodeType, float hp, string eventGoldId = null, bool goldOnly = false)
         {

@@ -32,6 +32,8 @@ public sealed partial class RunIntegrationPlayTests
         saveRoot = Path.Combine(Path.GetTempPath(), "RunIntegration_" + Guid.NewGuid().ToString("N"));
         directory = Path.Combine(saveRoot, "Test");
         RunSaveStore.TestDirectoryOverride = saveRoot;
+        // 새 게임이 튜토리얼 없이 시작하도록 완료 기록을 둡니다.
+        TutorialRecord.MarkCompleted();
         randomState = UnityEngine.Random.state;
         UnityEngine.Random.InitState(4813);
     }
@@ -44,6 +46,7 @@ public sealed partial class RunIntegrationPlayTests
         UnityEngine.Random.state = randomState;
         RunSaveStore.TestDirectoryOverride = null;
         if (Directory.Exists(saveRoot)) Directory.Delete(saveRoot, true);
+        File.Delete(saveRoot + "TutorialCompleted.txt");
     }
 
     [UnityTest]

@@ -43,6 +43,23 @@ namespace ThrowingWorld.StageMap
             Next = next;
         }
 
+        /// <summary>가운데 열을 따라 갈림길과 보스 없이 이어지는 고정 지도입니다(튜토리얼).</summary>
+        internal static StageMapStructure Linear(int length)
+        {
+            if (length < 1 || length > RouteRowCount) throw new ArgumentOutOfRangeException(nameof(length));
+            const int column = (ColumnCount + 1) / 2;
+            var route = new int[length];
+            var next = new Dictionary<(int row, int col), HashSet<(int row, int col)>>();
+            for (int row = 1; row <= length; row++)
+            {
+                route[row - 1] = column;
+                var exits = new HashSet<(int row, int col)>();
+                if (row < length) exits.Add((row + 1, column));
+                next.Add((row, column), exits);
+            }
+            return new StageMapStructure(new List<int[]> { route }, column, column, next);
+        }
+
         /// <summary>
         /// 시작 열 추첨부터 경로 생성·구조 검증까지 최대 6회 시도한다.
         /// 실패하면 false를 반환하며, 대체 지도 사용 여부는 호출자가 결정한다.

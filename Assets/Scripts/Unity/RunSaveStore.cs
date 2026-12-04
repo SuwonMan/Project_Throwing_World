@@ -28,11 +28,17 @@ namespace ThrowingWorld.Unity
             this.validateMonster = validateMonster ?? throw new ArgumentNullException(nameof(validateMonster));
             this.restoreStage = restoreStage;
             this.loadCharacter = loadCharacter;
-            directory = Path.Combine(Application.persistentDataPath, mode == RunMode.Test ? "RunProgressTest" : "RunProgress");
+            directory = DirectoryFor(mode);
+        }
+
+        internal static string DirectoryFor(RunMode mode)
+        {
+            var path = Path.Combine(Application.persistentDataPath, mode == RunMode.Test ? "RunProgressTest" : "RunProgress");
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(TestDirectoryOverride))
-                directory = mode == RunMode.Test ? Path.Combine(TestDirectoryOverride, "Test") : TestDirectoryOverride;
+                path = mode == RunMode.Test ? Path.Combine(TestDirectoryOverride, "Test") : TestDirectoryOverride;
 #endif
+            return path;
         }
 
         // 런 파일 이름은 GUID이므로 이 파일은 런 목록(LoadLatest)과 런 삭제(Delete)에 포함되지 않습니다.

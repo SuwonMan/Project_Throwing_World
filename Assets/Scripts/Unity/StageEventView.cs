@@ -30,6 +30,9 @@ namespace ThrowingWorld.Unity
         private Vector2Int lastSize;
         public string CurrentEventId => current?.data.eventId;
         public string CurrentResultId { get; private set; }
+        // 튜토리얼이 강조할 영역입니다.
+        internal RectTransform ChoiceArea(int index) => (RectTransform)choiceButtons[index].transform;
+        internal RectTransform InteractionArea => interactionButton != null ? (RectTransform)interactionButton.transform : null;
         public event Action<string, EventResult> ResultDisplayed;
         public event Action<string> EventDisplayed;
         public event Action<string, EventResult> InteractionRequested
