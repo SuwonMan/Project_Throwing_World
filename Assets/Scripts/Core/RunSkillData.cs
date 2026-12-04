@@ -69,6 +69,24 @@ namespace ThrowingWorld.Core
 
         public static int SubSlotsForRarity(int rarity) => rarity switch { 1 => 3, 2 => 4, 3 => 5, _ => 0 };
 
+        // 메인 슬롯 칸 수는 계층마다 하나씩 늘어납니다(1계층 3칸 / 2계층 4칸 / 3계층 5칸). 늘어난 칸은 빈 칸으로 시작합니다.
+        public static int MainSlotsForFloor(int floor) => Math.Min(MaxMainSlots, Math.Max(3, floor + 2));
+
+        // 스킬 라인은 1 상단 / 2 중단 / 3 하단입니다.
+        public const int LaneCount = 3;
+
+        // 메인 스킬 교체 전에 있던 라인 중 교체 후 하나도 남지 않는 라인을 작은 번호부터 돌려줍니다.
+        // 인자는 빈 칸을 뺀 각 메인 스킬의 라인 번호입니다.
+        public static List<int> LanesEmptiedBySwap(IEnumerable<int> lanesBefore, IEnumerable<int> lanesAfter)
+        {
+            var before = new HashSet<int>(lanesBefore);
+            var after = new HashSet<int>(lanesAfter);
+            var emptied = new List<int>();
+            for (int lane = 1; lane <= LaneCount; lane++)
+                if (before.Contains(lane) && !after.Contains(lane)) emptied.Add(lane);
+            return emptied;
+        }
+
         public int SubSlotsFor(string mainSkillId)
         {
             int count = string.IsNullOrEmpty(mainSkillId) ? 0 : SubSlotsForRarity(RarityOf?.Invoke(mainSkillId) ?? 0);

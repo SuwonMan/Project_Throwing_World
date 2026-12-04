@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ThrowingWorld.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -29,11 +30,35 @@ namespace ThrowingWorld.Unity
         // 장착 화면 정보 패널(중심 -243, 너비 975)의 왼쪽 끝 -730.5부터 장착하기 버튼(중심 569, 너비 322)의 오른쪽 끝 730까지입니다.
         private const float InspectInfoWidth = 1461f;
         private string compareTitle = "";
+        // 메인 교체로 비게 되는 라인(1 상단 / 2 중단 / 3 하단)입니다. 비어 있지 않으면 장착 전에 경고 창을 띄웁니다.
+        private List<int> laneWarning;
 
         protected void ResetEquipmentSelection()
         {
             subMain = compare = -1;
             compareTitle = "";
+            laneWarning = null;
+        }
+
+        public static string LaneName(int lane) => lane switch { 1 => "상단", 2 => "중단", 3 => "하단", _ => "?" };
+
+        // 메인 칸(slot)을 skill로 바꾸면 하나도 남지 않게 되는 라인 목록입니다. 서브 칸은 라인을 바꾸지 않으므로 빈 목록입니다.
+        public static List<int> LanesEmptiedByEquip(RunSkillData loadout, int slot, string skill,
+            SkillCatalog skills)
+        {
+            var before = new List<int>();
+            var after = new List<int>();
+            if (loadout.mainSlots <= 0 || slot < 0 || slot >= loadout.mainSlots) return new List<int>();
+            void Add(List<int> lanes, string id)
+            {
+                if (!string.IsNullOrEmpty(id) && skills.TryGetSkill(id, out var definition)) lanes.Add(definition.LaneId);
+            }
+            for (int main = 0; main < loadout.mainSlots; main++)
+            {
+                Add(before, loadout.At(main));
+                Add(after, main == slot ? skill : loadout.At(main));
+            }
+            return RunSkillData.LanesEmptiedBySwap(before, after);
         }
 
         /// <param name="inspect">
@@ -136,7 +161,13 @@ namespace ThrowingWorld.Unity
                 var confirmButton = confirm.gameObject.AddComponent<Button>();
                 confirmButton.targetGraphic = confirm.GetComponent<Image>();
                 confirmButton.interactable = compare >= 0;
-                confirmButton.onClick.AddListener(() => equip(compare));
+                confirmButton.onClick.AddListener(() =>
+                {
+                    var emptied = LanesEmptiedByEquip(loadout, compare, skill, skills);
+                    if (emptied.Count == 0) { equip(compare); return; }
+                    laneWarning = emptied;
+                    redraw();
+                });
             }
 
             // 오른쪽 위 X 버튼: 한 단계 뒤로(비교 → 서브 → 메인 → 보상 선택)
@@ -158,6 +189,43 @@ namespace ThrowingWorld.Unity
                 else { cancel(); return; }
                 redraw();
             });
+
+            // 라인 경고 창: 메인 교체로 상단/중단/하단 중 한 라인의 스킬이 0개가 될 때 장착 전에 한 번 묻습니다.
+            if (!inspect && laneWarning != null && laneWarning.Count > 0 && compare >= 0)
+            {
+                var names = string.Join("·", laneWarning.ConvertAll(LaneName));
+                var shade = Box(host, "라인 경고 배경", 0, 0, 4000, 3000, new Color(0f, 0f, 0f, 0.55f));
+                Absorb(shade, null);
+                var dialog = Box(shade, "라인 경고", 0, 0, 980, 460, Card);
+                Skin(dialog, art?.infoPanel, true);
+                Absorb(dialog, null);
+                var warningTitle = Caption(dialog, "경고", 0, 150, 600, 60, 44);
+                warningTitle.fontStyle = FontStyle.Bold;
+                warningTitle.color = Worse;
+                Caption(dialog, $"이 무기로 교체하면 {names} 라인 스킬이 0개가 됩니다.\n그래도 장착할까요?", 0, 40, 880, 130, 32);
+                WarningButton(dialog, "라인 경고 장착", "장착", -190, () =>
+                {
+                    laneWarning = null;
+                    equip(compare);
+                });
+                WarningButton(dialog, "라인 경고 취소", "취소", 190, () =>
+                {
+                    laneWarning = null;
+                    redraw();
+                });
+            }
+
+            void WarningButton(RectTransform parent, string name, string text, float x, Action click)
+            {
+                var rect = Box(parent, name, x, -140, 300, 120, Card);
+                Skin(rect, art?.confirmButton, true);
+                var label = Label(rect, text);
+                label.fontSize = 40;
+                label.fontStyle = FontStyle.Bold;
+                var button = rect.gameObject.AddComponent<Button>();
+                button.targetGraphic = rect.GetComponent<Image>();
+                button.onClick.AddListener(() => click());
+            }
 
             void CloseSub()
             {
@@ -402,11 +470,14 @@ namespace ThrowingWorld.Unity
         }
 
         // 무기 픽셀 아트를 원본 크기의 정수배로 맞춥니다. 대체 이미지는 픽셀 아트가 아니므로 칸 크기를 그대로 둡니다.
+        // 정수배 크기가 칸보다 큰 고해상도 그림(예: 1254px 레전더리 임시 그림)도 칸 크기 안에서 비율만 유지합니다.
         protected static void SnapWeaponIcon(RectTransform rect, RewardCatalog catalog, Sprite sprite, int scale)
         {
             if (sprite == null || catalog.skillArt == null || sprite == catalog.skillArt.DefaultProjectileSprite) return;
+            var snapped = sprite.rect.size * scale;
+            if (snapped.x > rect.sizeDelta.x || snapped.y > rect.sizeDelta.y) return;
             rect.name = PixelIconName;
-            rect.sizeDelta = sprite.rect.size * scale;
+            rect.sizeDelta = snapped;
         }
 
         protected Text Caption(Transform parent, string value, float x, float y, float w, float h, int size)
