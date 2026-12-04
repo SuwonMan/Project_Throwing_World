@@ -39,6 +39,8 @@ namespace ThrowingWorld.Core
         /// <summary>계층을 해금하고 끝난 성공 런이 연 계층입니다. 0이면 해금 없이 끝났거나 진행 중입니다.</summary>
         public int UnlockedFloor { get; }
         public RunContentTicket Content { get; }
+        /// <summary>지금 노드의 전투 몬스터 ID입니다. 전투·보상 단계에서만 값이 있고 노드를 마치면 null입니다.</summary>
+        public string MonsterId { get; }
         public IReadOnlyList<string> CompletedNodeIds { get; } = Array.Empty<string>();
         // Index + 1 is the slot ID, matching SkillManager's one-based API.
         public IReadOnlyList<SkillInstanceData> Slots { get; }
@@ -76,6 +78,7 @@ namespace ThrowingWorld.Core
             Outcome = saved.outcome;
             UnlockedFloor = saved.unlockedFloor;
             Content = saved.Ticket;
+            MonsterId = string.IsNullOrEmpty(saved.monsterId) ? null : saved.monsterId;
             CompletedNodeIds = Array.AsReadOnly(saved.Stage.completed.ConvertAll(node =>
                 RunCheckpoint.NodeId(StageId, node.row, node.col)).ToArray());
             Slots = Array.AsReadOnly(saved.slots.ConvertAll(slot =>

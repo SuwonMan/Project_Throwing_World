@@ -28,6 +28,8 @@ namespace ThrowingWorld.Unity
 
         private RunEventEquipmentView equipment;
         private (string ResultId, int Gold, string Weapon)? restoring;
+        // 표시 중인 결과가 전투로 이어지는지입니다. 이벤트 화면 BGM(정적 여부)을 정할 때 씁니다.
+        private bool resultIsBattle;
 
         // 표시 중인 결과가 확인 시 런에 반영할 값입니다.
         public int ResultGold { get; private set; }
@@ -102,6 +104,7 @@ namespace ThrowingWorld.Unity
             ResultGold = 0; ResultHpCost = 0; ResultWeapon = null; ResultStat = null; RestoredResult = false;
             Events.ResultShown += ShowResultGold;
             Events.ResultConfirmed += Confirm;
+            resultIsBattle = false;
             Events.Begin(EventId);
             // 결과까지 저장된 상태에서 재개하면 선택 단계를 건너뛰고 같은 결과·금액·무기를 보여 줍니다.
             if (manager.SavedEventResult is { } saved)
@@ -111,6 +114,10 @@ namespace ThrowingWorld.Unity
                 finally { restoring = null; }
                 RestoredResult = true;
             }
+            // 저장된 전투 결과로 다시 들어온 경우 이벤트 곡을 틀지 않고 정적을 유지합니다.
+            BgmDirector.EventShown(resultIsBattle);
+
+            manager.ReportTutorialEvent(Events);
         }
 
         // 선택 시점에 골드를 내는 결과(SPENT)만 비용 규칙을 돌려줍니다. 금액·변동폭은 보상 표가 정합니다.
@@ -141,7 +148,9 @@ namespace ThrowingWorld.Unity
         private void ShowResultGold(EventSession session)
         {
             var result = session.Result;
-            var earn = result.goldDrop == EventResult.EarnGold
+            // 튜토리얼의 골드는 TutorialRun.csv 값만 씁니다. 일반 게임의 골드 수급 표는 읽지 않습니다.
+            bool fixedGold = manager != null && manager.Mode == RunMode.Tutorial;
+            var earn = !fixedGold && result.goldDrop == EventResult.EarnGold
                 ? rewards.Find(session.Floor, EventRewardRules.EventSequence, EventRewardRules.GoldRuleId(session.Floor, EventResult.EarnGold))
                 : null;
             if (restoring is { } saved)
@@ -151,10 +160,13 @@ namespace ThrowingWorld.Unity
             }
             else
             {
-                ResultGold = EventRewardRules.ResultGold(session, earn, random);
+                ResultGold = fixedGold ? 0 : EventRewardRules.ResultGold(session, earn, random);
                 ResultWeapon = result.IsWeapon && ticket.HasValue ? RollWeapon(manager.EventRewardSnapshot, ticket.Value.NodeId, session.Floor) : null;
                 if (ticket.HasValue) manager.RecordEventResult(ticket.Value, result.scriptId, ResultGold, ResultWeapon);
             }
+            resultIsBattle = result.IsBattle;
+            // 결과가 전투로 확정되는 순간 BGM을 페이드 없이 끕니다. 전투 씬이 로드될 때까지 정적입니다.
+            if (result.IsBattle && restoring == null) BgmDirector.EventBattleConfirmed();
             ResultHpCost = result.IsBattle ? 0 : result.hpCost;
             var parts = new System.Collections.Generic.List<string>();
             if (ResultGold != 0) parts.Add($"골드 {ResultGold:+#;-#;0}");

@@ -122,6 +122,7 @@ namespace ThrowingWorld.Unity
                 flightSound.loop = true;
             }
             flightSound.clip = clip;
+            flightSound.volume = AudioVolume.Sfx; // SFX 볼륨 설정은 소리를 시작할 때 반영합니다.
             flightSound.Play();
             if (manager.EffectsPaused) flightSound.Pause();
         }
@@ -130,7 +131,11 @@ namespace ThrowingWorld.Unity
         {
             if (flightSound == null || !inFlight) return;
             if (paused) flightSound.Pause();
-            else flightSound.UnPause();
+            else
+            {
+                flightSound.volume = AudioVolume.Sfx; // 일시정지 창에서 바꾼 SFX 볼륨을 재개할 때 반영합니다.
+                flightSound.UnPause();
+            }
         }
 
         internal void Advance(float dt)
@@ -219,8 +224,11 @@ namespace ThrowingWorld.Unity
             return false;
         }
 
-        private Vector2 PositionAt(float progress) => Vector2.Lerp(StartPoint, EndPoint, progress) +
-            Vector2.up * (4f * height * progress * (1f - progress));
+        private Vector2 PositionAt(float progress) => PathPoint(StartPoint, EndPoint, height, progress);
+
+        // 투사체의 포물선 궤적입니다. 튜토리얼의 라인 미리보기도 같은 식을 씁니다.
+        internal static Vector2 PathPoint(Vector2 start, Vector2 end, float height, float progress) =>
+            Vector2.Lerp(start, end, progress) + Vector2.up * (4f * height * progress * (1f - progress));
 
         private void SetPosition(Vector2 position) => transform.position = new Vector3(position.x, position.y, worldZ);
 

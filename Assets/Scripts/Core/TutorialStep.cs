@@ -13,12 +13,31 @@ namespace ThrowingWorld.Core
         RewardCardChosen,
         EquipSlotChosen,
         EquipConfirmed,
-        RewardClaimed
+        RewardClaimed,
+        // 아래는 튜토리얼 런(TutorialRun.csv)의 신호입니다.
+        NodeEntered,
+        Elapsed,
+        PlayerHit,
+        RewardShown,
+        RewardTakeAll,
+        EquipSubOpened,
+        EquipSubChosen,
+        StatusOpened,
+        StatusClosed,
+        EventResultShown,
+        EventConfirmed,
+        ShopPage,
+        PurchaseRequested,
+        PurchaseConfirmed,
+        StatPurchaseRequested,
+        PopupClosed,
+        ShopExited,
+        EnemyShotMidway
     }
 
     public enum TutorialTimeMode { Keep, Pause, Run }
 
-    public enum TutorialEntryAction { None, FireEnemy, ShowReward }
+    public enum TutorialEntryAction { None, FireEnemy, ShowReward, ShowImage, MonsterAi }
 
     public readonly struct TutorialSignal
     {
@@ -61,11 +80,24 @@ namespace ThrowingWorld.Core
         public IReadOnlyList<TutorialRequirement> Completion { get; }
         public TutorialEntryAction Action { get; }
         public float ActionDelaySec { get; }
+        public string SectionId { get; }
+        public string TextStyle { get; }
+        public bool FingerCursor { get; }
+        public string ActionArg { get; }
+        // 대사창의 고정 위치(top, bottom)입니다. 비면 자동 배치입니다.
+        public string TextPosition { get; }
 
         public TutorialStep(string id, int order, string speaker, string portraitId, string text,
             TutorialTimeMode time, string targetId, IReadOnlyList<TutorialRequirement> completion,
-            TutorialEntryAction action, float actionDelaySec)
+            TutorialEntryAction action, float actionDelaySec, string sectionId = "", string textStyle = "normal",
+            bool fingerCursor = false, string actionArg = "",
+            string textPosition = "")
         {
+            SectionId = sectionId ?? "";
+            TextStyle = textStyle ?? "normal";
+            FingerCursor = fingerCursor;
+            ActionArg = actionArg ?? "";
+            TextPosition = textPosition ?? "";
             Id = id;
             Order = order;
             Speaker = speaker;
@@ -104,6 +136,8 @@ namespace ThrowingWorld.Core
                 case "none": return TutorialEntryAction.None;
                 case "fire_enemy": return TutorialEntryAction.FireEnemy;
                 case "show_reward": return TutorialEntryAction.ShowReward;
+                case "show_image": return TutorialEntryAction.ShowImage;
+                case "monster_ai": return TutorialEntryAction.MonsterAi;
                 default: throw new FormatException($"Invalid entry action: '{value}'");
             }
         }
@@ -130,7 +164,28 @@ namespace ThrowingWorld.Core
             {
                 case "tap": return NoArg(TutorialSignalKind.Tap, arg, whole);
                 case "enemy_hit": return NoArg(TutorialSignalKind.EnemyHit, arg, whole);
-                case "stamina_ready": return NoArg(TutorialSignalKind.StaminaReady, arg, whole);
+                // 인자가 있으면 그 칸의 스킬을 쓸 수 있는 스태미나를 뜻합니다.
+                case "stamina_ready":
+                    return arg == null ? NoArg(TutorialSignalKind.StaminaReady, arg, whole)
+                        : Slot(TutorialSignalKind.StaminaReady, arg, whole);
+                case "node_entered": return Slot(TutorialSignalKind.NodeEntered, arg, whole);
+                case "player_hit": return Slot(TutorialSignalKind.PlayerHit, arg, whole);
+                case "equip_sub_opened": return Slot(TutorialSignalKind.EquipSubOpened, arg, whole);
+                case "equip_sub_chosen": return Slot(TutorialSignalKind.EquipSubChosen, arg, whole);
+                case "elapsed": return Seconds(arg, whole);
+                case "shop_page": return ShopPage(arg, whole);
+                case "reward_shown": return NoArg(TutorialSignalKind.RewardShown, arg, whole);
+                case "reward_take_all": return NoArg(TutorialSignalKind.RewardTakeAll, arg, whole);
+                case "status_opened": return NoArg(TutorialSignalKind.StatusOpened, arg, whole);
+                case "status_closed": return NoArg(TutorialSignalKind.StatusClosed, arg, whole);
+                case "event_result_shown": return NoArg(TutorialSignalKind.EventResultShown, arg, whole);
+                case "event_confirmed": return NoArg(TutorialSignalKind.EventConfirmed, arg, whole);
+                case "purchase_requested": return NoArg(TutorialSignalKind.PurchaseRequested, arg, whole);
+                case "purchase_confirmed": return NoArg(TutorialSignalKind.PurchaseConfirmed, arg, whole);
+                case "stat_purchase_requested": return NoArg(TutorialSignalKind.StatPurchaseRequested, arg, whole);
+                case "popup_closed": return NoArg(TutorialSignalKind.PopupClosed, arg, whole);
+                case "shop_exited": return NoArg(TutorialSignalKind.ShopExited, arg, whole);
+                case "enemy_shot_midway": return NoArg(TutorialSignalKind.EnemyShotMidway, arg, whole);
                 case "battle_won": return NoArg(TutorialSignalKind.BattleWon, arg, whole);
                 case "reward_card_chosen": return NoArg(TutorialSignalKind.RewardCardChosen, arg, whole);
                 case "equip_confirmed": return NoArg(TutorialSignalKind.EquipConfirmed, arg, whole);
@@ -145,6 +200,21 @@ namespace ThrowingWorld.Core
         {
             if (arg != null) throw new FormatException($"Completion takes no argument: '{whole}'");
             return new TutorialRequirement(kind, "");
+        }
+
+        private static TutorialRequirement Seconds(string arg, string whole)
+        {
+            if (!float.TryParse(arg, System.Globalization.NumberStyles.AllowDecimalPoint,
+                    System.Globalization.CultureInfo.InvariantCulture, out var seconds) || !(seconds > 0f))
+                throw new FormatException($"Completion needs positive seconds: '{whole}'");
+            return new TutorialRequirement(TutorialSignalKind.Elapsed, arg);
+        }
+
+        private static TutorialRequirement ShopPage(string arg, string whole)
+        {
+            if (arg != "weapons" && arg != "select" && arg != "stats")
+                throw new FormatException($"Completion needs a shop page: '{whole}'");
+            return new TutorialRequirement(TutorialSignalKind.ShopPage, arg);
         }
 
         private static TutorialRequirement Slot(TutorialSignalKind kind, string arg, string whole)

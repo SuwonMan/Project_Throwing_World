@@ -202,6 +202,27 @@ public sealed partial class RunProgressTests
             Assert.Throws<InvalidDataException>(() => restored.Restore(checkpoint));
     }
 
+    // BGM이 보스별 곡을 고를 수 있도록 현재 몬스터 ID를 런 데이터로 노출합니다(BGM 설계 문서 6.4).
+    [Test]
+    public void CurrentRunExposesMonsterIdUntilNodeCompletes()
+    {
+        var progress = CreateProgress(_ => { });
+        Start(progress);
+        Assert.That(progress.Enter(progress.Current.StageId, 1, 1), Is.True);
+        var monster = progress.Saved.monsterId;
+        Assert.That(monster, Is.Not.Null.And.Not.Empty);
+        Assert.That(progress.Current.MonsterId, Is.EqualTo(monster));
+
+        var ticket = progress.Current.Content;
+        Assert.That(progress.ApplyBattleResult(new BattleResult(ticket, true, 30)), Is.True);
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Reward));
+        Assert.That(progress.Current.MonsterId, Is.EqualTo(monster));
+
+        Assert.That(progress.Complete(RunPhase.Reward, ticket), Is.True);
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Map));
+        Assert.That(progress.Current.MonsterId, Is.Null);
+    }
+
     [TestCase(StageContent.Shop, RunPhase.Shop)]
     [TestCase(StageContent.Event, RunPhase.Event)]
     public void RewardAndNonBattleNodesPreserveAllThreePools(StageContent destination, RunPhase phase)

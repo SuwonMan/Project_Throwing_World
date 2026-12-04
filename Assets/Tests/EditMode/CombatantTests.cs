@@ -761,6 +761,27 @@ namespace ThrowingWorld.Tests
             Assert.That(table.Levels.Select(row => row.Level), Is.EqualTo(new[] { 1, 2 }));
         }
 
+        [Test]
+        public void DamageFloorStopsHealthAtTheFloorWithoutRaisingIt()
+        {
+            var state = new Combatant("hero", 100f, 100f, 10f, 1f);
+            state.SetDamageFloor(1f);
+            state.ApplyDamage(30f);
+            Assert.That(state.CurrentHp, Is.EqualTo(70f));
+            state.ApplyDamage(9999f);
+            Assert.That(state.CurrentHp, Is.EqualTo(1f));
+
+            var wounded = new Combatant("hero", 100f, 0.5f, 10f, 1f);
+            wounded.SetDamageFloor(1f);
+            wounded.ApplyDamage(10f);
+            Assert.That(wounded.CurrentHp, Is.EqualTo(0.5f), "A floor must not heal.");
+
+            var normal = new Combatant("hero", 100f, 100f, 10f, 1f);
+            normal.ApplyDamage(9999f);
+            Assert.That(normal.CurrentHp, Is.Zero);
+            Assert.Throws<ArgumentOutOfRangeException>(() => normal.SetDamageFloor(101f));
+        }
+
         private const string MonsterHeader =
             "monster,,,,,monster_status_by_level,,,,\n" +
             "monster_id,name,pattern_id,prefab_id,,monster_id,level,max_hp,max_stamina,stamina_recovery_per_sec\n" +
