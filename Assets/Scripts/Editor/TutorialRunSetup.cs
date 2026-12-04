@@ -126,7 +126,7 @@ namespace ThrowingWorld.Editor
         {
             if (scene.name != RunScenes.Build.Lobby) return;
             SceneManager.sceneLoaded -= LaunchOnLobby;
-            TutorialDirector.Launch(testControls: true);
+            TutorialDirector.LaunchTest();
         }
     }
 }
