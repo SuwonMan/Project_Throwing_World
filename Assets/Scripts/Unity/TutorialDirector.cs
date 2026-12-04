@@ -17,6 +17,8 @@ namespace ThrowingWorld.Unity
         private GameManager manager;
         private bool guided;
         private bool startNewGameAfter;
+        private bool recordCompletion;
+        private bool testControls;
         private string confirmedResetRunId;
 
         public bool Started { get; private set; }
@@ -28,8 +30,19 @@ namespace ThrowingWorld.Unity
 
         /// <param name="guided">false면 안내 없이 고정 지도만 진행합니다(흐름 확인용).</param>
         /// <param name="startNewGameAfter">새 게임에서 시작한 경우입니다. 마치면 완료를 기록하고 실제 런을 시작합니다.</param>
+        /// <param name="testControls">개발용 실행에서만 true입니다. 전투에 몬스터 즉시 처치 버튼을 둡니다.</param>
         public static TutorialDirector Launch(TutorialRunData data = null, bool guided = true,
-            bool startNewGameAfter = false, string confirmedResetRunId = null)
+            bool startNewGameAfter = false, string confirmedResetRunId = null, bool testControls = false) =>
+            Create(data, guided, startNewGameAfter, startNewGameAfter, confirmedResetRunId, testControls);
+
+        /// <summary>
+        /// 다시하기입니다. 마치면 완료를 기록하고 메인 화면에 머뭅니다. 새 런을 시작하지 않으며 기존 런 저장은 그대로입니다.
+        /// </summary>
+        public static TutorialDirector LaunchReplay(TutorialRunData data = null) =>
+            Create(data, true, false, true, null, false);
+
+        private static TutorialDirector Create(TutorialRunData data, bool guided, bool startNewGameAfter,
+            bool recordCompletion, string confirmedResetRunId, bool testControls)
         {
             if (Current != null) return Current;
             var director = new GameObject("TutorialDirector").AddComponent<TutorialDirector>();
@@ -37,6 +50,8 @@ namespace ThrowingWorld.Unity
             director.data = data != null ? data : TutorialRunData.Load();
             director.guided = guided;
             director.startNewGameAfter = startNewGameAfter;
+            director.recordCompletion = recordCompletion;
+            director.testControls = testControls;
             director.confirmedResetRunId = confirmedResetRunId;
             LastRunCompleted = false;
             Current = director;
@@ -65,7 +80,7 @@ namespace ThrowingWorld.Unity
 
             manager = GameManager.Instance;
             manager.TutorialRunCompleted += OnCompleted;
-            if (!manager.StartTutorialRun(data))
+            if (!manager.StartTutorialRun(data, testControls))
             {
                 Fail("The tutorial run could not start.");
                 yield break;
@@ -89,14 +104,14 @@ namespace ThrowingWorld.Unity
         {
             LastRunCompleted = true;
             Debug.Log("Tutorial run completed.");
-            if (!startNewGameAfter) return;
+            if (!recordCompletion) return;
             try { TutorialRecord.MarkCompleted(); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                // 기록하지 못해도 실제 런은 시작합니다. 다음 새 게임에서 튜토리얼이 한 번 더 나옵니다.
+                // 기록하지 못해도 이어서 진행합니다. 다음 새 게임에서 튜토리얼이 한 번 더 나옵니다.
                 Debug.LogWarning("Tutorial completion was not saved: " + error.Message);
             }
-            manager.RequestNewGameAfterTutorial(confirmedResetRunId);
+            if (startNewGameAfter) manager.RequestNewGameAfterTutorial(confirmedResetRunId);
         }
 
         private void Fail(string reason)

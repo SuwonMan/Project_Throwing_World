@@ -79,12 +79,17 @@ namespace ThrowingWorld.Unity
         public bool CanStartTutorialRun => CanStart && !lobbyLoadFailed && runCatalog != null && goldCatalog != null &&
             rewardCatalog != null && monsterPoolCatalog != null;
 
-        public bool StartTutorialRun(TutorialRunData data)
+        /// <summary>마지막으로 시작한 튜토리얼이 개발용 전투 조작(몬스터 즉시 처치)을 요청했는지입니다.</summary>
+        public bool TutorialTestControls { get; private set; }
+
+        /// <param name="testControls">개발용 흐름 확인에서만 true입니다. 일반 플레이에는 즉시 처치 버튼이 없습니다.</param>
+        public bool StartTutorialRun(TutorialRunData data, bool testControls = false)
         {
             if (!CanStartTutorialRun) return false;
             var content = data != null ? data.Content : null;
             if (content?.config == null) throw new ArgumentException("TutorialRunData is not imported.", nameof(data));
-            Execute(() => BeginTutorialRun(data), () => StartTutorialRun(data));
+            TutorialTestControls = testControls;
+            Execute(() => BeginTutorialRun(data), () => StartTutorialRun(data, testControls));
             return tutorial == data;
         }
 

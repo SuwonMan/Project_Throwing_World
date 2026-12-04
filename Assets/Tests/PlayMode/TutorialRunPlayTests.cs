@@ -76,7 +76,7 @@ public sealed class TutorialRunPlayTests
         ApplyBalancePatch();
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
-        TutorialDirector.Launch(guided: false);
+        TutorialDirector.Launch(guided: false, testControls: true);
 
         yield return WaitForScene(RunScenes.Tutorial.Map);
         Assert.That(Manager.Mode, Is.EqualTo(RunMode.Tutorial));
@@ -187,7 +187,7 @@ public sealed class TutorialRunPlayTests
 
         yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
         yield return null;
-        TutorialDirector.Launch(guided: false);
+        TutorialDirector.Launch(guided: false, testControls: true);
         yield return WaitForScene(RunScenes.Tutorial.Map);
         yield return EnterNode("StartNode_R1_C3");
         yield return WaitForScene(RunScenes.Tutorial.Battle);
@@ -265,6 +265,43 @@ public sealed class TutorialRunPlayTests
         Assert.That(TutorialRecord.Completed, Is.True);
         Assert.That(Manager.CurrentRun.RunId, Is.Not.EqualTo(oldRun));
         Assert.That(File.Exists(Path.Combine(saveRoot, oldRun + ".json")), Is.False);
+    }
+
+    [UnityTest]
+    public IEnumerator ReplayReturnsToTheMenuAndKeepsTheRealRun()
+    {
+        TutorialRecord.MarkCompleted();
+        yield return OpenMenuAndStartNewGame();
+        yield return WaitForScene(RunScenes.Build.Map);
+        var realRun = Manager.CurrentRun.RunId;
+        File.Delete(TutorialRecord.FilePath);
+        var before = Snapshot();
+        Object.Destroy(Manager.gameObject);
+        yield return null;
+
+        yield return RunScenes.LoadAsync(RunScenes.Build.Lobby);
+        yield return null;
+        BuildMainView menu = null;
+        yield return Until(() => (menu = Object.FindAnyObjectByType<BuildMainView>()) != null && menu.CanReplayTutorial,
+            "main menu");
+        menu.ReplayTutorial();
+        yield return WaitForScene(RunScenes.Tutorial.Map);
+        Assert.That(Manager.Mode, Is.EqualTo(RunMode.Tutorial));
+        Assert.That(TutorialDirector.Current.Guide, Is.Not.Null);
+        Assert.That(Manager.TutorialTestControls, Is.False);
+
+        // 안내의 마지막 단계가 끝났을 때와 같은 경로로 끝냅니다.
+        yield return Until(() => (bool)typeof(GameManager).GetMethod("FinishTutorialRun",
+            BindingFlags.NonPublic | BindingFlags.Instance).Invoke(Manager, null), "tutorial end");
+        yield return WaitForScene(RunScenes.Build.Lobby);
+        yield return Until(() => Manager.Mode == RunMode.Build && TutorialDirector.Current == null, "main menu");
+        for (var i = 0; i < 5; i++) yield return null;
+
+        Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(RunScenes.Build.Lobby), "새 런을 시작하지 않습니다.");
+        Assert.That(Manager.RunInProgressId, Is.EqualTo(realRun));
+        Assert.That(TutorialRecord.Completed, Is.True);
+        File.Delete(TutorialRecord.FilePath);
+        Assert.That(Snapshot(), Is.EqualTo(before), "실제 런 저장은 그대로입니다.");
     }
 
     // 메인 화면의 버튼은 선택한 뒤 다시 눌러 실행합니다.

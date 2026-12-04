@@ -274,8 +274,10 @@ public sealed class TutorialGuidePlayTests
         Assert.That(Object.FindAnyObjectByType<BattleSessionInitializer>(), Is.SameAs(second));
         Assert.That(Guide.Finished, Is.False);
 
-        var kill = GameObject.Find("몬스터 즉시 처치").GetComponent<UnityEngine.UI.Button>();
-        ExecuteEvents.Execute(kill.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+        // 새 게임에서 시작한 튜토리얼에는 즉시 처치 버튼이 없습니다. 테스트는 같은 처치 경로를 직접 부릅니다.
+        Assert.That(GameObject.Find("몬스터 즉시 처치"), Is.Null);
+        typeof(BattleManager).GetMethod("DefeatMonsterForTest",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(second.Manager, null);
 
         // 승리하면 보상 화면 위에서 종료 대사를 보여 주고, 넘기면 바로 실제 런을 시작합니다.
         yield return Step("end_message");

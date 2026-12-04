@@ -808,8 +808,8 @@ namespace ThrowingWorld.Unity
                     else
                         initializer.InitializeRun(progress.BattleStart(), rewardCatalog, accept);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                    // 튜토리얼 런도 개발 중에는 전투를 건너뛰어 흐름을 확인할 수 있게 합니다.
-                    if (HasRunTestTools || Mode == RunMode.Tutorial)
+                    // BuildRun에서 시작하는 튜토리얼에는 두지 않고, 개발용 실행에서 요청한 경우에만 둡니다.
+                    if (HasRunTestTools || (Mode == RunMode.Tutorial && TutorialTestControls))
                         battleTestControls = RunBattleTestControls.Show(scene, initializer.BattleUI.BattleArea, () =>
                         {
                             if (!Busy && attempt == battleAttempt && IsRunArena(scene) &&

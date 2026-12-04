@@ -117,6 +117,23 @@ namespace ThrowingWorld.Unity
             else manager.StartNewGame(hero, loadout, subSlots, confirmedResetRunId);
         }
 
+        public bool CanReplayTutorial => manager != null && !PopupOpen && manager.CanStartTutorialRun &&
+            TutorialDirector.Current == null;
+
+        /// <summary>튜토리얼 다시하기입니다. 아직 UI 버튼은 없으며, 버튼을 만들면 이 메서드를 연결합니다.</summary>
+        public void ReplayTutorial()
+        {
+            if (!CanReplayTutorial) return;
+            var tutorial = TutorialRunData.Load();
+            if (tutorial == null)
+            {
+                Debug.LogWarning("TutorialRunData is missing.", this);
+                return;
+            }
+            Select(null);
+            TutorialDirector.LaunchReplay(tutorial);
+        }
+
         private void Resume()
         {
             if (manager.CanResume) manager.ResumeFullRun();
