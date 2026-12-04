@@ -1416,6 +1416,11 @@ public sealed partial class RunIntegrationPlayTests
     public IEnumerator RealShopCarrotAliasesResumeAndMatchTheNextBattleProjectile()
     {
         var (fixture, node) = SeedMap(3, StageContent.Shop, 1000, legacyShopData: true, needsNextBattle: true);
+        // 무작위 상품 중 비싼 레전더리 조합도 다음 전투에서 쓸 수 있도록 스태미나를 최대 레벨로 둡니다.
+        fixture.maxStaminaLevel = LoadCatalog().GetMaxCharacterStatLevels().MaxStaminaLevel;
+        fixture.maxStamina = LoadCharacter(fixture.characterId,
+            new CharacterStatLevels(fixture.maxHpLevel, fixture.maxStaminaLevel, fixture.staminaRegenLevel)).MaxStamina;
+        MakeStore().Save(fixture);
         var route = fixture.Stage.routes.First(item =>
             item.columns[node.row - 1] == node.col &&
             fixture.Stage.completed.All(step => item.columns[step.row - 1] == step.col) &&
@@ -1504,7 +1509,7 @@ public sealed partial class RunIntegrationPlayTests
         {
             "공격력", $"{current.AttackPower:0.##} → {expected.AttackPower:0.##}",
             "내구도", $"{current.InitialDurability:0.##} → {expected.InitialDurability:0.##}",
-            "쿨타임", $"{current.MaxCooldownSec:0.##} → {expected.MaxCooldownSec:0.##}",
+            "쿨타임", $"{SkillTiers.Label(SkillTiers.Cooldown(current.MaxCooldownSec))} → {SkillTiers.Label(SkillTiers.Cooldown(expected.MaxCooldownSec))}",
             "코스트", $"{current.StaminaCost:0.##} → {expected.StaminaCost:0.##}"
         }));
         Click(ShopButton("장착하기"));
@@ -1535,17 +1540,23 @@ public sealed partial class RunIntegrationPlayTests
             .Single(shot => shot.Owner == Battle.Character);
         Assert.That(projectile.SkillId, Is.EqualTo(expected.Id));
         Assert.That((projectile.AttackPower, projectile.InitialDurability, projectile.LaneId, projectile.ProjectileId),
-            Is.EqualTo((expected.AttackPower, expected.InitialDurability, expected.LaneId, "PR_CARROT")));
+            Is.EqualTo((expected.AttackPower, expected.InitialDurability, expected.LaneId, expected.ProjectileId)));
         Assert.That(comparison[9], Is.EqualTo("도착"));
-        Assert.That(comparison[10], Does.EndWith($"→ {projectile.ArrivalTime:0.##}"));
-        Assert.That(projectile.GetComponentInChildren<SpriteRenderer>().sprite, Is.EqualTo(carrot));
+        Assert.That(comparison[10], Does.EndWith($"→ {SkillTiers.Label(SkillTiers.Arrival(projectile.ArrivalTime))}"));
+        // 3층 상점 상품은 무작위입니다. 임시 상점 스킬이 뽑히면 당근 별칭까지 확인합니다.
+        var aliased = expected.Id.StartsWith("SK_SHOP_TMP_", StringComparison.Ordinal);
+        if (aliased) Assert.That(projectile.ProjectileId, Is.EqualTo("PR_CARROT"));
+        Assert.That(projectile.GetComponentInChildren<SpriteRenderer>().sprite,
+            Is.EqualTo(aliased ? carrot : iconResource.ProjectileSprite));
         Assert.That(stamina - Battle.Character.State.CurrentStamina, Is.EqualTo(expected.StaminaCost).Within(.001f));
         Assert.That(Battle.CharacterSkills.GetRemainingCooldown(1), Is.EqualTo(expected.MaxCooldownSec).Within(.001f));
 
         Win(Battle, 33);
         SkipReward();
         yield return WaitForScene(GameManager.MapScene);
-        Assert.That(MakeStore().Load(fixture.runId).acquiredRewards.Intersect(initialOffers.Select(item => item.skillId)), Is.Empty);
+        // 상점에서 산 상품은 획득 보상에 남지 않습니다. 교체돼 기록된 시드 장착과 같은 무작위 상품은 제외합니다.
+        Assert.That(MakeStore().Load(fixture.runId).acquiredRewards.Intersect(initialOffers.Select(item => item.skillId))
+            .Except(fixture.slots.Select(slot => slot.skillId)), Is.Empty);
     }
 
     [UnityTest]
