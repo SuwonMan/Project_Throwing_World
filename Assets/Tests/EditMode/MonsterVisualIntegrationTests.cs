@@ -13,7 +13,7 @@ namespace ThrowingWorld.Tests
     // SPUM 몬스터와 파츠 조립 몬스터(골렘, 샌드웜)가 같은 전투 시스템에서 같은 규칙으로 동작하는지 확인합니다.
     public sealed class MonsterVisualIntegrationTests
     {
-        private const string GoblinPath = "Assets/SpumBattle/SPUM_Goblin_Default.prefab";
+        private const string GoblinPath = "Assets/Prefabs/SpumBattle/SPUM_Goblin_Default.prefab";
         private static readonly string[] PartRigPaths =
         {
             "Assets/Art/Monsters/SiegeGolem/Golem_Valley.prefab",
@@ -99,7 +99,7 @@ namespace ThrowingWorld.Tests
         [Test]
         public void EveryAnimatedMonsterPrefabUsesTheSameVisualComponent()
         {
-            var paths = PartRigPaths.Concat(AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/SpumBattle" })
+            var paths = PartRigPaths.Concat(AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/SpumBattle" })
                 .Select(AssetDatabase.GUIDToAssetPath));
             foreach (var path in paths)
             {
@@ -124,12 +124,12 @@ namespace ThrowingWorld.Tests
         {
             IEnumerable<string> Fake(string folder) => folder switch
             {
-                "Assets/SpumBattle" => new[] { "Assets/SpumBattle/A.prefab", "Assets/SpumBattle/Sub/B.prefab" },
+                "Assets/Prefabs/SpumBattle" => new[] { "Assets/Prefabs/SpumBattle/A.prefab", "Assets/Prefabs/SpumBattle/Sub/B.prefab" },
                 "Assets/Art/Monsters" => new[] { "Assets/Art/Monsters/Worm/C.prefab", "Assets/Art/Monsters/Worm/AA.prefab" },
                 _ => new string[0]
             };
-            Assert.That(MonsterPrefabLocator.Find("A", Fake), Is.EqualTo("Assets/SpumBattle/A.prefab"));
-            Assert.That(MonsterPrefabLocator.Find("B", Fake), Is.EqualTo("Assets/SpumBattle/Sub/B.prefab"));
+            Assert.That(MonsterPrefabLocator.Find("A", Fake), Is.EqualTo("Assets/Prefabs/SpumBattle/A.prefab"));
+            Assert.That(MonsterPrefabLocator.Find("B", Fake), Is.EqualTo("Assets/Prefabs/SpumBattle/Sub/B.prefab"));
             Assert.That(MonsterPrefabLocator.Find("C", Fake), Is.EqualTo("Assets/Art/Monsters/Worm/C.prefab"));
             // 이름이 끝만 같은 다른 프리팹(AA)은 A로 취급하지 않습니다.
             Assert.That(MonsterPrefabLocator.Find("Missing", Fake), Is.Null);
@@ -138,12 +138,20 @@ namespace ThrowingWorld.Tests
         [Test]
         public void LocatorRejectsAmbiguousNamesAndPathLikeIds()
         {
-            IEnumerable<string> Duplicate(string folder) => folder == "Assets/SpumBattle"
-                ? new[] { "Assets/SpumBattle/Same.prefab" }
+            IEnumerable<string> Duplicate(string folder) => folder == "Assets/Prefabs/SpumBattle"
+                ? new[] { "Assets/Prefabs/SpumBattle/Same.prefab" }
                 : new[] { "Assets/Art/Monsters/Worm/Same.prefab" };
             Assert.Throws<System.InvalidOperationException>(() => MonsterPrefabLocator.Find("Same", Duplicate));
             foreach (var id in new[] { "", " ", "../Same", "Worm/Same", "Worm\\Same", "C:Same" })
                 Assert.That(MonsterPrefabLocator.Find(id, Duplicate), Is.Null, id);
+        }
+
+        [Test]
+        public void LegacyViewSearchSkipsSubfolders()
+        {
+            var paths = BattleViewSetup.LegacyViewPrefabPaths();
+            Assert.That(paths, Does.Contain("Assets/Prefabs/Hero_1.prefab"));
+            Assert.That(paths.Where(path => Path.GetDirectoryName(path).Replace('\\', '/') != "Assets/Prefabs"), Is.Empty);
         }
     }
 }

@@ -14,7 +14,7 @@ public class StageContentRulesTests
     [SetUp]
     public void LoadD2()
     {
-        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/05.Data/FallbackMap_D2.csv");
+        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/StageMap/FallbackMap_D2.csv");
         Assert.That(StageMapStructure.FromCsv(csv.text, out var structure), Is.Null);
         next = structure.Next;
         rules = new StageContentRules(next);

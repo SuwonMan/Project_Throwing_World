@@ -4,7 +4,7 @@
 
 ## 매핑
 
-`Monster.csv`의 `prefab_id`가 원본입니다. 게임용 프리팹은 `Assets/SpumBattle/<prefab_id>.prefab`입니다.
+`Monster.csv`의 `prefab_id`가 원본입니다. 게임용 프리팹은 `Assets/Prefabs/SpumBattle/<prefab_id>.prefab`입니다.
 
 | monster_id | 이름 | prefab_id | SPUM 원본 | 계열 |
 |---|---|---|---|---|
@@ -24,7 +24,7 @@
 2. `Tools/Throwing World/Configure SPUM Monsters`를 실행합니다.
 3. `Monster.csv`를 고치고 `Tools/Throwing World/Import Combatant CSV`를 실행합니다.
 
-가져오기 도구는 `Assets/SpumBattle`의 SPUM 프리팹만 받습니다. 기존 시트 프리팹 이름을 넣으면 실패하고 기존 카탈로그를 유지합니다. SPUM 몬스터의 `AppearanceData`는 비어 있습니다.
+가져오기 도구는 `Assets/Prefabs/SpumBattle`의 SPUM 프리팹만 받습니다. 기존 시트 프리팹 이름을 넣으면 실패하고 기존 카탈로그를 유지합니다. SPUM 몬스터의 `AppearanceData`는 비어 있습니다.
 
 ## 계열별 설정
 

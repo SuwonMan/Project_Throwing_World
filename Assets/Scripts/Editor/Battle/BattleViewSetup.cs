@@ -16,7 +16,7 @@ namespace ThrowingWorld.Editor
         private const string BattleScenePath = BattlePresentationSetup.BattleScenePath;
         private const string BuildBattleScenePath = BattlePresentationSetup.RunBattleScenePath;
         private const string DefaultPreviewMonsterId = "mon_gob_default";
-        private const string GroundSpritePath = "Assets/Scenes/BattleGround.png";
+        private const string GroundSpritePath = "Assets/Art/Backgrounds/BattleGround.png";
         private const string SpriteMaterialPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
         private const string LegacyControllerPath = "Assets/Pixem/Animation/PixemAnimator.controller";
         private const string ControllerPath = "Assets/Resources/Charactors/BattleView.controller";
@@ -47,8 +47,7 @@ namespace ThrowingWorld.Editor
             }
 
             var heroPath = SpumMonsterSetup.LegacyPrefabPath("Hero_1");
-            var legacyBattleViews = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" })
-                .Select(AssetDatabase.GUIDToAssetPath).Where(path => path != heroPath)
+            var legacyBattleViews = LegacyViewPrefabPaths().Where(path => path != heroPath)
                 .Select(AssetDatabase.LoadAssetAtPath<CombatantView>).Where(view => view != null);
             foreach (var view in legacyBattleViews)
                 ConfigurePrefabView(view.name, RequireSpriteMaterial(), ConfigureController());
@@ -56,6 +55,12 @@ namespace ThrowingWorld.Editor
             ConfigureMonsterPreviews();
             AssetDatabase.SaveAssets();
         }
+
+        // 하위 폴더(SpumBattle, StageMap)의 프리팹은 Pixem 설정 대상이 아니므로 바로 아래만 찾습니다.
+        public static string[] LegacyViewPrefabPaths() =>
+            AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(path => Path.GetDirectoryName(path)?.Replace('\\', '/') == "Assets/Prefabs").ToArray();
 
         private static Material RequireSpriteMaterial() =>
             AssetDatabase.LoadAssetAtPath<Material>(SpriteMaterialPath) ??

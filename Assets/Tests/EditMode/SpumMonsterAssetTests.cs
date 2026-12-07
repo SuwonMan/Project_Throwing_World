@@ -15,7 +15,7 @@ namespace ThrowingWorld.Tests
     {
         private const string UnitClips = "Assets/SPUM/Resources/Addons/Legacy/0_Unit/1_Animation/";
         private const string HorseClips = "Assets/SPUM/Resources/Addons/Legacy/1_Horse/1_Animation/";
-        private const string GoblinPrefab = "Assets/SpumBattle/SPUM_Goblin_Default.prefab";
+        private const string GoblinPrefab = "Assets/Prefabs/SpumBattle/SPUM_Goblin_Default.prefab";
 
         // 승인된 매핑입니다. 몬스터 ID마다 이름이 대응하는 SPUM 원본을 사용합니다.
         private static IEnumerable<TestCaseData> Roster()
@@ -44,7 +44,7 @@ namespace ThrowingWorld.Tests
             Assert.That(csv.Definitions.Single(item => item.Id == id).PrefabId, Is.EqualTo(prefabId));
             var definition = Catalog().Monsters.Single(item => item.Id == id);
             Assert.That(definition.PrefabId, Is.EqualTo(prefabId));
-            Assert.That(AssetDatabase.GetAssetPath(definition.BattleViewPrefab), Is.EqualTo($"Assets/SpumBattle/{prefabId}.prefab"));
+            Assert.That(AssetDatabase.GetAssetPath(definition.BattleViewPrefab), Is.EqualTo($"Assets/Prefabs/SpumBattle/{prefabId}.prefab"));
             Assert.That(definition.AppearanceData, Is.Null);
 
             Assert.That(Sprites(definition.BattleViewPrefab), Is.EqualTo(Sprites(Source(sourceName))));
@@ -53,7 +53,7 @@ namespace ThrowingWorld.Tests
         [TestCaseSource(nameof(Roster))]
         public void GamePrefabIsValidAndMatchesItsSourceRig(string id, string prefabId, string sourceName, bool mounted)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/SpumBattle/{prefabId}.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/SpumBattle/{prefabId}.prefab");
             var view = prefab.GetComponent<CombatantView>();
             var spum = prefab.GetComponent<CombatantVisual>();
             Assert.That(view.FindPrefabIssue(), Is.Null);
@@ -66,7 +66,7 @@ namespace ThrowingWorld.Tests
             Assert.That(prefab.GetComponentInChildren<Animator>(true).writeDefaultValuesOnDisable, Is.True);
             Assert.That(prefab.transform.Find("Model").localScale.x, Is.EqualTo(4f * 32f * (10f / 1080f) / 0.8f).Within(0.00001f));
             Assert.That(AssetDatabase.GetAssetPath(spum.Animator.runtimeAnimatorController),
-                Is.EqualTo(mounted ? "Assets/SpumBattle/SpumHorseBattleView.controller" : "Assets/SpumBattle/SpumBattleView.controller"));
+                Is.EqualTo(mounted ? "Assets/Prefabs/SpumBattle/SpumHorseBattleView.controller" : "Assets/Prefabs/SpumBattle/SpumBattleView.controller"));
 
             var sourceAnimator = Source(sourceName).GetComponentInChildren<Animator>(true).gameObject;
             foreach (var state in new[] { "Idle", "AttackHigh", "AttackMiddle", "AttackLow", "Hit", "Death" })
@@ -104,7 +104,7 @@ namespace ThrowingWorld.Tests
         [TestCaseSource(nameof(Roster))]
         public void MonsterTexturesKeepSourceColorsOnAndroid(string id, string prefabId, string sourceName, bool mounted)
         {
-            var textures = Sprites(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/SpumBattle/{prefabId}.prefab"))
+            var textures = Sprites(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/SpumBattle/{prefabId}.prefab"))
                 .Select(sprite => AssetDatabase.GetAssetPath(sprite.texture)).Distinct().ToArray();
             Assert.That(textures, Is.Not.Empty);
             foreach (var path in textures)
@@ -136,7 +136,7 @@ namespace ThrowingWorld.Tests
         {
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>((mounted ? HorseClips : UnitClips) + path);
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(
-                mounted ? "Assets/SpumBattle/SpumHorseBattleView.controller" : "Assets/SpumBattle/SpumBattleView.controller");
+                mounted ? "Assets/Prefabs/SpumBattle/SpumHorseBattleView.controller" : "Assets/Prefabs/SpumBattle/SpumBattleView.controller");
             var state = controller.layers.Single().stateMachine.states.Single(child => child.state.name == stateName).state;
             Assert.That(clip, Is.Not.Null);
             Assert.That(state.motion, Is.SameAs(clip));
