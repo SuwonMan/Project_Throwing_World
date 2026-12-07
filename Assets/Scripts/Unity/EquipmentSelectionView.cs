@@ -254,12 +254,13 @@ namespace ThrowingWorld.Unity
                     laneWarning = null;
                     ConfirmEquip();
                 });
-                // 취소는 장착과 헷갈리지 않도록 빨간 Exit_Button을 씁니다.
-                WarningButton(dialog, "라인 경고 취소", "취소", 190, SlicedExitButton(catalog.exitButton), () =>
+                // 취소는 장착과 헷갈리지 않도록 빨간 Exit_Button을 씁니다. 알약 모양 그림(보이는 부분 약 2.57:1)이
+                // 버튼 칸(300×120)과 비율이 거의 같아 9-slice 없이 그대로 입힙니다.
+                WarningButton(dialog, "라인 경고 취소", "취소", 190, TrimmedExitButton(catalog.exitButton), () =>
                 {
                     laneWarning = null;
                     redraw();
-                });
+                }, sliced: false);
             }
 
             void ConfirmEquip()
@@ -270,10 +271,11 @@ namespace ThrowingWorld.Unity
                 RaiseInteraction(RewardInteraction.EquipConfirmed, chosen + 1);
             }
 
-            void WarningButton(RectTransform parent, string name, string text, float x, Sprite sprite, Action click)
+            void WarningButton(RectTransform parent, string name, string text, float x, Sprite sprite, Action click,
+                bool sliced = true)
             {
                 var rect = Box(parent, name, x, -140, 300, 120, Card);
-                Skin(rect, sprite, true);
+                Skin(rect, sprite, sliced);
                 var label = Label(rect, text);
                 label.fontSize = 40;
                 label.fontStyle = FontStyle.Bold;
@@ -489,26 +491,6 @@ namespace ThrowingWorld.Unity
 
         // 스프라이트가 있으면 입히고, 없으면 만들 때의 단색을 그대로 둡니다.
         // sliced가 true면 모서리를 유지한 채 늘립니다(스프라이트의 Border 설정 필요).
-        private static Sprite slicedExitSource, slicedExit;
-
-        // Exit_Button은 투명 여백이 있는 정사각형이라 가로로 긴 버튼에 그대로 늘리면 테두리가 찌그러집니다.
-        // 보이는 틀만 잘라 9-slice 테두리를 준 스프라이트를 한 번만 만들어 재사용합니다(원본 에셋은 바꾸지 않습니다).
-        private static Sprite SlicedExitButton(Sprite source)
-        {
-            if (source == null) return null;
-            if (slicedExitSource == source && slicedExit != null) return slicedExit;
-            const float Left = 132f, Bottom = 147f, Width = 991f, Height = 960f, Border = 45f;
-            var r = source.rect;
-            var crop = r.width >= Left + Width && r.height >= Bottom + Height
-                ? new Rect(r.x + Left, r.y + Bottom, Width, Height)
-                : r;
-            slicedExit = Sprite.Create(source.texture, crop, new Vector2(0.5f, 0.5f), source.pixelsPerUnit, 0,
-                SpriteMeshType.FullRect, new Vector4(Border, Border, Border, Border));
-            slicedExit.name = source.name + "_Sliced";
-            slicedExitSource = source;
-            return slicedExit;
-        }
-
         // Exit_Button(2016×780)은 사방에 투명 여백이 있어 그대로 쓰면 버튼이 작고 글자 자리가 어긋나 보입니다.
         // 보이는 부분(1689×658, 왼쪽 163·아래 67 지점부터)만 잘라 한 번만 만들어 재사용합니다. 그림 크기가 다르면 자르지 않습니다(원본 에셋은 바꾸지 않습니다).
         private static Sprite trimmedExitSource, trimmedExit;
