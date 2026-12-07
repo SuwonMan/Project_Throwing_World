@@ -347,13 +347,13 @@ MonoBehaviour:
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
     - <SlotId>k__BackingField: slot_01
-      <SkillId>k__BackingField: SK_CARROT
+      <SkillId>k__BackingField: SK_TAINTEDCRYSTAL
       <InitialWeight>k__BackingField: 50
     - <SlotId>k__BackingField: slot_02
-      <SkillId>k__BackingField: SK_FRYINGPAN
+      <SkillId>k__BackingField: SK_HOE
       <InitialWeight>k__BackingField: 25
     - <SlotId>k__BackingField: slot_03
-      <SkillId>k__BackingField: SK_WOODLOG
+      <SkillId>k__BackingField: SK_STONEPILLAR
       <InitialWeight>k__BackingField: 25
     transitions:
     - <PreviousSlotId>k__BackingField: slot_01
@@ -390,13 +390,13 @@ MonoBehaviour:
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
     - <SlotId>k__BackingField: slot_01
-      <SkillId>k__BackingField: SK_CARROT
+      <SkillId>k__BackingField: SK_TAINTEDCRYSTAL
       <InitialWeight>k__BackingField: 25
     - <SlotId>k__BackingField: slot_02
-      <SkillId>k__BackingField: SK_FRYINGPAN
+      <SkillId>k__BackingField: SK_HOE
       <InitialWeight>k__BackingField: 50
     - <SlotId>k__BackingField: slot_03
-      <SkillId>k__BackingField: SK_WOODLOG
+      <SkillId>k__BackingField: SK_STONEPILLAR
       <InitialWeight>k__BackingField: 25
     transitions:
     - <PreviousSlotId>k__BackingField: slot_01
@@ -433,13 +433,13 @@ MonoBehaviour:
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
     - <SlotId>k__BackingField: slot_01
-      <SkillId>k__BackingField: SK_CARROT
+      <SkillId>k__BackingField: SK_TAINTEDCRYSTAL
       <InitialWeight>k__BackingField: 35
     - <SlotId>k__BackingField: slot_02
-      <SkillId>k__BackingField: SK_FRYINGPAN
+      <SkillId>k__BackingField: SK_HOE
       <InitialWeight>k__BackingField: 35
     - <SlotId>k__BackingField: slot_03
-      <SkillId>k__BackingField: SK_WOODLOG
+      <SkillId>k__BackingField: SK_STONEPILLAR
       <InitialWeight>k__BackingField: 40
     transitions:
     - <PreviousSlotId>k__BackingField: slot_01
@@ -476,13 +476,13 @@ MonoBehaviour:
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
     - <SlotId>k__BackingField: slot_01
-      <SkillId>k__BackingField: SK_CARROT
+      <SkillId>k__BackingField: SK_TAINTEDCRYSTAL
       <InitialWeight>k__BackingField: 25
     - <SlotId>k__BackingField: slot_02
-      <SkillId>k__BackingField: SK_FRYINGPAN
+      <SkillId>k__BackingField: SK_HOE
       <InitialWeight>k__BackingField: 25
     - <SlotId>k__BackingField: slot_03
-      <SkillId>k__BackingField: SK_WOODLOG
+      <SkillId>k__BackingField: SK_STONEPILLAR
       <InitialWeight>k__BackingField: 50
     transitions:
     - <PreviousSlotId>k__BackingField: slot_01
@@ -519,13 +519,13 @@ MonoBehaviour:
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
     - <SlotId>k__BackingField: slot_01
-      <SkillId>k__BackingField: SK_CARROT
+      <SkillId>k__BackingField: SK_TAINTEDCRYSTAL
       <InitialWeight>k__BackingField: 40
     - <SlotId>k__BackingField: slot_02
-      <SkillId>k__BackingField: SK_FRYINGPAN
+      <SkillId>k__BackingField: SK_HOE
       <InitialWeight>k__BackingField: 40
     - <SlotId>k__BackingField: slot_03
-      <SkillId>k__BackingField: SK_WOODLOG
+      <SkillId>k__BackingField: SK_STONEPILLAR
       <InitialWeight>k__BackingField: 20
     transitions:
     - <PreviousSlotId>k__BackingField: slot_01
@@ -562,13 +562,13 @@ MonoBehaviour:
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
     - <SlotId>k__BackingField: slot_01
-      <SkillId>k__BackingField: SK_CARROT
+      <SkillId>k__BackingField: SK_TAINTEDCRYSTAL
       <InitialWeight>k__BackingField: 20
     - <SlotId>k__BackingField: slot_02
-      <SkillId>k__BackingField: SK_FRYINGPAN
+      <SkillId>k__BackingField: SK_HOE
       <InitialWeight>k__BackingField: 40
     - <SlotId>k__BackingField: slot_03
-      <SkillId>k__BackingField: SK_WOODLOG
+      <SkillId>k__BackingField: SK_STONEPILLAR
       <InitialWeight>k__BackingField: 40
     transitions:
     - <PreviousSlotId>k__BackingField: slot_01
@@ -605,19 +605,19 @@ MonoBehaviour:
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
     - <SlotId>k__BackingField: slot_01
-      <SkillId>k__BackingField: SK_CARROT
+      <SkillId>k__BackingField: SK_TAINTEDCRYSTAL
       <InitialWeight>k__BackingField: 20
     - <SlotId>k__BackingField: slot_02
-      <SkillId>k__BackingField: SK_FRYINGPAN
+      <SkillId>k__BackingField: SK_HOE
       <InitialWeight>k__BackingField: 40
     - <SlotId>k__BackingField: slot_03
-      <SkillId>k__BackingField: SK_WOODLOG
+      <SkillId>k__BackingField: SK_STONEPILLAR
       <InitialWeight>k__BackingField: 40
     - <SlotId>k__BackingField: slot_04
-      <SkillId>k__BackingField: SK_SWORD
+      <SkillId>k__BackingField: SK_CHAKRAM
       <InitialWeight>k__BackingField: 0
     - <SlotId>k__BackingField: slot_05
-      <SkillId>k__BackingField: SK_CLUB
+      <SkillId>k__BackingField: SK_HAMMER
       <InitialWeight>k__BackingField: 0
     transitions:
     - <PreviousSlotId>k__BackingField: slot_01
@@ -702,22 +702,22 @@ MonoBehaviour:
     <RecoveryExitRatio>k__BackingField: 0.4
     slots:
     - <SlotId>k__BackingField: slot_01
-      <SkillId>k__BackingField: SK_RUSTYDAGGER
+      <SkillId>k__BackingField: SK_TAINTEDCRYSTAL
       <InitialWeight>k__BackingField: 30
     - <SlotId>k__BackingField: slot_02
-      <SkillId>k__BackingField: SK_RUSTYSWORD
+      <SkillId>k__BackingField: SK_HOE
       <InitialWeight>k__BackingField: 30
     - <SlotId>k__BackingField: slot_03
-      <SkillId>k__BackingField: SK_WOODLOG
+      <SkillId>k__BackingField: SK_STONEPILLAR
       <InitialWeight>k__BackingField: 30
     - <SlotId>k__BackingField: slot_04
-      <SkillId>k__BackingField: SK_DAGGER
+      <SkillId>k__BackingField: SK_STEELARROW
       <InitialWeight>k__BackingField: 0
     - <SlotId>k__BackingField: slot_05
-      <SkillId>k__BackingField: SK_SWORD
+      <SkillId>k__BackingField: SK_CHAKRAM
       <InitialWeight>k__BackingField: 0
     - <SlotId>k__BackingField: slot_06
-      <SkillId>k__BackingField: SK_CLUB
+      <SkillId>k__BackingField: SK_HAMMER
       <InitialWeight>k__BackingField: 0
     transitions:
     - <PreviousSlotId>k__BackingField: slot_01

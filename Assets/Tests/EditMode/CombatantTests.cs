@@ -162,7 +162,7 @@ namespace ThrowingWorld.Tests
         [TestCase("slot", "pat_gob_a,slot_02,SK_RUSTYSWORD", "pat_gob_a,slot_01,SK_RUSTYSWORD", "duplicate slot_id")]
         [TestCase("slot", "SK_RUSTYSWORD", "SK_UNKNOWN", "missing skill")]
         [TestCase("slot", "pat_gob_a,slot_02,SK_RUSTYSWORD", "pat_gob_a,slot_13,SK_RUSTYSWORD", "slot_id must be one of")]
-        [TestCase("slot", "pat_lizardman_a,slot_01,SK_CARROT,", "pat_lizardman_a,slot_01,,", "blank for")]
+        [TestCase("slot", "pat_lizardman_a,slot_01,SK_TAINTEDCRYSTAL,", "pat_lizardman_a,slot_01,,", "blank for")]
         [TestCase("transition", "pat_sandworm_b,slot_02,5,0,5,90,0,", "pat_sandworm_b,slot_02,0,0,0,0,0,", "sum is zero")]
         public void InvalidPatternReimportPreservesSavedCatalog(string file, string before, string after, string cause)
         {

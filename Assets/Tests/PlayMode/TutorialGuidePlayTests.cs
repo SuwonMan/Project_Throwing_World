@@ -35,6 +35,8 @@ public sealed class TutorialGuidePlayTests
     {
         if (TutorialDirector.Current != null) Object.Destroy(TutorialDirector.Current.gameObject);
         if (Manager != null) Object.Destroy(Manager.gameObject);
+        // 씬을 넘어 남는 전환 연출(ScreenWipe)이 덮이거나 걷히는 중이면 다음 테스트의 입력 판정을 가리므로 함께 지웁니다.
+        if (Object.FindAnyObjectByType<ScreenWipe>() is { } wipe) Object.Destroy(wipe.gameObject);
         yield return null;
         Time.timeScale = timeScale;
         RunSaveStore.TestDirectoryOverride = null;
@@ -346,6 +348,12 @@ public sealed class TutorialGuidePlayTests
         {
             Assert.That(Guide.Finished, Is.False, "guide stopped while waiting for " + id);
             Assert.Less(Time.realtimeSinceStartup, deadline, $"Waiting for {id}, showing '{Guide.ShownStepId}'");
+            yield return null;
+        }
+        // 씬 전환 연출(ScreenWipe)이 걷히는 동안은 그 입력 차단판이 안내 오버레이보다 위에서 모든 터치를 받습니다.
+        while (ScreenWipe.Active)
+        {
+            Assert.Less(Time.realtimeSinceStartup, deadline, $"Waiting for the screen wipe on {id}");
             yield return null;
         }
         // 강조 구멍은 LateUpdate에서 놓입니다.
