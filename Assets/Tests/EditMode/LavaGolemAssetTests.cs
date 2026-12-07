@@ -34,7 +34,7 @@ namespace ThrowingWorld.Tests
         {
             var order = Prefab().GetComponentsInChildren<SpriteRenderer>(true).Where(node => node.name != "Shadow")
                 .OrderBy(renderer => renderer.sortingOrder).Select(renderer => renderer.name);
-            Assert.That(order, Is.EqualTo(new[] { "LegRight", "LegLeft", "ArmLeft", "Body", "ArmRight" }));
+            Assert.That(order, Is.EqualTo(new[] { "LegRight", "LegLeft", "Body", "Head", "ArmLeft", "ArmRight" }));
         }
 
         [Test]

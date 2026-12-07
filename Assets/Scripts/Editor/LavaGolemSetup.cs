@@ -12,6 +12,7 @@ namespace ThrowingWorld.Editor
     public static class LavaGolemSetup
     {
         private const string Torso = "Body";
+        private const string Head = "Head";
         private const string ArmL = "ArmLeft";
         private const string ArmR = "ArmRight";
         private const string LegL = "LegLeft";
@@ -23,19 +24,20 @@ namespace ThrowingWorld.Editor
             RigObjectName = "GolemRig",
             Label = "Lava golem",
             // 발바닥 중앙. 오른쪽 끝(피격 밀림 포함)이 몬스터 위치 오른쪽 화면 여유 안에 들어오도록 원본 그림 중심보다 오른쪽에 둡니다.
-            FootOrigin = new Vector2(105f, 108f),
+            FootOrigin = new Vector2(104f, 108f),
             PrefabName = "Golem_Lava",
-            ShadowCenterX = 97.5f,
-            ShadowWidth = 112f,
+            ShadowCenterX = 99f,
+            ShadowWidth = 100f,
             VisualScale = 0.95f,
             Parts = new[]
             {
-                // 부모를 자식보다 먼저 나열합니다. Order는 뒤에서 앞 순서입니다.
-                NewPart(Torso, "body", null, 37, 8, 88f, 100f, 3),
-                NewPart(LegR, "leg_right", null, 102, 80, 121f, 82f, 0),
-                NewPart(LegL, "leg_left", null, 54, 80, 70f, 82f, 1),
-                NewPart(ArmL, "arm_left", Torso, 8, 11, 52f, 38f, 2),
-                NewPart(ArmR, "arm_right", Torso, 97, 24, 118f, 40f, 4)
+                // 부모를 자식보다 먼저 나열합니다. Order는 뒤에서 앞 순서입니다. Left/Right는 화면 기준입니다(PNG 이름과 반대).
+                NewPart(Torso, "body", null, 54, 10, 90f, 82f, 2),
+                NewPart(LegR, "leg_right", null, 108, 83, 122f, 85f, 0),
+                NewPart(LegL, "leg_left", null, 59, 83, 74f, 84f, 1),
+                NewPart(Head, "head", Torso, 58, 38, 76f, 76f, 3),
+                NewPart(ArmL, "arm_left", Torso, 9, 8, 62f, 38f, 4),
+                NewPart(ArmR, "arm_right", Torso, 96, 20, 118f, 42f, 5)
             }
         };
 
@@ -86,10 +88,11 @@ namespace ThrowingWorld.Editor
 
         private static Vector3 V(float x, float y, float angle) => new(x, y, angle);
 
+        // 머리는 몸통에 붙어 따라가므로 head는 몸통 기준의 추가 움직임입니다.
         private static Pose P(Vector3 body = default, Vector3 armLeft = default, Vector3 armRight = default,
-            Vector3 legLeft = default, Vector3 legRight = default) => new()
+            Vector3 legLeft = default, Vector3 legRight = default, Vector3 head = default) => new()
         {
-            [Torso] = body, [ArmL] = armLeft, [ArmR] = armRight, [LegL] = legLeft, [LegR] = legRight
+            [Torso] = body, [ArmL] = armLeft, [ArmR] = armRight, [LegL] = legLeft, [LegR] = legRight, [Head] = head
         };
 
         // 몸통이 떠올랐다 내려오고, 팔은 조금 늦게 따라옵니다. 다리는 제자리입니다.
@@ -98,6 +101,7 @@ namespace ThrowingWorld.Editor
             float Wave(float delay) => (1f - Mathf.Cos(2f * Mathf.PI * (time / 1.2f - delay))) / 2f;
             return P(
                 body: V(0f, -2.6f * Wave(0f), 0f),
+                head: V(0f, 1.6f * (Wave(0.12f) - Wave(0f)), 2f * Wave(0.16f)),
                 armLeft: V(0f, 2.4f * (Wave(0.14f) - Wave(0f)), 3f * Wave(0.1f)),
                 armRight: V(0f, 2f * (Wave(0.2f) - Wave(0f)), -2.5f * Wave(0.18f)));
         }
@@ -105,10 +109,13 @@ namespace ThrowingWorld.Editor
         // 투사체가 t=0에 나가므로 첫 키부터 주먹이 대부분 뻗어 있습니다. swing이 클수록 주먹이 높이 올라갑니다.
         private static Key[] AttackKeys(float swing, float lift, float lean)
         {
-            var start = P(V(-1f, -1f, lean * 0.7f), V(-7f, lift * 0.75f, swing * 0.75f), V(3f, 0f, 8f), V(-1f, 0f, 0f));
-            var full = P(V(-4f, -2f, lean), V(-13f, lift, swing), V(5f, 0f, 14f), V(-2f, 0f, 0f), V(1f, 0f, 0f));
-            var recoil = P(V(5f, -1f, -4f), V(0f, Mathf.Min(lift * 0.5f, 0f) - 6f, swing * 0.55f), V(-2f, 0f, -8f));
-            var back = P(V(1f, -1f, -1f), V(0f, -2f, swing * 0.15f), V(0f, 0f, -3f));
+            var start = P(V(-1f, -1f, lean * 0.7f), V(-7f, lift * 0.75f, swing * 0.75f), V(1f, 0f, 3f), V(-1f, 0f, 0f),
+                head: V(-1f, 0f, lean * 0.3f));
+            var full = P(V(-4f, -2f, lean), V(-13f, lift, swing), V(2f, 0f, 6f), V(-2f, 0f, 0f), V(1f, 0f, 0f),
+                V(-2f, 0f, lean * 0.5f));
+            var recoil = P(V(5f, -1f, -4f), V(0f, Mathf.Min(lift * 0.5f, 0f) - 6f, swing * 0.55f), V(-2f, 0f, -8f),
+                head: V(1f, 0f, -4f));
+            var back = P(V(1f, -1f, -1f), V(0f, -2f, swing * 0.15f), V(0f, 0f, -3f), head: V(0f, 0f, -1f));
             return new[]
             {
                 new Key(0f, start), new Key(0.06f, full, EaseOut), new Key(0.2f, full),
@@ -118,9 +125,10 @@ namespace ThrowingWorld.Editor
 
         private static Key[] HitKeys() => new[]
         {
-            new Key(0f, P(V(4f, 0f, -4f), V(1f, 0f, 6f), V(0f, 0f, -6f), V(1f, 0f, 0f), V(1f, 0f, 0f))),
-            new Key(0.07f, P(V(9f, 1f, -8f), V(3f, 1f, 14f), V(-2f, 1f, -12f), V(3f, 0f, 0f), V(3f, 0f, 0f)), EaseOut),
-            new Key(0.2f, P(V(3f, 0f, -2f), V(1f, 0f, 3f), V(0f, 0f, -3f), V(1f, 0f, 0f), V(1f, 0f, 0f))),
+            new Key(0f, P(V(4f, 0f, -4f), V(1f, 0f, 6f), V(0f, 0f, -6f), V(1f, 0f, 0f), V(1f, 0f, 0f), V(1f, 0f, -5f))),
+            new Key(0.07f, P(V(9f, 1f, -8f), V(3f, 1f, 14f), V(-2f, 1f, -12f), V(3f, 0f, 0f), V(3f, 0f, 0f),
+                V(2f, 1f, -10f)), EaseOut),
+            new Key(0.2f, P(V(3f, 0f, -2f), V(1f, 0f, 3f), V(0f, 0f, -3f), V(1f, 0f, 0f), V(1f, 0f, 0f), V(0f, 0f, -3f))),
             new Key(0.3f, P())
         };
 
@@ -128,12 +136,16 @@ namespace ThrowingWorld.Editor
         private static Key[] DeathKeys() => new[]
         {
             new Key(0f, P()),
-            new Key(0.12f, P(V(7f, 0f, -6f), V(3f, 0f, 12f), V(-3f, 0f, -14f), V(3f, 0f, 0f), V(3f, 0f, 0f)), EaseOut),
-            new Key(0.34f, P(V(-2f, -5f, 4f), V(-2f, -4f, -14f), V(2f, -3f, 10f))),
-            new Key(0.42f, P(V(-3f, -6f, 5f), V(-2f, -5f, -18f), V(2f, -4f, 12f))),
-            new Key(0.74f, P(V(-12f, 10f, 15f), V(-3f, 6f, 8f), V(5f, 6f, -14f), V(-4f, 0f, 18f), V(4f, 0f, -18f)), Fall),
-            new Key(0.84f, P(V(-13f, 10f, 17f), V(-4f, 6f, 10f), V(6f, 6f, -16f), V(-4f, 0f, 20f), V(4f, 0f, -20f)), EaseOut),
-            new Key(1f, P(V(-14f, 10f, 16f), V(-5f, 7f, 9f), V(6f, 7f, -15f), V(-5f, 0f, 22f), V(5f, 0f, -22f)), Fall)
+            new Key(0.12f, P(V(7f, 0f, -6f), V(3f, 0f, 12f), V(-3f, 0f, -14f), V(3f, 0f, 0f), V(3f, 0f, 0f),
+                V(2f, 0f, -12f)), EaseOut),
+            new Key(0.34f, P(V(-2f, -5f, 4f), V(-2f, -4f, -14f), V(2f, -3f, 10f), head: V(0f, -2f, 6f))),
+            new Key(0.42f, P(V(-3f, -6f, 5f), V(-2f, -5f, -18f), V(2f, -4f, 12f), head: V(0f, -3f, 8f))),
+            new Key(0.74f, P(V(-12f, 10f, 15f), V(-3f, 6f, 8f), V(5f, 6f, -14f), V(-4f, 0f, 18f), V(4f, 0f, -18f),
+                V(-2f, 2f, 12f)), Fall),
+            new Key(0.84f, P(V(-13f, 10f, 17f), V(-4f, 6f, 10f), V(6f, 6f, -16f), V(-4f, 0f, 20f), V(4f, 0f, -20f),
+                V(-2f, 2f, 14f)), EaseOut),
+            new Key(1f, P(V(-14f, 10f, 16f), V(-5f, 7f, 9f), V(6f, 7f, -15f), V(-5f, 0f, 22f), V(5f, 0f, -22f),
+                V(-3f, 2f, 13f)), Fall)
         };
 
         private static Func<float, Pose> Keyed(Key[] keys) => time =>
