@@ -27,6 +27,8 @@ public sealed class StageMapHudView : MonoBehaviour
     // 버튼 아이콘(Resources/StageMap, 임포트 도구: Tools/Stage Map/Import HUD Images). 없으면 아래 문구로 표시합니다.
     public const string StatusIconPath = "StageMap/Backpack_Icon", SettingsIconPath = "StageMap/Setting_Icon";
     public const string PanelPath = "StageMap/HUD_Panel";
+    // 체력 막대 테두리(2026-12-04 사용자 제작, 막대 1개). 9분할이라 막대 폭이 바뀌어도 모서리는 그대로입니다. 없으면 테두리 없이 표시합니다.
+    public const string HpFramePath = "StageMap/Status_Bar_Icon";
     // 초상화 틀과 체력 구간별 얼굴(_0 51~100%, _1 11~50%, _2 10% 이하)입니다. 모든 캐릭터가 같은 얼굴을 씁니다.
     public const string PortraitFramePath = "StageMap/Player_HUD_Pannel", PortraitFacePath = "StageMap/PlayerTransformHP_Icon";
     private const float PortraitFaceInset = 12f;
@@ -87,6 +89,10 @@ public sealed class StageMapHudView : MonoBehaviour
         floor.resizeTextForBestFit = false;
         floor.horizontalOverflow = HorizontalWrapMode.Overflow;
         floor.verticalOverflow = VerticalWrapMode.Overflow;
+        // 골드 표시와 같은 검은색 3px 테두리입니다(2026-12-04 사용자 결정).
+        var floorOutline = floorRect.gameObject.AddComponent<Outline>();
+        floorOutline.effectColor = Color.black;
+        floorOutline.effectDistance = new Vector2(3f, -3f);
 
         var root = TopStrip(MakeRect(RootName, safeArea));
         var hud = root.gameObject.AddComponent<StageMapHudView>();
@@ -128,6 +134,17 @@ public sealed class StageMapHudView : MonoBehaviour
         value.anchorMin = Vector2.zero; value.anchorMax = Vector2.one;
         value.offsetMin = value.offsetMax = Vector2.zero;
         hud.hpValue = AddText(value, font, HpValueFont, TextAnchor.MiddleCenter, Color.white);
+        var hpFrameSprite = LoadIcon(HpFramePath);
+        if (hpFrameSprite != null)
+        {
+            var frameRect = MakeRect("Frame", hud.hpBar);
+            frameRect.anchorMin = Vector2.zero; frameRect.anchorMax = Vector2.one;
+            frameRect.offsetMin = frameRect.offsetMax = Vector2.zero;
+            var hpFrameImage = AddImage(frameRect, Color.white);
+            hpFrameImage.sprite = hpFrameSprite;
+            hpFrameImage.type = Image.Type.Sliced;
+            hpFrameImage.pixelsPerUnitMultiplier = hpFrameSprite.rect.height / HpBarHeight;
+        }
 
         // 상태창·환경 설정 버튼은 여는 동작이 연결되기 전까지 비활성입니다(기획서 7.2.6, 14.4).
         hud.statusButton = MakeButton(root, "StatusButton", StatusCenter, font, TempStatusLabel, LoadIcon(StatusIconPath));

@@ -45,6 +45,24 @@ public sealed class StageStartSelectionView : MonoBehaviour
     [Header("진입 조작")]
     [Tooltip("선택 직후 이 시간 안의 재탭은 무시합니다(빠른 연타 오입력 방지).")]
     [SerializeField, Min(0f)] private float entryDelay = 0.3f;
+    // TEMP: 수치는 직접 보고 정합니다. 2026-12-07 사용자 결정: 보스 노드에서 잠깐 멈췄다가 느림 → 빠름 → 느림으로,
+    // 속도가 끊기지 않고 그라데이션처럼 이어지게 움직입니다. 속도는 0에서 서서히 붙어 가운데에서 가장 빠르고,
+    // 도착할 때 0으로 서서히 멈춥니다(IntroSpeed). 키프레임 곡선 대신 연속 함수라 어디에서도 속도가 튀지 않습니다.
+    [Header("계층 진입 연출 · Play 중 조정용")]
+    [Tooltip("원형 페이드가 열린 뒤 보스 노드에서 멈춰 있는 시간(초)입니다.")]
+    [SerializeField, Min(0f)] private float introHoldSeconds = 0.4f;
+    [Tooltip("보스 노드에서 시작 노드까지 지도를 훑는 시간(초)입니다.")]
+    [SerializeField, Min(0f)] private float introSeconds = 2f;
+    [Tooltip("처음·끝이 느린 정도입니다. 1이 사인 곡선(2026-12-07 사용자 요청으로 가운데를 조금 더 빠르게 1.3), 작을수록 고르게, 클수록 처음·끝이 더 느리고 가운데가 더 빠릅니다.")]
+    [SerializeField, Range(0.3f, 3f)] private float introEase = 1.3f;
+    private bool introPlaying;
+    // 연출이 중간에 끊겨도(OnDisable) 되돌릴 수 있게 시작할 때의 값을 보관합니다.
+    private bool introScrollWasEnabled;
+    private float introTarget;
+    // 컴포넌트만 꺼지면(enabled = false) Unity가 코루틴을 멈추지 않으므로 직접 멈출 수 있게 보관합니다.
+    private Coroutine introRoutine;
+    /// <summary>계층 진입 연출 중이면 true입니다. 이 동안 스크롤·노드 선택·팝업을 막습니다.</summary>
+    public bool IntroPlaying => introPlaying;
     private float selectedAt;
     private StageSaveSession saveSession;
     private bool saveFault;
@@ -153,7 +171,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
     /// <summary>First tap selects; tapping the selected node again after the entry delay enters it.</summary>
     public void SelectNode(int row, int col)
     {
-        if (saveFault || resumePending || popupOpen || selection == null) return;
+        if (saveFault || resumePending || popupOpen || introPlaying || selection == null) return;
         if (selection.Selected == (row, col) && selection.CanConfirm)
         {
             // 선택 후 드래그·관성으로 지도가 움직였다면 이번 탭은 다시 고른 것으로 봅니다(기획서 7.2.9).
@@ -216,7 +234,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
     private bool popupOpen;
 
     /// <summary>이동 요청·콘텐츠 진행·저장 실패·재개 대기 중이 아니면 팝업을 열 수 있습니다.</summary>
-    public bool CanOpenPopup => selection != null && !saveFault && !resumePending && !popupOpen &&
+    public bool CanOpenPopup => selection != null && !saveFault && !resumePending && !popupOpen && !introPlaying &&
                                 !selection.Requested.HasValue && !selection.ContentActive;
 
     /// <summary>팝업이 열리면 스크롤을 멈추고 임시 선택·재탭 판정을 지웁니다. 방문·해금 정보는 그대로입니다.</summary>
@@ -245,6 +263,15 @@ public sealed class StageStartSelectionView : MonoBehaviour
     private RectTransform rightOccluder;
     public void SetRightOccluder(RectTransform occluder) => rightOccluder = occluder;
 
+    // 계층 진입 연출 중에 꺼지면 코루틴이 멈춰 복원 코드가 돌지 않으므로, 여기서 끝난 상태로 맞춥니다(2026-12-07 리뷰 반영).
+    // GameObject가 꺼지면 코루틴도 멈추지만, 컴포넌트만 꺼지면 계속 돌므로 먼저 멈춘 뒤 복원합니다.
+    private void OnDisable()
+    {
+        if (!introPlaying) return;
+        if (introRoutine != null) StopCoroutine(introRoutine);
+        EndIntro();
+    }
+
     private void OnDestroy()
     {
         if (scroll != null) scroll.onValueChanged.RemoveListener(OnMapScrolled);
@@ -252,7 +279,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
 
     public void RequestConfirmation()
     {
-        if (saveFault || resumePending || popupOpen || selection == null || !selection.TryRequestConfirmation()) return;
+        if (saveFault || resumePending || popupOpen || introPlaying || selection == null || !selection.TryRequestConfirmation()) return;
         StopMapScroll();
         Refresh();
         var target = selection.Requested.Value;
@@ -322,6 +349,91 @@ public sealed class StageStartSelectionView : MonoBehaviour
     }
 
     public void StopMapScroll() => scroll.StopMovement();
+
+    /// <summary>
+    /// 계층 진입 연출입니다(2026-12-07 사용자 결정). 지도를 보스 노드(오른쪽 끝)에 두었다가, holdWhile이 false가 되면
+    /// (원형 페이드가 다 열리면) 잠깐 멈춘 뒤 진입 위치(ApplyReturnScroll 결과 = 시작 노드)까지 오른쪽→왼쪽으로 훑습니다.
+    /// 완료 노드가 있으면(이어하기·계층 중간) 재생하지 않고 진행 위치를 그대로 보여 줍니다. 터치로 건너뛸 수 없습니다.
+    /// RestoreRunProgress 다음에 부릅니다.
+    /// </summary>
+    public bool PlayFloorIntro(Func<bool> holdWhile)
+    {
+        if (selection == null || scroll == null || introPlaying || selection.Current.HasValue) return false;
+        float target = scroll.horizontalNormalizedPosition;
+        if (target >= 0.999f) return false;
+        introRoutine = StartCoroutine(PlayIntro(target, holdWhile));
+        return true;
+    }
+
+    private System.Collections.IEnumerator PlayIntro(float target, Func<bool> holdWhile)
+    {
+        introPlaying = true;
+        introScrollWasEnabled = scroll.enabled;
+        introTarget = target;
+        // 드래그·관성을 끊고 연출 동안 스크롤 입력을 받지 않습니다.
+        scroll.StopMovement();
+        scroll.enabled = false;
+        scroll.horizontalNormalizedPosition = 1f;
+        while (holdWhile != null && holdWhile()) yield return null;
+        // 원이 다 열린 뒤 보스 노드를 잠깐 보여 줍니다.
+        for (float t = 0f; t < introHoldSeconds; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f)) yield return null;
+        var progress = IntroProgressTable(introEase);
+        for (float t = 0f; t < introSeconds; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
+        {
+            scroll.horizontalNormalizedPosition = Mathf.Lerp(1f, target, SampleProgress(progress, t / introSeconds));
+            yield return null;
+        }
+        EndIntro();
+    }
+
+    // 연출을 끝난 상태로 맞춥니다. 정상 종료와 중간에 꺼진 경우(OnDisable)가 함께 씁니다.
+    private void EndIntro()
+    {
+        introPlaying = false;
+        introRoutine = null;
+        movedSinceSelection = false;
+        if (scroll == null) return;
+        scroll.horizontalNormalizedPosition = introTarget;
+        scroll.enabled = introScrollWasEnabled;
+    }
+
+    /// <summary>
+    /// 연출 시간 비율 x(0~1)에서의 상대 속도 sin(πx)^ease입니다. 양 끝이 0이라 서서히 출발·정지하고 가운데에서 가장 빠릅니다
+    /// (느림 → 빠름 → 느림). 모든 구간이 연속이라 속도가 튀지 않습니다.
+    /// </summary>
+    public static float IntroSpeed(float x, float ease)
+    {
+        // float의 sin(π)는 0이 아니라 아주 작은 음수(-8.7e-8)라, 정수가 아닌 지수의 Pow가 NaN이 됩니다. 0 아래를 잘라 냅니다.
+        float s = Mathf.Max(0f, Mathf.Sin(Mathf.PI * Mathf.Clamp01(x)));
+        return Mathf.Pow(s, Mathf.Max(0.01f, ease));
+    }
+
+    // 속도를 적분한 누적 진행률(0→1) 표입니다. 연출 시작 때 한 번 만듭니다.
+    private const int IntroSamples = 128;
+
+    public static float[] IntroProgressTable(float ease)
+    {
+        var table = new float[IntroSamples + 1];
+        float previous = IntroSpeed(0f, ease), sum = 0f;
+        for (int i = 1; i <= IntroSamples; i++)
+        {
+            float speed = IntroSpeed((float)i / IntroSamples, ease);
+            sum += (previous + speed) * 0.5f;
+            table[i] = sum;
+            previous = speed;
+        }
+        // 계산이 잘못되면(NaN·0) 연출이 멈췄다가 끝 위치로 튀므로, 그때는 고른 속도로 대신합니다.
+        bool valid = sum > 0f && !float.IsNaN(sum) && !float.IsInfinity(sum);
+        for (int i = 1; i <= IntroSamples; i++) table[i] = valid ? table[i] / sum : (float)i / IntroSamples;
+        return table;
+    }
+
+    public static float SampleProgress(float[] table, float x)
+    {
+        float position = Mathf.Clamp01(x) * IntroSamples;
+        int index = Mathf.Min(IntroSamples - 1, Mathf.FloorToInt(position));
+        return Mathf.Lerp(table[index], table[index + 1], position - index);
+    }
 
     public bool RecordBattleOutcome(bool victory)
     {

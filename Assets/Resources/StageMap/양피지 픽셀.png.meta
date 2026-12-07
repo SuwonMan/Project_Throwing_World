@@ -112,32 +112,6 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WebGL
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WindowsStoreApps
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
@@ -145,9 +119,9 @@ TextureImporter:
       name: "\uC591\uD53C\uC9C0 \uD53D\uC140_0"
       rect:
         serializedVersion: 2
-        x: 0
+        x: 17
         y: 0
-        width: 1023
+        width: 993
         height: 1536
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -167,9 +141,9 @@ TextureImporter:
       name: "\uC591\uD53C\uC9C0 \uD53D\uC140_1"
       rect:
         serializedVersion: 2
-        x: 1012
-        y: 468
-        width: 12
+        x: 1013
+        y: 467
+        width: 11
         height: 12
       alignment: 0
       pivot: {x: 0, y: 0}

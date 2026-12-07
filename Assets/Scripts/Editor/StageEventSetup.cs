@@ -189,6 +189,7 @@ namespace ThrowingWorld.Editor
                         if (image.name == "StoryPanel") panel=image;
                 if (panel == null) throw new InvalidDataException("StoryPanel not found in "+ScenePath);
                 bool changed=ApplyChoiceArt(panel);
+                changed|=ApplyInteractArt(panel);
                 // 기준 해상도(1920×1080)에서 패널이 차지하는 크기로 테두리 축소 비율을 정합니다(장착 창 정보 패널과 같은 방식).
                 var rect=panel.rectTransform;
                 var size=ReferenceSize(rect);
@@ -216,6 +217,20 @@ namespace ThrowingWorld.Editor
                 changed|=ApplySliced(button.GetComponent<Image>(),sprite,Mathf.Max(sprite.rect.width/size.x,sprite.rect.height/size.y));
             }
             return changed;
+        }
+        public const string InteractArtPath = "Assets/Resources/StageMap/Panel_Gray.png";
+        // 결과 화면의 "확인"(Interact) 버튼에 회색 버튼 판(2026-12-04 사용자 제작)을 9분할로 입힙니다. 그림은 StageMapHudIconImporter가 잘라 둔 스프라이트입니다.
+        private static bool ApplyInteractArt(Image panel)
+        {
+            Sprite sprite=null;
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(InteractArtPath)) if (asset is Sprite found) { sprite=found; break; }
+            if (sprite == null) { Debug.LogWarning("Interact art is missing; the button keeps its color: "+InteractArtPath); return false; }
+            var interact=panel.transform.Find("Interact");
+            if (interact == null) return false;
+            var panelSize=ReferenceSize(panel.rectTransform);
+            var rect=interact.GetComponent<RectTransform>();
+            var size=new Vector2(panelSize.x*(rect.anchorMax.x-rect.anchorMin.x),panelSize.y*(rect.anchorMax.y-rect.anchorMin.y))+rect.sizeDelta;
+            return ApplySliced(interact.GetComponent<Image>(),sprite,Mathf.Max(sprite.rect.width/size.x,sprite.rect.height/size.y));
         }
         private static Vector2 ReferenceSize(RectTransform rect) =>
             new Vector2(1920f*(rect.anchorMax.x-rect.anchorMin.x),1080f*(rect.anchorMax.y-rect.anchorMin.y))+rect.sizeDelta;

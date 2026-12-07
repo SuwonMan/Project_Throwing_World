@@ -9,6 +9,11 @@ namespace ThrowingWorld.Unity
     public sealed class MapGoldView : MonoBehaviour
     {
         // 상점 골드 상자와 같은 색의 배경판과 동전 아이콘을 런타임에 붙입니다. 씬의 라벨 설정은 그대로 둡니다.
+        // HUD 골드 글씨는 밝은 크림색, 테두리는 검은색입니다(2026-12-04 사용자 결정: 이전과 서로 바꿈).
+        private static readonly Color HudTextColor = new Color32(255, 242, 211, 255);
+        private static readonly Color HudOutlineColor = Color.black;
+        // 40pt 글씨에 1px 테두리는 얇아 배경에 묻히므로 3px로 둡니다.
+        private static readonly Vector2 HudOutlineDistance = new Vector2(3f, -3f);
         private static readonly Color PlateColor = new Color32(253, 221, 145, 235);
         private static readonly Vector2 Margin = new Vector2(24, -24);
         private static readonly Vector2 PlateSize = new Vector2(300, 64);
@@ -100,6 +105,11 @@ namespace ThrowingWorld.Unity
             rect.anchoredPosition = Vector2.zero;
             rect.sizeDelta = new Vector2(0f, HudGroupHeight);
             label.fontSize = HudFontSize;
+            label.color = HudTextColor;
+            var outline = label.GetComponent<Outline>();
+            if (outline == null) outline = label.gameObject.AddComponent<Outline>();
+            outline.effectColor = HudOutlineColor;
+            outline.effectDistance = HudOutlineDistance;
             label.alignment = TextAnchor.MiddleRight;
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             label.verticalOverflow = VerticalWrapMode.Overflow;

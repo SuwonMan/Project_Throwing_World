@@ -20,6 +20,8 @@ namespace ThrowingWorld.Unity
 
         public static GameManager Instance { get; private set; }
         public RunMode Mode { get; private set; }
+        // CBT에는 육지 지역 데이터만 있으므로 모드와 관계없이 육지 테마로 고정합니다. 바다·하늘 데이터가 준비되면 false로 바꿉니다.
+        public const bool CbtLandOnly = true;
         public bool ForceLandThemeForTesting { get; private set; }
         public bool HasRunTestTools
         {
@@ -273,7 +275,7 @@ namespace ThrowingWorld.Unity
         private void BeginFullRun(BattleCharacterData hero, CharacterSkillLoadout loadout, int subSlots,
             IEnumerable<string> unlockedSkills)
         {
-            var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper), ForceLandThemeForTesting);
+            var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper), CbtLandOnly || ForceLandThemeForTesting);
             void StartPrepared()
             {
                 var id = runCatalog.FindCharacter(hero).Id;
@@ -622,6 +624,7 @@ namespace ThrowingWorld.Unity
 
         private void ShowSceneFailure(string scene, Exception error)
         {
+            ScreenWipe.Reveal(); // 와이프로 덮인 채 실패하면 오류 창이 보이도록 걷습니다.
             if (scene != scenes.Shop && scene != scenes.Event)
                 ShowFailure(error);
             else if (pendingContentEntry == null)
@@ -736,11 +739,23 @@ namespace ThrowingWorld.Unity
 
         private void Load(string scene)
         {
+            string from = SceneManager.GetActiveScene().name;
             requestedScene = scene;
             runScene = default;
             battleAttempt = null;
             contentAttempt = null;
             transitioning = true;
+            // 지도 ↔ 전투·상점·이벤트, 타이틀 ↔ 튜토리얼은 좌→우 와이프, 버튼이 요청한 전환은 원형 페이드로
+            // 화면을 덮은 뒤 씬을 바꿉니다(ScreenWipe). 덮는 동안에도 Busy입니다.
+            ScreenWipe.Run(ScreenWipe.Uses(scenes, from, scene), () =>
+            {
+                if (this != null) StartLoad(scene);
+            });
+        }
+
+        private void StartLoad(string scene)
+        {
+            if (!transitioning || requestedScene != scene) return;
             try
             {
                 var operation = RunScenes.LoadAsync(scene);
@@ -832,7 +847,12 @@ namespace ThrowingWorld.Unity
                 case RunPhase.NextFloor:
                     string stageId = run.StageId;
                     ScenePanel(scene).Show($"{run.Floor + 1}계층으로 이동하시겠습니까?", "진입",
-                        () => Change(() => progress.ConfirmNextFloor(stageId)), "메인으로", ReturnToMain);
+                        () =>
+                        {
+                            // 진입 버튼 중심으로 원형 페이드를 닫고 다음 계층 지도에서 엽니다(B-1). 메인으로는 연출이 없습니다.
+                            ScreenWipe.RequestCircleAtSelected();
+                            Change(() => progress.ConfirmNextFloor(stageId));
+                        }, "메인으로", ReturnToMain);
                     break;
                 case RunPhase.Ended:
                     string runId = run.RunId;

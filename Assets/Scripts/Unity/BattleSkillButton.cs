@@ -41,7 +41,10 @@ namespace ThrowingWorld.Unity
             BindIcon(skill, sprite, silhouette, presentation);
             if (cooldownMask == null)
                 cooldownMask = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 1f, 1f), Vector2.zero);
-            cooldownCover.sprite = cooldownMask;
+            // 쿨타임 덮개는 프레임 그림의 모양(둥근 모서리)을 따라 채웁니다. 프레임이 없으면 사각형 흰 칸을 씁니다.
+            var frame = transform.Find("SkillFrame");
+            var frameSprite = frame != null ? frame.GetComponent<Image>()?.sprite : null;
+            cooldownCover.sprite = frameSprite != null ? frameSprite : cooldownMask;
             lane.text = skill.LaneId switch { 1 => "↑", 2 => "↗", 3 => "→", _ => "" };
             cost.text = Math.Round(skill.StaminaCost, MidpointRounding.AwayFromZero).ToString("0");
             slotNumber.text = id.ToString();

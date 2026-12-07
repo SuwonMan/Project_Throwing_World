@@ -15,7 +15,11 @@ namespace ThrowingWorld.Editor
     {
         private const string LoadoutPath = "Assets/Data/Generated/SampleCharacterSkillLoadout.asset";
         private const string PrefabPath = "Assets/Prefabs/BattleSkillButton.prefab";
-        private const string ButtonFramePath = "Assets/Art/BattleUI/BronzeSkillSlotFrame.png";
+        // 스킬 버튼 프레임(48×48, 2026-12-04 사용자 제작). 이전 BronzeSkillSlotFrame.png는 지우지 않고 그대로 둡니다.
+        private const string ButtonFramePath = "Assets/Resources/StageMap/SkillButton_Icon.png";
+        // 체력·스태미나 막대 두 개를 함께 두르는 테두리(434×72, 2026-12-04 사용자 제작). 칸마다 3px 테두리라 안쪽은 428×26으로 기존 막대와 같습니다.
+        private const string ResourceFramePath = "Assets/Resources/StageMap/Status_2Bar_Icon.png";
+        private const float ResourceFrameBorder = 3f;
         private const string ResourcePrefabPath = "Assets/Prefabs/CombatantResourcePanel.prefab";
         private const string FontPath = "Assets/Fonts/NotoSansKR-Battle.ttf";
         private const float ResourceWidth = 428f;
@@ -42,7 +46,7 @@ namespace ThrowingWorld.Editor
             var prefab = RequireAsset<BattleSkillButton>(PrefabPath);
             var resourcePrefab = AssetDatabase.LoadAssetAtPath<CombatantResourceUI>(ResourcePrefabPath);
             if (resourcePrefab == null) resourcePrefab = CreateResourcePanel(font);
-            else ConfigureResourcePanelPrefab();
+            ConfigureResourcePanelPrefab();
             var loadout = GetOrCreateSample(catalog);
 
             ConfigureScene(BattlePresentationSetup.BattleScenePath, presentation, prefab, resourcePrefab, resourceCatalog, loadout);
@@ -266,14 +270,55 @@ namespace ThrowingWorld.Editor
             var root = PrefabUtility.LoadPrefabContents(ResourcePrefabPath);
             try
             {
-                if (ConfigureNameLabel(root) &&
-                    PrefabUtility.SaveAsPrefabAsset(root, ResourcePrefabPath) == null)
+                var changed = ConfigureNameLabel(root);
+                changed |= ConfigureResourceFrame(root);
+                if (changed && PrefabUtility.SaveAsPrefabAsset(root, ResourcePrefabPath) == null)
                     throw new InvalidOperationException($"Could not save '{ResourcePrefabPath}'.");
             }
             finally
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
+        }
+
+        // 막대 그룹 뒤에 테두리 그림을 덮습니다. 패널 크기와 막대 배치는 그대로 두고, 테두리만 사방 3px 밖으로 나옵니다. 이미 같으면 저장하지 않습니다.
+        private static bool ConfigureResourceFrame(GameObject root)
+        {
+            if (AssetImporter.GetAtPath(ResourceFramePath) is not TextureImporter importer)
+            {
+                Debug.LogWarning("Resource frame art is missing; bars keep no frame: " + ResourceFramePath);
+                return false;
+            }
+            if (importer.spriteImportMode != SpriteImportMode.Single)
+            {
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.SaveAndReimport();
+            }
+            BattlePixelSpriteImport.Configure(ResourceFramePath);
+            var sprite = RequireAsset<Sprite>(ResourceFramePath);
+
+            var frame = root.transform.Find("Frame")?.GetComponent<Image>();
+            var changed = frame == null;
+            if (changed)
+            {
+                var rect = AddRect("Frame", root.transform, Vector2.zero, Vector2.one);
+                frame = rect.gameObject.AddComponent<Image>();
+            }
+            var frameRect = frame.rectTransform;
+            var min = new Vector2(-ResourceFrameBorder, -ResourceFrameBorder);
+            var max = new Vector2(ResourceFrameBorder, ResourceFrameBorder);
+            if (frameRect.offsetMin != min || frameRect.offsetMax != max || frame.sprite != sprite || frame.raycastTarget || frame.color != Color.white)
+            {
+                frameRect.anchorMin = Vector2.zero;
+                frameRect.anchorMax = Vector2.one;
+                frameRect.offsetMin = min;
+                frameRect.offsetMax = max;
+                frame.sprite = sprite;
+                frame.color = Color.white;
+                frame.raycastTarget = false;
+                changed = true;
+            }
+            return changed;
         }
 
         private static bool ConfigureNameLabel(GameObject root)
@@ -461,11 +506,20 @@ namespace ThrowingWorld.Editor
                 rect.SetAsFirstSibling();
                 frame = rect.gameObject.AddComponent<Image>();
                 frame.raycastTarget = false;
-                if (background.sprite == null && background.color == new Color32(45, 67, 59, 255))
-                    background.color = new Color32(25, 23, 24, 255);
             }
 
-            if (frame.sprite == sprite) return added;
+            // 프레임의 둥근 모서리 밖으로 최상위 단색이 검은 선처럼 비치므로 투명하게 둡니다(2026-12-04).
+            // 그림이 없는 단색 바탕만 대상이며, Button의 클릭 판정 대상(Graphic)은 알파 0이어도 그대로 유지됩니다.
+            var changed = added;
+            if (background.sprite == null && background.color.a != 0f)
+            {
+                var color = background.color;
+                color.a = 0f;
+                background.color = color;
+                changed = true;
+            }
+
+            if (frame.sprite == sprite) return changed;
             frame.sprite = sprite;
             return true;
         }
