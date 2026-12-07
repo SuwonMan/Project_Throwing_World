@@ -54,6 +54,7 @@ namespace ThrowingWorld.Editor
         internal string PrefabName; // Monster.csv의 prefab_id와 같은 프리팹 이름입니다.
         internal float AttackBlendIn, DeathBlendIn, AttackBlendOut;
         internal float ShadowCenterX, ShadowWidth; // 그림자의 중심 x와 너비(원본 픽셀)
+        internal float VisualScale; // 새 프리팹의 CombatantView.visualScale. 0이면 기본값(1.5)을 씁니다.
         internal Action<RigPose> AdjustSample; // 각 프레임을 클립에 쓰기 전에 보정합니다. 선택 사항입니다.
 
         internal string Folder => "Assets/Art/Monsters/" + Name;
@@ -305,7 +306,7 @@ namespace ThrowingWorld.Editor
                     Assign(view, data =>
                     {
                         data.FindProperty("spriteFacesRight").boolValue = true;
-                        data.FindProperty("visualScale").floatValue = DefaultVisualScale;
+                        data.FindProperty("visualScale").floatValue = spec.VisualScale > 0f ? spec.VisualScale : DefaultVisualScale;
                     });
                 }
 
