@@ -13,7 +13,6 @@ namespace ThrowingWorld.Unity
         // 기획서의 흰 패널과 테두리 버튼을 사용합니다.
         private static readonly Color Paper = Color.white;
         private static readonly Color Card = new Color32(245, 227, 196, 255);
-        private static readonly Color Parchment = new Color32(233, 205, 160, 255);
         // 보상 카드의 무기 아이콘은 원본 1픽셀 = 화면 3픽셀입니다(48px 무기 → 144, 카드 그림 칸 안에 들어가는 크기).
         private const int CardIconScale = 3;
         // 등급별 카드 패널(507×842)을 높이 375에 맞춘 너비와, 카드 중심 기준 구역 위치(위 명판 / 그림 칸 / 아래 칸)입니다.
@@ -96,13 +95,9 @@ namespace ThrowingWorld.Unity
             if (r == null) { gameObject.SetActive(false); return; }
             if (warning)
             {
-                var box = Box(transform, "Skip warning", 0, 0, 700, 300, Parchment);
-                var boxEdge = box.gameObject.AddComponent<Outline>();
-                boxEdge.effectColor = new Color32(96, 64, 40, 255);
-                boxEdge.effectDistance = new Vector2(4, -4);
-                Label(Box(box, "Question", 0, 70, 630, 90, Parchment), "남은 보상을 건너뛸까요? 이미 선택한 장비는 유지됩니다.");
+                DrawConfirmDialog(transform, catalog, "남은 보상을 건너뛸까요?\n이미 선택한 장비는 유지됩니다.", "넘기기 확인",
+                    () => Apply(session.SkipRemaining));
                 DrawExitButton(transform, catalog, "취소", () => { warning = false; Draw(); });
-                Tile(box, "넘기기 확인", 0, -60, 240, 85, Red, () => Apply(session.SkipRemaining));
             }
             else if (skill != null)
                 DrawEquipment(transform, catalog, NodeRewardRules.PreviewLoadout(run), skill, Name(skill), run.capacity,

@@ -1010,7 +1010,8 @@ public sealed partial class RunIntegrationPlayTests
         AssertMapGold(expected);
         Assert.That(Manager.CurrentRun.RegionId, Is.EqualTo(fixture.regionIds[floor]));
         Assert.That(Manager.CurrentRun.StageId, Is.Not.EqualTo(fixture.Stage.stageId));
-        Assert.That(Manager.CurrentRun.Character.CurrentHp, Is.EqualTo(19));
+        // 다음 계층으로 넘어가면 체력이 최대 체력까지 회복됩니다(전투에서 줄어든 체력이 이어지지 않습니다).
+        Assert.That(Manager.CurrentRun.Character.CurrentHp, Is.EqualTo(Manager.CurrentRun.Character.MaxHp));
         var nextStage = Manager.GetStageSnapshot();
         Assert.That(nextStage.completed, Is.Empty);
         Assert.That(RunCheckpoint.NodeId(Manager.CurrentRun.StageId, 9, 0),

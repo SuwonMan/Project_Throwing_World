@@ -20,6 +20,15 @@ namespace ThrowingWorld.Tests.EditMode
             }
         }
 
+        // 결과가 전투인 이벤트는 지도를 거치지 않고 이벤트 씬에서 전투 씬으로 바로 갑니다. 그 이동에도 와이프를 씁니다.
+        [TestCaseSource(nameof(AllModes))]
+        public void UsesWipeWhenAnEventChoiceStartsABattle(RunScenes scenes)
+        {
+            Assert.That(ScreenWipe.Uses(scenes, scenes.Event, scenes.Battle), Is.True, "event -> battle");
+            Assert.That(ScreenWipe.Uses(scenes, scenes.Event, scenes.Shop), Is.False, "event -> shop is not a real move");
+            Assert.That(ScreenWipe.Uses(scenes, scenes.Shop, scenes.Battle), Is.False, "shop -> battle is not a real move");
+        }
+
         [TestCaseSource(nameof(RealRunModes))]
         public void DoesNotUseWipeForOtherRunMoves(RunScenes scenes)
         {
