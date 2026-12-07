@@ -130,6 +130,7 @@ namespace ThrowingWorld.Unity
         {
             // 새 게임 버튼 중심으로 원형 페이드를 닫습니다(튜토리얼로 가면 와이프가 우선합니다).
             ScreenWipe.RequestCircle((RectTransform)newGameButton.transform);
+            UiSfx.PlayTitle(); // 런에 들어가는 순간의 효과음입니다. 이 프레임의 버튼 Click은 내지 않습니다.
             var tutorial = manager.NeedsTutorial && manager.CanStartTutorialRun ? TutorialRunData.Load() : null;
             if (tutorial != null) TutorialDirector.Launch(tutorial, startNewGameAfter: true, confirmedResetRunId: confirmedResetRunId);
             else manager.StartNewGame(hero, loadout, subSlots, confirmedResetRunId);
@@ -158,6 +159,7 @@ namespace ThrowingWorld.Unity
             {
                 // 이어하기 버튼 중심으로 원형 페이드를 닫습니다. 도착 씬과 관계없이 원형입니다.
                 ScreenWipe.RequestCircle((RectTransform)resumeButton.transform);
+                UiSfx.PlayTitle();
                 manager.ResumeFullRun();
             }
             else RefreshButtons();
