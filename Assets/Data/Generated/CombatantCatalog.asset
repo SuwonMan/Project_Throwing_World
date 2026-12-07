@@ -242,6 +242,66 @@ MonoBehaviour:
     initialStaminaRegenLevel: 0
     initialGold: 0
     hasInitialGold: 0
+  - id: mon_troll_lv2
+    displayName: "\uD2B8\uB864"
+    patternId: pat_troll_lv2
+    prefabId: SPUM_Troll_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 5569319482885852900, guid: 60f7a7d0055da0a40ac58d97ef7e5b35, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_devilsc_lv2
+    displayName: "\uB9C8\uC871 \uC815\uCC30\uB300\uC6D0"
+    patternId: pat_devilsc_lv2
+    prefabId: SPUM_DevilSC_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 1812731994520046501, guid: 7d020c02157840f4aae02ad426dccf95, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_devilsl_lv2
+    displayName: "\uB9C8\uC871 \uC815\uCC30\uB300\uC7A5"
+    patternId: pat_devilsl_lv2
+    prefabId: SPUM_DevilSL_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 9064532682655548309, guid: 4ec760c464f58184daae9f3b6c4a3cf5, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_lizardman_solder_lv2
+    displayName: "\uB9AC\uC790\uB4DC\uB9E8 \uC194\uC838"
+    patternId: pat_lizardman_solder_lv2
+    prefabId: SPUM_Lizardman_Soldier
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 1624310681244823262, guid: f364f3edd0503d349a003b11f3430eab, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
+  - id: mon_sandworm_mutant_lv2
+    displayName: "\uBCC0\uC885 \uC0CC\uB4DC\uC6DC"
+    patternId: pat_sandworm_mutant_lv2
+    prefabId: Sandworm_Default
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 3064954237124856037, guid: 08d82662ea2349543a2a60e85ffc7e5c, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
   characterLevels:
   - id: pc_hero
     level: 1
@@ -354,6 +414,31 @@ MonoBehaviour:
     maxHp: 530
     maxStamina: 80
     staminaRegenPerSec: 16
+  - id: mon_troll_lv2
+    level: 2
+    maxHp: 227
+    maxStamina: 60
+    staminaRegenPerSec: 12
+  - id: mon_devilsc_lv2
+    level: 2
+    maxHp: 227
+    maxStamina: 60
+    staminaRegenPerSec: 12
+  - id: mon_devilsl_lv2
+    level: 2
+    maxHp: 280
+    maxStamina: 80
+    staminaRegenPerSec: 16
+  - id: mon_lizardman_solder_lv2
+    level: 2
+    maxHp: 347
+    maxStamina: 40
+    staminaRegenPerSec: 8
+  - id: mon_sandworm_mutant_lv2
+    level: 2
+    maxHp: 420
+    maxStamina: 60
+    staminaRegenPerSec: 12
   maxHpLevel: 5
   maxStaminaLevel: 5
   maxStaminaRegenLevel: 5

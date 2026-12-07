@@ -72,7 +72,7 @@ namespace ThrowingWorld.Tests
         public void ImportedPatternsUseSecondsAndZeroToOneRecoveryRatios()
         {
             var patterns = LoadCatalog().Patterns;
-            Assert.That(patterns.Count, Is.EqualTo(17));
+            Assert.That(patterns.Count, Is.EqualTo(22));
             foreach (var pattern in patterns)
             {
                 Assert.That((pattern.MinSelectionIntervalSeconds, pattern.MaxSelectionIntervalSeconds), Is.EqualTo((1f, 4f)), pattern.Id);

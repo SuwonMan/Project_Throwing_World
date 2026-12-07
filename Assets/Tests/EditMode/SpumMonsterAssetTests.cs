@@ -155,8 +155,8 @@ namespace ThrowingWorld.Tests
         public void EveryCatalogMonsterHasItsOwnPrefabAndNoLegacySheetPrefab()
         {
             var prefabs = Catalog().Monsters.Select(monster => monster.BattleViewPrefab).ToArray();
-            Assert.That(prefabs, Has.Length.EqualTo(17));
-            // 변종 샌드웜과 협곡 코볼트 2종은 기존 몬스터의 프리팹을 의도적으로 공유합니다. 그 외에는 겹치지 않습니다.
+            Assert.That(prefabs, Has.Length.EqualTo(22));
+            // 변종 샌드웜과 협곡 코볼트 2종은 기존 몬스터의 프리팹을 의도적으로 공유합니다. 3계층 Lv.2 몬스터 5종도 원본 프리팹을 그대로 씁니다.
             Assert.That(prefabs.Distinct().Count(), Is.EqualTo(14), "Only the sandworm variant and valley kobolds share prefabs.");
             Assert.That(prefabs.All(prefab => prefab.GetComponent<CombatantVisual>() != null), Is.True);
             Assert.That(prefabs.Any(prefab => prefab.GetComponent<PixemSaveCharacter>() != null), Is.False);

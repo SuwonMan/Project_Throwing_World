@@ -437,7 +437,7 @@ namespace ThrowingWorld.Tests
             Assert.That(savedHero.AppearanceData,
                 Is.SameAs(savedHero.BattleViewPrefab.GetComponent<PixemSaveCharacter>().CharacterData));
             Assert.That(saved.Monsters.Select(d => d.Id), Is.EqualTo(catalog.Monsters.Select(d => d.Id)));
-            Assert.That(saved.Monsters.Count, Is.EqualTo(17));
+            Assert.That(saved.Monsters.Count, Is.EqualTo(22));
             var rows = File.ReadLines(SlotCsv).Skip(3).Select(row => row.Split(',')).ToArray();
             foreach (var expected in catalog.Monsters)
             {
@@ -445,8 +445,9 @@ namespace ThrowingWorld.Tests
                 Assert.That((monster.DisplayName, monster.PatternId, monster.PrefabId),
                     Is.EqualTo((expected.DisplayName, expected.PatternId, expected.PrefabId)), expected.Id);
                 AssertCatalogLink(monster, expected.PrefabId);
-                var stats = saved.LoadMonster(monster.Id, 1);
-                var expectedStats = catalog.LoadMonster(monster.Id, 1);
+                var level = monster.Id.EndsWith("_lv2") ? 2 : 1; // 3계층 Lv.2 몬스터는 2레벨 행만 가진다.
+                var stats = saved.LoadMonster(monster.Id, level);
+                var expectedStats = catalog.LoadMonster(monster.Id, level);
                 Assert.That((stats.MaxHp, stats.MaxStamina, stats.StaminaRegenPerSec),
                     Is.EqualTo((expectedStats.MaxHp, expectedStats.MaxStamina, expectedStats.StaminaRegenPerSec)), monster.Id);
                 var pattern = saved.MonsterPatterns.Find(stats);
