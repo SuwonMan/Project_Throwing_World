@@ -30,6 +30,7 @@ namespace ThrowingWorld.Unity
         private const string SoundFolder = "Audio/SFX/";
         // 이 크기(약 -40dB)를 처음 넘는 지점을 소리의 시작으로 봅니다. 피격음 파일 앞의 무음(약 150~340ms)을 건너뛰는 데 씁니다.
         private const float LeadSilenceThreshold = 0.01f;
+        private const float LeadMargin = 0.01f;
         private const int MaxTrimmedVoices = 8;
 
         private static UiSfx instance;
@@ -40,6 +41,7 @@ namespace ThrowingWorld.Unity
         private readonly List<AudioSource> trimmedVoices = new();
         private readonly List<RaycastResult> raycastResults = new();
         private float[] scanBuffer;
+        private int stealIndex;
         private AudioSource source;
 
         public static void PlayClick()
@@ -121,6 +123,8 @@ namespace ThrowingWorld.Unity
             // 전투 씬이 뜰 때 피격·오류음을 미리 읽어 첫 피격부터 맞은 순간에 들리게 합니다.
             foreach (var id in HitIds) Preload(id);
             Preload(ErrorId);
+            // 피격 처리 중에 소스를 새로 만들지 않도록 전투가 시작될 때 풀을 미리 채웁니다.
+            while (trimmedVoices.Count < MaxTrimmedVoices) AddTrimmedVoice();
             new BattleHitSound(battle).Subscribe();
             var ui = battle.BattleUI;
             if (ui == null) return;
@@ -173,25 +177,39 @@ namespace ThrowingWorld.Unity
         {
             var clip = GetClip(id);
             if (clip != null && clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
-            if (clip != null && System.Array.IndexOf(HitIds, id) >= 0 && !leadSeconds.ContainsKey(id)) leadSeconds[id] = MeasureLead(clip);
+            if (clip == null || System.Array.IndexOf(HitIds, id) < 0 || leadSeconds.ContainsKey(id)) return;
+            // 아직 로드 중이라 읽지 못했으면 저장하지 않습니다. 다음 재생 때 다시 재서, 한 번의 실패가 건너뛰기를 영영 끄지 않게 합니다.
+            var lead = MeasureLead(clip);
+            if (lead >= 0f) leadSeconds[id] = lead;
         }
 
-        // 파일 앞 무음의 길이(초). 읽지 못하면 0으로 두어 처음부터 재생합니다.
+        // 파일 앞 무음의 길이(초). 소리가 시작되는 지점보다 10ms 앞에서 시작해 여린 어택이 잘리지 않게 합니다. 읽지 못하면 -1입니다.
         private float MeasureLead(AudioClip clip)
         {
-            if (clip.loadState != AudioDataLoadState.Loaded || clip.samples <= 0) return 0f;
+            if (clip.loadState != AudioDataLoadState.Loaded || clip.samples <= 0) return -1f;
             const int chunkFrames = 4096;
             var channels = clip.channels;
             if (scanBuffer == null || scanBuffer.Length < chunkFrames * channels) scanBuffer = new float[chunkFrames * channels];
             for (var frame = 0; frame < clip.samples; frame += chunkFrames)
             {
-                if (!clip.GetData(scanBuffer, frame)) return 0f;
+                if (!clip.GetData(scanBuffer, frame)) return -1f;
                 var count = Mathf.Min(chunkFrames, clip.samples - frame) * channels;
                 for (var i = 0; i < count; i++)
                     if (Mathf.Abs(scanBuffer[i]) > LeadSilenceThreshold)
-                        return Mathf.Min((frame + i / channels) / (float)clip.frequency, clip.length * 0.5f);
+                        return Mathf.Clamp((frame + i / channels) / (float)clip.frequency - LeadMargin, 0f, clip.length * 0.5f);
             }
             return 0f;
+        }
+
+        private AudioSource AddTrimmedVoice()
+        {
+            var voice = gameObject.AddComponent<AudioSource>();
+            voice.playOnAwake = false;
+            voice.spatialBlend = 0f;
+            voice.ignoreListenerPause = true;
+            voice.volume = AudioVolume.Sfx;
+            trimmedVoices.Add(voice);
+            return voice;
         }
 
         // 앞 무음을 건너뛰고 재생합니다. PlayOneShot은 시작 위치를 줄 수 없어, 겹쳐 나는 피격음을 위해 소스 몇 개를 돌려 씁니다.
@@ -205,15 +223,13 @@ namespace ThrowingWorld.Unity
                 if (candidate != null && !candidate.isPlaying) { voice = candidate; break; }
             if (voice == null)
             {
-                if (trimmedVoices.Count < MaxTrimmedVoices)
+                if (trimmedVoices.Count < MaxTrimmedVoices) voice = AddTrimmedVoice();
+                else
                 {
-                    voice = gameObject.AddComponent<AudioSource>();
-                    voice.playOnAwake = false;
-                    voice.spatialBlend = 0f;
-                    voice.ignoreListenerPause = true;
-                    trimmedVoices.Add(voice);
+                    // 모두 재생 중이면 돌아가며 하나를 끊고 다시 씁니다. 방금 시작한 소리를 또 끊지 않습니다.
+                    stealIndex = (stealIndex + 1) % trimmedVoices.Count;
+                    voice = trimmedVoices[stealIndex];
                 }
-                else voice = trimmedVoices[0]; // 모두 재생 중이면 가장 오래된 소리를 끊고 다시 씁니다.
             }
             voice.volume = AudioVolume.Sfx;
             voice.clip = clip;
