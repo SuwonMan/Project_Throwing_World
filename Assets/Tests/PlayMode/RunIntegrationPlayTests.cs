@@ -42,6 +42,8 @@ public sealed partial class RunIntegrationPlayTests
     public IEnumerator CleanUp()
     {
         if (Manager != null) Object.Destroy(Manager.gameObject);
+        // 씬을 넘어 남는 전환 연출(ScreenWipe)이 덮이거나 걷히는 중이면 다음 테스트의 입력 판정을 가리므로 함께 지웁니다.
+        if (Object.FindAnyObjectByType<ScreenWipe>() is { } wipe) Object.Destroy(wipe.gameObject);
         yield return null;
         UnityEngine.Random.state = randomState;
         RunSaveStore.TestDirectoryOverride = null;
@@ -757,6 +759,13 @@ public sealed partial class RunIntegrationPlayTests
         try
         {
             Click(Next);
+            // 지도 → 전투는 와이프로 화면을 다 덮은 뒤에 씬 로드를 시작합니다(ScreenWipe).
+            float deadline = Time.realtimeSinceStartup + 5;
+            while (failingApi.Attempts == 0)
+            {
+                Assert.Less(Time.realtimeSinceStartup, deadline, "Waiting for the arena load attempt");
+                yield return null;
+            }
             Assert.That(failingApi.Attempts, Is.EqualTo(1));
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(GameManager.MapScene));
             Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.Battle));
@@ -920,7 +929,7 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(MakeStore().LoadUnlockedFloor(), Is.EqualTo(floor + 1));
         Assert.That(MakeStore(RunMode.Build).LoadUnlockedFloor(), Is.EqualTo(1), "Unlocks are kept per mode.");
 
-        Click(Next);
+        yield return ClickWhenReady(Next);
         yield return WaitForScene(GameManager.Main);
         Click(Next);
         yield return WaitForScene(GameManager.Lobby);
@@ -991,7 +1000,7 @@ public sealed partial class RunIntegrationPlayTests
 
         Assert.That(Manager.CurrentRun.Phase, Is.EqualTo(RunPhase.NextFloor));
         Assert.That(Next.GetComponentInChildren<Text>().text, Is.EqualTo("진입"));
-        Click(Next);
+        yield return ClickWhenReady(Next);
         yield return WaitForScene(GameManager.MapScene);
         Assert.That(Manager.CurrentRun.Floor, Is.EqualTo(floor + 1));
         var floorShop = MakeStore().Load(fixture.runId).shopFloors.Single(snapshot => snapshot.floor == floor + 1);
@@ -1019,6 +1028,7 @@ public sealed partial class RunIntegrationPlayTests
             Assert.That(pool.Remaining, Is.EqualTo(pool.Original));
         }
         var normalPool = Manager.CurrentRun.GetMonsterPool(MonsterBattleType.NORMAL).Value.Original;
+        yield return WaitForFloorIntro();
         EnterNode(FindNode(nextStage, 1, nextStage.routes[0].columns[0]));
         yield return WaitForScene(GameManager.Arena);
         Assert.That(normalPool.Select(entry => entry.MonsterId), Contains.Item(Battle.Monster.UnitId));
@@ -1927,6 +1937,22 @@ public sealed partial class RunIntegrationPlayTests
         Click(ButtonNamed(name));
     }
 
+    // 원형 전환으로 계층 지도에 들어오면 보스 → 시작 노드 연출이 끝날 때까지 노드를 누를 수 없습니다(StageStartSelectionView).
+    private static IEnumerator WaitForFloorIntro()
+    {
+        var viewType = Type.GetType("StageStartSelectionView, Assembly-CSharp", true);
+        var introPlaying = viewType.GetProperty("IntroPlaying", BindingFlags.Public | BindingFlags.Instance);
+        var view = UnityEngine.Object.FindFirstObjectByType(viewType);
+        Assert.That(view, Is.Not.Null, "StageStartSelectionView");
+        float deadline = Time.realtimeSinceStartup + 15;
+        // 연출은 원이 다 열릴 때까지(ScreenWipe.Active) 기다렸다가 진행하므로 둘 다 끝날 때까지 기다립니다.
+        while (ScreenWipe.Active || (bool)introPlaying.GetValue(view))
+        {
+            Assert.Less(Time.realtimeSinceStartup, deadline, "Waiting for the floor intro");
+            yield return null;
+        }
+    }
+
     private static Text AssertMapGold(int expected)
     {
         var label = GameObject.Find("Run Gold").GetComponent<Text>();
@@ -1950,6 +1976,18 @@ public sealed partial class RunIntegrationPlayTests
     {
         Assert.That(button.interactable, Is.True, button.name);
         ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+    }
+
+    // 계층 클리어 씬은 클리어 그림 연출(RunClearBackdrop) 동안 패널의 CanvasGroup이 입력을 막습니다. 버튼이 실제로 눌릴 때까지 기다렸다가 누릅니다.
+    private static IEnumerator ClickWhenReady(Button button)
+    {
+        float deadline = Time.realtimeSinceStartup + RunClearBackdrop.TotalSeconds + 5;
+        while (!button.IsInteractable())
+        {
+            Assert.Less(Time.realtimeSinceStartup, deadline, "Waiting for " + button.name + " to accept input");
+            yield return null;
+        }
+        Click(button);
     }
 
     private static IEnumerator Resume(RunMode mode = RunMode.Test)
