@@ -101,11 +101,11 @@ public sealed partial class RunProgressTests
         var coast = RunStageRules.CreateMonsterPools("first", "coast", Pools.Find,
             catalog.ValidateEncounterMonster, warnings.Add);
 
-        // 3계층(VOLCANO) 일반 풀은 Lv.2 몬스터로 채워졌으므로 아직 비어 있는 엘리트·보스 풀만 기본 몬스터로 대체된다.
-        Assert.That(warnings.Count, Is.EqualTo(5));
+        // 3계층(VOLCANO) 일반·보스 풀은 채워졌으므로 아직 비어 있는 엘리트 풀만 기본 몬스터로 대체된다.
+        Assert.That(warnings.Count, Is.EqualTo(4));
         Assert.That(volcano.Single(pool => pool.battleType == MonsterBattleType.NORMAL).original,
             Is.Not.EqualTo(new[] { new MonsterPoolEntry(RunStageRules.DefaultMonsterId, RunStageRules.DefaultMonsterLevel) }));
-        foreach (var pool in volcano.Where(pool => pool.battleType != MonsterBattleType.NORMAL).Concat(coast))
+        foreach (var pool in volcano.Where(pool => pool.battleType == MonsterBattleType.ELITE).Concat(coast))
         {
             var fallback = new MonsterPoolEntry(RunStageRules.DefaultMonsterId, RunStageRules.DefaultMonsterLevel);
             Assert.That(pool.original, Is.EqualTo(new[] { fallback }));

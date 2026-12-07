@@ -302,6 +302,18 @@ MonoBehaviour:
     initialStaminaRegenLevel: 0
     initialGold: 0
     hasInitialGold: 0
+  - id: mon_golem_lava
+    displayName: "\uC6A9\uC554 \uACE8\uB818"
+    patternId: pat_golem_lava
+    prefabId: Golem_Valley
+    appearanceData: {fileID: 0}
+    battleViewPrefab: {fileID: 7141693432537461676, guid: beb8c5fe556a50c48bc6e0eb73e8cf5e, type: 3}
+    battleKey: 
+    initialMaxHpLevel: 0
+    initialMaxStaminaLevel: 0
+    initialStaminaRegenLevel: 0
+    initialGold: 0
+    hasInitialGold: 0
   characterLevels:
   - id: pc_hero
     level: 1
@@ -439,6 +451,11 @@ MonoBehaviour:
     maxHp: 420
     maxStamina: 60
     staminaRegenPerSec: 12
+  - id: mon_golem_lava
+    level: 1
+    maxHp: 784
+    maxStamina: 80
+    staminaRegenPerSec: 16
   maxHpLevel: 5
   maxStaminaLevel: 5
   maxStaminaRegenLevel: 5

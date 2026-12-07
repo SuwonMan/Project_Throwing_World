@@ -28,7 +28,8 @@ public sealed class MonsterPoolImporterTests
             var actual = current.Find(pool.AreaId, pool.BattleType);
             Assert.That(actual.Id, Is.EqualTo(pool.Id));
             Assert.That(actual.Items, Is.EqualTo(pool.Items));
-            Assert.That(actual.Items.All(item => item.MonsterLevel == (pool.AreaId == "VOLCANO" ? 2 : 1)), Is.True);
+            var expectedLevel = pool.AreaId == "VOLCANO" && pool.BattleType == MonsterBattleType.NORMAL ? 2 : 1;
+            Assert.That(actual.Items.All(item => item.MonsterLevel == expectedLevel), Is.True);
         }
 
         Assert.That(current.Find("PLANE", MonsterBattleType.NORMAL).Items.Select(item => item.MonsterId),
@@ -45,8 +46,9 @@ public sealed class MonsterPoolImporterTests
         Assert.That(current.Find("VOLCANO", MonsterBattleType.NORMAL).Items.Select(item => item.MonsterId),
             Is.EquivalentTo(new[] { "mon_troll_lv2", "mon_devilsc_lv2", "mon_devilsl_lv2",
                 "mon_lizardman_solder_lv2", "mon_sandworm_mutant_lv2" }));
-        Assert.That(imported.Where(pool => pool.AreaId == "VOLCANO" && pool.BattleType != MonsterBattleType.NORMAL)
-            .All(pool => pool.Items.Count == 0), Is.True);
+        Assert.That(current.Find("VOLCANO", MonsterBattleType.BOSS).Items.Single().MonsterId, Is.EqualTo("mon_golem_lava"));
+        Assert.That(imported.Single(pool => pool.AreaId == "VOLCANO" && pool.BattleType == MonsterBattleType.ELITE).Items.Count,
+            Is.Zero);
     }
 
     // 3계층 일반 몬스터: 밸런스 확정안 v3의 3F 체력(하 227/중 280/상 347/최상 420)과 원본 스태미나를 Lv.2로 등록하고,
@@ -57,10 +59,13 @@ public sealed class MonsterPoolImporterTests
     [TestCase("mon_lizardman_solder_lv2", "pat_lizardman_solder_lv2", 347, 40, 8, "SK_BOOMSTICK,SK_SMITHTONGS,SK_REBAR")]
     [TestCase("mon_sandworm_mutant_lv2", "pat_sandworm_mutant_lv2", 420, 60, 12,
         "SK_BOOMSTICK,SK_SMITHTONGS,SK_REBAR,SK_GREATSWORD,SK_GREATHAMMER")]
+    // 3계층 보스 용암 골렘: 협곡 골렘(530 → 3F 보스 784)의 스태미나와 패턴을 그대로 쓰고 스킬만 3계층 스킬이다.
+    [TestCase("mon_golem_lava", "pat_golem_lava", 784, 80, 16,
+        "SK_BOOMSTICK,SK_SMITHTONGS,SK_REBAR,SK_SHURIKEN,SK_GREATSWORD,SK_GREATHAMMER")]
     public void TierThreeNormalMonstersUseLevelTwoStatsAndTierThreeSkills(
         string monsterId, string patternId, float hp, float stamina, float regen, string skills)
     {
-        var data = Combatants.LoadMonster(monsterId, 2);
+        var data = Combatants.LoadMonster(monsterId, monsterId.EndsWith("_lv2") ? 2 : 1);
         Assert.That((data.PatternId, data.MaxHp, data.MaxStamina, data.StaminaRegenPerSec),
             Is.EqualTo((patternId, hp, stamina, regen)));
         var pattern = Combatants.MonsterPatterns.Find(data);

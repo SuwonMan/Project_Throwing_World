@@ -437,7 +437,7 @@ namespace ThrowingWorld.Tests
             Assert.That(savedHero.AppearanceData,
                 Is.SameAs(savedHero.BattleViewPrefab.GetComponent<PixemSaveCharacter>().CharacterData));
             Assert.That(saved.Monsters.Select(d => d.Id), Is.EqualTo(catalog.Monsters.Select(d => d.Id)));
-            Assert.That(saved.Monsters.Count, Is.EqualTo(22));
+            Assert.That(saved.Monsters.Count, Is.EqualTo(23));
             var rows = File.ReadLines(SlotCsv).Skip(3).Select(row => row.Split(',')).ToArray();
             foreach (var expected in catalog.Monsters)
             {

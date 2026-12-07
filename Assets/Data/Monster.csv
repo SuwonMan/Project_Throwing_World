@@ -23,3 +23,4 @@ mon_devilsc_lv2,마족 정찰대원,pat_devilsc_lv2,SPUM_DevilSC_Default,,mon_devilsc_
 mon_devilsl_lv2,마족 정찰대장,pat_devilsl_lv2,SPUM_DevilSL_Default,,mon_devilsl_lv2,2,280,80,16,,,,
 mon_lizardman_solder_lv2,리자드맨 솔져,pat_lizardman_solder_lv2,SPUM_Lizardman_Soldier,,mon_lizardman_solder_lv2,2,347,40,8,,,,
 mon_sandworm_mutant_lv2,변종 샌드웜,pat_sandworm_mutant_lv2,Sandworm_Default,,mon_sandworm_mutant_lv2,2,420,60,12,,,,
+mon_golem_lava,용암 골렘,pat_golem_lava,Golem_Valley,,mon_golem_lava,1,784,80,16,,,,

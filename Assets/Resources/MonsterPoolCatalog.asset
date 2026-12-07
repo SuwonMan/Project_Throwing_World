@@ -92,4 +92,6 @@ MonoBehaviour:
   - id: VOLCANO_BOSS
     areaId: VOLCANO
     battleType: 2
-    items: []
+    items:
+    - monId: mon_golem_lava
+      monLevel: 1
