@@ -74,7 +74,17 @@ MonoBehaviour:
   - id: VOLCANO_NORMAL
     areaId: VOLCANO
     battleType: 0
-    items: []
+    items:
+    - monId: mon_troll_lv2
+      monLevel: 2
+    - monId: mon_devilsc_lv2
+      monLevel: 2
+    - monId: mon_devilsl_lv2
+      monLevel: 2
+    - monId: mon_lizardman_solder_lv2
+      monLevel: 2
+    - monId: mon_sandworm_mutant_lv2
+      monLevel: 2
   - id: VOLCANO_ELITE
     areaId: VOLCANO
     battleType: 1
@@ -82,4 +92,6 @@ MonoBehaviour:
   - id: VOLCANO_BOSS
     areaId: VOLCANO
     battleType: 2
-    items: []
+    items:
+    - monId: mon_golem_lava
+      monLevel: 1

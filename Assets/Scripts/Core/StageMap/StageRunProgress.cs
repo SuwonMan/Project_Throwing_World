@@ -53,6 +53,24 @@ namespace ThrowingWorld.StageMap
             Validate(data);
         }
 
+        /// <summary>
+        /// 테스트 시작용: 저장된 첫 경로를 따라 보스 노드까지 모두 클리어한 지도로 만듭니다.
+        /// 중간 계층에서 시작하는 런이 건너뛴 이전 계층에 쓰며, 복원 검증(연결된 경로·보스 완료)을 통과합니다.
+        /// </summary>
+        public static void MarkCleared(StageSaveData data)
+        {
+            if (data?.routes == null || data.routes.Count == 0 || data.routes[0]?.columns == null)
+                throw new ArgumentException("A saved route is required to mark the stage cleared.", nameof(data));
+            var columns = data.routes[0].columns;
+            var path = new List<StageSavedCoordinate>(columns.Length + 1);
+            for (int i = 0; i < columns.Length; i++) path.Add(new StageSavedCoordinate(i + 1, columns[i]));
+            path.Add(new StageSavedCoordinate(9, 0));
+            data.completed = path;
+            data.pending = null;
+            data.hasPending = data.contentActive = data.resultPending = false;
+            data.completedLayers = data.layer;
+        }
+
         public static void UpdateCompletion(StageSaveData data)
         {
             if (!HasRun(data)) return;

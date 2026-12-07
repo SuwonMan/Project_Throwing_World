@@ -196,7 +196,7 @@ namespace ThrowingWorld.Tests
             yield return null;
             var session = UnityEngine.Object.FindFirstObjectByType<BattleSessionInitializer>();
             var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<CombatantCatalog>("Assets/Data/Generated/CombatantCatalog.asset");
-            Assert.That(catalog.Monsters.Count, Is.EqualTo(17));
+            Assert.That(catalog.Monsters.Count, Is.EqualTo(23));
             foreach (var id in catalog.Monsters.Select(monster => monster.Id))
             {
                 session.DisposePartial();
