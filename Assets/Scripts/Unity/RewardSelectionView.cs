@@ -14,8 +14,11 @@ namespace ThrowingWorld.Unity
         private static readonly Color Paper = Color.white;
         private static readonly Color Card = new Color32(245, 227, 196, 255);
         private static readonly Color Parchment = new Color32(233, 205, 160, 255);
-        // 보상 카드의 무기 아이콘은 전투 화면 규칙과 같이 원본 1픽셀 = 화면 4픽셀입니다.
-        private const int CardIconScale = 4;
+        // 보상 카드의 무기 아이콘은 원본 1픽셀 = 화면 3픽셀입니다(48px 무기 → 144, 카드 그림 칸 안에 들어가는 크기).
+        private const int CardIconScale = 3;
+        // 등급별 카드 패널(507×842)을 높이 375에 맞춘 너비와, 카드 중심 기준 구역 위치(위 명판 / 그림 칸 / 아래 칸)입니다.
+        private const float CardWidth = 226f;
+        private const float CardPlateY = 145f, CardArtY = 47f, CardBoxY = -106f;
         private RewardSession session;
         private RewardCatalog catalog;
         private Action updated;
@@ -192,29 +195,38 @@ namespace ThrowingWorld.Unity
             {
                 var card = cards[page * perPage + j];
                 float x = -40 + (j - (count - 1) / 2f) * 300;
-                var rect = Box(transform, card.title, x, -107.5f, 300, 375, Paper);
+                // 등급별 카드 패널(Reward_Card_1~3)은 507×842 비율이라 높이 375에 맞춰 너비를 정합니다. 골드 카드는 노말 패널입니다.
+                var skillInfo = card.id != null ? SkillOf(card.id) : null;
+                var frame = catalog.equipmentArt != null ? catalog.equipmentArt.RewardCard(skillInfo?.Rarity ?? 1) : null;
+                var rect = Box(transform, card.title, x, -107.5f, frame != null ? CardWidth : 300, 375, Paper);
                 var image = rect.GetComponent<Image>();
-                image.sprite = catalog.rewardCard;
+                image.sprite = frame != null ? frame : catalog.rewardCard;
+                if (frame != null) image.color = Color.white;
                 var button = rect.gameObject.AddComponent<Button>();
                 button.targetGraphic = image;
                 button.interactable = card.action != null;
                 if (card.action != null) button.onClick.AddListener(() => card.action());
                 RegisterTarget($"reward_card_{page * perPage + j + 1}", rect);
+                // 카드 구역: 위 명판(이름) / 가운데 그림 칸(아이콘) / 아래 칸(공격력·내구도, 골드는 금액).
+                bool goldCard = card.id == null;
                 if (card.icon != null)
                 {
-                    // 스킬, 골드 스프라이트 크기 조정
-                    float iconSize = card.icon == catalog.coin ? 112f : 200f;
-                    var icon = Box(rect, "Icon", 0, 59.5f, iconSize, iconSize, Paper).GetComponent<Image>();
+                    float iconSize = goldCard ? 96f : 150f;
+                    var icon = Box(rect, "Icon", 0, CardArtY, iconSize, iconSize, Color.white).GetComponent<Image>();
                     icon.sprite = card.icon;
                     icon.preserveAspect = true;
                     icon.raycastTarget = false;
-                    if (card.id != null) SnapWeaponIcon(icon.rectTransform, catalog, card.icon, CardIconScale);
+                    if (!goldCard) SnapWeaponIcon(icon.rectTransform, catalog, card.icon, CardIconScale);
                 }
-                // 스킬, 골드 텍스트 위치 조정
-                var label = Label(rect, card.title);
+                var label = Label(rect, goldCard ? "골드" : card.title);
                 label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, .5f);
-                label.rectTransform.sizeDelta = new Vector2(255, 96);
-                label.rectTransform.anchoredPosition = new Vector2(0, -41);
+                label.rectTransform.sizeDelta = new Vector2(166, 36);
+                label.rectTransform.anchoredPosition = new Vector2(0, CardPlateY);
+                label.fontStyle = FontStyle.Bold;
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 14;
+                label.resizeTextMaxSize = 24;
+                if (goldCard) Caption(rect, $"+{r.gold}", 0, CardBoxY, 160, 48, 34).fontStyle = FontStyle.Bold;
                 DrawCardStats(rect, card.id);
             }
             // 전부 수령: 남은 스킬을 빈 칸에 넣고 골드까지 한 번에 받습니다. 빈 칸이 없거나 고를 스킬이 둘 이상이면 거기서 멈춥니다.
@@ -233,14 +245,20 @@ namespace ThrowingWorld.Unity
         // 서브 조합 값은 장착할 칸을 고른 뒤 장착 화면에서 확인합니다.
         private void DrawCardStats(RectTransform card, string id)
         {
-            var skills = catalog.startingLoadout?.Catalog;
-            if (id == null || skills == null || !skills.TryGetSkill(id, out var skill)) return;
+            var skill = id != null ? SkillOf(id) : null;
+            if (skill == null) return;
             var art = catalog.equipmentArt ? catalog.equipmentArt : null;
-            Icon(card, LaneSprite(art, skill.LaneId), -83, 120, 48);
-            Icon(card, art?.attackIcon, -80, -115, 44);
-            Caption(card, skill.AttackPower.ToString(), -35, -115, 70, 44, 34);
-            Icon(card, art?.durabilityIcon, 40, -115, 44);
-            Caption(card, skill.InitialDurability.ToString(), 85, -115, 70, 44, 34);
+            Icon(card, LaneSprite(art, skill.LaneId), -76, 102, 34);
+            Icon(card, art?.attackIcon, -62, CardBoxY, 38);
+            Caption(card, skill.AttackPower.ToString(), -24, CardBoxY, 46, 40, 30);
+            Icon(card, art?.durabilityIcon, 26, CardBoxY, 38);
+            Caption(card, skill.InitialDurability.ToString(), 64, CardBoxY, 46, 40, 30);
+        }
+
+        private SkillDefinition SkillOf(string id)
+        {
+            var skills = catalog.startingLoadout?.Catalog;
+            return skills != null && skills.TryGetSkill(id, out var skill) ? skill : null;
         }
 
         // 전부 수령: 골드를 먼저 받고, 받을 스킬이 있으면 장착 창을 엽니다. 장착을 마치면 다음 스킬의 장착 창이 이어서 뜨고,

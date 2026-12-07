@@ -1516,6 +1516,8 @@ public sealed partial class RunIntegrationPlayTests
             "코스트", $"{current.StaminaCost:0.##} → {expected.StaminaCost:0.##}"
         }));
         Click(ShopButton("장착하기"));
+        // 상품은 무작위라 메인을 다른 라인 무기로 바꾸면 "라인 스킬 0개" 경고가 뜰 수 있습니다. 뜨면 그대로 장착합니다.
+        ConfirmShopLaneWarning();
         Assert.That(MakeStore().Load(fixture.runId).RewardSnapshot().At(subIndex), Is.EqualTo(initialOffers[1].skillId));
         Assert.That(Manager.CurrentRun.Gold, Is.EqualTo(1000 - initialOffers.Sum(item => item.price)));
         Click(ShopButton("상점 나가기"));
@@ -1747,6 +1749,13 @@ public sealed partial class RunIntegrationPlayTests
     private static Button ShopButton(string name) =>
         Object.FindObjectsByType<RunShopView>(FindObjectsSortMode.None).Single().GetComponentsInChildren<Button>()
             .Single(button => button.name == name);
+
+    private static void ConfirmShopLaneWarning()
+    {
+        var warning = Object.FindObjectsByType<RunShopView>(FindObjectsSortMode.None).Single().GetComponentsInChildren<Button>()
+            .SingleOrDefault(button => button.name == "라인 경고 장착");
+        if (warning != null) Click(warning);
+    }
 
     private static string ShopLabel(string prefix) =>
         Object.FindObjectsByType<RunShopView>(FindObjectsSortMode.None).Single().GetComponentsInChildren<Text>()
