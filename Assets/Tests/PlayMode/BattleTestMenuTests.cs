@@ -79,9 +79,9 @@ namespace ThrowingWorld.Tests
             Assert.That(fields["staminaRegenLevel"].options.Count, Is.EqualTo(5));
             Assert.That(initial.UnitId, Is.EqualTo("mon_gob_default"));
             var monster = fields["monster"];
-            // 카탈로그 몬스터 17종과 기존 시트 외형의 레거시 미리보기 8개입니다.
-            Assert.That(monster.options.Count, Is.EqualTo(25));
-            Assert.That(monster.options.Skip(17).Select(option => option.text), Is.EqualTo(new[]
+            // 카탈로그 몬스터 23종과 기존 시트 외형의 레거시 미리보기 8개입니다.
+            Assert.That(monster.options.Count, Is.EqualTo(31));
+            Assert.That(monster.options.Skip(23).Select(option => option.text), Is.EqualTo(new[]
             {
                 "[Legacy] Goblin_1", "[Legacy] Kobold_1", "[Legacy] Bandit_1", "[Legacy] GoblinArcher_1",
                 "[Legacy] KoboldArcher_1", "[Legacy] BanditArcher_1", "[Legacy] Troll_1", "[Legacy] DevilSL_1"
