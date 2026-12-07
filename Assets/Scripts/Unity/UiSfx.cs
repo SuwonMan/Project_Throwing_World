@@ -28,12 +28,18 @@ namespace ThrowingWorld.Unity
         public const string TitleId = "SFX_Title";
         public static readonly string[] HitIds = { "SFX_Hit1", "SFX_Hit2", "SFX_Hit3" };
         private const string SoundFolder = "Audio/SFX/";
+        // 이 크기(약 -40dB)를 처음 넘는 지점을 소리의 시작으로 봅니다. 피격음 파일 앞의 무음(약 150~340ms)을 건너뛰는 데 씁니다.
+        private const float LeadSilenceThreshold = 0.01f;
+        private const int MaxTrimmedVoices = 8;
 
         private static UiSfx instance;
         private static int suppressClickFrame = -1;
 
         private readonly Dictionary<string, AudioClip> clips = new();
+        private readonly Dictionary<string, float> leadSeconds = new();
+        private readonly List<AudioSource> trimmedVoices = new();
         private readonly List<RaycastResult> raycastResults = new();
+        private float[] scanBuffer;
         private AudioSource source;
 
         public static void PlayClick()
@@ -51,7 +57,7 @@ namespace ThrowingWorld.Unity
 
         public static void PlayError() => Get().Play(ErrorId);
 
-        public static void PlayHit() => Get().Play(HitIds[Random.Range(0, HitIds.Length)]);
+        public static void PlayHit() => Get().PlayTrimmed(HitIds[Random.Range(0, HitIds.Length)]);
 
         // 도메인 리로드가 꺼져 있어도 구독이 겹치지 않도록 먼저 뺍니다.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -98,6 +104,8 @@ namespace ThrowingWorld.Unity
         private void ApplyVolume()
         {
             if (source != null) source.volume = AudioVolume.Sfx;
+            foreach (var voice in trimmedVoices)
+                if (voice != null) voice.volume = AudioVolume.Sfx;
         }
 
         private void OnDestroy()
@@ -165,6 +173,52 @@ namespace ThrowingWorld.Unity
         {
             var clip = GetClip(id);
             if (clip != null && clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+            if (clip != null && System.Array.IndexOf(HitIds, id) >= 0 && !leadSeconds.ContainsKey(id)) leadSeconds[id] = MeasureLead(clip);
+        }
+
+        // 파일 앞 무음의 길이(초). 읽지 못하면 0으로 두어 처음부터 재생합니다.
+        private float MeasureLead(AudioClip clip)
+        {
+            if (clip.loadState != AudioDataLoadState.Loaded || clip.samples <= 0) return 0f;
+            const int chunkFrames = 4096;
+            var channels = clip.channels;
+            if (scanBuffer == null || scanBuffer.Length < chunkFrames * channels) scanBuffer = new float[chunkFrames * channels];
+            for (var frame = 0; frame < clip.samples; frame += chunkFrames)
+            {
+                if (!clip.GetData(scanBuffer, frame)) return 0f;
+                var count = Mathf.Min(chunkFrames, clip.samples - frame) * channels;
+                for (var i = 0; i < count; i++)
+                    if (Mathf.Abs(scanBuffer[i]) > LeadSilenceThreshold)
+                        return Mathf.Min((frame + i / channels) / (float)clip.frequency, clip.length * 0.5f);
+            }
+            return 0f;
+        }
+
+        // 앞 무음을 건너뛰고 재생합니다. PlayOneShot은 시작 위치를 줄 수 없어, 겹쳐 나는 피격음을 위해 소스 몇 개를 돌려 씁니다.
+        private void PlayTrimmed(string id)
+        {
+            var clip = GetClip(id);
+            if (clip == null) return;
+            if (!leadSeconds.ContainsKey(id)) Preload(id);
+            AudioSource voice = null;
+            foreach (var candidate in trimmedVoices)
+                if (candidate != null && !candidate.isPlaying) { voice = candidate; break; }
+            if (voice == null)
+            {
+                if (trimmedVoices.Count < MaxTrimmedVoices)
+                {
+                    voice = gameObject.AddComponent<AudioSource>();
+                    voice.playOnAwake = false;
+                    voice.spatialBlend = 0f;
+                    voice.ignoreListenerPause = true;
+                    trimmedVoices.Add(voice);
+                }
+                else voice = trimmedVoices[0]; // 모두 재생 중이면 가장 오래된 소리를 끊고 다시 씁니다.
+            }
+            voice.volume = AudioVolume.Sfx;
+            voice.clip = clip;
+            voice.time = Mathf.Min(leadSeconds.TryGetValue(id, out var lead) ? lead : 0f, clip.length * 0.5f);
+            voice.Play();
         }
 
         private void Play(string id)
