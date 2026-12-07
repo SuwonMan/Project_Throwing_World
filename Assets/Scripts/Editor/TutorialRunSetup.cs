@@ -27,10 +27,11 @@ namespace ThrowingWorld.Editor
         {
             var build = RunScenes.Build;
             var tutorial = RunScenes.Tutorial;
+            // 이벤트 화면 씬은 빌드 런과 같은 것을 쓰므로 사본을 만들지 않습니다.
             foreach (var (from, to) in new[]
                      {
                          (build.Map, tutorial.Map), (build.Battle, tutorial.Battle), (build.Shop, tutorial.Shop),
-                         (build.Event, tutorial.Event), (build.Intermission, tutorial.Intermission)
+                         (build.Intermission, tutorial.Intermission)
                      })
                 yield return (RunScenes.BuildFolder + from + ".unity", $"{SceneFolder}/{to}.unity");
         }

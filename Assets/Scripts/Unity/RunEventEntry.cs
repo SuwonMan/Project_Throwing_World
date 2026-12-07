@@ -7,7 +7,8 @@ using UnityEngine.SceneManagement;
 
 namespace ThrowingWorld.Unity
 {
-    // 통합 런의 이벤트 씬(RunEvent / BuildRunEvent)에 두는 연결 담당입니다.
+    // 통합 런의 이벤트 씬에 두는 연결 담당입니다. 빌드·튜토리얼은 CommonEvent 씬이 곧 이벤트 씬이고,
+    // 에디터 테스트 런(RunEvent)은 CommonEvent를 덧불러옵니다.
     // GameManager.EventEntryRequested를 받아 CommonEvent 씬의 EventManager로 저장된 이벤트를 띄우고,
     // 결과 확인 시 GameManager.CompleteEvent로 효과와 노드 완료를 한 번에 저장합니다.
     // - 골드: 지출(SPENT)은 선택지에 표시한 금액, 획득(EARN)은 결과 표시 때 한 번 추첨. 런 골드로 지출 선택 가능 여부 판정
@@ -63,6 +64,8 @@ namespace ThrowingWorld.Unity
             ticket = entry;
             EventId = FindEventId(manager.GetStageSnapshot(), entry.NodeId);
             var run = manager.CurrentRun;
+            // 이벤트 화면 씬에 직접 놓였으면 추가 로드 없이 바로 띄웁니다.
+            if (gameObject.scene.name == EventSceneName) { Show(gameObject.scene, run); return; }
             var loaded = SceneManager.GetSceneByName(EventSceneName);
             if (loaded.isLoaded) { Show(loaded, run); return; }
             loading = SceneManager.LoadSceneAsync(EventSceneName, LoadSceneMode.Additive)
@@ -78,10 +81,16 @@ namespace ThrowingWorld.Unity
         private void Show(Scene scene, RunData run)
         {
             EventManager found = null;
+            bool additive = scene != gameObject.scene;
             foreach (var root in scene.GetRootGameObjects())
             {
-                // 통합 런 씬의 EventSystem을 쓰고, 이벤트 화면 카메라는 위에 그립니다.
-                foreach (var system in root.GetComponentsInChildren<EventSystem>(true)) system.gameObject.SetActive(false);
+                // 덧불러온 경우에는 통합 런 씬의 EventSystem과 연결 담당을 쓰므로 이벤트 화면 쪽 것은 끕니다.
+                if (additive)
+                {
+                    foreach (var system in root.GetComponentsInChildren<EventSystem>(true)) system.gameObject.SetActive(false);
+                    foreach (var other in root.GetComponentsInChildren<RunEventEntry>(true)) other.gameObject.SetActive(false);
+                }
+                // 이벤트 화면 카메라는 위에 그립니다.
                 foreach (var camera in root.GetComponentsInChildren<Camera>(true)) camera.depth = 10;
                 if (found == null) found = root.GetComponentInChildren<EventManager>(true);
             }

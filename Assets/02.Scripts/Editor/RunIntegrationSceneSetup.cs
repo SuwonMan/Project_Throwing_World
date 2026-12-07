@@ -35,12 +35,13 @@ public static class RunIntegrationSceneSetup
         var sourceScenes = RunScenes.Test.InBuildOrder();
         var buildScenes = RunScenes.Build.InBuildOrder();
         // 빌드는 BuildRun이 메인 화면을 겸하므로 테스트의 RunMain에 대응하는 빌드 씬이 없습니다.
+        // 빌드의 이벤트 씬은 이미 있는 CommonEvent이므로 복사하지 않습니다.
         var test = RunScenes.Test;
         var build = RunScenes.Build;
         var copies = new[]
         {
             (test.Lobby, build.Lobby), (test.Map, build.Map), (test.Battle, build.Battle),
-            (test.Shop, build.Shop), (test.Event, build.Event), (test.Intermission, build.Intermission)
+            (test.Shop, build.Shop), (test.Intermission, build.Intermission)
         };
         foreach (var (testScene, buildScene) in copies)
         {
@@ -64,7 +65,7 @@ public static class RunIntegrationSceneSetup
         Debug.Log("Build run and Editor test run scenes configured.");
     }
 
-    private static string BuildPath(string name) => RunScenes.BuildFolder + name + ".unity";
+    private static string BuildPath(string name) => RunScenes.BuildPath(name);
 
     private static readonly string[] ObsoleteRunScenes =
     {
@@ -72,7 +73,9 @@ public static class RunIntegrationSceneSetup
         "Assets/Scenes/Tests/RunEventTest.unity",
         "Assets/Scenes/Tests/RunRewardTest.unity",
         // 씬 파일은 남기지만 메인 화면이 BuildRun으로 옮겨져 빌드에서 제외합니다.
-        "Assets/Scenes/RunBuild/BuildRunMain.unity"
+        "Assets/Scenes/RunBuild/BuildRunMain.unity",
+        // 씬 파일은 남기지만 빌드의 이벤트 씬이 CommonEvent로 바뀌어 제외합니다.
+        "Assets/Scenes/RunBuild/BuildRunEvent.unity"
     };
 
     private static void EditScene(string path, Action edit)

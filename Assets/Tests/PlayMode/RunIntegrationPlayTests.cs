@@ -1078,6 +1078,8 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That(entry.EventId, Is.EqualTo(expected));
         Assert.That(entry.Events.Session.Data.savedEventId, Is.EqualTo(expected));
         Assert.That(GameObject.Find("Next"), Is.Null, "The placeholder panel is replaced by the event screen.");
+        Assert.That(Object.FindObjectsByType<RunEventEntry>(FindObjectsSortMode.None), Has.Length.EqualTo(1),
+            "The additively loaded event scene must not keep a second connection.");
         Assert.That(Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
         Assert.That(Manager.GetStageSnapshot().completed.Count, Is.EqualTo(node.row - 1));
 
@@ -1738,6 +1740,10 @@ public sealed partial class RunIntegrationPlayTests
         var entry = Object.FindAnyObjectByType<RunEventEntry>();
         Assert.That(entry.EventId, Is.EqualTo(expected));
         Assert.That(GameObject.Find("Next"), Is.Null);
+        Assert.That(entry.Events.gameObject.scene, Is.EqualTo(SceneManager.GetActiveScene()),
+            "The event screen is the loaded scene itself, not an additive one.");
+        Assert.That(UnityEngine.EventSystems.EventSystem.current, Is.Not.Null, "Touch input stays available.");
+        Assert.That(UnityEngine.EventSystems.EventSystem.current.isActiveAndEnabled, Is.True);
         yield return LeaveEvent(entry);
         yield return WaitForScene(RunScenes.Build.Map);
     }
