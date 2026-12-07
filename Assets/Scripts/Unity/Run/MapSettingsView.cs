@@ -128,7 +128,7 @@ namespace ThrowingWorld.Unity
 
             // 상태창과 같은 오른쪽 위 X입니다. 조회 전용이라 한 번에 지도로 돌아갑니다.
             var close = Tile(panel, "닫기", w / 2f - 25f, h / 2f - 30f, 130, 130, Red, () => onClose?.Invoke());
-            Skin((RectTransform)close.transform, catalog != null ? catalog.exitButton : null);
+            Skin((RectTransform)close.transform, catalog != null ? catalog.closeButton : null);
             var closeLabel = close.GetComponentInChildren<UnityEngine.UI.Text>();
             closeLabel.text = "X";
             closeLabel.color = Color.black;

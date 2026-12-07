@@ -217,7 +217,7 @@ namespace ThrowingWorld.Unity
 
             // 오른쪽 위 X 버튼: 한 단계 뒤로(비교 → 서브 → 메인 → 보상 선택)
             var close = Box(panel, "닫기", 850, 420, 130, 130, Red);
-            if (catalog.exitButton != null) Skin(close, catalog.exitButton, false);
+            if (catalog.closeButton != null) Skin(close, catalog.closeButton, false);
             var closeLabel = Label(close, "X");
             closeLabel.color = Color.black;
             closeLabel.fontStyle = FontStyle.Bold;

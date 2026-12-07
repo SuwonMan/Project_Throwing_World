@@ -16,6 +16,7 @@ MonoBehaviour:
   rewardCard: {fileID: 21300000, guid: a84180439d0fa474f863a2aaa54af89f, type: 3}
   coin: {fileID: 21300000, guid: 73f243115a964344eb292b8be0ece75b, type: 3}
   exitButton: {fileID: 21300000, guid: b58e8d5cad36a7b4694f68bfc988e6f6, type: 3}
+  closeButton: {fileID: 21300000, guid: cda4efd2ae9aebc4baee019b39ab09e8, type: 3}
   skillArt: {fileID: 11400000, guid: 013eac8e3f8c19941ad5bcdaceb6d4bf, type: 2}
   equipmentArt: {fileID: 11400000, guid: 7e9fc9913c14c9543bc860c068a726c3, type: 2}
   startingLoadout: {fileID: 11400000, guid: 486cc5b005dbe1845a60084020286339, type: 2}
