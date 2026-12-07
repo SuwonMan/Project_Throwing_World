@@ -60,7 +60,10 @@ namespace ThrowingWorld.Unity
             manager.LobbyChanged += ShowSaveState;
             manager.MainScreenFailed += ShowFailure;
             manager.ConfigureRun(catalog, goldCatalog, prepareMap, restoreMap, prototypePanel, RunMode.Build);
-            // 튜토리얼을 마치고 돌아온 경우에는 이어서 실제 런을 시작합니다.
+            // 지도에서 연 튜토리얼에서 돌아온 경우에는 그 런을 이어하기로 다시 엽니다(와이프로 덮인 채 지도로 갑니다).
+            if (TutorialReturn.TryResume(manager)) return;
+            // 튜토리얼을 마치고 돌아온 경우에는 이어서 실제 런을 시작합니다. 계층 진입이므로 화면 중앙에서 원형으로 엽니다.
+            ScreenWipe.RequestCircleAtCenter();
             manager.StartNewGameAfterTutorial(hero, loadout, subSlots);
         }
 
@@ -125,6 +128,8 @@ namespace ThrowingWorld.Unity
         // 완료 기록이 없으면 튜토리얼부터 시작합니다. 기존 런 저장은 튜토리얼을 마친 뒤에 지웁니다.
         private void BeginNewGame(string confirmedResetRunId)
         {
+            // 새 게임 버튼 중심으로 원형 페이드를 닫습니다(튜토리얼로 가면 와이프가 우선합니다).
+            ScreenWipe.RequestCircle((RectTransform)newGameButton.transform);
             var tutorial = manager.NeedsTutorial && manager.CanStartTutorialRun ? TutorialRunData.Load() : null;
             if (tutorial != null) TutorialDirector.Launch(tutorial, startNewGameAfter: true, confirmedResetRunId: confirmedResetRunId);
             else manager.StartNewGame(hero, loadout, subSlots, confirmedResetRunId);
@@ -133,7 +138,7 @@ namespace ThrowingWorld.Unity
         public bool CanReplayTutorial => manager != null && !PopupOpen && manager.CanStartTutorialRun &&
             TutorialDirector.Current == null;
 
-        /// <summary>튜토리얼 다시하기입니다. 아직 UI 버튼은 없으며, 버튼을 만들면 이 메서드를 연결합니다.</summary>
+        /// <summary>튜토리얼 다시하기입니다. 설정 창의 튜토리얼 버튼이 호출합니다.</summary>
         public void ReplayTutorial()
         {
             if (!CanReplayTutorial) return;
@@ -149,7 +154,12 @@ namespace ThrowingWorld.Unity
 
         private void Resume()
         {
-            if (manager.CanResume) manager.ResumeFullRun();
+            if (manager.CanResume)
+            {
+                // 이어하기 버튼 중심으로 원형 페이드를 닫습니다. 도착 씬과 관계없이 원형입니다.
+                ScreenWipe.RequestCircle((RectTransform)resumeButton.transform);
+                manager.ResumeFullRun();
+            }
             else RefreshButtons();
         }
 
@@ -160,9 +170,11 @@ namespace ThrowingWorld.Unity
             settingsPopup.Open(slot => MapSettingsView.Show(slot, settingsPopup.Close, onTutorial: OnTutorialPressed));
         }
 
-        // 설정 창의 "튜토리얼" 버튼입니다. 아직 튜토리얼과 연결하지 않았고(2026-12-04 사용자 결정), 연결할 때 ReplayTutorial을 호출합니다.
+        // 설정 창의 "튜토리얼" 버튼입니다(2026-12-07 연결). 설정 창을 닫고 다시하기를 시작하며, 끝나면 메인 화면으로 돌아옵니다.
         private void OnTutorialPressed()
         {
+            if (settingsPopup != null) settingsPopup.Close();
+            ReplayTutorial();
         }
 
         private void AskToQuit()

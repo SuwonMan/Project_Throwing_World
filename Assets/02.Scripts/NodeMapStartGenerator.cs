@@ -82,8 +82,12 @@ public class NodeMapStartGenerator : MonoBehaviour
                 if (RunLoadoutStatusView.CanShowCurrentRun)
                     popups.Open(slot => RunLoadoutStatusView.ShowCurrentRun(slot, popups.Close));
             });
-            // 환경 설정의 "튜토리얼" 버튼입니다. 아직 튜토리얼과 연결하지 않았고(2026-12-04 사용자 결정), 튜토리얼 런 안에서는 숨깁니다.
-            System.Action onTutorial = manager.Mode == RunMode.Tutorial ? null : () => { };
+            // 환경 설정의 "튜토리얼" 버튼입니다(2026-12-07 연결). 빌드 런의 지도에서만 보이고, 튜토리얼 런·테스트 모드에서는 숨깁니다.
+            // 튜토리얼이 끝나면 메인 화면을 거쳐 지금 런으로 돌아옵니다(TutorialReturn). 시작하지 못하면 설정 창에 그대로 머뭅니다.
+            System.Action onTutorial = manager.Mode != RunMode.Build ? null : () =>
+            {
+                if (TutorialReturn.LaunchFromMap(manager)) popups.Close();
+            };
             _hud.SetSettingsAction(() => popups.Open(slot => MapSettingsView.Show(slot, popups.Close, onTutorial: onTutorial)));
             // 튜토리얼 안내가 강조할 노드(순번 = 행)·상태창 버튼·범례를 등록하고 지도가 준비됐음을 알립니다.
             if (manager.Mode == RunMode.Tutorial)
@@ -93,6 +97,8 @@ public class NodeMapStartGenerator : MonoBehaviour
                 TutorialTargets.Register("map_legend", GetComponent<StageMapLegendView>().Panel);
                 manager.ReportTutorialMap(popups);
             }
+            // 계층 진입(원형 페이드로 들어온 경우)에만 보스 → 시작 노드 연출을 재생합니다. 콘텐츠 복귀(와이프)에는 재생하지 않습니다.
+            if (ScreenWipe.OpeningCircle) view.PlayFloorIntro(() => ScreenWipe.Active);
             return;
         }
 
