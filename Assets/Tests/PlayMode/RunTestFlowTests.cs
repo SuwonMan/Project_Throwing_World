@@ -46,6 +46,8 @@ public class RunTestFlowTests
     public IEnumerator Cleanup()
     {
         if (GameManager.Instance != null) Object.Destroy(GameManager.Instance.gameObject);
+        // 씬을 넘어 남는 전환 연출(ScreenWipe)이 덮이거나 걷히는 중이면 다음 테스트의 입력 판정을 가리므로 함께 지웁니다.
+        if (Object.FindAnyObjectByType<ScreenWipe>() is { } wipe) Object.Destroy(wipe.gameObject);
         yield return null;
 #if UNITY_EDITOR
         RunSaveStore.TestDirectoryOverride = null;
