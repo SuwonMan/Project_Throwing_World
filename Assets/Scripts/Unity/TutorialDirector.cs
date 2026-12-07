@@ -30,21 +30,30 @@ namespace ThrowingWorld.Unity
 
         /// <param name="guided">false면 안내 없이 고정 지도만 진행합니다(흐름 확인용).</param>
         /// <param name="startNewGameAfter">새 게임에서 시작한 경우입니다. 마치면 완료를 기록하고 실제 런을 시작합니다.</param>
-        /// <param name="testControls">개발용 실행에서만 true입니다. 전투에 몬스터 즉시 처치 버튼을 둡니다.</param>
         public static TutorialDirector Launch(TutorialRunData data = null, bool guided = true,
-            bool startNewGameAfter = false, string confirmedResetRunId = null, bool testControls = false) =>
-            Create(data, guided, startNewGameAfter, startNewGameAfter, confirmedResetRunId, testControls);
+            bool startNewGameAfter = false, string confirmedResetRunId = null) =>
+            Current != null ? Current :
+                Create(data, guided, startNewGameAfter, startNewGameAfter, confirmedResetRunId, false);
 
         /// <summary>
         /// 다시하기입니다. 마치면 완료를 기록하고 메인 화면에 머뭅니다. 새 런을 시작하지 않으며 기존 런 저장은 그대로입니다.
         /// </summary>
         public static TutorialDirector LaunchReplay(TutorialRunData data = null) =>
-            Create(data, true, false, true, null, false);
+            Current != null ? Current : Create(data, true, false, true, null, false);
+
+        /// <summary>
+        /// 개발용 흐름 확인입니다. 빌드 런에서 진행 중인 튜토리얼은 버리고 따로 시작하며, 완료를 기록하지 않습니다.
+        /// 전투에 몬스터 즉시 처치 버튼을 둡니다. 로비 씬을 새로 여는 sceneLoaded에서 호출해도 됩니다.
+        /// </summary>
+        public static TutorialDirector LaunchTest(TutorialRunData data = null, bool guided = true)
+        {
+            if (Current != null) DestroyImmediate(Current.gameObject);
+            return Create(data, guided, false, false, null, true);
+        }
 
         private static TutorialDirector Create(TutorialRunData data, bool guided, bool startNewGameAfter,
             bool recordCompletion, string confirmedResetRunId, bool testControls)
         {
-            if (Current != null) return Current;
             var director = new GameObject("TutorialDirector").AddComponent<TutorialDirector>();
             DontDestroyOnLoad(director.gameObject);
             director.data = data != null ? data : TutorialRunData.Load();
@@ -66,6 +75,10 @@ namespace ThrowingWorld.Unity
                 Fail("TutorialRunData is missing. Run Tools/Throwing World/Setup Tutorial Run.");
                 yield break;
             }
+
+            // 개발용 실행은 로비를 새로 여는 중에 호출됩니다. 이미 있는 GameManager는 바로 준비된 것처럼 보이므로,
+            // 새 로비의 Start가 일반 모드로 다시 설정한 뒤에 시작합니다.
+            if (testControls) yield return null;
 
             for (var waited = 0f; GameManager.Instance == null || !GameManager.Instance.CanStartTutorialRun;
                  waited += Time.unscaledDeltaTime)

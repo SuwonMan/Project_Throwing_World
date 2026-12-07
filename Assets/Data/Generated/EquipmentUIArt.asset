@@ -26,3 +26,12 @@ MonoBehaviour:
   laneUp: {fileID: 21300000, guid: a9db9717cdf6b804d9922411488365ae, type: 3}
   laneMid: {fileID: 21300000, guid: b3550c7d83700b044b670add06faf0f6, type: 3}
   laneDown: {fileID: 21300000, guid: d2ffd88257bef444ab3f4a8d48bbf95e, type: 3}
+  rarityNormal: {fileID: 21300000, guid: e9a71b44bacfe794cb9709b0d76166a7, type: 3}
+  rarityRare: {fileID: 21300000, guid: 3261ba8ba784e7044803f3d70c0c1e3a, type: 3}
+  rarityLegendary: {fileID: 21300000, guid: 3038a1d12ce12ee42bb87e77fa5fa114, type: 3}
+  rarityNormalRound: {fileID: 21300000, guid: 18fc2889548783b4bad135bb0539ac96, type: 3}
+  rarityRareRound: {fileID: 21300000, guid: 1f18438e2cc6c6243b914c51531e2128, type: 3}
+  rarityLegendaryRound: {fileID: 21300000, guid: ff9af7b61fa32aa44a3f8fcb8f525b8d, type: 3}
+  rewardCardNormal: {fileID: 21300000, guid: a89918d355a2fb243a230981c9a2236a, type: 3}
+  rewardCardRare: {fileID: 21300000, guid: 8138290fcc1987e4fa24cca2e7f8a6ee, type: 3}
+  rewardCardLegendary: {fileID: 21300000, guid: 648d9af037533484cb0e8a96896737ba, type: 3}

@@ -253,6 +253,7 @@ namespace ThrowingWorld.Unity
                 if (i == 0) RegisterTarget("shop_item_1", card);
                 var artBox = Box(card, "Weapon art", 0, 132, 202, 202, Inset);
                 artBox.GetComponent<Image>().raycastTarget = false;
+                RarityBackdrop(artBox, catalog, item.skillId, 0, 0, 190);
                 WeaponIcon(artBox, item.skillId, 0, 0, 156, CardIconScale);
 
                 var info = Box(card, "Weapon info", 0, -117, 322, 246, Inset);

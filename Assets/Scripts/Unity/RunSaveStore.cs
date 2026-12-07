@@ -31,6 +31,9 @@ namespace ThrowingWorld.Unity
             directory = DirectoryFor(mode);
         }
 
+        /// <summary>빌드 런의 저장 폴더입니다. 개발용 삭제 도구가 씁니다.</summary>
+        public static string BuildDirectory => DirectoryFor(RunMode.Build);
+
         internal static string DirectoryFor(RunMode mode)
         {
             var path = Path.Combine(Application.persistentDataPath, mode == RunMode.Test ? "RunProgressTest" : "RunProgress");
