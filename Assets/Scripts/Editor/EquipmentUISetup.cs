@@ -21,7 +21,10 @@ namespace ThrowingWorld.Editor
             ("Slot_Panel_Title", 0), ("Yes_Button", 45),
             ("Attack_Icon", 0), ("Durability_Icon", 0), ("Skill_Cooldown_Icon", 0),
             ("Stamina_Icon", 0), ("Projectile_Speed_Icon", 0),
-            ("Line1_Up", 0), ("Line2_Mid", 0), ("Line3_Down", 0)
+            ("Line1_Up", 0), ("Line2_Mid", 0), ("Line3_Down", 0),
+            ("Rarity_1", 0), ("Rarity_2", 0), ("Rarity_3", 0),
+            ("Rarity_1_Round", 0), ("Rarity_2_Round", 0), ("Rarity_3_Round", 0),
+            ("Reward_Card_1", 0), ("Reward_Card_2", 0), ("Reward_Card_3", 0)
         };
 
         [MenuItem("Tools/Throwing World/Setup Equipment UI")]
@@ -67,6 +70,15 @@ namespace ThrowingWorld.Editor
             Set("laneUp", "Line1_Up");
             Set("laneMid", "Line2_Mid");
             Set("laneDown", "Line3_Down");
+            Set("rarityNormal", "Rarity_1");
+            Set("rarityRare", "Rarity_2");
+            Set("rarityLegendary", "Rarity_3");
+            Set("rarityNormalRound", "Rarity_1_Round");
+            Set("rarityRareRound", "Rarity_2_Round");
+            Set("rarityLegendaryRound", "Rarity_3_Round");
+            Set("rewardCardNormal", "Reward_Card_1");
+            Set("rewardCardRare", "Reward_Card_2");
+            Set("rewardCardLegendary", "Reward_Card_3");
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(art);
 

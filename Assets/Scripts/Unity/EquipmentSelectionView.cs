@@ -249,12 +249,13 @@ namespace ThrowingWorld.Unity
                 warningTitle.fontStyle = FontStyle.Bold;
                 warningTitle.color = Worse;
                 Caption(dialog, $"이 무기로 교체하면 {names} 라인 스킬이 0개가 됩니다.\n그래도 장착할까요?", 0, 40, 880, 130, 32);
-                WarningButton(dialog, "라인 경고 장착", "장착", -190, () =>
+                WarningButton(dialog, "라인 경고 장착", "장착", -190, art?.confirmButton, () =>
                 {
                     laneWarning = null;
                     ConfirmEquip();
                 });
-                WarningButton(dialog, "라인 경고 취소", "취소", 190, () =>
+                // 취소는 장착과 헷갈리지 않도록 빨간 Exit_Button을 씁니다.
+                WarningButton(dialog, "라인 경고 취소", "취소", 190, SlicedExitButton(catalog.exitButton), () =>
                 {
                     laneWarning = null;
                     redraw();
@@ -269,10 +270,10 @@ namespace ThrowingWorld.Unity
                 RaiseInteraction(RewardInteraction.EquipConfirmed, chosen + 1);
             }
 
-            void WarningButton(RectTransform parent, string name, string text, float x, Action click)
+            void WarningButton(RectTransform parent, string name, string text, float x, Sprite sprite, Action click)
             {
                 var rect = Box(parent, name, x, -140, 300, 120, Card);
-                Skin(rect, art?.confirmButton, true);
+                Skin(rect, sprite, true);
                 var label = Label(rect, text);
                 label.fontSize = 40;
                 label.fontStyle = FontStyle.Bold;
@@ -336,6 +337,7 @@ namespace ThrowingWorld.Unity
                         // 메인 칸: 라인, 스킬 아이콘, 이름, 공격력·내구도. 수치는 서브를 합산한 값입니다.
                         var stats = MainStats(loadout, main, skills, catalog.projectiles, id);
                         Icon(rect, LaneSprite(art, stats != null ? stats.LaneId : 0), -80, 88, 34);
+                        RarityPanelBackdrop(rect, catalog, id, new Vector2(10, 10));
                         SnapWeaponIcon(Icon(rect, icon, 0, 48, 96), catalog, icon, MainSlotIconScale);
                         Caption(rect, NameOf(id), 0, -32, 214, 34, 26);
                         Icon(rect, art?.attackIcon, -80, -82, 28);
@@ -345,6 +347,7 @@ namespace ThrowingWorld.Unity
                     }
                     else
                     {
+                        RarityBackdrop(rect, catalog, id, -80, 0, 76, RarityStyle.Round);
                         SnapWeaponIcon(Icon(rect, icon, -80, 0, 56), catalog, icon, SubSlotIconScale);
                         var nameText = Label(rect, NameOf(id));
                         nameText.resizeTextForBestFit = true;
@@ -486,6 +489,26 @@ namespace ThrowingWorld.Unity
 
         // 스프라이트가 있으면 입히고, 없으면 만들 때의 단색을 그대로 둡니다.
         // sliced가 true면 모서리를 유지한 채 늘립니다(스프라이트의 Border 설정 필요).
+        private static Sprite slicedExitSource, slicedExit;
+
+        // Exit_Button은 투명 여백이 있는 정사각형이라 가로로 긴 버튼에 그대로 늘리면 테두리가 찌그러집니다.
+        // 보이는 틀만 잘라 9-slice 테두리를 준 스프라이트를 한 번만 만들어 재사용합니다(원본 에셋은 바꾸지 않습니다).
+        private static Sprite SlicedExitButton(Sprite source)
+        {
+            if (source == null) return null;
+            if (slicedExitSource == source && slicedExit != null) return slicedExit;
+            const float Left = 132f, Bottom = 147f, Width = 991f, Height = 960f, Border = 45f;
+            var r = source.rect;
+            var crop = r.width >= Left + Width && r.height >= Bottom + Height
+                ? new Rect(r.x + Left, r.y + Bottom, Width, Height)
+                : r;
+            slicedExit = Sprite.Create(source.texture, crop, new Vector2(0.5f, 0.5f), source.pixelsPerUnit, 0,
+                SpriteMeshType.FullRect, new Vector4(Border, Border, Border, Border));
+            slicedExit.name = source.name + "_Sliced";
+            slicedExitSource = source;
+            return slicedExit;
+        }
+
         private static void Skin(RectTransform rect, Sprite sprite, bool sliced)
         {
             if (sprite == null) return;
@@ -525,6 +548,53 @@ namespace ThrowingWorld.Unity
             image.preserveAspect = true;
             image.raycastTarget = false;
             return rect;
+        }
+
+        protected const string RarityBackdropName = "Rarity backdrop";
+        private const float RarityBackdropAlpha = 1f;
+        // 패널 전체를 채우는 배경의 투명도(가장자리까지 균일).
+        private const float RarityPanelAlpha = 0.8f;
+
+        // 스킬 등급(1 노말 / 2 레어 / 3 레전더리)에 맞는 배경을 무기 아이콘 뒤에 깝니다.
+        // 아이콘보다 먼저 만들어야 뒤에 그려집니다. 칸 자체의 UI는 건드리지 않습니다.
+        protected RectTransform RarityBackdrop(Transform parent, RewardCatalog catalog, string skillId, float x, float y, float size,
+            RarityStyle style = RarityStyle.Square)
+        {
+            var sprite = RaritySprite(catalog, skillId, style);
+            if (sprite == null) return null;
+            var rect = Box(parent, RarityBackdropName, x, y, size, size, new Color(1f, 1f, 1f, RarityBackdropAlpha));
+            var image = rect.GetComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            return rect;
+        }
+
+        // 패널 안쪽(테두리 두께 inset만큼 뺀 영역)을 등급 배경으로 가득 채웁니다.
+        // 패널의 첫 자식으로 넣어 라인 아이콘·이름·수치보다 뒤에 그려집니다.
+        protected RectTransform RarityPanelBackdrop(RectTransform panel, RewardCatalog catalog, string skillId, Vector2 inset,
+            RarityStyle style = RarityStyle.Square)
+        {
+            var sprite = RaritySprite(catalog, skillId, style);
+            if (sprite == null) return null;
+            var rect = Box(panel, RarityBackdropName, 0, 0, 0, 0, new Color(1f, 1f, 1f, RarityPanelAlpha));
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = inset;
+            rect.offsetMax = -inset;
+            rect.SetAsFirstSibling();
+            var image = rect.GetComponent<Image>();
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            return rect;
+        }
+
+        private static Sprite RaritySprite(RewardCatalog catalog, string skillId, RarityStyle style)
+        {
+            if (string.IsNullOrEmpty(skillId) || catalog.equipmentArt == null || catalog.startingLoadout == null) return null;
+            var skills = catalog.startingLoadout.Catalog;
+            if (skills == null || !skills.TryGetSkill(skillId, out var skill)) return null;
+            return catalog.equipmentArt.RarityBackground(skill.Rarity, style);
         }
 
         // 무기 픽셀 아트를 원본 크기의 정수배로 맞춥니다. 대체 이미지는 픽셀 아트가 아니므로 칸 크기를 그대로 둡니다.

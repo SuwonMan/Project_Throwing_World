@@ -144,8 +144,8 @@ MonoBehaviour:
     attackPower: 5
     initialDurability: 8
     laneId: 1
-    maxCooldownSec: 1.5
-    staminaCost: 15
+    maxCooldownSec: 0.75
+    staminaCost: 7.5
     projectileId: PR_BRANCH
     rarity: 1
   - id: SK_RUSTYDAGGER
