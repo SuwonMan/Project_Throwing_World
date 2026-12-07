@@ -487,6 +487,81 @@ public sealed partial class RunProgressTests
         return battle.Ticket;
     }
 
+    // 다음 계층으로 넘어가면 체력이 최대 체력까지 회복됩니다. 보스 전투까지 체력이 줄어든 채 이어집니다.
+    [Test]
+    public void MovingToTheNextFloorRestoresHpToMax()
+    {
+        var progress = CreateBossProgress();
+        StartBossRun(progress, floorLimit: 2);
+        float maxHp = progress.Saved.maxHp;
+        float damagedHp = maxHp * 0.4f;
+        Assert.That(damagedHp, Is.GreaterThan(0f).And.LessThan(maxHp));
+
+        string stage = progress.Current.StageId;
+        Assert.That(progress.Enter(stage, 1, 1), Is.True);
+        var first = progress.BattleStart();
+        Assert.That(progress.ApplyBattleResult(new BattleResult(first.Ticket, true, damagedHp)), Is.True);
+        Assert.That(progress.Complete(RunPhase.Reward, first.Ticket), Is.True);
+        for (int row = 2; row <= 8; row++)
+            Assert.That(progress.Complete(RunPhase.Reward, Fight(progress, stage, row, 1)), Is.True);
+        Assert.That(progress.Complete(RunPhase.Reward, Fight(progress, stage, 9, 0)), Is.True);
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.NextFloor));
+        Assert.That(progress.Saved.hp, Is.EqualTo(damagedHp), "The window before moving still shows the damaged hp.");
+
+        Assert.That(progress.ConfirmNextFloor(progress.Current.StageId), Is.True);
+        Assert.That(progress.Saved.hp, Is.EqualTo(damagedHp), "Entering does not heal yet; the next floor is prepared first.");
+        Assert.That(progress.PrepareNextFloor(BossStage), Is.True);
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Map));
+        Assert.That(progress.Saved.hp, Is.EqualTo(maxHp));
+        Assert.That(progress.Saved.maxHp, Is.EqualTo(maxHp));
+        Assert.DoesNotThrow(() => CreateBossProgress().Restore(progress.Saved));
+    }
+
+    // PreparingFloor 상태로 저장된 런을 다시 열어도 회복은 한 번이고, 최대 체력은 그대로입니다.
+    [Test]
+    public void ReopeningWhilePreparingTheFloorStillRestoresHpOnce()
+    {
+        var progress = CreateBossProgress();
+        StartBossRun(progress, floorLimit: 2);
+        string stage = progress.Current.StageId;
+        Assert.That(progress.Enter(stage, 1, 1), Is.True);
+        var first = progress.BattleStart();
+        float maxHp = progress.Saved.maxHp;
+        Assert.That(progress.ApplyBattleResult(new BattleResult(first.Ticket, true, maxHp * 0.25f)), Is.True);
+        Assert.That(progress.Complete(RunPhase.Reward, first.Ticket), Is.True);
+        for (int row = 2; row <= 8; row++)
+            Assert.That(progress.Complete(RunPhase.Reward, Fight(progress, stage, row, 1)), Is.True);
+        Assert.That(progress.Complete(RunPhase.Reward, Fight(progress, stage, 9, 0)), Is.True);
+        Assert.That(progress.ConfirmNextFloor(progress.Current.StageId), Is.True);
+
+        var reopened = CreateBossProgress();
+        reopened.Restore(Clone(progress.Saved));
+        Assert.That(reopened.Current.Phase, Is.EqualTo(RunPhase.PreparingFloor));
+        Assert.That(reopened.PrepareNextFloor(BossStage), Is.True);
+        Assert.That(reopened.Saved.hp, Is.EqualTo(maxHp));
+        Assert.That(reopened.Saved.maxHp, Is.EqualTo(maxHp));
+        Assert.That(reopened.Current.Floor, Is.EqualTo(2));
+    }
+
+    // 마지막 해금 계층의 보스를 잡으면 런이 성공으로 끝나므로 체력을 회복하지 않습니다.
+    [Test]
+    public void ClearingTheLastUnlockedFloorEndsTheRunWithoutRestoringHp()
+    {
+        var progress = CreateBossProgress();
+        StartBossRun(progress, floorLimit: 1);
+        string stage = progress.Current.StageId;
+        Assert.That(progress.Enter(stage, 1, 1), Is.True);
+        var first = progress.BattleStart();
+        float damagedHp = progress.Saved.maxHp * 0.4f;
+        Assert.That(progress.ApplyBattleResult(new BattleResult(first.Ticket, true, damagedHp)), Is.True);
+        Assert.That(progress.Complete(RunPhase.Reward, first.Ticket), Is.True);
+        for (int row = 2; row <= 8; row++)
+            Assert.That(progress.Complete(RunPhase.Reward, Fight(progress, stage, row, 1)), Is.True);
+        Assert.That(progress.Complete(RunPhase.Reward, Fight(progress, stage, 9, 0)), Is.True);
+        Assert.That(progress.Current.Phase, Is.EqualTo(RunPhase.Ended));
+        Assert.That(progress.Saved.hp, Is.EqualTo(damagedHp));
+    }
+
     private static void EnterNextFloor(RunProgress progress)
     {
         Assert.That(progress.ConfirmNextFloor(progress.Current.StageId), Is.True);

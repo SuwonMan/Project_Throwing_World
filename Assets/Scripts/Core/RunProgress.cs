@@ -429,6 +429,9 @@ namespace ThrowingWorld.Core
             PrepareMonsterPools(candidate);
             PrepareShopFloor(candidate);
             ExpandMainSlots(candidate);
+            // 다음 계층으로 넘어갈 때 체력을 최대 체력까지 회복합니다(2026-12-07 기획 확인). 지도·몬스터 풀과 한 번에 저장하므로
+            // 저장을 다시 시도하거나 PreparingFloor에서 이어도 같은 값을 다시 쓸 뿐입니다. 마지막 해금 계층의 보스는 런이 끝나 여기에 오지 않습니다.
+            candidate.hp = candidate.maxHp;
             candidate.phase = RunPhase.Map;
             return Commit(candidate);
         }

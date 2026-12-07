@@ -846,7 +846,7 @@ namespace ThrowingWorld.Unity
                     break;
                 case RunPhase.NextFloor:
                     string stageId = run.StageId;
-                    ScenePanel(scene).Show($"{run.Floor + 1}계층으로 이동하시겠습니까?", "진입",
+                    ScenePanel(scene).Show($"체력이 모두 회복되었습니다.\n{run.Floor + 1}계층으로 이동하시겠습니까?", "진입",
                         () =>
                         {
                             // 진입 버튼 중심으로 원형 페이드를 닫고 다음 계층 지도에서 엽니다(B-1). 메인으로는 연출이 없습니다.
