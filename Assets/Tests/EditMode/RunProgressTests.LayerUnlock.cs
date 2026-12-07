@@ -141,6 +141,8 @@ public sealed partial class RunProgressTests
     private static StageSaveData BossStage()
     {
         var stage = new StageSaveData { stageId = Guid.NewGuid().ToString("N") };
+        // 1~8행을 1열로 잇는 저장 경로입니다(중간 계층 시작이 클리어 경로로 씁니다).
+        stage.routes.Add(new StageSavedRoute { columns = new[] { 1, 1, 1, 1, 1, 1, 1, 1 } });
         foreach (var point in BossGraph.Keys)
             stage.content.Add(new StageSavedContent
             {
@@ -460,11 +462,50 @@ public sealed partial class RunProgressTests
         }
     }
 
-    private static void StartBossRun(RunProgress progress, int floorLimit)
+    private static void StartBossRun(RunProgress progress, int floorLimit, int startFloor = 1)
     {
         var (theme, regions) = RunStageRules.ChooseTheme(_ => 0);
         Assert.That(progress.Start("pc_hero", StartingLevels, InitialGold, new[] { "A", "A" }, BossStage, theme, regions,
-            floorLimit: floorLimit), Is.True);
+            floorLimit: floorLimit, startFloor: startFloor), Is.True);
+    }
+
+    // 테스트 런의 시작 계층 선택: 이전 계층은 클리어한 지도로 채우고, 시작 무기·능력치·골드는 1계층 시작과 같다.
+    [TestCase(2)]
+    [TestCase(3)]
+    public void StartingOnAnUpperFloorSkipsEarlierFloorsAndKeepsTheStartingKit(int floor)
+    {
+        var first = CreateBossProgress();
+        StartBossRun(first, RunStageRules.FloorCount);
+        var progress = CreateBossProgress();
+        StartBossRun(progress, RunStageRules.FloorCount, floor);
+
+        var saved = progress.Saved;
+        Assert.That((saved.Floor, progress.Current.Phase), Is.EqualTo((floor, RunPhase.Map)));
+        Assert.That(saved.regionIds[floor - 1], Is.EqualTo(first.Saved.regionIds[floor - 1]));
+        for (int i = 0; i < floor - 1; i++)
+        {
+            Assert.That(StageRunProgress.BossCompleted(saved.stages[i]), Is.True, $"floor {i + 1} is cleared");
+            Assert.That(saved.stages[i].layer, Is.EqualTo(i + 1));
+        }
+        Assert.That(saved.Stage.completed, Is.Empty);
+        Assert.That(saved.Stage.layer, Is.EqualTo(floor));
+        // 시작 무기와 능력치는 1계층 시작과 같고, 메인 칸만 해당 계층 수(3/4/5)만큼 빈 칸으로 늘어난다.
+        Assert.That(saved.slots.Count, Is.EqualTo(RunSkillData.MainSlotsForFloor(floor)));
+        Assert.That(saved.slots.GetRange(0, 2).ConvertAll(slot => slot.skillId), Is.EqualTo(new[] { "A", "A" }));
+        Assert.That(saved.slots.GetRange(2, saved.slots.Count - 2).TrueForAll(slot => string.IsNullOrEmpty(slot.skillId)), Is.True);
+        Assert.That((saved.StatLevels, saved.maxHp, saved.maxStamina, saved.staminaRegen, saved.gold),
+            Is.EqualTo((first.Saved.StatLevels, first.Saved.maxHp, first.Saved.maxStamina, first.Saved.staminaRegen, first.Saved.gold)));
+        Assert.DoesNotThrow(() => CreateBossProgress().Restore(Clone(saved)), "The skipped floors survive a save round trip.");
+    }
+
+    [Test]
+    public void StartFloorMustBeWithinTheFirstFloorAndTheFloorLimit()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => StartBossRun(CreateBossProgress(), 2, startFloor: 3));
+        Assert.Throws<ArgumentOutOfRangeException>(() => StartBossRun(CreateBossProgress(), 3, startFloor: 0));
+        var progress = CreateBossProgress();
+        StartBossRun(progress, 3, startFloor: 1);
+        Assert.That(progress.Saved.Floor, Is.EqualTo(1));
     }
 
     /// <summary>1~8행 전투를 마치고 보스와 싸워 이깁니다. 보스 전투 티켓을 돌려줍니다.</summary>

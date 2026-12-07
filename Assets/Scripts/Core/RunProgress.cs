@@ -51,11 +51,14 @@ namespace ThrowingWorld.Core
 
         public bool Start(string characterId, CharacterStatLevels levels, int initialGold, IReadOnlyList<string> skillIds,
             Func<StageSaveData> prepare, string theme, string[] regions, int subSlots = RunSkillData.DefaultSubSlots,
-            IEnumerable<string> unlockedSkills = null, int floorLimit = RunStageRules.FloorCount)
+            IEnumerable<string> unlockedSkills = null, int floorLimit = RunStageRules.FloorCount, int startFloor = 1)
         {
             if (NeedsSave || Current?.IsActive == true) return false;
             if (floorLimit < LayerUnlockRules.FirstFloor || floorLimit > RunStageRules.FloorCount)
                 throw new ArgumentOutOfRangeException(nameof(floorLimit));
+            // 테스트 런 전용: 2계층 이상에서 시작하면 이전 계층은 클리어한 지도로 채웁니다. 시작 무기·능력치·골드는 1계층과 같습니다.
+            if (startFloor < LayerUnlockRules.FirstFloor || startFloor > floorLimit)
+                throw new ArgumentOutOfRangeException(nameof(startFloor));
             if (initialGold < 0 || initialGold > maxGold)
                 throw new ArgumentOutOfRangeException(nameof(initialGold), $"Initial gold must be between 0 and {maxGold}.");
             if (!RunStageRules.IsValidRoute(theme, regions)) throw new ArgumentException("Invalid run route.", nameof(regions));
@@ -86,12 +89,21 @@ namespace ThrowingWorld.Core
             first.themeId = theme;
             first.layer = 1;
             candidate.stages.Add(first);
+            for (int floor = 2; floor <= startFloor; floor++)
+            {
+                StageRunProgress.MarkCleared(candidate.Stage);
+                var skipped = prepare();
+                skipped.themeId = theme;
+                skipped.layer = floor;
+                candidate.stages.Add(skipped);
+            }
             PrepareMonsterPools(candidate);
             if (unlockedSkills != null)
                 candidate.initialUnlocks = unlockedSkills.Select(RunSkillData.CurrentSkillId).Distinct().ToList();
             PrepareShopFloor(candidate);
             for (int i = 0; i < skillIds.Count; i++)
                 candidate.slots.Add(new RunSavedSlot { skillId = skillIds[i], instanceId = i + 1, source = SkillAcquisition.Starting });
+            if (startFloor > 1) ExpandMainSlots(candidate);
             return Commit(candidate);
         }
 

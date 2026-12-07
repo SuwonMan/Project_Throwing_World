@@ -28,6 +28,8 @@ namespace ThrowingWorld.Unity
         private GameManager manager;
         private Text fullStartLabel;
         private Button layerReset;
+        private Button floorSelect;
+        private int startFloor = LayerUnlockRules.FirstFloor;
 
         public void ConfigureMap(Func<StageSaveData> prepare, Func<StageSaveData, StageStartSelection> restore)
         {
@@ -55,7 +57,11 @@ namespace ThrowingWorld.Unity
                 abandonRun.onClick.AddListener(manager.AskToAbandon);
                 manager.LobbyChanged += Refresh;
                 manager.ConfigureRun(catalog, goldCatalog, prepareMap, restoreMap, prototypePanel, mode, forceLandThemeForTesting);
-                if (manager.HasRunTestTools) layerReset = CreateLayerResetButton();
+                if (manager.HasRunTestTools)
+                {
+                    layerReset = CreateLayerResetButton();
+                    floorSelect = CreateFloorSelectButton();
+                }
             }
             Refresh();
         }
@@ -78,6 +84,37 @@ namespace ThrowingWorld.Unity
             return button;
         }
 
+        // 테스트 도구: 시작 계층을 1→2→3으로 순환 선택합니다. Layer Reset 오른쪽에 붙이고, 공간이 모자라면 아래 줄에 둡니다.
+        private Button CreateFloorSelectButton()
+        {
+            var anchor = (RectTransform)(layerReset != null ? layerReset.transform : abandonRun.transform);
+            var button = Instantiate(abandonRun, abandonRun.transform.parent);
+            button.name = "Start Floor";
+            button.onClick = new Button.ButtonClickedEvent();
+            button.onClick.AddListener(CycleStartFloor);
+            var rect = (RectTransform)button.transform;
+            float width = anchor.anchorMax.x - anchor.anchorMin.x;
+            float height = anchor.anchorMax.y - anchor.anchorMin.y;
+            float gap = 0.02f;
+            if (anchor.anchorMax.x + gap + width <= 0.98f)
+            {
+                rect.anchorMin = new Vector2(anchor.anchorMax.x + gap, anchor.anchorMin.y);
+                rect.anchorMax = new Vector2(anchor.anchorMax.x + gap + width, anchor.anchorMax.y);
+            }
+            else
+            {
+                rect.anchorMin = new Vector2(anchor.anchorMin.x, anchor.anchorMin.y - gap - height);
+                rect.anchorMax = new Vector2(anchor.anchorMax.x, anchor.anchorMin.y - gap);
+            }
+            return button;
+        }
+
+        private void CycleStartFloor()
+        {
+            startFloor = startFloor % RunStageRules.FloorCount + 1;
+            Refresh();
+        }
+
         private void OnDestroy()
         {
             if (manager != null) manager.LobbyChanged -= Refresh;
@@ -98,7 +135,7 @@ namespace ThrowingWorld.Unity
         private void StartFullRun()
         {
             if (manager.CanRetryRunLoad) manager.RetryRunLoad();
-            else manager.StartFullRun(hero, loadout, subSlots);
+            else manager.StartFullRun(hero, loadout, subSlots, null, startFloor);
             Refresh();
         }
 
@@ -113,6 +150,11 @@ namespace ThrowingWorld.Unity
                 resumeRun.interactable = manager.CanResume;
                 abandonRun.interactable = manager.CanAbandon;
                 if (layerReset != null) layerReset.interactable = manager.CanResetLayerUnlocks;
+                if (floorSelect != null)
+                {
+                    floorSelect.interactable = manager.CanStartFullRun;
+                    floorSelect.GetComponentInChildren<Text>().text = $"Start Floor: {startFloor}F";
+                }
             }
             var text = new StringBuilder();
             if (!string.IsNullOrEmpty(manager.RunLoadMessage)) text.AppendLine(manager.RunLoadMessage);

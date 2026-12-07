@@ -235,9 +235,9 @@ namespace ThrowingWorld.Unity
         }
 
         public void StartFullRun(BattleCharacterData hero, CharacterSkillLoadout loadout,
-            int subSlots = RunSkillData.DefaultSubSlots, IEnumerable<string> unlockedSkills = null)
+            int subSlots = RunSkillData.DefaultSubSlots, IEnumerable<string> unlockedSkills = null, int startFloor = 1)
         {
-            if (CanStartFullRun) BeginFullRun(hero, loadout, subSlots, unlockedSkills);
+            if (CanStartFullRun) BeginFullRun(hero, loadout, subSlots, unlockedSkills, startFloor);
         }
 
         /// <summary>
@@ -273,8 +273,10 @@ namespace ThrowingWorld.Unity
         }
 
         private void BeginFullRun(BattleCharacterData hero, CharacterSkillLoadout loadout, int subSlots,
-            IEnumerable<string> unlockedSkills)
+            IEnumerable<string> unlockedSkills, int startFloor = 1)
         {
+            // 시작 계층 선택은 테스트 런 로비(에디터·개발 빌드)에서만 적용합니다.
+            startFloor = HasRunTestTools ? Math.Clamp(startFloor, LayerUnlockRules.FirstFloor, RunStageRules.FloorCount) : 1;
             var (theme, regions) = RunStageRules.ChooseTheme(upper => UnityEngine.Random.Range(0, upper), CbtLandOnly || ForceLandThemeForTesting);
             void StartPrepared()
             {
@@ -285,11 +287,13 @@ namespace ThrowingWorld.Unity
                 var skills = rewardCatalog.NewRunWeapons();
                 // 계층 해금: 이번 런은 이 모드에서 해금된 가장 깊은 계층까지만 들어갑니다.
                 int floorLimit = store.LoadUnlockedFloor();
+                // 테스트로 깊은 계층에서 시작하면 해금 상태와 무관하게 최종 계층까지 진행할 수 있게 합니다.
+                if (startFloor > floorLimit) floorLimit = RunStageRules.FloorCount;
                 var started = NewProgress();
                 try
                 {
                     if (!started.Start(id, levels, initialGold, skills, prepareStage, theme, regions, subSlots,
-                        unlockedSkills, floorLimit)) return;
+                        unlockedSkills, floorLimit, startFloor)) return;
                 }
                 finally
                 {
