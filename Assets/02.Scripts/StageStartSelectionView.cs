@@ -59,6 +59,8 @@ public sealed class StageStartSelectionView : MonoBehaviour
     // 연출이 중간에 끊겨도(OnDisable) 되돌릴 수 있게 시작할 때의 값을 보관합니다.
     private bool introScrollWasEnabled;
     private float introTarget;
+    // 컴포넌트만 꺼지면(enabled = false) Unity가 코루틴을 멈추지 않으므로 직접 멈출 수 있게 보관합니다.
+    private Coroutine introRoutine;
     /// <summary>계층 진입 연출 중이면 true입니다. 이 동안 스크롤·노드 선택·팝업을 막습니다.</summary>
     public bool IntroPlaying => introPlaying;
     private float selectedAt;
@@ -262,9 +264,12 @@ public sealed class StageStartSelectionView : MonoBehaviour
     public void SetRightOccluder(RectTransform occluder) => rightOccluder = occluder;
 
     // 계층 진입 연출 중에 꺼지면 코루틴이 멈춰 복원 코드가 돌지 않으므로, 여기서 끝난 상태로 맞춥니다(2026-12-07 리뷰 반영).
+    // GameObject가 꺼지면 코루틴도 멈추지만, 컴포넌트만 꺼지면 계속 돌므로 먼저 멈춘 뒤 복원합니다.
     private void OnDisable()
     {
-        if (introPlaying) EndIntro();
+        if (!introPlaying) return;
+        if (introRoutine != null) StopCoroutine(introRoutine);
+        EndIntro();
     }
 
     private void OnDestroy()
@@ -356,7 +361,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
         if (selection == null || scroll == null || introPlaying || selection.Current.HasValue) return false;
         float target = scroll.horizontalNormalizedPosition;
         if (target >= 0.999f) return false;
-        StartCoroutine(PlayIntro(target, holdWhile));
+        introRoutine = StartCoroutine(PlayIntro(target, holdWhile));
         return true;
     }
 
@@ -385,6 +390,7 @@ public sealed class StageStartSelectionView : MonoBehaviour
     private void EndIntro()
     {
         introPlaying = false;
+        introRoutine = null;
         movedSinceSelection = false;
         if (scroll == null) return;
         scroll.horizontalNormalizedPosition = introTarget;
