@@ -120,6 +120,57 @@ Unity 계층은 엔진 기능을 활용하고 Core의 게임 규칙과 연결하
 
 ## 2. 파일 및 Unity 에셋 관리
 
+### 2.0 Assets 폴더 구조 (2026-12-07 정리 기준)
+
+새 파일은 아래 위치에 만든다. 표에 없는 최상위 폴더나 번호 접두사 폴더(`01.`, `02.` …)는 만들지 않는다.
+
+| 경로 | 내용 |
+|---|---|
+| `Assets/Art/<용도>/` | 그림 원본 (`Backgrounds`, `BattleUI`, `CommonEvents`, `EquipUI`, `MainMenu`, `Monsters`, `RewardUI`, `StageMap`) |
+| `Assets/Data/` | CSV 원본. 하위 `Battle`, `CommonEvents`, `StageMap`, 변환 결과 `Generated` |
+| `Assets/Fonts/` | 글꼴 |
+| `Assets/Prefabs/` | 캐릭터·UI 프리팹. 하위 `SpumBattle`(SPUM 전투 프리팹), `StageMap`(지도 프리팹) |
+| `Assets/Resources/` | `Resources.Load`로 불러오는 에셋 |
+| `Assets/Scenes/` | 씬. 하위 `RunBuild`, `Tests`, `Tutorial` |
+| `Assets/Scripts/Core/` | 순수 C# 규칙. 하위 `StageMap` |
+| `Assets/Scripts/Unity/<기능>/` | `Audio`, `Battle`, `Catalogs`, `Event`, `Pixem`, `Reward`, `Run`, `Tutorial`, `UI` |
+| `Assets/Scripts/Editor/<기능>/` | `Audio`, `Battle`, `Event`, `Importers`, `Monsters`, `Run`, `Tutorial` |
+| `Assets/Scripts/StageMap/` | 지도 화면 코드(`Assembly-CSharp`). 하위 `Editor` |
+| `Assets/Tests/` | `EditMode`, `PlayMode` |
+| `Assets/Settings/` | 렌더링·입력·빌드 설정 |
+| `Assets/Pixem/`, `Assets/SPUM/` | 외부 에셋. 위치를 바꾸지 않는다 |
+
+**규칙**
+- `Scripts/Unity`와 `Scripts/Editor` 최상위에는 asmdef만 두고, `.cs`는 기능 폴더에 넣는다.
+- `Scripts/StageMap`은 asmdef 밖(`Assembly-CSharp`)이다. 지도 테스트가 어셈블리 이름으로 클래스를 찾으므로 `Scripts/Unity`로 합치지 않는다.
+- `Assets/Prefabs` 바로 아래의 `CombatantView` 프리팹은 `BattleViewSetup`이 Pixem 방식으로 설정한다. 다른 방식의 전투 프리팹은 하위 폴더에 둔다.
+
+**정리 전에 만든 브랜치를 병합할 때**
+
+경로를 맞추는 작업은 **병합하려는 브랜치 쪽에서** 한다. `main`이나 `dev_*` 브랜치를 옛 구조에 맞추지 않는다.
+
+1. 최신 `main`을 자기 브랜치에 먼저 합친다.
+2. 옛 위치에 남은 자기 파일을 `.meta`와 함께 `git mv`로 옮긴다. Git은 **새로 추가한 파일을 충돌 표시 없이 옛 위치에 그대로 둘 수 있으므로** 반드시 직접 확인한다.
+3. 코드의 경로 문자열과 문서 링크를 새 경로로 고친다. 충돌이 나면 새 경로를 유지하고 자기 변경 내용을 그 위에 반영한다.
+4. 아래 검사에서 결과가 없는지 확인한 뒤 컴파일과 EditMode·PlayMode 테스트를 실행한다.
+
+```bash
+git ls-files "Assets/0*" "Assets/SpumBattle*" ":(glob)Assets/Scripts/Unity/*.cs" ":(glob)Assets/Scripts/Editor/*.cs"
+```
+
+| 옛 경로 | 새 경로 |
+|---|---|
+| `Assets/01.Scenes/` | `Assets/Scenes/` |
+| `Assets/02.Scripts/` | `Assets/Scripts/StageMap/` |
+| `Assets/03.Prefabs/` | `Assets/Prefabs/StageMap/` |
+| `Assets/04.Sprites/` | `Assets/Art/StageMap/` |
+| `Assets/05.Data/` | `Assets/Data/StageMap/` |
+| `Assets/06.Audio/` | `Assets/Resources/Audio/` |
+| `Assets/SpumBattle/` | `Assets/Prefabs/SpumBattle/` |
+| `Assets/Scenes/BattleGround.png` | `Assets/Art/Backgrounds/BattleGround.png` |
+| `Assets/Scripts/Unity/*.cs` | `Assets/Scripts/Unity/<기능>/` |
+| `Assets/Scripts/Editor/*.cs` | `Assets/Scripts/Editor/<기능>/` |
+
 ### 2.1 직렬화 에셋 직접 수정 금지
 
 다음 파일의 YAML 텍스트를 직접 생성하거나 수정하지 않는다.
