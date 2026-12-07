@@ -103,7 +103,7 @@ namespace ThrowingWorld.Unity
             ShowPanel(PanelAlpha(t));
         }
 
-        // 패널의 투명도와 클릭 가능 여부를 맞춥니다. 숨긴 동안은 포인터 입력을 받지 않습니다.
+        // 패널의 투명도와 클릭 가능 여부를 맞춥니다. 숨긴 동안은 포인터 입력도, 선택된 버튼의 Submit(키보드·패드)도 받지 않습니다(2026-12-07 리뷰 반영).
         private void ShowPanel(float alpha)
         {
             if (panelGroup == null)
@@ -115,6 +115,8 @@ namespace ThrowingWorld.Unity
             }
             panelGroup.alpha = alpha;
             panelGroup.blocksRaycasts = alpha >= 1f;
+            // 나타나는 동안에는 버튼이 비활성 색으로 보이지 않도록 조금이라도 보이면 켭니다.
+            panelGroup.interactable = alpha > 0f;
         }
 
         private static Sprite FindSprite()

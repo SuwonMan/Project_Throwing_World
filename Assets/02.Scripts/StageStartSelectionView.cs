@@ -56,6 +56,9 @@ public sealed class StageStartSelectionView : MonoBehaviour
     [Tooltip("처음·끝이 느린 정도입니다. 1이 사인 곡선(2026-12-07 사용자 요청으로 가운데를 조금 더 빠르게 1.3), 작을수록 고르게, 클수록 처음·끝이 더 느리고 가운데가 더 빠릅니다.")]
     [SerializeField, Range(0.3f, 3f)] private float introEase = 1.3f;
     private bool introPlaying;
+    // 연출이 중간에 끊겨도(OnDisable) 되돌릴 수 있게 시작할 때의 값을 보관합니다.
+    private bool introScrollWasEnabled;
+    private float introTarget;
     /// <summary>계층 진입 연출 중이면 true입니다. 이 동안 스크롤·노드 선택·팝업을 막습니다.</summary>
     public bool IntroPlaying => introPlaying;
     private float selectedAt;
@@ -258,6 +261,12 @@ public sealed class StageStartSelectionView : MonoBehaviour
     private RectTransform rightOccluder;
     public void SetRightOccluder(RectTransform occluder) => rightOccluder = occluder;
 
+    // 계층 진입 연출 중에 꺼지면 코루틴이 멈춰 복원 코드가 돌지 않으므로, 여기서 끝난 상태로 맞춥니다(2026-12-07 리뷰 반영).
+    private void OnDisable()
+    {
+        if (introPlaying) EndIntro();
+    }
+
     private void OnDestroy()
     {
         if (scroll != null) scroll.onValueChanged.RemoveListener(OnMapScrolled);
@@ -354,7 +363,8 @@ public sealed class StageStartSelectionView : MonoBehaviour
     private System.Collections.IEnumerator PlayIntro(float target, Func<bool> holdWhile)
     {
         introPlaying = true;
-        bool scrollWasEnabled = scroll.enabled;
+        introScrollWasEnabled = scroll.enabled;
+        introTarget = target;
         // 드래그·관성을 끊고 연출 동안 스크롤 입력을 받지 않습니다.
         scroll.StopMovement();
         scroll.enabled = false;
@@ -368,10 +378,17 @@ public sealed class StageStartSelectionView : MonoBehaviour
             scroll.horizontalNormalizedPosition = Mathf.Lerp(1f, target, SampleProgress(progress, t / introSeconds));
             yield return null;
         }
-        scroll.horizontalNormalizedPosition = target;
-        scroll.enabled = scrollWasEnabled;
-        movedSinceSelection = false;
+        EndIntro();
+    }
+
+    // 연출을 끝난 상태로 맞춥니다. 정상 종료와 중간에 꺼진 경우(OnDisable)가 함께 씁니다.
+    private void EndIntro()
+    {
         introPlaying = false;
+        movedSinceSelection = false;
+        if (scroll == null) return;
+        scroll.horizontalNormalizedPosition = introTarget;
+        scroll.enabled = introScrollWasEnabled;
     }
 
     /// <summary>
