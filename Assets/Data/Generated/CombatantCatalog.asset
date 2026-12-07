@@ -305,9 +305,9 @@ MonoBehaviour:
   - id: mon_golem_lava
     displayName: "\uC6A9\uC554 \uACE8\uB818"
     patternId: pat_golem_lava
-    prefabId: Golem_Valley
+    prefabId: Golem_Lava
     appearanceData: {fileID: 0}
-    battleViewPrefab: {fileID: 7141693432537461676, guid: beb8c5fe556a50c48bc6e0eb73e8cf5e, type: 3}
+    battleViewPrefab: {fileID: 6192793612658163681, guid: 644b5bd3447efab488f3fe34332fa73c, type: 3}
     battleKey: 
     initialMaxHpLevel: 0
     initialMaxStaminaLevel: 0
