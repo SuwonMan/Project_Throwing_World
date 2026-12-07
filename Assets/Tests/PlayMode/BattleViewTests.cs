@@ -201,9 +201,11 @@ namespace ThrowingWorld.Tests
             {
                 session.DisposePartial();
                 yield return null;
-                session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, id, 1);
+                // 3계층 일반 몬스터는 Lv.2만 등록되어 있어 등록된 레벨로 불러옵니다.
+                int level = catalog.MonsterLevels.First(row => row.Id == id).Level;
+                session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, id, level);
                 var definition = catalog.Monsters.Single(item => item.Id == id);
-                var expected = catalog.LoadMonster(id, 1);
+                var expected = catalog.LoadMonster(id, level);
                 var monster = session.Monster;
                 Assert.That(monster.UnitId, Is.EqualTo(id));
                 Assert.That(monster.name, Is.EqualTo(definition.PrefabId + "(Clone)"));
