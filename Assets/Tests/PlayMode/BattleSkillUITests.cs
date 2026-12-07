@@ -466,7 +466,8 @@ namespace ThrowingWorld.Tests
                     Assert.That(characterLabel.text, Is.Empty);
                     Assert.That(monsterLabel.text, Is.Empty);
 
-                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, monster.Id, 1);
+                    int level = combatants.MonsterLevels.First(row => row.Id == monster.Id).Level;
+                    session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 23, monster.Id, level);
                     Canvas.ForceUpdateCanvases();
                     Assert.That(session.Monster.UnitId, Is.EqualTo(monster.Id));
                     Assert.That(monster.DisplayName, Is.Not.Empty);

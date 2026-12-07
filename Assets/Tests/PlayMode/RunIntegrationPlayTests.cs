@@ -952,17 +952,11 @@ public sealed partial class RunIntegrationPlayTests
         var bossSave = MakeStore().Load(fixture.runId);
         Assert.That(bossSave.monsterLevel, Is.EqualTo(1));
         Assert.That(Battle.Monster.UnitId, Is.EqualTo(bossSave.monsterId));
-        if (floor == 1)
-            Assert.That(MonsterPoolCatalog.Load().Find("PLANE", MonsterBattleType.BOSS).Items,
-                Contains.Item(new MonsterPoolEntry(bossSave.monsterId, bossSave.monsterLevel)));
-        else
+        var area = floor == 1 ? "PLANE" : floor == 2 ? "VALLEY" : "VOLCANO";
+        Assert.That(MonsterPoolCatalog.Load().Find(area, MonsterBattleType.BOSS).Items,
+            Contains.Item(new MonsterPoolEntry(bossSave.monsterId, bossSave.monsterLevel)));
+        if (floor > 1)
         {
-            // 2층(협곡)은 풀에 등록된 보스, 3층(화산)은 아직 풀이 비어 기본 몬스터입니다.
-            if (floor == 2)
-                Assert.That(MonsterPoolCatalog.Load().Find("VALLEY", MonsterBattleType.BOSS).Items,
-                    Contains.Item(new MonsterPoolEntry(bossSave.monsterId, bossSave.monsterLevel)));
-            else
-                Assert.That(bossSave.monsterId, Is.EqualTo(RunStageRules.DefaultMonsterId));
             var panel = GameObject.Find("Background Panel").GetComponent<RawImage>();
             Assert.That(panel.texture.name, Is.EqualTo(floor == 2 ? "PANEL_VALLEY" : "PANEL_VALCANO"));
         }
