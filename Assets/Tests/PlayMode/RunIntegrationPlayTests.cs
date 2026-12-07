@@ -1820,7 +1820,7 @@ public sealed partial class RunIntegrationPlayTests
         var generator = Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);
         var prepare = (Func<TextAsset, StageSaveData>)generator.GetMethod("PrepareRunStage", BindingFlags.Public | BindingFlags.Static)
             .CreateDelegate(typeof(Func<TextAsset, StageSaveData>));
-        var fallback = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/05.Data/FallbackMap_D2.csv");
+        var fallback = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/StageMap/FallbackMap_D2.csv");
         return prepare(fallback);
     }
 

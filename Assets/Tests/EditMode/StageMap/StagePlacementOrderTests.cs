@@ -13,7 +13,7 @@ public class StagePlacementOrderTests
     [SetUp]
     public void LoadActualD2ThroughStructureRules()
     {
-        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/05.Data/FallbackMap_D2.csv");
+        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/StageMap/FallbackMap_D2.csv");
         Assert.That(csv, Is.Not.Null);
         var error = StageMapStructure.FromCsv(csv.text, out var structure);
         Assert.That(error, Is.Null, "The production D2 loader and validator must accept the fixture.");

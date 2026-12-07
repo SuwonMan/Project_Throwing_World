@@ -132,7 +132,7 @@ public static class MainMenuSetup
         var binding = new SerializedObject(bridge);
         var map = binding.FindProperty("fallbackMap");
         if (map.objectReferenceValue == null)
-            map.objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/05.Data/FallbackMap_D2.csv");
+            map.objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/StageMap/FallbackMap_D2.csv");
         binding.ApplyModifiedPropertiesWithoutUndo();
 
         var events = FindInScene<EventSystem>();
