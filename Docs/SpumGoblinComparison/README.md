@@ -9,8 +9,8 @@
 | 항목 | 경로 |
 |---|---|
 | SPUM 원본(무수정) | `Assets/SPUM/` (`Units.unitypackage`에서 필요한 39개 에셋만 도입) |
-| 게임용 프리팹 | `Assets/SpumBattle/SPUM_Goblin_Default.prefab` |
-| 게임용 Animator Controller | `Assets/SpumBattle/SpumBattleView.controller` |
+| 게임용 프리팹 | `Assets/Prefabs/SpumBattle/SPUM_Goblin_Default.prefab` |
+| 게임용 Animator Controller | `Assets/Prefabs/SpumBattle/SpumBattleView.controller` |
 | 생성·갱신 도구 | `Tools/Throwing World/Configure SPUM Goblin Preview` |
 | 테스트 씬 | `Assets/Scenes/Tests/BattleTest.unity`의 몬스터 목록 `SPUM_Goblin_Default` |
 

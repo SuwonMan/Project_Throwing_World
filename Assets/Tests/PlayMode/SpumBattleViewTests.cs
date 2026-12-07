@@ -18,7 +18,7 @@ namespace ThrowingWorld.Tests
 {
     public sealed class SpumBattleViewTests
     {
-        private const string PrefabPath = "Assets/SpumBattle/SPUM_Goblin_Default.prefab";
+        private const string PrefabPath = "Assets/Prefabs/SpumBattle/SPUM_Goblin_Default.prefab";
         private const string CatalogPath = "Assets/Data/Generated/CombatantCatalog.asset";
         private const string TestScenePath = "Assets/Scenes/Tests/BattleTest.unity";
         private const string MonsterId = "mon_gob_default";

@@ -22,7 +22,7 @@ public class StageSaveTests
         directory = Path.Combine(Path.GetTempPath(), "StageSaveTests_" + Guid.NewGuid().ToString("N"));
         sessionType = Type.GetType("StageSaveSession, Assembly-CSharp", true);
         bindingType = Type.GetType("StageSaveBinding, Assembly-CSharp", true);
-        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/05.Data/FallbackMap_D2.csv").text;
+        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/StageMap/FallbackMap_D2.csv").text;
         Assert.That(StageMapStructure.FromCsv(csv, out var structure), Is.Null);
         routes = structure.Routes;
         graph = structure.Next;

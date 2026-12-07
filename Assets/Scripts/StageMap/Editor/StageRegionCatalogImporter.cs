@@ -8,7 +8,7 @@ using UnityEngine;
 [InitializeOnLoad]
 public sealed class StageRegionCatalogImporter : AssetPostprocessor
 {
-    private const string Source = "Assets/05.Data/StageRegions.csv";
+    private const string Source = "Assets/Data/StageMap/StageRegions.csv";
     private const string Target = "Assets/Resources/StageMap/RegionCatalog.asset";
     static StageRegionCatalogImporter() { EditorApplication.delayCall += Import; }
     private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] old)

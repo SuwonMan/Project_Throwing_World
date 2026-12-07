@@ -4,7 +4,7 @@
 
 1. `AGENTS.md`
 2. `Docs/PrototypeMainMenuSpec.md` — 이번 작업의 승인 명세. 아래 내용과 다르면 명세를 따르고 차이를 알려줘.
-3. 관련 코드: `GameManager`, `RunScenes`, `RunSaveStore`, `AtomicCheckpoint`, `RunProgress`, `RunTestView`, `RunPrototypePanel`, `GameFont`, `Assets/02.Scripts/RunStageBridge.cs`, `Assets/02.Scripts/Editor/RunIntegrationSceneSetup.cs`, `Assets/Tests/PlayMode/RunIntegrationPlayTests.cs`
+3. 관련 코드: `GameManager`, `RunScenes`, `RunSaveStore`, `AtomicCheckpoint`, `RunProgress`, `RunTestView`, `RunPrototypePanel`, `GameFont`, `Assets/Scripts/StageMap/RunStageBridge.cs`, `Assets/Scripts/StageMap/Editor/RunIntegrationSceneSetup.cs`, `Assets/Tests/PlayMode/RunIntegrationPlayTests.cs`
 
 ## 시안 원본
 

@@ -23,7 +23,7 @@ Animator, 배율을 받는 Transform(`scaleRoot`), 여섯 클립(Idle, AttackHig
 
 ## CSV의 prefab_id
 
-`Monster.csv`의 `prefab_id`는 프리팹 파일 이름과 같아야 합니다. 가져오기 도구(`MonsterPrefabLocator`)는 `Assets/SpumBattle`과 `Assets/Art/Monsters` 아래에서 그 이름의 프리팹을 찾으며, 폴더 구조는 상관없습니다. 같은 이름이 둘 이상이면 어느 것인지 알 수 없어 오류로 멈춥니다.
+`Monster.csv`의 `prefab_id`는 프리팹 파일 이름과 같아야 합니다. 가져오기 도구(`MonsterPrefabLocator`)는 `Assets/Prefabs/SpumBattle`과 `Assets/Art/Monsters` 아래에서 그 이름의 프리팹을 찾으며, 폴더 구조는 상관없습니다. 같은 이름이 둘 이상이면 어느 것인지 알 수 없어 오류로 멈춥니다.
 
 ## 파츠 조립 몬스터를 추가할 때
 

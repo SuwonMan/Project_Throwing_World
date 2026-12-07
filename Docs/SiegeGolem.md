@@ -28,5 +28,5 @@
 
 ## 데이터와 이름
 
-- `Monster.csv`의 `prefab_id`는 프리팹 이름 `Golem_Valley`입니다. 가져오기 도구는 이름이 같은 프리팹을 `Assets/SpumBattle`과 `Assets/Art/Monsters` 아래에서 찾습니다.
+- `Monster.csv`의 `prefab_id`는 프리팹 이름 `Golem_Valley`입니다. 가져오기 도구는 이름이 같은 프리팹을 `Assets/Prefabs/SpumBattle`과 `Assets/Art/Monsters` 아래에서 찾습니다.
 - 판정은 다른 몬스터와 같은 1×2 히트박스와 투사체 출발점을 씁니다. 외형은 판정과 분리되어 있어, 크기가 달라도 판정은 바뀌지 않습니다.

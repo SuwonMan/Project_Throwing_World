@@ -171,7 +171,7 @@ public static class RunIntegrationSceneSetup
         var bridge = view.GetComponent<RunStageBridge>() ?? view.gameObject.AddComponent<RunStageBridge>();
         var binding = new SerializedObject(bridge);
         binding.FindProperty("fallbackMap").objectReferenceValue =
-            AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/05.Data/FallbackMap_D2.csv");
+            AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/StageMap/FallbackMap_D2.csv");
         binding.ApplyModifiedPropertiesWithoutUndo();
 
         void BindLobbyButton(string field, string caption, float left, float right)

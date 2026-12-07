@@ -15,7 +15,7 @@ namespace ThrowingWorld.Editor
     public static class SpumMonsterSetup
     {
         internal const string SourceFolder = "Assets/SPUM/Resources/Units";
-        internal const string OutputFolder = "Assets/SpumBattle";
+        internal const string OutputFolder = "Assets/Prefabs/SpumBattle";
         private const string SpriteMaterialPath =
             "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
         private const string FootPivotName = "FootPivot";
@@ -107,7 +107,7 @@ namespace ThrowingWorld.Editor
             }).ToArray();
 
             if (!AssetDatabase.IsValidFolder(OutputFolder))
-                AssetDatabase.CreateFolder("Assets", "SpumBattle");
+                AssetDatabase.CreateFolder("Assets/Prefabs", "SpumBattle");
             var controllers = inputs.GroupBy(input => input.monster.rig)
                 .ToDictionary(group => group.Key, group => ConfigureController(group.Key, group.First().clips));
             foreach (var (monster, source, clips) in inputs)

@@ -254,12 +254,13 @@ namespace ThrowingWorld.Unity
                     laneWarning = null;
                     ConfirmEquip();
                 });
-                // 취소는 장착과 헷갈리지 않도록 빨간 Exit_Button을 씁니다.
-                WarningButton(dialog, "라인 경고 취소", "취소", 190, SlicedExitButton(catalog.exitButton), () =>
+                // 취소는 장착과 헷갈리지 않도록 빨간 Exit_Button을 씁니다. 알약 모양 그림(보이는 부분 약 2.57:1)이
+                // 버튼 칸(300×120)과 비율이 거의 같아 9-slice 없이 그대로 입힙니다.
+                WarningButton(dialog, "라인 경고 취소", "취소", 190, TrimmedExitButton(catalog.exitButton), () =>
                 {
                     laneWarning = null;
                     redraw();
-                });
+                }, sliced: false);
             }
 
             void ConfirmEquip()
@@ -270,10 +271,11 @@ namespace ThrowingWorld.Unity
                 RaiseInteraction(RewardInteraction.EquipConfirmed, chosen + 1);
             }
 
-            void WarningButton(RectTransform parent, string name, string text, float x, Sprite sprite, Action click)
+            void WarningButton(RectTransform parent, string name, string text, float x, Sprite sprite, Action click,
+                bool sliced = true)
             {
                 var rect = Box(parent, name, x, -140, 300, 120, Card);
-                Skin(rect, sprite, true);
+                Skin(rect, sprite, sliced);
                 var label = Label(rect, text);
                 label.fontSize = 40;
                 label.fontStyle = FontStyle.Bold;
@@ -489,24 +491,23 @@ namespace ThrowingWorld.Unity
 
         // 스프라이트가 있으면 입히고, 없으면 만들 때의 단색을 그대로 둡니다.
         // sliced가 true면 모서리를 유지한 채 늘립니다(스프라이트의 Border 설정 필요).
-        private static Sprite slicedExitSource, slicedExit;
+        // Exit_Button(2016×780)은 사방에 투명 여백이 있어 그대로 쓰면 버튼이 작고 글자 자리가 어긋나 보입니다.
+        // 보이는 부분(1689×658, 왼쪽 163·아래 67 지점부터)만 잘라 한 번만 만들어 재사용합니다. 그림 크기가 다르면 자르지 않습니다(원본 에셋은 바꾸지 않습니다).
+        private static Sprite trimmedExitSource, trimmedExit;
 
-        // Exit_Button은 투명 여백이 있는 정사각형이라 가로로 긴 버튼에 그대로 늘리면 테두리가 찌그러집니다.
-        // 보이는 틀만 잘라 9-slice 테두리를 준 스프라이트를 한 번만 만들어 재사용합니다(원본 에셋은 바꾸지 않습니다).
-        private static Sprite SlicedExitButton(Sprite source)
+        private static Sprite TrimmedExitButton(Sprite source)
         {
             if (source == null) return null;
-            if (slicedExitSource == source && slicedExit != null) return slicedExit;
-            const float Left = 132f, Bottom = 147f, Width = 991f, Height = 960f, Border = 45f;
+            if (trimmedExitSource == source && trimmedExit != null) return trimmedExit;
+            const float Left = 163f, Bottom = 67f, Width = 1689f, Height = 658f;
             var r = source.rect;
-            var crop = r.width >= Left + Width && r.height >= Bottom + Height
+            var crop = Mathf.Approximately(r.width, 2016f) && Mathf.Approximately(r.height, 780f)
                 ? new Rect(r.x + Left, r.y + Bottom, Width, Height)
                 : r;
-            slicedExit = Sprite.Create(source.texture, crop, new Vector2(0.5f, 0.5f), source.pixelsPerUnit, 0,
-                SpriteMeshType.FullRect, new Vector4(Border, Border, Border, Border));
-            slicedExit.name = source.name + "_Sliced";
-            slicedExitSource = source;
-            return slicedExit;
+            trimmedExit = Sprite.Create(source.texture, crop, new Vector2(0.5f, 0.5f), source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            trimmedExit.name = source.name + "_Trimmed";
+            trimmedExitSource = source;
+            return trimmedExit;
         }
 
         private static void Skin(RectTransform rect, Sprite sprite, bool sliced)
@@ -633,15 +634,44 @@ namespace ThrowingWorld.Unity
             return button;
         }
 
+        // 보상 화면의 "남은 보상 넘기기" 같은 확인 팝업입니다. 라인 경고 창과 같은 장착 창 그림(정보 패널·확인 버튼)을 쓰고,
+        // 뒤 화면을 어둡게 가려 클릭을 막습니다. 취소 버튼(DrawExitButton)은 이 뒤에 그려 어두운 막 위에 둡니다.
+        protected void DrawConfirmDialog(Transform host, RewardCatalog catalog, string message, string confirmText, Action confirm)
+        {
+            var art = catalog.equipmentArt ? catalog.equipmentArt : null;
+            var shade = Box(host, "Skip warning shade", 0, 0, 4000, 3000, new Color(0f, 0f, 0f, 0.55f));
+            Absorb(shade, null);
+            var dialog = Box(shade, "Skip warning", 0, 0, 900, 380, Card);
+            Skin(dialog, art?.infoPanel, true);
+            Absorb(dialog, null);
+            Caption(dialog, message, 0, 60, 780, 150, 36);
+            // 확인 버튼은 눈에 띄도록 장비 창의 초록 확인 버튼 대신 빨간 Exit_Button을 씁니다(2026-12-07 사용자 결정).
+            // 그림이 가로로 긴 알약 모양이라 너비 340에 그림 비율대로 높이를 맞춥니다.
+            var exitSprite = TrimmedExitButton(catalog.exitButton);
+            float buttonHeight = exitSprite != null ? 340f * exitSprite.rect.height / exitSprite.rect.width : 110f;
+            var rect = Box(dialog, confirmText, 0, -110, 340, buttonHeight, Card);
+            Skin(rect, exitSprite != null ? exitSprite : art?.confirmButton, exitSprite == null);
+            var label = Label(rect, confirmText);
+            label.fontSize = 40;
+            label.fontStyle = FontStyle.Bold;
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = rect.GetComponent<Image>();
+            button.onClick.AddListener(() => confirm());
+        }
+
         // 보상 카드 화면의 넘기기 버튼과 경고창의 취소 버튼이 계속 사용합니다.
         protected void DrawExitButton(Transform host, RewardCatalog catalog, string title, Action click)
         {
-            var button = Tile(host, title, 800, -380, 240, 240, Red, click);
+            var button = Tile(host, title, 750, -380, 360, 240, Red, click);
             var graphic = button.GetComponent<Image>();
             if (catalog.exitButton != null)
             {
                 graphic.sprite = catalog.exitButton;
                 graphic.color = Color.white;
+                // 그림이 가로로 긴 모양이라, 너비는 그대로 두고 높이를 그림 비율에 맞춰 눌려 보이지 않게 합니다.
+                var rect = (RectTransform)button.transform;
+                var spriteRect = catalog.exitButton.rect;
+                rect.sizeDelta = new Vector2(rect.sizeDelta.x, rect.sizeDelta.x * spriteRect.height / spriteRect.width);
             }
             // 넘기기 & 취소 버튼 글자 색, 크기 변경
             var label = button.GetComponentInChildren<Text>();

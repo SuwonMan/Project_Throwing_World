@@ -952,17 +952,11 @@ public sealed partial class RunIntegrationPlayTests
         var bossSave = MakeStore().Load(fixture.runId);
         Assert.That(bossSave.monsterLevel, Is.EqualTo(1));
         Assert.That(Battle.Monster.UnitId, Is.EqualTo(bossSave.monsterId));
-        if (floor == 1)
-            Assert.That(MonsterPoolCatalog.Load().Find("PLANE", MonsterBattleType.BOSS).Items,
-                Contains.Item(new MonsterPoolEntry(bossSave.monsterId, bossSave.monsterLevel)));
-        else
+        var area = floor == 1 ? "PLANE" : floor == 2 ? "VALLEY" : "VOLCANO";
+        Assert.That(MonsterPoolCatalog.Load().Find(area, MonsterBattleType.BOSS).Items,
+            Contains.Item(new MonsterPoolEntry(bossSave.monsterId, bossSave.monsterLevel)));
+        if (floor > 1)
         {
-            // 2층(협곡)은 풀에 등록된 보스, 3층(화산)은 아직 풀이 비어 기본 몬스터입니다.
-            if (floor == 2)
-                Assert.That(MonsterPoolCatalog.Load().Find("VALLEY", MonsterBattleType.BOSS).Items,
-                    Contains.Item(new MonsterPoolEntry(bossSave.monsterId, bossSave.monsterLevel)));
-            else
-                Assert.That(bossSave.monsterId, Is.EqualTo(RunStageRules.DefaultMonsterId));
             var panel = GameObject.Find("Background Panel").GetComponent<RawImage>();
             Assert.That(panel.texture.name, Is.EqualTo(floor == 2 ? "PANEL_VALLEY" : "PANEL_VALCANO"));
         }
@@ -1010,7 +1004,8 @@ public sealed partial class RunIntegrationPlayTests
         AssertMapGold(expected);
         Assert.That(Manager.CurrentRun.RegionId, Is.EqualTo(fixture.regionIds[floor]));
         Assert.That(Manager.CurrentRun.StageId, Is.Not.EqualTo(fixture.Stage.stageId));
-        Assert.That(Manager.CurrentRun.Character.CurrentHp, Is.EqualTo(19));
+        // 다음 계층으로 넘어가면 체력이 최대 체력까지 회복됩니다(전투에서 줄어든 체력이 이어지지 않습니다).
+        Assert.That(Manager.CurrentRun.Character.CurrentHp, Is.EqualTo(Manager.CurrentRun.Character.MaxHp));
         var nextStage = Manager.GetStageSnapshot();
         Assert.That(nextStage.completed, Is.Empty);
         Assert.That(RunCheckpoint.NodeId(Manager.CurrentRun.StageId, 9, 0),
@@ -1831,7 +1826,7 @@ public sealed partial class RunIntegrationPlayTests
         var generator = Type.GetType("NodeMapStartGenerator, Assembly-CSharp", true);
         var prepare = (Func<TextAsset, StageSaveData>)generator.GetMethod("PrepareRunStage", BindingFlags.Public | BindingFlags.Static)
             .CreateDelegate(typeof(Func<TextAsset, StageSaveData>));
-        var fallback = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/05.Data/FallbackMap_D2.csv");
+        var fallback = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/StageMap/FallbackMap_D2.csv");
         return prepare(fallback);
     }
 

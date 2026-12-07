@@ -70,14 +70,16 @@ namespace ThrowingWorld.Unity
         public static bool OpeningCircle => instance != null && instance.covered && instance.revealLook == Look.Circle;
 
         /// <summary>
-        /// 이 이동에 와이프를 쓰는지입니다. 지도에서 전투·상점·이벤트로(또는 그 반대로) 갈 때와,
-        /// 튜토리얼 런에 들어가거나 나올 때(튜토리얼 씬 세트의 로비 = 빌드 메인 화면과의 이동)만 씁니다.
+        /// 이 이동에 와이프를 쓰는지입니다. 지도에서 전투·상점·이벤트로(또는 그 반대로) 갈 때와, 전투 결과를 고른 이벤트에서
+        /// 같은 노드의 전투로 이어질 때, 튜토리얼 런에 들어가거나 나올 때(튜토리얼 씬 세트의 로비 = 빌드 메인 화면과의 이동)만 씁니다.
         /// </summary>
         public static bool Uses(RunScenes scenes, string from, string to)
         {
             if (scenes == null || string.IsNullOrEmpty(from) || string.IsNullOrEmpty(to)) return false;
             bool content(string scene) => scene == scenes.Battle || scene == scenes.Shop || scene == scenes.Event;
             if ((from == scenes.Map && content(to)) || (content(from) && to == scenes.Map)) return true;
+            // 이벤트 선택지가 전투로 이어질 때(RunProgress.StartEventBattle): 지도를 거치지 않고 이벤트 씬에서 전투 씬으로 바로 갑니다.
+            if (from == scenes.Event && to == scenes.Battle) return true;
             if (scenes != RunScenes.Tutorial || from == to) return false;
             // 튜토리얼에 들어갈 때(메인 화면 또는 실제 런의 지도 등 튜토리얼 밖에서)와 메인 화면으로 나갈 때입니다.
             return from == scenes.Lobby || to == scenes.Lobby || !Contains(scenes, from);

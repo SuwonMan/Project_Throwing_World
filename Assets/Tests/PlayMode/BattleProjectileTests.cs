@@ -261,7 +261,8 @@ namespace ThrowingWorld.Tests
                 Time.timeScale = 0f;
                 session.DisposePartial();
                 yield return null;
-                session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, id, 1);
+                int level = catalog.MonsterLevels.First(row => row.Id == id).Level;
+                session.Initialize("pc_hero", new CharacterStatLevels(1, 1, 1), 50f, id, level);
                 ForceMonsterRoll(new FirstSlotRoll());
                 var monster = session.Monster;
                 var expected = session.MonsterSkills[session.MonsterPattern.Slots[0].SlotId];
