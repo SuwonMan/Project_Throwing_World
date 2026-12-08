@@ -7,15 +7,22 @@ using UnityEngine.SceneManagement;
 
 namespace ThrowingWorld.Editor
 {
-    // 통합 런의 이벤트 씬(테스트 RunEvent, 빌드 BuildRunEvent)에 RunEventEntry를 한 번만 배치하고,
-    // 추가로 불러올 CommonEvent 씬을 Build Settings에 등록합니다. 다시 실행해도 중복으로 만들지 않습니다.
+    // 통합 런의 이벤트 씬(테스트 RunEvent, 빌드·튜토리얼 CommonEvent)에 RunEventEntry를 한 번만 배치하고,
+    // CommonEvent 씬을 Build Settings에 등록합니다. 다시 실행해도 중복으로 만들지 않습니다.
+    // CommonEvent가 대신하는 이전 이벤트 씬은 파일을 남기고 빌드 목록에서만 뺍니다.
     // RunEventEntry가 EventEntryRequested를 구독하면 GameManager는 임시 "다음" 패널 대신 이 화면을 씁니다.
     public static class RunEventEntrySetup
     {
         public static string[] RunEventScenePaths => new[]
         {
             RunScenes.TestPath(RunScenes.Test.Event),
-            RunScenes.BuildFolder + RunScenes.Build.Event + ".unity",
+            RunScenes.BuildPath(RunScenes.Build.Event),
+        };
+
+        private static readonly string[] ReplacedScenePaths =
+        {
+            RunScenes.BuildFolder + "BuildRunEvent.unity",
+            TutorialRunSetup.SceneFolder + "/TutorialEvent.unity",
         };
 
         [MenuItem("Tools/Throwing World/Events/Connect Run Event Scene")]
@@ -52,6 +59,7 @@ namespace ThrowingWorld.Editor
             var existing = scenes.FirstOrDefault(item => item.path == StageEventSetup.ScenePath);
             if (existing == null) scenes.Add(new EditorBuildSettingsScene(StageEventSetup.ScenePath, true));
             else existing.enabled = true;
+            scenes.RemoveAll(item => ReplacedScenePaths.Contains(item.path));
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
             Debug.Log($"RunEventEntry — {report}{StageEventSetup.ScenePath} registered in Build Settings.");

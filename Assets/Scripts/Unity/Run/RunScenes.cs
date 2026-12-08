@@ -12,13 +12,14 @@ namespace ThrowingWorld.Unity
     public sealed class RunScenes
     {
         // 빌드는 첫 화면인 BuildRun이 로비와 메인 화면을 겸합니다.
+        // 빌드·튜토리얼의 이벤트는 중간 씬 없이 이벤트 화면 씬을 바로 불러옵니다.
         public static readonly RunScenes Build = new("BuildRun", "BuildRunMap", "BuildRunBattle", "BuildRunShop",
-            "BuildRunEvent", "BuildRunIntermission", "BuildRun");
+            RunEventEntry.EventSceneName, "BuildRunIntermission", "BuildRun");
         public static readonly RunScenes Test = new(GameManager.Lobby, GameManager.MapScene, GameManager.Arena,
             GameManager.ShopScene, GameManager.EventScene, GameManager.Intermission, GameManager.Main);
         // 튜토리얼 런은 빌드 런 씬의 사본을 따로 씁니다. 끝나면 빌드의 메인 화면으로 돌아갑니다.
         public static readonly RunScenes Tutorial = new("BuildRun", "TutorialMap", "TutorialBattle", "TutorialShop",
-            "TutorialEvent", "TutorialIntermission", "BuildRun");
+            RunEventEntry.EventSceneName, "TutorialIntermission", "BuildRun");
 
         public string Lobby { get; }
         public string Map { get; }
@@ -44,6 +45,11 @@ namespace ThrowingWorld.Unity
 
 #if UNITY_EDITOR
         public const string BuildFolder = "Assets/Scenes/RunBuild/";
+
+        // 빌드 씬 세트의 에셋 경로입니다. 이벤트 화면 씬만 RunBuild 폴더 밖에 있습니다.
+        public static string BuildPath(string scene) => scene == RunEventEntry.EventSceneName
+            ? $"Assets/Scenes/{scene}.unity"
+            : BuildFolder + scene + ".unity";
 
         public static string TestPath(string scene) => scene switch
         {
