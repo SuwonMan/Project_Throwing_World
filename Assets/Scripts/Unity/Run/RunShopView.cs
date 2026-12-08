@@ -374,13 +374,11 @@ namespace ThrowingWorld.Unity
                     Caption(panel, $"결제액 {price:N0} 골드", 0, 15, 620, 65, 35);
                     Control(panel, "취소", -128, -105, 220, 72, Dismiss);
                     RegisterTarget("shop_confirm", Control(panel, "확인", 128, -105, 220, 72, Approve));
-                    CloseButton(viewport, "팝업 닫기", 789, -398, Dismiss);
                     break;
                 case Modal.LevelUp:
                     Caption(panel, $"{StatName(stat)} 레벨 상승", 0, 82, 650, 70, 41, bold: true);
                     Caption(panel, $"Lv. {previousLevel} → {previousLevel + 1}", 0, 4, 550, 68, 39);
                     RegisterTarget("shop_confirm", Control(panel, "확인", 0, -108, 236, 72, Dismiss));
-                    CloseButton(viewport, "팝업 닫기", 789, -398, Dismiss);
                     break;
                 case Modal.Retry:
                     Caption(panel, "구매를 저장하지 못했습니다.", 0, 47, 650, 70, 38, bold: true);
@@ -417,7 +415,6 @@ namespace ThrowingWorld.Unity
             error.fontSize = 25;
             Control(panel, "취소", -128, -122, 220, 70, Dismiss);
             Control(panel, "적용", 128, -122, 220, 70, Apply);
-            CloseButton(viewport, "팝업 닫기", 789, -398, Dismiss);
 
             void Apply()
             {
@@ -498,24 +495,6 @@ namespace ThrowingWorld.Unity
             label.fontStyle = FontStyle.Bold;
             AddButton(box, true, click);
             return box;
-        }
-
-        private void CloseButton(Transform parent, string name, float x, float y, Action close)
-        {
-            var box = Box(parent, name, x, y, 76, 76, Accent);
-            if (catalog.exitButton != null)
-            {
-                var graphic = box.GetComponent<Image>();
-                graphic.sprite = catalog.exitButton;
-                graphic.color = Color.white;
-                graphic.preserveAspect = true;
-            }
-            var label = Label(box, "×");
-            label.fontSize = 58;
-            label.fontStyle = FontStyle.Bold;
-            label.color = Color.white;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            AddButton(box, true, close);
         }
 
         private static void AddButton(RectTransform box, bool enabled, Action click)

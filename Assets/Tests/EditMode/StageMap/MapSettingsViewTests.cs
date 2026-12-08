@@ -71,7 +71,8 @@ public class MapSettingsViewTests
         Assert.That(title.sprite, Is.EqualTo(catalog.equipmentArt.windowTitle));
         Assert.That(((RectTransform)title.transform).sizeDelta, Is.EqualTo(new Vector2(600, 133)));
         var close = panel.Find("닫기").GetComponent<Image>();
-        Assert.That(close.sprite, Is.EqualTo(catalog.exitButton));
+        Assert.That(catalog.closeButton, Is.Not.Null);
+        Assert.That(close.sprite, Is.EqualTo(catalog.closeButton));
 
         host.Close();
     }

@@ -10,6 +10,8 @@ namespace ThrowingWorld.Unity
     public sealed class RewardCatalog : ScriptableObject
     {
         public Sprite rewardBanner, rewardCard, coin, exitButton;
+        // 오른쪽 위 X에 쓰는 정사각형 버튼. Tools > Throwing World > Setup Exit Icon이 연결합니다.
+        public Sprite closeButton;
         public SkillResourceCatalog skillArt;
         // 장비 장착 화면 스프라이트. Tools > Throwing World > Setup Equipment UI가 연결합니다.
         public EquipmentUIArt equipmentArt;

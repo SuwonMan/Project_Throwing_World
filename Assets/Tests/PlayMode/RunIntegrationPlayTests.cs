@@ -1401,7 +1401,7 @@ public sealed partial class RunIntegrationPlayTests
         Assert.That((Manager.CurrentRun.Gold, Manager.CurrentRun.Character.CurrentHp, Manager.CurrentRun.Character.MaxHp),
             Is.EqualTo((0, 60f, 75f)));
         StringAssert.Contains("Lv. 1 → 2", ShopLabel("Lv. 1 → 2"));
-        Click(ShopButton("팝업 닫기"));
+        Click(ShopButton("확인"));
 
         yield return Resume();
         yield return WaitForScene(GameManager.ShopScene);
@@ -1684,7 +1684,7 @@ public sealed partial class RunIntegrationPlayTests
         Click(ShopButton("능력치 상점"));
         Click(ShopButton("최대 HP"));
         Click(ShopButton("확인"));
-        Click(ShopButton("팝업 닫기"));
+        Click(ShopButton("확인"));
         Assert.That(MakeStore(RunMode.Build).Load(run.RunId).gold, Is.EqualTo(goldBefore - hpPrice));
         Click(ShopButton("상점 나가기"));
         yield return WaitForScene(build.Map);
