@@ -27,6 +27,7 @@ namespace ThrowingWorld.Editor
             importer.alphaIsTransparency = true;
             importer.maxTextureSize = 256;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+            ClearSlices(importer);
             importer.SaveAndReimport();
 
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
@@ -35,6 +36,19 @@ namespace ThrowingWorld.Editor
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssetIfDirty(catalog);
             Debug.Log("닫기 버튼 그림을 연결했습니다: " + IconPath);
+        }
+
+        // Multiple로 처음 가져올 때 생긴 자동 슬라이스는 Single로 바꿔도 .meta에 남으므로 지웁니다.
+        private static void ClearSlices(TextureImporter importer)
+        {
+            var serialized = new SerializedObject(importer);
+            foreach (var name in new[] { "m_SpriteSheet.m_Sprites", "m_SpriteSheet.m_NameFileIdTable", "m_InternalIDToNameTable" })
+            {
+                var list = serialized.FindProperty(name)
+                    ?? throw new InvalidOperationException("가져오기 설정에 없는 항목입니다: " + name);
+                list.ClearArray();
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }
