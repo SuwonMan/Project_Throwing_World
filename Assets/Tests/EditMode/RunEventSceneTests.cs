@@ -4,6 +4,7 @@ using ThrowingWorld.Unity;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 
 namespace ThrowingWorld.Tests.EditMode
 {
@@ -22,7 +23,12 @@ namespace ThrowingWorld.Tests.EditMode
         [Test]
         public void EventScreenSceneHasTheRunConnectionAndItsOwnEventSystem()
         {
-            var scene = EditorSceneManager.OpenScene(RunScenes.BuildPath(RunScenes.Build.Event), OpenSceneMode.Additive);
+            var path = RunScenes.BuildPath(RunScenes.Build.Event);
+            // 에디터에 이미 열어 둔 씬은 그대로 두고, 이 테스트가 연 경우에만 닫습니다.
+            bool openedHere = !SceneManager.GetSceneByPath(path).isLoaded;
+            var scene = openedHere
+                ? EditorSceneManager.OpenScene(path, OpenSceneMode.Additive)
+                : SceneManager.GetSceneByPath(path);
             try
             {
                 var roots = scene.GetRootGameObjects();
@@ -32,7 +38,7 @@ namespace ThrowingWorld.Tests.EditMode
             }
             finally
             {
-                EditorSceneManager.CloseScene(scene, true);
+                if (openedHere) EditorSceneManager.CloseScene(scene, true);
             }
         }
 
